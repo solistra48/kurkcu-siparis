@@ -79,10 +79,15 @@ export function useSiparis() {
 
   // Telefon çalınca açılan adres: ?no=05321234567
   useEffect(() => {
-    const no = new URLSearchParams(location.search).get('no')
+    // Sabit hat (arayan.exe): ?no=...  ·  Cep (Firefox eklentisi): ?k=cep&no=...
+    const q = new URLSearchParams(location.search)
+    const no = q.get('no')
     if (!no) return
+    const kaynak = q.get('k') === 'cep' ? 'cep' : 'sabit'
+    // Sayfa yenilenince aynı arama tekrar kaydedilmesin
+    history.replaceState(null, '', `${location.pathname}${location.hash}`)
     setGelenArama(no); setArama(no)
-    sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak: 'sabit' }).then(({ error }) => error && hataKaydet(error))
+    sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error))
     ara(no, true)
   }, [ara])
 
