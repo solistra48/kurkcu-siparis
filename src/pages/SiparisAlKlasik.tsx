@@ -3,6 +3,7 @@ import { sb } from '../lib/supabase'
 import { tl, dakikaGecti, adSoyad } from '../lib/format'
 import { useSiparis, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
+import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
@@ -15,6 +16,13 @@ export default function SiparisAlKlasik() {
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
   const [ileriSayisi, setIleriSayisi] = useState(0)
+  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon'>('')
+  const [islemHata, setIslemHata] = useState('')
+  const musteriGuncelle = async (alan: Record<string, unknown>) => {
+    if (!musteri) return
+    const { error } = await sb.from('musteri').update(alan).eq('id', musteri.id)
+    if (error) setIslemHata(error.message); else { setIslemHata(''); s.yenile() }
+  }
 
   useEffect(() => {
     sb.auth.getUser().then(({ data }) => setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR')))
@@ -25,7 +33,7 @@ export default function SiparisAlKlasik() {
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) s.kaydet()
-      if (e.key === 'Escape') s.temizle()
+      if (e.key === 'Escape' && !pencere && !yeniAcik) s.temizle()
     }
     addEventListener('keydown', tus)
     return () => removeEventListener('keydown', tus)
@@ -69,6 +77,7 @@ export default function SiparisAlKlasik() {
           </div>
           <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro(s.kayit.durum === 'tamam' ? 'KAYDEDİLDİ' : 'YENİ SİPARİŞ')}</div></div>
           <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label>{ro(musteri?.grup?.ad ?? (musteri ? 'NORMAL' : ''))}</div></div>
+          <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} />{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
             {musteri && musteri.adresler.length > 1
@@ -87,7 +96,10 @@ export default function SiparisAlKlasik() {
               <option value="belgesiz">Belgesiz</option><option value="yazarkasa">YazarKasa</option><option value="irsaliye">İrsaliye</option><option value="fatura">Fatura</option>
             </select>
             <label className="ara">CARİ</label>
-            <input className={`k-kutu salt ${musteri && !musteri.cari_verilir ? 'kirmizi' : ''}`} readOnly value={musteri ? (musteri.cari_verilir ? 'Verilir' : 'Verilmez') : ''} />
+            <select className={`k-kutu ${musteri && !musteri.cari_verilir ? 'kirmizi' : ''}`} disabled={!musteri} value={musteri ? (musteri.cari_verilir ? '1' : '0') : ''}
+              onChange={(e) => confirm(e.target.value === '1' ? 'Bu müşteriye veresiye (cari) açılsın mı?' : 'Bu müşterinin veresiyesi kapatılsın mı?') && musteriGuncelle({ cari_verilir: e.target.value === '1' })}>
+              {!musteri && <option value=""></option>}<option value="0">Verilmez</option><option value="1">Verilir</option>
+            </select>
           </div></div>
           <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
             <select className="k-kutu" value={s.plasiyerId ?? ''} onChange={(e) => s.setPlasiyerId(Number(e.target.value) || null)}>
@@ -161,15 +173,15 @@ export default function SiparisAlKlasik() {
 
       <div className="k-alt">
         <div className="k-cubuk">
-          <button className="k-btn kirmizi" disabled title="Yakında">Pasife Al</button>
+          <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
           <button className="k-btn turuncu" onClick={() => setIleriAcik((x) => !x)}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
-          <button className="k-btn acikmavi" disabled title="Yakında">Ek Telefonlar</button>
-          <button className="k-btn beyaz" disabled title="Yakında">Ek Telefon Ata</button>
-          <button className="k-btn turuncu" disabled title="Yakında">Yeni Adres</button>
-          <button className="k-btn mavi" disabled title="Yakında">Adres Düzenle</button>
+          <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
+          <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
+          <button className="k-btn turuncu" disabled={!musteri} onClick={() => setPencere('yeniAdres')}>+ Yeni Adres</button>
+          <button className="k-btn mavi" disabled={!adres} onClick={() => setPencere('adresDuzenle')}>Adres Düzenle</button>
         </div>
         <div className="k-cubuk">
-          <button className="k-btn mavi" disabled title="Yakında">Müşteri Ekstresi</button>
+          <button className="k-btn mavi" disabled={!musteri} onClick={() => setPencere('ekstre')}>Müşteri Ekstresi</button>
           <button className="k-btn turuncu" onClick={() => { s.temizle(); setSeciliSatir(null); setIleriAcik(false) }}>+ Yeni Sipariş</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 150 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
@@ -180,6 +192,11 @@ export default function SiparisAlKlasik() {
         </div>
       </div>
 
+      {islemHata && <div className="k-mesaj hata">{islemHata}</div>}
+      {musteri && pencere === 'ekstre' && <EkstrePencere musteri={musteri} kapat={() => setPencere('')} />}
+      {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
+      {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? adres : null} kapat={() => setPencere('')}
+        kaydedildi={(id) => { setPencere(''); s.setAdresId(id); s.yenile() }} />}
       {yeniAcik && <YeniMusteri ilk={s.arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); s.musteriAc(id) }} />}
     </div>
   )

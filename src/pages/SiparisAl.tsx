@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, tarih, saat, dakikaGecti, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import { useSiparis, urunKisa } from '../lib/useSiparis'
+import { EkstrePencere } from '../components/MusteriIslemleri'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
 
 export default function SiparisAl() {
   const {
-    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, adresId, setAdresId, adres,
+    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
   } = useSiparis()
   const [yeniAcik, setYeniAcik] = useState(false)
+  const [ekstreAcik, setEkstreAcik] = useState(false)
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -65,6 +67,10 @@ export default function SiparisAl() {
                 <span className="etiket mavi">Grup: {musteri.grup?.ad ?? 'NORMAL'}</span>
                 {musteri.cari_verilir ? <span className="etiket yesil">Veresiye verilir</span> : <span className="etiket kirmizi">Cari verilmez · peşin</span>}
                 {musteri.adresler.length > 1 && <span className="etiket">{musteri.adresler.length} adres</span>}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F6F7F9', borderRadius: 10, padding: '8px 10px' }}>
+                <span className="soluk kucuk">Bakiye<b style={{ display: 'block', fontSize: 17, color: bakiye && bakiye > 0 ? 'var(--kirmizi)' : 'var(--yazi)' }}>{bakiye != null ? tl(bakiye) : '—'}</b></span>
+                <button className="dugme" onClick={() => setEkstreAcik(true)}>Ekstre</button>
               </div>
               {bekleyen.length > 0 && (
                 <div className="uyari turuncu">Bekleyen siparişi var: fiş {bekleyen[0].fis_no}, {dakikaGecti(bekleyen[0].olusturuldu)} dk önce · {bekleyen[0].durum === 'yolda' ? 'yolda' : 'henüz çıkmadı'}</div>
@@ -191,6 +197,7 @@ export default function SiparisAl() {
         </section>
       </div>
 
+      {musteri && ekstreAcik && <EkstrePencere musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {yeniAcik && <YeniMusteri ilk={arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); musteriAc(id) }} />}
     </main>
   )
