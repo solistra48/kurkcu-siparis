@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kürkçü Ticaret</string>
+    <string name="title_activity_main">Kürkçü Ticaret</string>
+    <string name="package_name">com.kurkcu.ticaret</string>
+    <string name="custom_url_scheme">com.kurkcu.ticaret</string>
+</resources>

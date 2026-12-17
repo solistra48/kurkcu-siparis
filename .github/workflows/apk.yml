@@ -1,0 +1,39 @@
+name: Android APK
+
+# Elle çalıştırılır (Actions > Android APK > Run workflow) ya da android/ klasörü değişince.
+# Uygulama yayındaki siteyi açtığı için program güncellemelerinde APK'yı yeniden kurmak gerekmez.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'capacitor.config.json', '.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: APK derle
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk KurkcuTicaret.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: KurkcuTicaret-apk, path: KurkcuTicaret.apk }
+      - name: İndirme bağlantısına koy
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: Kürkçü Ticaret Android (deneme)
+          prerelease: true
+          files: KurkcuTicaret.apk
+          body: Deneme sürümü. Telefona kurmak için bu dosyayı indirip açın (bilinmeyen kaynaklara izin vermek gerekir).
