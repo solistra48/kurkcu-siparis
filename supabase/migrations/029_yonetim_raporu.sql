@@ -1,0 +1,2 @@
+-- gider tablosu (Arniva resmi giderleri, sadece yönetici); yonetim_raporu(bas, bit, plasiyer, gruplama gun|ay).
+-- Uygulanan SQL Supabase'deki 029_yonetim_raporu migration'ındadır.

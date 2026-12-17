@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tarih } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import YonetimRaporu from './YonetimRaporu'
 
 type Satis = { grup: string; urun_id: number; urun: string; adet: number; tutar: number; siparis_sayisi: number; bos_alinan: number; depozitli: number; emanet: number; arizali: number }
 type Pers = { plasiyer_id: number; ad: string; tur: string; gun_sayisi: number; teslim_sayisi: number; tup_adet: number; su_adet: number; diger_adet: number; ciro: number; nakit: number; kart: number; havale: number; cari: number; tahsilat: number; masraf: number; ort_dk: number | null; gec_45: number }
@@ -19,18 +20,19 @@ const ayAdi = (ay: string) => `${AYLAR[Number(ay.slice(5)) - 1]} ${ay.slice(0, 4
 const n = (x: unknown) => Number(x ?? 0)
 const adetYaz = (x: unknown) => n(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 
-export default function Raporlar() {
-  const [sekme, setSekme] = useState<'satis' | 'personel'>('satis')
+export default function Raporlar({ yonetici }: { yonetici: boolean }) {
+  const [sekme, setSekme] = useState<'yonetim' | 'satis' | 'personel'>('yonetim')
   return (
     <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Raporlar</h1>
-        <div className="secim" style={{ minWidth: 340 }}>
+        <div className="secim" style={{ minWidth: 480 }}>
+          <button className={sekme === 'yonetim' ? 'acik' : ''} onClick={() => setSekme('yonetim')}>Yönetim raporu</button>
           <button className={sekme === 'satis' ? 'acik' : ''} onClick={() => setSekme('satis')}>Stok satış raporu</button>
           <button className={sekme === 'personel' ? 'acik' : ''} onClick={() => setSekme('personel')}>Personel raporu (aylık)</button>
         </div>
       </div>
-      {sekme === 'satis' ? <StokSatis /> : <PersonelRaporu />}
+      {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'satis' ? <StokSatis /> : <PersonelRaporu />}
     </main>
   )
 }

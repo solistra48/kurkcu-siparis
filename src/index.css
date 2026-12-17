@@ -144,3 +144,9 @@ table.liste .sag { text-align: right; }
 .bekleyen .b-satirlar { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; }
 .bekleyen .b-satirlar span { opacity: .8; }
 .bekleyen .b-satirlar b { font-weight: 600; }
+@media print {
+  .ust, .secim, .dugme, select, input[type="date"] { display: none !important; }
+  .sayfa { padding: 0; }
+  .kart { border: none; padding: 0; break-inside: avoid; }
+  body { background: #fff; }
+}
