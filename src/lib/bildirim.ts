@@ -98,12 +98,14 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
   useEffect(() => {
     let gorulen: Set<number> | null = null
     let iptal = false
+    void bildirimLog('kanca', { plasiyer, surum: __SURUM__ })
     const kontrol = async () => {
       const { sb } = await import('./supabase')
       let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan)').in('durum', ['yeni', 'yolda'])
         .gte('olusturuldu', new Date(Date.now() - 2 * 864e5).toISOString())
       if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
-      const { data } = await q
+      const { data, error } = await q
+      if (error) { void bildirimLog('sorgu_hatasi', { hata: error.message }); return }
       if (iptal || !data) return
       const liste = data as unknown as { id: number; tip: string; notlar: string | null; musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null }[]
       if (!gorulen) { gorulen = new Set(liste.map((x) => x.id)); void bildirimLog('basladi', { plasiyer, bekleyen: liste.length }); return }
