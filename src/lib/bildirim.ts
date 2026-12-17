@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
+declare const __SURUM__: string
 const UYGULAMA = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications')
 
 // Telefon, dokunulmadan ses çalmaya izin vermez: ilk dokunuşta ses motorunu aç
