@@ -8,7 +8,7 @@ type Urun = { id: number; ad: string }
 type Fis = { grup: string; fis_no: number; gun: string; zaman: string; tur: string; cikis: string | null; giris: string | null; satirlar: { urun: string; durum: string; miktar: number }[]; aciklama: string | null; kaydeden: string | null; musteri: string | null }
 type Alan = 'dolu' | 'bos' | 'arizali'
 
-const ALANLAR: [Alan, string][] = [['dolu', 'Dolu'], ['bos', 'Boş'], ['arizali', 'Arızalı']]
+const ALANLAR: [Alan, string][] = [['dolu', 'Dolu'], ['arizali', 'Arızalı']]
 const TUR_AD: Record<string, string> = { transfer: 'Transfer', alim: 'Alım', tedarikci_iade: 'Tedarikçiye iade', emanet_iade: 'Emanet iadesi', duzeltme: 'Düzeltme' }
 const DURUM_KISA: Record<string, string> = { dolu: 'dolu', bos: 'boş', arizali: 'arızalı' }
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
@@ -147,7 +147,7 @@ function YeniFis({ depolar, urunler, kapat, bitti }: { depolar: Depo[]; urunler:
               {gunler.map((g, i) => <option key={g} value={g}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : tarih(g)}</option>)}
             </select>
           </label>
-          <label className="alan" style={{ flex: 2 }}>Açıklama<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. akşam boş iadesi, plaka" /></label>
+          <label className="alan" style={{ flex: 2 }}>Açıklama<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" /></label>
         </div>
         <table className="liste">
           <thead><tr><th>Ürün</th>{ALANLAR.map(([a, ad]) => <th key={a} style={{ width: 90 }}>{ad}</th>)}</tr></thead>
