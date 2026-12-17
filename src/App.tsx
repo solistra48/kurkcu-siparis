@@ -11,6 +11,7 @@ import BorcluListesi from './pages/Borclu'
 import DepoFisleri from './pages/DepoFisleri'
 import Raporlar from './pages/Raporlar'
 import Tanimlar from './pages/Tanimlar'
+import Musteriler from './pages/Musteriler'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
@@ -23,12 +24,12 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim'
+type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
   const [ben, setBen] = useState<Ben | null>(null)
@@ -77,6 +78,7 @@ export default function App() {
           {!sadecePlasiyer && <>
             <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
             <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
+            <button className={sayfa === 'musteri' ? 'acik' : ''} onClick={() => setSayfa('musteri')}>Müşteri Yönetimi</button>
             <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
             <button className={sayfa === 'borclu' ? 'acik' : ''} onClick={() => setSayfa('borclu')}>Borçlu Listesi</button>
           </>}
@@ -101,6 +103,7 @@ export default function App() {
       {sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar />
+        : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
