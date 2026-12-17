@@ -9,13 +9,14 @@ import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
+import GunSonu from './pages/GunSonu'
 
-type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer'
+type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
@@ -32,7 +33,7 @@ export default function App() {
     if (!uid) { setBen(null); return }
     sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle().then(({ data }) => {
       setBen(data ?? { rol: '', plasiyer_id: null })
-      if (data?.rol === 'plasiyer') setSayfa((x) => (x === 'depo' ? x : 'plasiyer'))
+      if (data?.rol === 'plasiyer') setSayfa((x) => (x === 'depo' || x === 'gunsonu' ? x : 'plasiyer'))
     })
   }, [oturum?.user.id])
   const sadecePlasiyer = ben?.rol === 'plasiyer'
@@ -54,6 +55,7 @@ export default function App() {
             <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
           </>}
           <button className={sayfa === 'plasiyer' ? 'acik' : ''} onClick={() => setSayfa('plasiyer')}>{sadecePlasiyer ? 'Siparişlerim' : 'Plasiyer'}</button>
+          <button className={sayfa === 'gunsonu' ? 'acik' : ''} onClick={() => setSayfa('gunsonu')}>Gün Sonu</button>
           <button className={sayfa === 'depo' ? 'acik' : ''} onClick={() => setSayfa('depo')}>Depo Sayımı</button>
         </nav>
         <div className="sag">
@@ -63,8 +65,9 @@ export default function App() {
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
       </header>
-      {sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} />
-        : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} />
+      {sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
+        : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
+        : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>

@@ -18,7 +18,7 @@ const yolTarifi = (s: PS) => s.enlem && s.boylam
   ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
   : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
 
-export default function Plasiyer({ plasiyerId, yonetici, sayimaGit }: { plasiyerId: number | null; yonetici: boolean; sayimaGit: () => void }) {
+export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }: { plasiyerId: number | null; yonetici: boolean; sayimaGit: () => void; gunSonuGit: () => void }) {
   const [secili, setSecili] = useState<number | null>(() => plasiyerId ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [liste, setListe] = useState<PS[]>([])
@@ -134,7 +134,8 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit }: { plasiyer
 
           <div className="pl-dugmeler alt">
             <button className="dugme buyuk" onClick={() => setTahsilat(true)}>Tahsilat al</button>
-            <button className="dugme buyuk koyu" onClick={sayimaGit}>Akşam sayımı</button>
+            <button className="dugme buyuk koyu" onClick={gunSonuGit}>Gün sonu</button>
+            <button className="dugme buyuk koyu" onClick={sayimaGit}>Depo sayımı</button>
           </div>
         </>
       )}

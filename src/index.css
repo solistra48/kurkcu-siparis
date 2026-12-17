@@ -126,3 +126,8 @@ table.liste .sag { text-align: right; }
   .menu button { padding: 8px 10px; }
   .pencere { padding: 14px; max-height: 92vh; overflow: auto; }
 }
+
+.gs-satir { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--cizgi2); padding-top: 6px; font-size: 14px; }
+.gs-kupur { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gs-kupur label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--soluk); }
+.gs-kupur input { text-align: center; font-size: 16px; padding: 8px 4px; }
