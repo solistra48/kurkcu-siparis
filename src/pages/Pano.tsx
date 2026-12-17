@@ -58,6 +58,7 @@ export default function Pano() {
         <div className="kart"><span className="soluk kucuk">Toplam sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
         <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{bekleyen.filter((s) => dakikaGecti(s.olusturuldu) >= 40).length} tanesi 40 dk üstü</span></div>
         <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
+        <div className="kart"><span className="soluk kucuk">İptal edilen</span><b>{liste.filter((x) => x.durum === 'iptal').length}</b></div>
         <div className="kart"><span className="soluk kucuk">Ortalama teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
       </div>
 
@@ -99,12 +100,16 @@ export default function Pano() {
       {sekme !== 'bekleyen' && (
         <div className="kart" style={{ overflowX: 'auto' }}>
           <table className="liste">
-            <thead><tr><th>Teslim</th><th>Müşteri</th><th>Plasiyer</th><th>Ürünler</th><th className="sag">Tutar</th><th>Ödeme</th><th className="sag">Süre</th></tr></thead>
+            <thead><tr><th>Teslim</th><th>Müşteri</th><th>Plasiyer</th><th>Ürünler</th><th className="sag">Tutar</th><th>Ödeme</th><th className="sag">Süre</th><th></th></tr></thead>
             <tbody>{teslim.map((s) => {
               const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(s.olusturuldu).getTime()) / 60000) : null
               const [et, renk] = odemeEtiket(s)
               return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.urunler}</td><td className="sag">{tl(s.tutar)}</td>
-                <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td></tr>
+                <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && guncelle(s.id, { durum: 'yolda', teslim_zamani: null })}>Teslimi geri al</button>{' '}
+                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
+                </td></tr>
             })}</tbody>
           </table>
           {teslim.length === 0 && <p className="soluk" style={{ margin: 0 }}>Bugün teslim edilen sipariş yok.</p>}
