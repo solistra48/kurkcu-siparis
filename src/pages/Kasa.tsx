@@ -24,7 +24,7 @@ export default function Kasa() {
   const [tahsilatAcik, setTahsilatAcik] = useState(false)
 
   useEffect(() => {
-    sb.from('depo').select('id, ad').order('ad').then(({ data }) => setDepolar(data ?? []))
+    sb.from('depo').select('id, ad').eq('tur', 'plasiyer').order('ad').then(({ data }) => setDepolar(data ?? []))
     sb.from('pos').select('ad').eq('aktif', true).order('id').then(({ data }) => setPoslar((data ?? []).map((p) => p.ad)))
   }, [])
 
