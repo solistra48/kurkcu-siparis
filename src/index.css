@@ -138,3 +138,9 @@ table.liste .sag { text-align: right; }
 .hesap-teyit span { font-size: 12px; color: var(--soluk); }
 .hesap-teyit b { font-size: 22px; }
 .hesap-teyit input { font-size: 20px; font-weight: 700; padding: 6px 8px; }
+
+.bekleyen { display: flex; flex-direction: column; gap: 6px; }
+.bekleyen .b-ust { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.bekleyen .b-satirlar { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; }
+.bekleyen .b-satirlar span { opacity: .8; }
+.bekleyen .b-satirlar b { font-weight: 600; }

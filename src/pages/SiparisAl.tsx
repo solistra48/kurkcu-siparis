@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
-import { tl, tarih, saat, dakikaGecti, telefonGoster, adSoyad, hataMetni } from '../lib/format'
+import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import { useSiparis, urunKisa } from '../lib/useSiparis'
 import { EkstrePencere } from '../components/MusteriIslemleri'
-import { TekrarAradiDugme } from '../components/TekrarAradi'
+import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
 
@@ -73,9 +73,7 @@ export default function SiparisAl() {
                 <span className="soluk kucuk">Bakiye<b style={{ display: 'block', fontSize: 17, color: bakiye && bakiye > 0 ? 'var(--kirmizi)' : 'var(--yazi)' }}>{bakiye != null ? tl(bakiye) : '—'}</b></span>
                 <button className="dugme" onClick={() => setEkstreAcik(true)}>Ekstre</button>
               </div>
-              {bekleyen.length > 0 && (
-                <div className="uyari turuncu">Bekleyen siparişi var: fiş {bekleyen[0].fis_no}, {dakikaGecti(bekleyen[0].olusturuldu)} dk önce · {bekleyen[0].durum === 'yolda' ? 'yolda' : 'henüz çıkmadı'} <TekrarAradiDugme key={bekleyen[0].id} siparisId={bekleyen[0].id} /></div>
-              )}
+              {bekleyen.length > 0 && <BekleyenSiparisler idler={bekleyen.map((b) => b.id)} />}
               {musteri.adresler.length > 1 && (
                 <select className="giris-kutu" value={adresId ?? ''} onChange={(e) => setAdresId(Number(e.target.value))} aria-label="Adres">
                   {musteri.adresler.map((a) => <option key={a.id} value={a.id}>{a.tip ?? 'Adres'} · {a.metin}</option>)}
