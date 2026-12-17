@@ -80,3 +80,18 @@ export async function pdfIndir(liste: Borclu[], ad = dosyaAdi()) {
   const doc = await pdfOlustur(liste)
   indir(doc.output('blob'), `${ad}.pdf`)
 }
+
+// Herhangi bir raporu basit Excel olarak indirir
+export async function tabloExcel(dosya: string, baslik: string, kolonlar: string[], satirlar: (string | number | null)[][]) {
+  const XLSX = await import('xlsx-js-style')
+  const kalin = { font: { bold: true } }
+  const ws = XLSX.utils.aoa_to_sheet([
+    [{ v: baslik, s: { font: { bold: true, sz: 13 } } }], [],
+    kolonlar.map((k) => ({ v: k, s: kalin })),
+    ...satirlar.map((r) => r.map((v) => (typeof v === 'number' ? { v, t: 'n', s: { numFmt: Number.isInteger(v) ? '#,##0' : '#,##0.00' } } : v ?? ''))),
+  ])
+  ws['!cols'] = kolonlar.map((k, i) => ({ wch: i === 0 ? 30 : Math.max(12, k.length + 2) }))
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Rapor')
+  indir(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${dosya}.xlsx`)
+}
