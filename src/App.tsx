@@ -14,6 +14,10 @@ import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
 import Mobil from './mobil/Mobil'
+import { Capacitor } from '@capacitor/core'
+
+// Telefon uygulamasında (APK) her açılış telefon ekranlarıyla başlar; web'e sadece yönetici geçebilir
+const UYGULAMA = Capacitor.isNativePlatform()
 
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
@@ -28,8 +32,14 @@ export default function App() {
   const [yedekAcik, setYedekAcik] = useState(false)
   const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
-  const [mobil, setMobil] = useState(() => { const t = localStorage.getItem('mobil'); return t ? t === '1' : telefonMu() })
-  const mobilSec = (v: boolean) => { localStorage.setItem('mobil', v ? '1' : '0'); setMobil(v) }
+  const [mobil, setMobil] = useState(() => {
+    if (UYGULAMA) return sessionStorage.getItem('web') !== '1'
+    const t = localStorage.getItem('mobil'); return t ? t === '1' : telefonMu()
+  })
+  const mobilSec = (v: boolean) => {
+    if (UYGULAMA) sessionStorage.setItem('web', v ? '0' : '1'); else localStorage.setItem('mobil', v ? '1' : '0')
+    setMobil(v)
+  }
   useEffect(() => { localStorage.setItem('gorunum', klasik ? 'klasik' : 'yeni') }, [klasik])
 
   useEffect(() => {
@@ -54,7 +64,8 @@ export default function App() {
   if (!oturum) return <Giris />
 
   if (!ben) return <div className="giris-sayfa" />
-  if (sadecePlasiyer || mobil) return <Mobil ben={ben} bilgisayaraGec={sadecePlasiyer ? undefined : () => mobilSec(false)} />
+  const webeGecebilir = UYGULAMA ? ben.rol === 'yonetici' : !sadecePlasiyer
+  if (sadecePlasiyer || mobil || !webeGecebilir) return <Mobil ben={ben} bilgisayaraGec={webeGecebilir ? () => mobilSec(false) : undefined} />
 
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
