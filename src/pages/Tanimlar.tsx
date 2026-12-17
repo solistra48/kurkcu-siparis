@@ -215,36 +215,62 @@ function StokKarti({ urun, gruplar, yonetici, kapat, bitti }: { urun: Urun | nul
   )
 }
 
-// ---------- Ürün grupları ----------
+// ---------- Ürün grupları (MAVA Stok Grubu) ----------
+type GrupTam = Grup & { kod: string | null; islem_sira: number | null; tur: string; sg_turu: string | null; alis_hesap: string | null; satis_hesap: string | null; sarf_hesap: string | null }
 function UrunGruplari({ yonetici }: { yonetici: boolean }) {
-  const { urunler, gruplar, hata, yukle } = useTemel()
-  const [yeni, setYeni] = useState('')
-  const [mesaj, setMesaj] = useState('')
-  const calis = async (p: PromiseLike<{ error: { message: string } | null }>) => {
-    const { error } = await p
-    if (error) { hataKaydet(error); setMesaj(/foreign key|violates/i.test(error.message) ? 'Bu grupta ürün var; önce ürünleri başka gruba taşıyın.' : hataMetni(error)) } else { setMesaj(''); yukle() }
-  }
+  const { urunler } = useTemel()
+  const [gruplar, setGruplar] = useState<GrupTam[]>([])
+  const [yeni, setYeni] = useState({ kod: '', ad: '' })
+  const [q, setQ] = useState('')
+  const yukle = useCallback(() => { sb.from('urun_grubu').select('*').order('ad').then(({ data }) => setGruplar((data ?? []) as GrupTam[])) }, [])
+  useEffect(yukle, [yukle])
+  const { mesaj, calis } = useKaydet(yukle)
+  const alan = (g: GrupTam, k: keyof GrupTam, gen = 110, sayiMi = false) => (
+    <input className="giris-kutu" style={{ padding: '4px 6px', width: gen }} disabled={!yonetici} defaultValue={(g[k] as string | number | null) ?? ''}
+      onBlur={(e) => {
+        const v = e.target.value.trim(), eski = g[k] == null ? '' : String(g[k])
+        if (v === eski || (k === 'ad' && !v)) return
+        calis(sb.from('urun_grubu').update({ [k]: v === '' ? null : sayiMi ? Number(v) || null : k === 'ad' ? v.toLocaleUpperCase('tr-TR') : v }).eq('id', g.id))
+      }} />
+  )
+  const gorunen = gruplar.filter((g) => !q.trim() || `${g.kod ?? ''} ${g.ad} ${g.alis_hesap ?? ''} ${g.satis_hesap ?? ''}`.toLocaleLowerCase('tr-TR').includes(q.trim().toLocaleLowerCase('tr-TR')))
   return (
-    <div className="kart" style={{ maxWidth: 620 }}>
-      {(hata || mesaj) && <div className="uyari kirmizi">{hata || mesaj}</div>}
-      <table className="liste">
-        <thead><tr><th style={{ width: 70 }}>Sıra</th><th>Grup adı</th><th style={{ textAlign: 'right' }}>Ürün</th>{yonetici && <th />}</tr></thead>
-        <tbody>{gruplar.map((g) => (
-          <tr key={g.id}>
-            <td><input className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} defaultValue={g.sira} onBlur={(e) => Number(e.target.value) !== g.sira && calis(sb.from('urun_grubu').update({ sira: Number(e.target.value) || 0 }).eq('id', g.id))} /></td>
-            <td><input className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} defaultValue={g.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== g.ad && calis(sb.from('urun_grubu').update({ ad: e.target.value.trim() }).eq('id', g.id))} /></td>
-            <td style={{ textAlign: 'right' }}>{(urunler ?? []).filter((u) => u.grup_id === g.id).length}</td>
-            {yonetici && <td><button className="dugme" onClick={() => confirm(`"${g.ad}" grubu silinsin mi?`) && calis(sb.from('urun_grubu').delete().eq('id', g.id))}>Sil</button></td>}
-          </tr>
-        ))}</tbody>
-      </table>
+    <div className="kart">
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <input className="giris-kutu" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Kod, ad ya da hesap kodu ara" />
+        <span className="soluk">{gruplar.length} grup</span>
+      </div>
+      {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
+      <div style={{ overflowX: 'auto' }}>
+        <table className="liste">
+          <thead><tr><th>Grup kodu</th><th>Grup adı</th><th>İşlem sıra</th><th>Türü</th><th>SG türü</th><th>Alış hesap</th><th>Satış hesap</th><th>Sarf hesap</th><th>Sekme sırası</th><th style={{ textAlign: 'right' }}>Ürün</th>{yonetici && <th />}</tr></thead>
+          <tbody>{gorunen.map((g) => (
+            <tr key={g.id}>
+              <td>{alan(g, 'kod', 90)}</td>
+              <td>{alan(g, 'ad', 230)}</td>
+              <td>{alan(g, 'islem_sira', 60, true)}</td>
+              <td>{g.tur}</td>
+              <td><select className="giris-kutu" style={{ padding: '4px 6px', width: 80 }} disabled={!yonetici} value={g.sg_turu ?? ''} onChange={(e) => calis(sb.from('urun_grubu').update({ sg_turu: e.target.value || null }).eq('id', g.id))}>
+                <option value="">—</option><option value="TÜP">TÜP</option><option value="SU">SU</option>
+              </select></td>
+              <td>{alan(g, 'alis_hesap', 100)}</td>
+              <td>{alan(g, 'satis_hesap', 100)}</td>
+              <td>{alan(g, 'sarf_hesap', 100)}</td>
+              <td>{alan(g, 'sira', 60, true)}</td>
+              <td style={{ textAlign: 'right' }}>{(urunler ?? []).filter((u) => u.grup_id === g.id).length}</td>
+              {yonetici && <td><button className="dugme" onClick={() => confirm(`"${g.ad}" grubu silinsin mi?`) && calis(sb.from('urun_grubu').delete().eq('id', g.id))}>Sil</button></td>}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
       {yonetici && (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input className="giris-kutu" value={yeni} onChange={(e) => setYeni(e.target.value)} placeholder="Yeni grup adı" />
-          <button className="dugme ana" disabled={!yeni.trim()} onClick={() => { calis(sb.from('urun_grubu').insert({ ad: yeni.trim(), sira: Math.max(0, ...gruplar.map((g) => g.sira)) + 1 })); setYeni('') }}>Ekle</button>
+        <div style={{ display: 'flex', gap: 8, maxWidth: 560 }}>
+          <input className="giris-kutu" style={{ maxWidth: 120 }} value={yeni.kod} onChange={(e) => setYeni({ ...yeni, kod: e.target.value })} placeholder="Grup kodu" />
+          <input className="giris-kutu" value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Yeni grup adı" />
+          <button className="dugme ana" disabled={!yeni.ad.trim()} onClick={() => { calis(sb.from('urun_grubu').insert({ kod: yeni.kod.trim() || null, ad: yeni.ad.trim().toLocaleUpperCase('tr-TR'), sira: Math.max(0, ...gruplar.map((g) => g.sira)) + 1 })); setYeni({ kod: '', ad: '' }) }}>Yeni stok grubu</button>
         </div>
       )}
-      <small className="soluk">Ad ve sırayı değiştirip kutudan çıkınca kaydedilir. Sıra, Sipariş Al'daki sekmelerin sırasıdır.</small>
+      <small className="soluk">Değeri değiştirip kutudan çıkınca kaydedilir. SG türü (TÜP / SU) raporlarda tüp ve su adetlerini ayırır. Sekme sırası, Sipariş Al'daki ürün sekmelerinin sırasıdır. Hesap kodları muhasebe bağlantısı için saklanır.</small>
     </div>
   )
 }

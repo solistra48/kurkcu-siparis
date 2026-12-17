@@ -1,0 +1,2 @@
+-- urun_grubu: kod, islem_sira, tur, sg_turu, alis/satis/sarf hesap; MAVA stok grupları; personel_raporu tüp/su = sg_turu.
+-- Uygulanan SQL Supabase'deki 027_stok_grubu_mava migration'ındadır. 50 ürün MAVA STOKLAR Excel'inden yüklendi.
