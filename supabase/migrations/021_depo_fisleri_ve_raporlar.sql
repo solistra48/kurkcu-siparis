@@ -1,0 +1,2 @@
+-- depo_fisleri, depo_fis_iptal, stok_satis_raporu, personel_raporu, siparis_alan_raporu
+-- Uygulanan SQL Supabase'deki 021_depo_fisleri_ve_raporlar migration'ındadır.
