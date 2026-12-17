@@ -1,0 +1,2 @@
+-- deneme_kaydi tablosu ve deneme_temizle(): deneme verilerini (sipariş, tahsilat, masraf, gider, alış faturası, talep, alış fiyatları) geri alır.
+-- Sadece sunucu tarafından elle çalıştırılır. Uygulanan SQL Supabase'deki 033_deneme_temizle migration'ındadır.
