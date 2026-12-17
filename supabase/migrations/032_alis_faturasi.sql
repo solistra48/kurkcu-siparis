@@ -1,0 +1,2 @@
+-- tedarikci, alis_fatura, alis_fatura_satir; alis_faturasi_kaydet (stok girişi, boş iade, alış fiyatı güncelleme), alis_faturasi_iptal.
+-- Uygulanan SQL Supabase'deki 032_alis_faturasi migration'ındadır.
