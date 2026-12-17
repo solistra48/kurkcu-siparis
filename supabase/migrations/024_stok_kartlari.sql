@@ -1,0 +1,3 @@
+-- urun: birim, kdv, alis_fiyati, barkod, kritik_stok, aciklama; urun_fiyat_gecmis + tetikleyiciler; yonetici_mi();
+-- urun, urun_grubu, grup_fiyat, ozel_fiyat, musteri_grubu: personel okur, sadece yönetici yazar.
+-- Uygulanan SQL Supabase'deki 024_stok_kartlari migration'ındadır.
