@@ -7,12 +7,13 @@ import SiparisAl from './pages/SiparisAl'
 import SiparisAlKlasik from './pages/SiparisAlKlasik'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
+import DepoSayfa from './pages/Depo'
 
-type Sayfa = 'siparis' | 'pano' | 'kasa'
+type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo'
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   useEffect(() => { localStorage.setItem('gorunum', klasik ? 'klasik' : 'yeni') }, [klasik])
@@ -37,6 +38,7 @@ export default function App() {
           <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
           <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
           <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
+          <button className={sayfa === 'depo' ? 'acik' : ''} onClick={() => setSayfa('depo')}>Depo Sayımı</button>
         </nav>
         <div className="sag">
           {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
@@ -45,7 +47,7 @@ export default function App() {
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
       </header>
-      {sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : <Kasa />}
+      {sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>
   )

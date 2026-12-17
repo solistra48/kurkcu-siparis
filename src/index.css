@@ -89,3 +89,17 @@ table.liste .sag { text-align: right; }
 
 .pencere-arka { position: fixed; inset: 0; background: rgba(15,27,45,.45); display: grid; place-items: center; padding: 16px; z-index: 10; }
 .pencere { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+
+.tup-tablo { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tup-tablo th { text-align: left; font-weight: 600; color: var(--soluk); padding: 2px 4px; }
+.tup-tablo td { padding: 3px 4px; border-top: 1px solid var(--cizgi2); }
+.tup-tablo input { padding: 5px 6px; width: 56px; text-align: center; }
+
+.sayim-tablo { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.sayim-tablo th { text-align: left; font-weight: 600; color: var(--soluk); padding: 4px 6px; font-size: 12px; white-space: nowrap; }
+.sayim-tablo td { padding: 6px; border-top: 1px solid var(--cizgi2); vertical-align: top; }
+.sayim-tablo input { width: 76px; text-align: center; font-size: 16px; padding: 8px 6px; }
+.sayim-tablo.dokum td { padding: 4px 6px; white-space: nowrap; }
+.sayim-tablo.dokum tr:not(.ilk) td { border-top: none; }
+.sayim-tablo tr.tikla { cursor: pointer; }
+.sayim-tablo tr.tikla:hover td { background: var(--vurgu-acik); }

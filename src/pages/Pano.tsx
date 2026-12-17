@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
 
+type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
 type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number }
 type P = { id: number; ad: string; bolge: { ad: string } | null }
 
@@ -135,10 +136,19 @@ function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id: number
   const [pos, setPos] = useState<number | ''>('')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  const [tupler, setTupler] = useState<TupSatir[]>([])
+  useEffect(() => {
+    sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
+      const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
+      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), depozitli: 0, emanet: 0, arizali: 0 })))
+    })
+  }, [s.id])
+  const tupHatali = tupler.some((t) => t.adet - t.depozitli - t.emanet - t.arizali < 0)
   const onayla = async () => {
     setBekle(true); setHata('')
     const t = Number(tutar.replace(',', '.'))
-    const { error } = await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: yontem, p_tutar: ['nakit', 'kart', 'havale'].includes(yontem) ? t : null, p_pos: yontem === 'kart' ? pos || null : null })
+    const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
+    const { error } = await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: yontem, p_tutar: ['nakit', 'kart', 'havale'].includes(yontem) ? t : null, p_pos: yontem === 'kart' ? pos || null : null, p_satirlar })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
   }
@@ -160,10 +170,28 @@ function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id: number
             {yontem === 'kart' && <label className="alan" style={{ flex: 1 }}>POS<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
         )}
+        {tupler.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <b style={{ fontSize: 13 }}>Tüpler · müşteriden ne alındı?</b>
+            <table className="tup-tablo">
+              <thead><tr><th>Ürün</th><th>Boş alındı</th><th>Depozitli</th><th>Emanet</th><th>Arızalı</th></tr></thead>
+              <tbody>{tupler.map((x, i) => {
+                const bos = x.adet - x.depozitli - x.emanet - x.arizali
+                const yaz = (k: 'depozitli' | 'emanet' | 'arizali') => (
+                  <td><input className="giris-kutu" inputMode="numeric" aria-label={`${x.ad} ${k}`} value={x[k] || ''} placeholder="0"
+                    onChange={(e) => { const v = Math.max(0, parseInt(e.target.value) || 0); setTupler((l) => l.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }} /></td>
+                )
+                return <tr key={x.id}><td>{x.adet} × {x.ad}</td><td><b style={{ color: bos < 0 ? 'var(--kirmizi)' : undefined }}>{bos}</b></td>{yaz('depozitli')}{yaz('emanet')}{yaz('arizali')}</tr>
+              })}</tbody>
+            </table>
+            <span className="soluk kucuk">Hepsi boş alındıysa dokunmayın. Arızalı: müşterinin arızalı tüpü alındı.</span>
+            {tupHatali && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Toplam sipariş adedini geçemez.</span>}
+          </div>
+        )}
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle || (yontem === 'kart' && !pos)} onClick={onayla}>Teslim edildi</button>
+          <button className="dugme ana" disabled={bekle || tupHatali || (yontem === 'kart' && !pos)} onClick={onayla}>Teslim edildi</button>
         </div>
       </div>
     </div>
