@@ -1,0 +1,354 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
+import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
+import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
+import { TeslimPencere, type S } from '../pages/Pano'
+import { TahsilatPencere } from '../pages/Kasa'
+import { BekleyenSiparisler } from '../components/BekleyenSiparis'
+import { Ikon } from './ikonlar'
+
+type PS = {
+  id: number; fis_no: number; durum: string; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
+  ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
+  adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
+  enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
+  urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
+}
+const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
+const yolTarifi = (s: PS) => s.enlem && s.boylam
+  ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
+
+function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
+  const [liste, setListe] = useState<PS[] | null>(null)
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(async () => {
+    let q = sb.from('plasiyer_siparisleri').select('*')
+    q = teslim ? q.eq('durum', 'teslim').order('teslim_zamani', { ascending: false }) : q.in('durum', ['yeni', 'yolda']).order('olusturuldu')
+    if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
+    const { data, error } = await q
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setHata(''); setListe((data ?? []) as PS[])
+  }, [plasiyer, teslim])
+  useEffect(() => {
+    yukle()
+    const k = sb.channel(`m-siparis-${teslim}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
+    return () => { sb.removeChannel(k) }
+  }, [yukle, teslim])
+  return { liste, hata, yukle }
+}
+
+// ---------- Gelen Siparişler ----------
+export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
+  const { liste, hata, yukle } = usePlasiyerSiparisleri(plasiyer, false)
+  const [secili, setSecili] = useState<PS | null>(null)
+  const [teslimEt, setTeslimEt] = useState<PS | null>(null)
+  const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
+  const [mesaj, setMesaj] = useState('')
+  const [tik, setTik] = useState(0)
+  useEffect(() => {
+    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
+    const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
+  }, [])
+  const uyarilar = useMemo(() => siparisUyarilari(liste ?? []), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  useUyariSesi(uyarilar)
+
+  return (
+    <>
+      {hata && <div className="m-uyari kirmizi">{hata}</div>}
+      {mesaj && <div className="m-uyari yesil" onClick={() => setMesaj('')}>{mesaj}</div>}
+      {liste && liste.length === 0 && <p className="m-bos">Bekleyen sipariş yok.</p>}
+      <div className="m-liste">
+        {liste?.map((s) => {
+          const dk = dakikaGecti(s.olusturuldu)
+          return (
+            <button key={s.id} className="m-satir" style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => setSecili(s)}>
+              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
+              <div className="m-soluk">{[s.semt, s.adres].filter(Boolean).join(' · ')}</div>
+              <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
+              {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
+                <div className="m-etiketler">
+                  {!!s.tekrar_arama && <span className="m-etiket kirmizi">Tekrar aradı {saat(s.son_arama)}</span>}
+                  {dk >= GECIKME_DK && <span className="m-etiket kirmizi">{GECIKME_DK} dk geçti</span>}
+                </div>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {secili && <SiparisDetay s={secili} kapat={() => setSecili(null)} teslim={() => { setTeslimEt(secili); setSecili(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
+      {teslimEt && <TeslimPencere s={teslimEt as unknown as S} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
+    </>
+  )
+}
+
+function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; teslim: () => void; mesaj: (m: string) => void }) {
+  const kapi = [s.apartman, s.dis_kapi && `No ${s.dis_kapi}`, s.ic_kapi && `D ${s.ic_kapi}`].filter(Boolean).join(' · ')
+  const konumKaydet = () => {
+    if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
+    if (s.enlem && !confirm('Kayıtlı konum var. Şu anki yerinizle değiştirilsin mi?')) return
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })
+      if (error) { hataKaydet(error); mesaj(hataMetni(error)) } else mesaj(`${s.musteri} adresinin konumu kaydedildi.`)
+      kapat()
+    }, () => mesaj('Konum alınamadı. Telefonda konum iznini açın.'), { enableHighAccuracy: true, timeout: 15000 })
+  }
+  return (
+    <div className="m-perde" onClick={kapat}>
+      <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sipariş">
+        <div className="m-satir-ust"><b style={{ fontSize: 18 }}>{s.musteri}</b><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
+        <div>{[s.semt, s.mahalle].filter(Boolean).join(' / ')}</div>
+        {s.adres && <div><b>{s.adres}</b>{kapi ? ` · ${kapi}` : ''}</div>}
+        {s.tarif && <div className="m-soluk">Tarif: {s.tarif}</div>}
+        <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
+        <div className="m-soluk">Ödeme: {odemeAd(s)}</div>
+        {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
+        <div className="m-dugmeler">
+          {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
+          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{s.enlem ? <small>kayıtlı konum</small> : null}</a>
+        </div>
+        <button className="m-dugme-buyuk yesil" onClick={teslim}>Teslim et</button>
+        <div className="m-dugmeler">
+          <button className="m-dugme-ince" onClick={konumKaydet}>Bu adresin konumunu kaydet</button>
+          <button className="m-dugme-ince" onClick={kapat}>Kapat</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Teslim Edilenler ----------
+export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
+  const { liste, hata } = usePlasiyerSiparisleri(plasiyer, true)
+  const toplam = (liste ?? []).reduce((t, s) => t + Number(s.tutar), 0)
+  return (
+    <>
+      {hata && <div className="m-uyari kirmizi">{hata}</div>}
+      {liste && liste.length === 0 && <p className="m-bos">Bugün teslim edilen sipariş yok.</p>}
+      <div className="m-tablo">
+        {liste?.map((s) => (
+          <div key={s.id} className="m-tsatir">
+            <div><b>{s.musteri}</b><small>{saat(s.teslim_zamani)} · {s.urunler}</small></div>
+            <div className="sag"><b>{tl(s.tutar)}</b><small>{odemeAd(s)}</small></div>
+          </div>
+        ))}
+      </div>
+      {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({liste.length})</span><b>{tl(toplam)}</b></div>}
+    </>
+  )
+}
+
+// ---------- Tahsilat ----------
+type Th = { id: number; zaman: string; tutar: number; yontem: string; aciklama: string | null; musteri: { ad: string | null; soyad: string | null } | null; pos: { ad: string } | null }
+const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek/Senet', indirim: 'İndirim' }
+export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
+  const [liste, setListe] = useState<Th[] | null>(null)
+  const [ekle, setEkle] = useState(false)
+  const yukle = useCallback(async () => {
+    const bas = new Date(`${gunIst()}T00:00:00+03:00`).toISOString()
+    let q = sb.from('tahsilat').select('id, zaman, tutar, yontem, aciklama, musteri(ad, soyad), pos(ad)').neq('durum', 'silindi').gte('zaman', bas).order('zaman', { ascending: false })
+    if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
+    const { data, error } = await q
+    if (error) hataKaydet(error); else setListe((data ?? []) as unknown as Th[])
+  }, [plasiyer])
+  useEffect(() => { yukle() }, [yukle])
+  const toplam = (liste ?? []).reduce((t, x) => t + Number(x.tutar), 0)
+  return (
+    <>
+      {liste && liste.length === 0 && <p className="m-bos">Bugün tahsilat yok.</p>}
+      <div className="m-tablo">
+        {liste?.map((x) => (
+          <div key={x.id} className="m-tsatir">
+            <div><b>{x.musteri ? adSoyad(x.musteri) : '—'}</b><small>{saat(x.zaman)} · {YONTEM[x.yontem] ?? x.yontem}{x.pos ? ` · ${x.pos.ad}` : ''}</small></div>
+            <div className="sag"><b>{tl(x.tutar)}</b></div>
+          </div>
+        ))}
+      </div>
+      {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({liste.length})</span><b>{tl(toplam)}</b></div>}
+      <div className="m-alt-bar"><button className="m-dugme-buyuk" onClick={() => setEkle(true)}>+ Tahsilat ekle</button></div>
+      {ekle && <TahsilatPencere plasiyer={plasiyer ?? undefined} kapat={() => setEkle(false)} bitti={() => { setEkle(false); yukle() }} />}
+    </>
+  )
+}
+
+// ---------- Kasa Raporu ----------
+type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; veresiye: number; cariden_tahsil: number; masraf: number; toplam_tahsilat: number }
+export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
+  const [gun, setGun] = useState(gunIst())
+  const [k, setK] = useState<KasaSatir | null>(null)
+  const [adet, setAdet] = useState<{ teslim: number; ort: number | null }>({ teslim: 0, ort: null })
+  const [teslimEtmeli, setTeslimEtmeli] = useState<number | null>(null)
+  const [yuklendi, setYuklendi] = useState(false)
+  const yukle = useCallback(async () => {
+    setYuklendi(false)
+    const [a, b, c] = await Promise.all([
+      sb.rpc('gunluk_kasa', { p_gun: gun }), sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }), sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
+    ])
+    setK(((a.data ?? []) as KasaSatir[]).find((x) => x.plasiyer_id === plasiyer) ?? null)
+    const p = ((b.data ?? []) as { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null }[]).find((x) => x.plasiyer_id === plasiyer)
+    setAdet({ teslim: p?.teslim_sayisi ?? 0, ort: p?.ort_dk ?? null })
+    const h = ((c.data ?? []) as { plasiyer_id: number; teslim_etmeli: number }[]).find((x) => x.plasiyer_id === plasiyer)
+    setTeslimEtmeli(h ? Number(h.teslim_etmeli) : null)
+    setYuklendi(true)
+  }, [gun, plasiyer])
+  useEffect(() => { yukle() }, [yukle])
+  const kart = Object.values(k?.pos ?? {}).reduce((t, v) => t + Number(v), 0)
+  const satir = (ad: string, v: number) => <div className="m-ksatir"><span>{ad}</span><b>{tl(v)}</b></div>
+  return (
+    <>
+      <div className="m-tarih"><input type="date" value={gun} max={gunIst()} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" /></div>
+      {yuklendi && <>
+        <div className="m-kbaslik">Satışlar</div>
+        <div className="m-kkutu">
+          <div className="m-ksatir"><span>Teslim edilen</span><b>{adet.teslim} sipariş{adet.ort != null ? ` · ort. ${adet.ort} dk` : ''}</b></div>
+          {satir('Ciro', Number(k?.ciro ?? 0))}
+          {satir('Veresiye (cari)', Number(k?.veresiye ?? 0))}
+        </div>
+        <div className="m-kbaslik">Tahsilatlar</div>
+        <div className="m-kkutu">
+          {satir('Nakit', Number(k?.nakit ?? 0))}
+          {satir('Kredi kartı', kart)}
+          {Number(k?.banka) > 0 && satir('Banka', Number(k?.banka))}
+          {Number(k?.cek) > 0 && satir('Çek / senet', Number(k?.cek))}
+          {Number(k?.indirim) > 0 && satir('İndirim', Number(k?.indirim))}
+          {Number(k?.cariden_tahsil) > 0 && satir('Cariden tahsilat (içinde)', Number(k?.cariden_tahsil))}
+          <div className="m-ksatir toplam"><span>Toplam</span><b>{tl(Number(k?.nakit ?? 0) + kart + Number(k?.banka ?? 0) + Number(k?.cek ?? 0))}</b></div>
+        </div>
+        <div className="m-kbaslik">Nakit</div>
+        <div className="m-kkutu">
+          {satir('Cebimden masraf', -Number(k?.masraf ?? 0))}
+          {teslimEtmeli != null && <div className="m-ksatir toplam"><span>Teslim edeceğim nakit</span><b>{tl(teslimEtmeli)}</b></div>}
+        </div>
+        <p className="m-soluk" style={{ padding: '0 4px' }}>Teslim edilecek nakit, son hesaptan bu yana birikmiş nakitten masrafların düşülmesiyle bulunur.</p>
+      </>}
+    </>
+  )
+}
+
+// ---------- Hesap Ekstresi ----------
+type Hareket = { zaman: string; islem: string; aciklama: string | null; borc: number; alacak: number; bakiye: number }
+export function HesapEkstresi() {
+  const [q, setQ] = useState('')
+  const [sonuc, setSonuc] = useState<Sonuc[]>([])
+  const [m, setM] = useState<Sonuc | null>(null)
+  const [satirlar, setSatirlar] = useState<Hareket[] | null>(null)
+  useEffect(() => {
+    if (m || q.trim().length < 3) { setSonuc([]); return }
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: q.trim() }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 15))), 300)
+    return () => clearTimeout(t)
+  }, [q, m])
+  useEffect(() => {
+    if (!m) return
+    setSatirlar(null)
+    sb.rpc('musteri_ekstre', { p_musteri: m.id }).then(({ data, error }) => { if (error) hataKaydet(error); setSatirlar((data ?? []) as Hareket[]) })
+  }, [m])
+  const son = satirlar?.[satirlar.length - 1]
+  if (!m) return (
+    <>
+      <div className="m-arama"><Ikon ad="ara" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Müşteri adı ya da telefon" inputMode="search" /></div>
+      <div className="m-tablo">
+        {sonuc.map((x) => (
+          <button key={x.id} className="m-tsatir" onClick={() => setM(x)}>
+            <div><b>{adSoyad(x)}</b><small>{[x.semt, x.adres].filter(Boolean).join(' · ')}</small></div>
+            <div className="sag"><small>{telefonGoster(x.telefon)}</small></div>
+          </button>
+        ))}
+      </div>
+      {q.trim().length >= 3 && sonuc.length === 0 && <p className="m-bos">Müşteri bulunamadı.</p>}
+    </>
+  )
+  return (
+    <>
+      <div className="m-musteri-bar"><b>{adSoyad(m)}</b><button onClick={() => { setM(null); setSatirlar(null) }}>Değiştir</button></div>
+      {son && <div className="m-bakiye"><span>Güncel bakiye</span><b style={{ color: Number(son.bakiye) > 0 ? '#B91C1C' : '#15803D' }}>{tl(son.bakiye)}</b><small>{Number(son.bakiye) > 0 ? 'Müşterinin borcu var' : Number(son.bakiye) < 0 ? 'Müşteri alacaklı' : 'Borcu yok'}</small></div>}
+      {satirlar && satirlar.length === 0 && <p className="m-bos">Bu müşterinin yeni sistemde hareketi yok.</p>}
+      {satirlar && satirlar.length > 0 && (
+        <table className="m-ekstre">
+          <thead><tr><th>Tarih</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr></thead>
+          <tbody>{[...satirlar].reverse().map((h, i) => (
+            <tr key={i}><td>{tarih(h.zaman)}</td><td>{Number(h.borc) ? tl(h.borc) : ''}</td><td>{Number(h.alacak) ? tl(h.alacak) : ''}</td><td><b>{tl(h.bakiye)}</b></td></tr>
+          ))}</tbody>
+        </table>
+      )}
+    </>
+  )
+}
+
+// ---------- Sipariş Al ----------
+export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; bitti: () => void }) {
+  const s = useSiparis()
+  // Telefondan alınan sipariş, seçili plasiyere yazılır
+  useEffect(() => { if (plasiyer && s.musteri) s.setPlasiyerId(plasiyer) }, [plasiyer, s.adresId, s.plasiyerler, s.musteri]) // eslint-disable-line react-hooks/exhaustive-deps
+  const grup = s.sekme || s.gruplar[0] || ''
+  const urunler = s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === grup)
+
+  if (!s.musteri) return (
+    <>
+      <div className="m-arama"><Ikon ad="ara" /><input autoFocus value={s.arama} onChange={(e) => s.setArama(e.target.value)} placeholder="Müşteri adı ya da telefon" inputMode="search" /></div>
+      <div className="m-tablo">
+        {s.sonuclar.map((x) => (
+          <button key={x.id} className="m-tsatir" onClick={() => s.musteriAc(x.id)}>
+            <div><b>{adSoyad(x)}</b><small>{[x.semt, x.adres].filter(Boolean).join(' · ')}</small></div>
+            <div className="sag"><small>{telefonGoster(x.telefon)}</small></div>
+          </button>
+        ))}
+      </div>
+      {s.kayit.durum === 'tamam' && <div className="m-uyari yesil">{s.kayit.mesaj}</div>}
+    </>
+  )
+
+  if (s.kayit.durum === 'tamam') return (
+    <div className="m-tamam">
+      <b>{s.kayit.mesaj}</b>
+      <button className="m-dugme-buyuk" onClick={s.temizle}>Yeni sipariş</button>
+      <button className="m-dugme-buyuk acik" onClick={bitti}>Gelen siparişlere git</button>
+    </div>
+  )
+
+  return (
+    <>
+      <div className="m-musteri-bar">
+        <div><b>{adSoyad(s.musteri)}</b><small>{s.musteri.grup?.ad ?? ''}{s.bakiye != null ? ` · bakiye ${tl(s.bakiye)}` : ''}{!s.musteri.cari_verilir ? ' · peşin' : ''}</small></div>
+        <button onClick={s.temizle}>Değiştir</button>
+      </div>
+      {s.musteri.adresler.length > 1 && (
+        <select className="m-secim" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))} aria-label="Adres">
+          {s.musteri.adresler.map((a) => <option key={a.id} value={a.id}>{[a.semt?.ad, a.metin].filter(Boolean).join(' · ')}</option>)}
+        </select>
+      )}
+      {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} />}
+      <div className="m-gruplar">
+        {s.gruplar.map((g) => <button key={g} className={g === grup ? 'acik' : ''} onClick={() => s.setSekme(g)}>{g}</button>)}
+      </div>
+      <div className="m-urunler">
+        {urunler.map((f) => (
+          <button key={f.urun_id} className={s.sepet[f.urun_id] ? 'secili' : ''} onClick={() => s.ekle(f.urun_id)}>
+            <span>{urunKisa(f.ad)}</span><b>{tl(f.fiyat)}</b>
+            {!!s.sepet[f.urun_id] && <i>{s.sepet[f.urun_id]}</i>}
+          </button>
+        ))}
+      </div>
+      {s.satirlar.length > 0 && (
+        <div className="m-tablo">
+          {s.satirlar.map((x) => (
+            <div key={x.f.urun_id} className="m-tsatir">
+              <div><b>{urunKisa(x.f.ad)}</b><small>{tl(x.f.fiyat)} × {x.adet}</small></div>
+              <div className="m-adet">
+                <button onClick={() => s.ekle(x.f.urun_id, -1)} aria-label="Azalt">−</button><b>{x.adet}</b><button onClick={() => s.ekle(x.f.urun_id, 1)} aria-label="Artır">+</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <input className="m-secim" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} placeholder="Not (isteğe bağlı)" />
+      {s.kayit.durum === 'hata' && <div className="m-uyari kirmizi">{s.kayit.mesaj}</div>}
+      <div className="m-alt-bar">
+        <div className="m-toplam" style={{ position: 'static', margin: 0 }}><span>Toplam</span><b>{tl(s.toplam)}</b></div>
+        <button className="m-dugme-buyuk yesil" disabled={!s.satirlar.length || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>Siparişi kaydet</button>
+      </div>
+    </>
+  )
+}

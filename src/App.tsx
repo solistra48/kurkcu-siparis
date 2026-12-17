@@ -10,6 +10,10 @@ import Kasa from './pages/Kasa'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
+import Mobil from './mobil/Mobil'
+
+// Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
+const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
 type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu'
 type Ben = { rol: string; plasiyer_id: number | null }
@@ -20,6 +24,8 @@ export default function App() {
   const [sorunAcik, setSorunAcik] = useState(false)
   const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
+  const [mobil, setMobil] = useState(() => { const t = localStorage.getItem('mobil'); return t ? t === '1' : telefonMu() })
+  const mobilSec = (v: boolean) => { localStorage.setItem('mobil', v ? '1' : '0'); setMobil(v) }
   useEffect(() => { localStorage.setItem('gorunum', klasik ? 'klasik' : 'yeni') }, [klasik])
 
   useEffect(() => {
@@ -43,6 +49,9 @@ export default function App() {
   if (oturum === undefined) return <div className="giris-sayfa" />
   if (!oturum) return <Giris />
 
+  if (!ben) return <div className="giris-sayfa" />
+  if (sadecePlasiyer || mobil) return <Mobil ben={ben} bilgisayaraGec={sadecePlasiyer ? undefined : () => mobilSec(false)} />
+
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
@@ -60,6 +69,7 @@ export default function App() {
         </nav>
         <div className="sag">
           {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
+          <button onClick={() => mobilSec(true)}>Telefon görünümü</button>
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <span>{kullanici}</span>
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
