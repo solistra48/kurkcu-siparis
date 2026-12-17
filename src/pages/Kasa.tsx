@@ -4,7 +4,7 @@ import { tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import './klasik.css'
 
 type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number }
-type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number }
+type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number; diger_giris: number; diger_cikis: number }
 type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null; plasiyer: { ad: string } | null }
 
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -173,6 +173,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
           </table>
         </div>
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
+        <SatisDisi gun={gun} yenile={yenile} />
       </section>
 
       <section style={{ flex: '1 1 320px', maxWidth: 400, background: '#fff', border: '2px solid #2C3E50', padding: 14, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#2C3E50' }}>
@@ -180,7 +181,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
         <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
         <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Kasada olması gereken</span><b style={{ fontSize: 18 }}>{sayi(hesap.olmasi_gereken)}</b></div>
         <div style={{ fontWeight: 700, marginTop: 6 }}>Küpür sayımı</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
@@ -363,5 +366,51 @@ function HesapAlPencere({ gun, d, kapat, bitti }: { gun: string; d: HesapDurum; 
         </div>
       </div>
     </div>
+  )
+}
+
+type Diger = { id: number; zaman: string; yon: 'giris' | 'cikis'; tutar: number; aciklama: string }
+function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
+  const [liste, setListe] = useState<Diger[]>([])
+  const [f, setF] = useState({ yon: 'giris', aciklama: '', tutar: '' })
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(() => { sb.from('kasa_diger').select('id, zaman, yon, tutar, aciklama').eq('gun', gun).order('zaman').then(({ data }) => setListe((data ?? []) as Diger[])) }, [gun])
+  useEffect(() => { yukle() }, [yukle])
+  const ekle = async () => {
+    const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
+    if (!f.aciklama.trim()) return setHata('Açıklama yazın: kimden geldi, nereye gitti?')
+    if (!(tutar > 0)) return setHata('Tutar girin.')
+    const { error } = await sb.from('kasa_diger').insert({ gun, yon: f.yon, tutar, aciklama: f.aciklama.trim() })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setHata(''); setF({ ...f, aciklama: '', tutar: '' }); yukle(); yenile()
+  }
+  const sil = async (id: number) => {
+    if (!confirm('Kayıt silinsin mi?')) return
+    const { error } = await sb.from('kasa_diger').delete().eq('id', id)
+    if (error) setHata(hataMetni(error)); else { yukle(); yenile() }
+  }
+  return (
+    <>
+      <h3 style={{ color: '#2C3E50', fontSize: 16, marginTop: 8 }}>SATIŞ DIŞI NAKİT GİRİŞ / ÇIKIŞ</h3>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
+        <select className="k-kutu" style={{ flex: '1 1 120px' }} value={f.yon} onChange={(e) => setF({ ...f, yon: e.target.value })} aria-label="Yön">
+          <option value="giris">Kasaya giren</option><option value="cikis">Kasadan çıkan</option>
+        </select>
+        <input className="k-kutu" style={{ flex: '3 1 220px' }} placeholder="Açıklama (zorunlu)" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
+        <input className="k-kutu" style={{ flex: '1 1 100px', textAlign: 'right' }} placeholder="Tutar" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && ekle()} />
+        <button className="k-btn turuncu" onClick={ekle}>Ekle</button>
+      </div>
+      <div style={{ background: '#fff' }}>
+        <table className="k-tablo sol">
+          <thead><tr><th>SAAT</th><th>YÖN</th><th>AÇIKLAMA</th><th>TUTAR</th><th></th></tr></thead>
+          <tbody>
+            {liste.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td style={{ color: x.yon === 'giris' ? '#166534' : '#991B1B', fontWeight: 700 }}>{x.yon === 'giris' ? 'Giren' : 'Çıkan'}</td><td>{x.aciklama}</td><td>{x.yon === 'cikis' ? '−' : ''}{sayi(x.tutar)}</td>
+              <td><button className="k-btn kirmizi" style={{ padding: '2px 8px' }} onClick={() => sil(x.id)} aria-label="Kaydı sil">✕</button></td></tr>)}
+            {liste.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center' }}>Kayıt yok</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
+    </>
   )
 }
