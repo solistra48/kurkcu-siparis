@@ -1,0 +1,33 @@
+// Firebase anlık bildirim: telefon kaydolur, adresini (token) sunucuya hangi plasiyeri dinlediğiyle bildirir.
+// Uygulama kapalıyken bile bildirim gelir. google-services.json olmadan derlenen APK'da sessizce devre dışı kalır.
+import { useEffect } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { PushNotifications } from '@capacitor/push-notifications'
+import { sb } from './supabase'
+import { bildirimLog } from './bildirim'
+
+const VAR = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PushNotifications')
+let token: string | null = null
+let kuruldu = false
+
+export function usePushBildirim(plasiyer: number | null, acSiparisler: () => void) {
+  useEffect(() => {
+    if (!VAR) return
+    const kaydet = () => { if (token) void sb.rpc('cihaz_kaydet', { p_token: token, p_plasiyer: plasiyer }).then(({ error }) => { if (error) void bildirimLog('push_kayit_hatasi', { hata: error.message }) }) }
+    if (!kuruldu) {
+      kuruldu = true
+      void (async () => {
+        try {
+          await PushNotifications.createChannel({ id: 'siparis', name: 'Siparişler ve arızalar', description: 'Yeni sipariş, arıza ve talep bildirimleri', importance: 5, visibility: 1, vibration: true, lights: true })
+          await PushNotifications.addListener('registration', (t) => { token = t.value; kaydet(); void bildirimLog('push_kayit', { token: t.value.slice(0, 12) }) })
+          await PushNotifications.addListener('registrationError', (e) => { void bildirimLog('push_kayit_hatasi', { hata: JSON.stringify(e) }) })
+          await PushNotifications.addListener('pushNotificationActionPerformed', () => acSiparisler())
+          let izin = (await PushNotifications.checkPermissions()).receive
+          if (izin !== 'granted') izin = (await PushNotifications.requestPermissions()).receive
+          if (izin === 'granted') await PushNotifications.register()
+          else void bildirimLog('push_izin_yok', { izin })
+        } catch (e) { void bildirimLog('push_hata', { hata: String(e) }) }
+      })()
+    } else kaydet()
+  }, [plasiyer]) // eslint-disable-line react-hooks/exhaustive-deps
+}

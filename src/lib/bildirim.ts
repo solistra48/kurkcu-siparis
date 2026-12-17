@@ -125,6 +125,7 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
       if (!yeni.length) return
       yeni.forEach((x) => gorulen!.add(x.id))
       void bildirimLog('yeni_kayit', { plasiyer, idler: yeni.map((x) => x.id) })
+      if (UYGULAMA && document.visibilityState !== 'visible' && Capacitor.isPluginAvailable('PushNotifications')) return // arka planda: Firebase bildirimi gelir
       bip()
       for (const x of yeni.slice(0, 3)) {
         const ad = [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || x.musteri?.unvan || ''

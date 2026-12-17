@@ -1,0 +1,61 @@
+// Sipariş / arıza plasiyere düşünce o plasiyeri dinleyen telefonlara Firebase (FCM) bildirimi gönderir.
+// Veritabanı tetikleyicisi çağırır; FCM_SERVICE_ACCOUNT gizli değeri Firebase hizmet hesabı JSON'udur.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { importPKCS8, SignJWT } from 'npm:jose@5'
+
+let erisim: { token: string; bitis: number } | null = null
+async function googleToken(sa: { client_email: string; private_key: string }) {
+  if (erisim && erisim.bitis > Date.now() + 60_000) return erisim.token
+  const anahtar = await importPKCS8(sa.private_key, 'RS256')
+  const jwt = await new SignJWT({ scope: 'https://www.googleapis.com/auth/firebase.messaging' })
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' }).setIssuer(sa.client_email).setAudience('https://oauth2.googleapis.com/token')
+    .setIssuedAt().setExpirationTime('1h').sign(anahtar)
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) })
+  const j = await r.json()
+  if (!r.ok) throw new Error(`Google token alınamadı: ${JSON.stringify(j)}`)
+  erisim = { token: j.access_token, bitis: Date.now() + j.expires_in * 1000 }
+  return erisim.token
+}
+
+Deno.serve(async (req) => {
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const { data: dogru } = await sb.rpc('yedek_anahtar_dogru', { anahtar: req.headers.get('x-yedek-anahtar') ?? '' })
+  if (!dogru) return new Response('yetkisiz', { status: 401 })
+  const log = (olay: string, ayrinti: unknown) => sb.from('bildirim_log').insert({ olay, ayrinti, kullanici: null })
+  try {
+    const ham = Deno.env.get('FCM_SERVICE_ACCOUNT')
+    if (!ham) { await log('fcm_ayarsiz', {}); return Response.json({ tamam: false, sebep: 'FCM_SERVICE_ACCOUNT yok' }) }
+    const sa = JSON.parse(ham)
+    const { siparis_id } = await req.json()
+    const { data: s } = await sb.from('siparis').select('id, tip, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
+    if (!s?.plasiyer_id) return Response.json({ tamam: true, gonderilen: 0 })
+    const { data: tokenlar } = await sb.from('cihaz_token').select('token').eq('plasiyer_id', s.plasiyer_id)
+    if (!tokenlar?.length) { await log('fcm_cihaz_yok', { siparis_id, plasiyer: s.plasiyer_id }); return Response.json({ tamam: true, gonderilen: 0 }) }
+    const m = s.musteri as { ad: string | null; soyad: string | null; unvan: string | null } | null
+    const ad = [m?.ad, m?.soyad].filter(Boolean).join(' ') || m?.unvan || ''
+    const urunler = ((s.satirlar ?? []) as { adet: number; urun: { ad: string } | null }[]).map((x) => `${Number(x.adet)} × ${x.urun?.ad ?? ''}`).join(', ')
+    const baslik = s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : `Yeni sipariş · ${ad}`
+    const metin = (s.tip === 'ariza' ? (s.notlar ?? '') : urunler || ad).slice(0, 200)
+    const erisimToken = await googleToken(sa)
+    let gonderilen = 0
+    for (const { token } of tokenlar) {
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+        method: 'POST', headers: { Authorization: `Bearer ${erisimToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token, notification: { title: baslik, body: metin }, data: { siparis_id: String(s.id), tip: s.tip },
+          android: { priority: 'HIGH', notification: { channel_id: 'siparis', sound: 'default', tag: `siparis-${s.id}`, default_vibrate_timings: true } } } }),
+      })
+      if (r.ok) gonderilen++
+      else {
+        const hata = await r.text()
+        if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(hata)) await sb.from('cihaz_token').delete().eq('token', token)
+        await log('fcm_hata', { siparis_id, durum: r.status, hata: hata.slice(0, 300) })
+      }
+    }
+    await log('fcm_gonderildi', { siparis_id, gonderilen, cihaz: tokenlar.length })
+    return Response.json({ tamam: true, gonderilen })
+  } catch (e) {
+    await log('fcm_istisna', { hata: String(e) })
+    return Response.json({ tamam: false, hata: String(e) }, { status: 500 })
+  }
+})

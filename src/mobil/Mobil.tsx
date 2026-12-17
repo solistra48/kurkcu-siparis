@@ -6,6 +6,7 @@ import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstres
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
+import { usePushBildirim } from '../lib/push'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
@@ -49,6 +50,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
 
   const [sorunAcik, setSorunAcik] = useState(false)
   useYeniKayitUyarisi(plasiyer)
+  usePushBildirim(plasiyer, () => ac('gelen'))
   const { izin, iste } = useBildirimIzni()
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
   const baslik = MENU.find((m) => m.ekran === ekran)?.ad ?? ''
