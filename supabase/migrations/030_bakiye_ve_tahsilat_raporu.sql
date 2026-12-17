@@ -1,0 +1,2 @@
+-- musteri_bakiye_listesi(tur borclu|alacakli|hepsi), tahsilat_raporu(bas, bit, plasiyer, yontem, tur).
+-- Uygulanan SQL Supabase'deki 030_bakiye_ve_tahsilat_raporu migration'ındadır.

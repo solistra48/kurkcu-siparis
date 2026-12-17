@@ -89,7 +89,7 @@ export default function App() {
             <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
             <button className={sayfa === 'musteri' ? 'acik' : ''} onClick={() => setSayfa('musteri')}>Müşteri Yönetimi</button>
             <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
-            <button className={sayfa === 'borclu' ? 'acik' : ''} onClick={() => setSayfa('borclu')}>Borçlu Listesi</button>
+            <button className={sayfa === 'borclu' ? 'acik' : ''} onClick={() => setSayfa('borclu')}>Müşteri Bakiyesi</button>
           </>}
           <button className={sayfa === 'plasiyer' ? 'acik' : ''} onClick={() => setSayfa('plasiyer')}>{sadecePlasiyer ? 'Siparişlerim' : 'Plasiyer'}</button>
           <button className={sayfa === 'gunsonu' ? 'acik' : ''} onClick={() => setSayfa('gunsonu')}>Gün Sonu</button>

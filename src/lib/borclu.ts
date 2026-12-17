@@ -1,6 +1,13 @@
 import { sb } from './supabase'
 
-export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; bolge: string | null; plasiyer_id: number | null; son_odeme: string | null }
+export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; bolge: string | null; plasiyer_id: number | null; son_odeme: string | null; son_satis?: string | null }
+export type BakiyeTuru = 'borclu' | 'alacakli' | 'hepsi'
+
+export async function bakiyeGetir(tur: BakiyeTuru) {
+  const { data, error } = await sb.rpc('musteri_bakiye_listesi', { p_tur: tur })
+  if (error) throw error
+  return (data ?? []) as Borclu[]
+}
 
 export async function borcluGetir(plasiyer: number | null = null) {
   const { data, error } = await sb.rpc('borclu_listesi', { p_plasiyer: plasiyer })
@@ -76,8 +83,8 @@ export async function pdfOlustur(liste: Borclu[], baslik = 'BORÇLU CARİ LİSTE
   return doc
 }
 
-export async function pdfIndir(liste: Borclu[], ad = dosyaAdi()) {
-  const doc = await pdfOlustur(liste)
+export async function pdfIndir(liste: Borclu[], ad = dosyaAdi(), baslik?: string) {
+  const doc = await pdfOlustur(liste, baslik)
   indir(doc.output('blob'), `${ad}.pdf`)
 }
 
