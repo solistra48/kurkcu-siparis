@@ -39,7 +39,8 @@ function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
     yukle()
     const k = sb.channel(`m-siparis-${teslim}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
-    return () => { sb.removeChannel(k) }
+    const t = setInterval(yukle, 10_000)
+    return () => { sb.removeChannel(k); clearInterval(t) }
   }, [yukle, teslim])
   return { liste, hata, yukle }
 }

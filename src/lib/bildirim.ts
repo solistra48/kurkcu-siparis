@@ -112,7 +112,10 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
       const k = sb.channel(`yeni-kayit-${plasiyer ?? 'hepsi'}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => { void kontrol() }).subscribe()
       kanal = { unsubscribe: () => { sb.removeChannel(k) } }
     })
-    const t = setInterval(kontrol, 60_000)
-    return () => { iptal = true; clearInterval(t); kanal?.unsubscribe() }
+    // Canlı bağlantı koparsa da en geç 10 sn içinde yakalansın; uygulama öne gelince hemen bak
+    const t = setInterval(kontrol, 10_000)
+    const gorunur = () => { if (document.visibilityState === 'visible') void kontrol() }
+    document.addEventListener('visibilitychange', gorunur)
+    return () => { iptal = true; clearInterval(t); document.removeEventListener('visibilitychange', gorunur); kanal?.unsubscribe() }
   }, [plasiyer])
 }
