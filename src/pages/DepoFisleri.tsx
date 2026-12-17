@@ -25,7 +25,7 @@ export default function DepoFisleri({ yonetici }: { yonetici: boolean }) {
 
   useEffect(() => {
     Promise.all([
-      sb.from('depo').select('id, ad, tur').order('id'),
+      sb.from('depo').select('id, ad, tur').eq('aktif', true).order('id'),
       sb.from('urun').select('id, ad').eq('bos_doner', true).eq('aktif', true).order('sira'),
     ]).then(([d, u]) => { setDepolar((d.data ?? []) as Depo[]); setUrunler((u.data ?? []) as Urun[]) })
   }, [])

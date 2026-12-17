@@ -10,6 +10,8 @@ type Urun = {
 type Grup = { id: number; ad: string; sira: number }
 type MGrup = { id: number; ad: string }
 type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
+type Sekme = 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'bolge' | 'diger'
+const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['plasiyer', 'Plasiyer ve depolar'], ['bolge', 'Bölge ve semtler'], ['diger', 'Masraf ve POS']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = (v: string) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
@@ -17,19 +19,26 @@ const kar = (u: { normal_fiyat: number | null; alis_fiyati: number | null }) =>
   u.normal_fiyat && u.alis_fiyati ? Math.round(((Number(u.normal_fiyat) - Number(u.alis_fiyati)) / Number(u.alis_fiyati)) * 1000) / 10 : null
 
 export default function Tanimlar({ yonetici }: { yonetici: boolean }) {
-  const [sekme, setSekme] = useState<'stok' | 'grup' | 'fiyat'>('stok')
+  const [sekme, setSekme] = useState<Sekme>('stok')
   return (
     <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Tanımlar</h1>
-        <div className="secim" style={{ minWidth: 420 }}>
-          <button className={sekme === 'stok' ? 'acik' : ''} onClick={() => setSekme('stok')}>Stok kartları</button>
-          <button className={sekme === 'grup' ? 'acik' : ''} onClick={() => setSekme('grup')}>Ürün grupları</button>
-          <button className={sekme === 'fiyat' ? 'acik' : ''} onClick={() => setSekme('fiyat')}>Grup fiyatları</button>
+        <div className="secim" style={{ minWidth: 640 }}>
+          {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
         </div>
       </div>
       {!yonetici && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için yönetici girişi gerekir.</div>}
-      {sekme === 'stok' ? <StokKartlari yonetici={yonetici} /> : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} /> : <GrupFiyatlari yonetici={yonetici} />}
+      {sekme === 'stok' ? <StokKartlari yonetici={yonetici} />
+        : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} />
+        : sekme === 'fiyat' ? <GrupFiyatlari yonetici={yonetici} />
+        : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
+        : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
+        : sekme === 'bolge' ? <Bolgeler yonetici={yonetici} />
+        : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
+            <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
+            <BasitListe tablo="pos" baslik="POS cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />
+          </div>}
     </main>
   )
 }
@@ -274,6 +283,153 @@ function GrupFiyatlari({ yonetici }: { yonetici: boolean }) {
           ])}</tbody>
         </table>
       </div>
+    </div>
+  )
+}
+
+// ---------- Ortak: ad (+ aktif) listesi ----------
+type Basit = { id: number; ad: string; aktif?: boolean }
+function useKaydet(yukle: () => void) {
+  const [mesaj, setMesaj] = useState('')
+  const calis = async (p: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await p
+    if (error) { hataKaydet(error); setMesaj(/foreign key|violates/i.test(error.message) ? 'Bu kayıt başka kayıtlarda kullanılıyor; silmek yerine pasife alın.' : hataMetni(error)) }
+    else { setMesaj(''); yukle() }
+  }
+  return { mesaj, calis }
+}
+
+function BasitListe({ tablo, baslik, yonetici, aktifVar, aciklama }: { tablo: string; baslik: string; yonetici: boolean; aktifVar: boolean; aciklama?: string }) {
+  const [liste, setListe] = useState<Basit[]>([])
+  const [yeni, setYeni] = useState('')
+  const yukle = useCallback(() => { sb.from(tablo).select(aktifVar ? 'id, ad, aktif' : 'id, ad').order('id').then(({ data }) => setListe((data ?? []) as unknown as Basit[])) }, [tablo, aktifVar])
+  useEffect(yukle, [yukle])
+  const { mesaj, calis } = useKaydet(yukle)
+  return (
+    <div className="kart" style={{ maxWidth: 560 }}>
+      <h2 style={{ fontSize: 16, margin: 0 }}>{baslik}</h2>
+      {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
+      <table className="liste"><tbody>{liste.map((x) => (
+        <tr key={x.id} style={{ opacity: x.aktif === false ? 0.55 : 1 }}>
+          <td><input className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} defaultValue={x.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== x.ad && calis(sb.from(tablo).update({ ad: e.target.value.trim() }).eq('id', x.id))} /></td>
+          {aktifVar && <td style={{ width: 90 }}><label style={{ display: 'flex', gap: 4 }}><input type="checkbox" disabled={!yonetici} checked={!!x.aktif} onChange={(e) => calis(sb.from(tablo).update({ aktif: e.target.checked }).eq('id', x.id))} />Aktif</label></td>}
+          {yonetici && <td style={{ width: 60 }}><button className="dugme" onClick={() => confirm(`"${x.ad}" silinsin mi?`) && calis(sb.from(tablo).delete().eq('id', x.id))}>Sil</button></td>}
+        </tr>
+      ))}</tbody></table>
+      {yonetici && <div style={{ display: 'flex', gap: 8 }}>
+        <input className="giris-kutu" value={yeni} onChange={(e) => setYeni(e.target.value)} placeholder="Yeni ekle" />
+        <button className="dugme ana" disabled={!yeni.trim()} onClick={() => { calis(sb.from(tablo).insert({ ad: yeni.trim() })); setYeni('') }}>Ekle</button>
+      </div>}
+      {aciklama && <small className="soluk">{aciklama}</small>}
+    </div>
+  )
+}
+
+// ---------- Plasiyer ve depolar ----------
+type Pl = { id: number; ad: string; bolge_id: number | null; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean }
+type Dp = { id: number; ad: string; plasiyer_id: number | null; ana_depo: boolean; tur: string; aktif: boolean }
+const PL_TUR: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', arac: 'Araç' }
+const DP_TUR: Record<string, string> = { plasiyer: 'Plasiyer deposu', ana: 'Ana depo', arac: 'Araç' }
+
+function Plasiyerler({ yonetici }: { yonetici: boolean }) {
+  const [pl, setPl] = useState<Pl[]>([])
+  const [dp, setDp] = useState<Dp[]>([])
+  const [bolgeler, setBolgeler] = useState<Basit[]>([])
+  const [yeniPl, setYeniPl] = useState('')
+  const [yeniDp, setYeniDp] = useState('')
+  const yukle = useCallback(() => {
+    sb.from('plasiyer').select('*').order('id').then(({ data }) => setPl((data ?? []) as Pl[]))
+    sb.from('depo').select('*').order('id').then(({ data }) => setDp((data ?? []) as Dp[]))
+    sb.from('bolge').select('id, ad').order('id').then(({ data }) => setBolgeler((data ?? []) as Basit[]))
+  }, [])
+  useEffect(yukle, [yukle])
+  const { mesaj, calis } = useKaydet(yukle)
+  const d = !yonetici
+  const kucuk = { padding: '4px 6px' }
+  return (
+    <>
+      {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
+      <div className="kart">
+        <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerler</h2>
+        <table className="liste">
+          <thead><tr><th>Ad</th><th>Tür</th><th>Bölge</th><th>Telefon</th><th>Hesap verir</th><th>Aktif</th></tr></thead>
+          <tbody>{pl.map((p) => (
+            <tr key={p.id} style={{ opacity: p.aktif ? 1 : 0.55 }}>
+              <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={p.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.ad && calis(sb.from('plasiyer').update({ ad: e.target.value.trim() }).eq('id', p.id))} /></td>
+              <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.tur} onChange={(e) => calis(sb.from('plasiyer').update({ tur: e.target.value }).eq('id', p.id))}>{Object.entries(PL_TUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.bolge_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ bolge_id: Number(e.target.value) || null }).eq('id', p.id))}><option value="">—</option>{bolgeler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}</select></td>
+              <td><input className="giris-kutu" style={kucuk} disabled={d} inputMode="tel" defaultValue={p.telefon ?? ''} onBlur={(e) => e.target.value.trim() !== (p.telefon ?? '') && calis(sb.from('plasiyer').update({ telefon: e.target.value.trim() || null }).eq('id', p.id))} /></td>
+              <td><input type="checkbox" disabled={d} checked={p.hesap_verir} onChange={(e) => calis(sb.from('plasiyer').update({ hesap_verir: e.target.checked }).eq('id', p.id))} /></td>
+              <td><input type="checkbox" disabled={d} checked={p.aktif} onChange={(e) => calis(sb.from('plasiyer').update({ aktif: e.target.checked }).eq('id', p.id))} /></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {yonetici && <div style={{ display: 'flex', gap: 8, maxWidth: 460 }}>
+          <input className="giris-kutu" value={yeniPl} onChange={(e) => setYeniPl(e.target.value)} placeholder="Yeni plasiyer adı" />
+          <button className="dugme ana" disabled={!yeniPl.trim()} onClick={async () => {
+            const ad = yeniPl.trim(); setYeniPl('')
+            const { data, error } = await sb.from('plasiyer').insert({ ad }).select('id').single()
+            if (error) { calis(Promise.resolve({ error })); return }
+            calis(sb.from('depo').insert({ ad: ad.toLocaleUpperCase('tr-TR'), plasiyer_id: data.id, tur: 'plasiyer' }))
+          }}>Ekle</button>
+        </div>}
+        <small className="soluk">Yeni plasiyer eklenince adına bir depo da açılır. Ayrılan plasiyeri silmeyin, pasife alın; eski kayıtları korunur. Bölge, sipariş alırken plasiyer önerisi için kullanılır.</small>
+      </div>
+      <div className="kart">
+        <h2 style={{ fontSize: 16, margin: 0 }}>Depolar</h2>
+        <table className="liste">
+          <thead><tr><th>Ad</th><th>Tür</th><th>Bağlı plasiyer</th><th>Aktif</th></tr></thead>
+          <tbody>{dp.map((x) => (
+            <tr key={x.id} style={{ opacity: x.aktif ? 1 : 0.55 }}>
+              <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={x.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== x.ad && calis(sb.from('depo').update({ ad: e.target.value.trim() }).eq('id', x.id))} /></td>
+              <td><select className="giris-kutu" style={kucuk} disabled={d} value={x.tur} onChange={(e) => calis(sb.from('depo').update({ tur: e.target.value, ana_depo: e.target.value !== 'plasiyer' }).eq('id', x.id))}>{Object.entries(DP_TUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="giris-kutu" style={kucuk} disabled={d} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('depo').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}><option value="">—</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></td>
+              <td><input type="checkbox" disabled={d} checked={x.aktif} onChange={(e) => calis(sb.from('depo').update({ aktif: e.target.checked }).eq('id', x.id))} /></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {yonetici && <div style={{ display: 'flex', gap: 8, maxWidth: 460 }}>
+          <input className="giris-kutu" value={yeniDp} onChange={(e) => setYeniDp(e.target.value)} placeholder="Yeni depo / araç (örn. plaka)" />
+          <button className="dugme ana" disabled={!yeniDp.trim()} onClick={() => { calis(sb.from('depo').insert({ ad: yeniDp.trim().toLocaleUpperCase('tr-TR'), tur: 'arac', ana_depo: true })); setYeniDp('') }}>Ekle</button>
+        </div>}
+      </div>
+    </>
+  )
+}
+
+// ---------- Bölge ve semtler ----------
+function Bolgeler({ yonetici }: { yonetici: boolean }) {
+  const [semtler, setSemtler] = useState<{ id: number; ad: string; bolge_id: number | null }[]>([])
+  const [bolgeler, setBolgeler] = useState<Basit[]>([])
+  const [pl, setPl] = useState<Pl[]>([])
+  const yukle = useCallback(() => {
+    sb.from('semt').select('id, ad, bolge_id').order('ad').then(({ data }) => setSemtler(data ?? []))
+    sb.from('bolge').select('id, ad').order('id').then(({ data }) => setBolgeler((data ?? []) as Basit[]))
+    sb.from('plasiyer').select('*').eq('aktif', true).then(({ data }) => setPl((data ?? []) as Pl[]))
+  }, [])
+  useEffect(yukle, [yukle])
+  const { mesaj, calis } = useKaydet(yukle)
+  const bolgePl = (id: number | null) => pl.filter((p) => id && p.bolge_id === id && p.tur !== 'tahsilatci').map((p) => p.ad).join(', ')
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, alignItems: 'start' }}>
+      <div className="kart">
+        <h2 style={{ fontSize: 16, margin: 0 }}>Semtler hangi bölgede?</h2>
+        {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
+        <table className="liste">
+          <thead><tr><th>Semt</th><th>Bölge</th><th>Giden plasiyer</th></tr></thead>
+          <tbody>{semtler.map((x) => (
+            <tr key={x.id} style={!x.bolge_id ? { background: '#FFF7ED' } : undefined}>
+              <td><b>{x.ad}</b></td>
+              <td><select className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} value={x.bolge_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ bolge_id: Number(e.target.value) || null }).eq('id', x.id))}>
+                <option value="">Bölge seçin</option>{bolgeler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
+              </select></td>
+              <td className="soluk">{bolgePl(x.bolge_id) || (x.bolge_id ? 'plasiyer yok' : '')}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        <small className="soluk">Turuncu satırların bölgesi yok; o semtlerden gelen siparişlere plasiyer önerilmez. Semtin bölgesini seçmeniz yeterli.</small>
+      </div>
+      <BasitListe tablo="bolge" baslik="Bölgeler" yonetici={yonetici} aktifVar={false} aciklama="Plasiyerin bölgesi 'Plasiyer ve depolar' sekmesinden seçilir." />
     </div>
   )
 }
