@@ -1,133 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { sb, hataKaydet } from '../lib/supabase'
+import { useEffect, useState } from 'react'
+import { sb } from '../lib/supabase'
 import { tl, tarih, saat, dakikaGecti, telefonGoster, adSoyad, hataMetni } from '../lib/format'
-
-type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; grup: string | null; cari_verilir: boolean; telefon: string | null; adres: string | null; semt: string | null }
-type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { ad: string; bolge_id: number | null } | null; mahalle: { ad: string } | null; sokak: { ad: string } | null }
-type Musteri = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
-type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
-type Plasiyer = { id: number; ad: string; bolge_id: number | null; bolge: { ad: string } | null }
-type GecmisSiparis = { id: number; fis_no: number; durum: string; olusturuldu: string; satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
+import { useSiparis, urunKisa } from '../lib/useSiparis'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
-const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').replace(/ LPG/, '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (h) => h.toLocaleUpperCase('tr-TR'))
 
 export default function SiparisAl() {
-  const [arama, setArama] = useState('')
-  const [sonuclar, setSonuclar] = useState<Sonuc[]>([])
-  const [araniyor, setAraniyor] = useState(false)
-  const [gelenArama, setGelenArama] = useState<string | null>(null)
-  const [musteri, setMusteri] = useState<Musteri | null>(null)
-  const [adresId, setAdresId] = useState<number | null>(null)
-  const [fiyatlar, setFiyatlar] = useState<Fiyat[]>([])
-  const [gecmis, setGecmis] = useState<GecmisSiparis[]>([])
-  const [sekme, setSekme] = useState<string>('')
-  const [sepet, setSepet] = useState<Record<number, number>>({})
-  const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
-  const [plasiyerId, setPlasiyerId] = useState<number | null>(null)
-  const [odeme, setOdeme] = useState<'tahsil_edilecek' | 'tahsil_edildi' | 'cari'>('tahsil_edilecek')
-  const [belge, setBelge] = useState<'belgesiz' | 'yazarkasa' | 'irsaliye' | 'fatura'>('belgesiz')
-  const [ileri, setIleri] = useState('')
-  const [dna, setDna] = useState('')
-  const [notlar, setNotlar] = useState('')
-  const [kayit, setKayit] = useState<{ durum: 'bos' | 'kaydediliyor' | 'tamam' | 'hata'; mesaj?: string }>({ durum: 'bos' })
+  const {
+    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, adresId, setAdresId, adres,
+    fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
+    plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
+    notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
+  } = useSiparis()
   const [yeniAcik, setYeniAcik] = useState(false)
-  const aramaRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad)').eq('aktif', true).order('id')
-      .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
-  }, [])
-
-  const musteriAc = useCallback(async (id: number) => {
-    setSonuclar([]); setKayit({ durum: 'bos' }); setSepet({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek')
-    const [m, f, g] = await Promise.all([
-      sb.from('musteri').select('id, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(ad, bolge_id), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
-      sb.rpc('musteri_fiyatlari', { p_musteri: id }),
-      sb.from('siparis').select('id, fis_no, durum, olusturuldu, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
-    ])
-    if (m.error) { hataKaydet(m.error); setKayit({ durum: 'hata', mesaj: hataMetni(m.error) }); return }
-    const mm = m.data as unknown as Musteri
-    mm.adresler.sort((a, b) => Number(b.varsayilan) - Number(a.varsayilan))
-    setMusteri(mm)
-    setFiyatlar((f.data ?? []) as Fiyat[])
-    setGecmis((g.data ?? []) as unknown as GecmisSiparis[])
-    const ilk = mm.adresler[0]
-    setAdresId(ilk?.id ?? null)
-    setSekme(((f.data ?? []) as Fiyat[])[0]?.grup ?? '')
-  }, [])
-
-  const ara = useCallback(async (q: string, otomatikAc = false) => {
-    if (q.trim().length < 2) { setSonuclar([]); return }
-    setAraniyor(true)
-    const { data, error } = await sb.rpc('musteri_ara', { q })
-    setAraniyor(false)
-    if (error) { hataKaydet(error); return }
-    const s = (data ?? []) as Sonuc[]
-    if (otomatikAc && s.length === 1) musteriAc(s[0].id)
-    else setSonuclar(s)
-  }, [musteriAc])
-
-  // Telefon çalınca açılan adres: ?no=05321234567
-  useEffect(() => {
-    const no = new URLSearchParams(location.search).get('no')
-    if (!no) return
-    setGelenArama(no); setArama(no)
-    sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak: 'sabit' }).then(({ error }) => error && hataKaydet(error))
-    ara(no, true)
-  }, [ara])
-
-  useEffect(() => {
-    if (gelenArama && arama === gelenArama) return
-    const t = setTimeout(() => ara(arama), 300)
-    return () => clearTimeout(t)
-  }, [arama, ara, gelenArama])
-
-  const adres = musteri?.adresler.find((a) => a.id === adresId) ?? null
-  // Adresin semtinden plasiyer öner
-  useEffect(() => {
-    const bolge = adres?.semt?.bolge_id
-    const p = plasiyerler.find((x) => x.bolge_id === bolge) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
-    setPlasiyerId(p?.id ?? null)
-  }, [adres, plasiyerler])
-
-  const gruplar = useMemo(() => [...new Set(fiyatlar.map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
-  const fiyatMap = useMemo(() => Object.fromEntries(fiyatlar.map((f) => [f.urun_id, f])), [fiyatlar])
-  const satirlar = Object.entries(sepet).map(([id, adet]) => ({ f: fiyatMap[Number(id)], adet })).filter((x) => x.f)
-  const toplam = satirlar.reduce((s, x) => s + Number(x.f.fiyat) * x.adet, 0)
-  const bekleyen = gecmis.filter((g) => g.durum === 'yeni' || g.durum === 'yolda')
-  const ekle = (id: number, d = 1) => setSepet((s) => { const n = Math.round(((s[id] ?? 0) + d) * 2) / 2; const c = { ...s }; if (n <= 0) delete c[id]; else c[id] = n; return c })
-
-  const tekrarla = (g: GecmisSiparis) => {
-    const yeni: Record<number, number> = {}
-    for (const s of g.satirlar) {
-      const f = fiyatlar.find((x) => x.ad === s.urun?.ad)
-      if (f) yeni[f.urun_id] = (yeni[f.urun_id] ?? 0) + Number(s.adet)
-    }
-    setSepet(yeni)
-  }
-
-  const kaydet = async () => {
-    if (!musteri || satirlar.length === 0) return
-    setKayit({ durum: 'kaydediliyor' })
-    const { data, error } = await sb.rpc('siparis_kaydet', { p: {
-      musteri_id: musteri.id, adres_id: adresId, plasiyer_id: plasiyerId, odeme_durumu: odeme, belge_tipi: belge,
-      dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '',
-      satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet })),
-    } })
-    if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return }
-    const fis = (data as { fis_no: number }[])?.[0]?.fis_no
-    const p = plasiyerler.find((x) => x.id === plasiyerId)
-    setKayit({ durum: 'tamam', mesaj: `Sipariş kaydedildi · fiş ${fis}${p ? ` · ${p.ad}` : ''}` })
-    setSepet({})
-    musteriAc(musteri.id).then(() => setKayit({ durum: 'tamam', mesaj: `Sipariş kaydedildi · fiş ${fis}${p ? ` · ${p.ad}` : ''}` }))
-  }
-
-  const temizle = () => {
-    setMusteri(null); setSepet({}); setArama(''); setGelenArama(null); setKayit({ durum: 'bos' })
-    history.replaceState(null, '', location.pathname + location.hash)
-    aramaRef.current?.focus()
-  }
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -311,7 +196,7 @@ export default function SiparisAl() {
   )
 }
 
-function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
+export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
   const rakam = ilk.replace(/\D/g, '')
   const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', metin: '', tarif: '' })
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])

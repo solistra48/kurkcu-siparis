@@ -1,0 +1,186 @@
+import { useEffect, useState } from 'react'
+import { sb } from '../lib/supabase'
+import { tl, dakikaGecti, adSoyad } from '../lib/format'
+import { useSiparis, type Yontem } from '../lib/useSiparis'
+import { YeniMusteri } from './SiparisAl'
+import './klasik.css'
+
+// MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
+export default function SiparisAlKlasik() {
+  const s = useSiparis()
+  const { musteri, adres } = s
+  const [aramaTuru, setAramaTuru] = useState('tel')
+  const [seciliSatir, setSeciliSatir] = useState<number | null>(null)
+  const [ileriAcik, setIleriAcik] = useState(false)
+  const [yeniAcik, setYeniAcik] = useState(false)
+  const [kullanici, setKullanici] = useState('')
+  const [ileriSayisi, setIleriSayisi] = useState(0)
+
+  useEffect(() => {
+    sb.auth.getUser().then(({ data }) => setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR')))
+    sb.from('siparis').select('id', { count: 'exact', head: true }).gt('ileri_tarih', new Date().toISOString()).neq('durum', 'iptal')
+      .then(({ count }) => setIleriSayisi(count ?? 0))
+  }, [s.kayit.durum])
+
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) s.kaydet()
+      if (e.key === 'Escape') s.temizle()
+    }
+    addEventListener('keydown', tus)
+    return () => removeEventListener('keydown', tus)
+  })
+
+  const plasiyer = s.plasiyerler.find((p) => p.id === s.plasiyerId)
+  const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
+  const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
+  const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
+
+  return (
+    <div className="klasik">
+      <div className="k-baslik">Sipariş Al</div>
+      {s.gelenArama && <div className="k-arama-seridi">Gelen arama: <b>{s.gelenArama}</b> {musteri ? '· kayıtlı müşteri' : s.sonuclar.length > 1 ? `· ${s.sonuclar.length} müşteride kayıtlı, seçin` : ''}</div>}
+
+      <div className="k-govde">
+        {/* SOL: form */}
+        <section className="k-form">
+          <div className="k-satir">
+            <label>TEL</label>
+            <div className="k-ic" style={{ position: 'relative' }}>
+              <input ref={s.aramaRef} autoFocus className="k-kutu" value={s.arama} onChange={(e) => { s.setGelenArama(null); s.setArama(e.target.value) }} aria-label="Ara" placeholder={aramaTuru === 'tel' ? 'Telefon numarası' : 'Aranacak metin'} />
+              <select className="k-kutu" style={{ maxWidth: 200 }} value={aramaTuru} onChange={(e) => setAramaTuru(e.target.value)} aria-label="Arama türü">
+                <option value="tel">Telefon ile</option><option value="isim">Müşteri İsmi ile</option><option value="soyisim">Müşteri Soyismi ile</option>
+                <option value="vergi">Vergi No ile</option><option value="apt">Apartman İsmi ile</option>
+              </select>
+              <button className="k-btn beyaz" onClick={() => { s.setGelenArama(null); s.setArama(s.arama.trim()) }}>BUL</button>
+              {s.sonuclar.length > 0 && !musteri && (
+                <div className="k-sonuclar">
+                  {s.sonuclar.map((r) => (
+                    <button key={r.id} onClick={() => s.musteriAc(r.id)}>
+                      <b>{adSoyad(r)}</b> <span>{r.telefon}</span> <span>{r.semt}</span> <span>{r.adres}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!musteri && s.arama.trim().length >= 2 && !s.araniyor && s.sonuclar.length === 0 && (
+                <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt bulunamadı · <b>+ Yeni müşteri ekle</b></button></div>
+              )}
+            </div>
+          </div>
+          <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro(s.kayit.durum === 'tamam' ? 'KAYDEDİLDİ' : 'YENİ SİPARİŞ')}</div></div>
+          <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label>{ro(musteri?.grup?.ad ?? (musteri ? 'NORMAL' : ''))}</div></div>
+          <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
+          <div className="k-satir"><label>ADRES</label><div className="k-ic">
+            {musteri && musteri.adresler.length > 1
+              ? <select className="k-kutu" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a) => <option key={a.id} value={a.id}>{a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>
+              : ro(adres?.metin)}
+          </div></div>
+          <div className="k-satir"><label>TARİF</label><div className="k-ic">{ro(adres?.tarif)}</div></div>
+          <div className="k-satir"><label>SEMT</label><div className="k-ic">{ro(adres?.semt?.ad)}<label className="ara">MAH.</label>{ro(adres?.mahalle?.ad)}<label className="ara">SOK.</label>{ro(adres?.sokak?.ad)}</div></div>
+          <div className="k-satir"><label>DIŞ KAPI</label><div className="k-ic">
+            <input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.dis_kapi ?? ''} placeholder="No:" />
+            <label className="ara">İÇ KAPI</label><input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.ic_kapi ?? ''} placeholder="No:" />
+            <label className="ara">APARTMAN</label>{ro(adres?.apartman)}
+          </div></div>
+          <div className="k-satir"><label>BELGE TİPİ</label><div className="k-ic">
+            <select className="k-kutu" value={s.belge} onChange={(e) => s.setBelge(e.target.value as typeof s.belge)}>
+              <option value="belgesiz">Belgesiz</option><option value="yazarkasa">YazarKasa</option><option value="irsaliye">İrsaliye</option><option value="fatura">Fatura</option>
+            </select>
+            <label className="ara">CARİ</label>
+            <input className={`k-kutu salt ${musteri && !musteri.cari_verilir ? 'kirmizi' : ''}`} readOnly value={musteri ? (musteri.cari_verilir ? 'Verilir' : 'Verilmez') : ''} />
+          </div></div>
+          <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
+            <select className="k-kutu" value={s.plasiyerId ?? ''} onChange={(e) => s.setPlasiyerId(Number(e.target.value) || null)}>
+              <option value=""></option>{s.plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}</option>)}
+            </select>
+            <label className="ara">DEPO</label>{ro(plasiyer?.depo?.[0]?.ad)}
+          </div></div>
+          <div className="k-satir"><label>ÖDEME ŞEKLİ</label><div className="k-ic">
+            <select className="k-kutu" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
+              <option value=""></option><option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="havale">Banka</option>
+            </select>
+            <label className="ara">DURUMU</label>
+            <select className="k-kutu" value={s.odeme} onChange={(e) => durumSec(e.target.value)}>
+              <option value="tahsil_edilecek">Tahsil Edilecek</option><option value="tahsil_edildi">Tahsil Edildi</option>
+              <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
+            </select>
+          </div></div>
+          <div className="k-satir"><label>NAKİT</label><div className="k-ic">{ro(s.yontem === 'nakit' ? tl(s.toplam) : '')}</div></div>
+          <div className="k-satir"><label>KREDİ KARTI</label><div className="k-ic">
+            {ro(s.yontem === 'kart' ? tl(s.toplam) : '')}
+            {s.yontem === 'kart' && <select className="k-kutu" style={{ maxWidth: 180 }} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="POS">
+              <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            </select>}
+          </div></div>
+          <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
+          {musteri && !musteri.cari_verilir && <div className="k-uyari">Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</div>}
+          {s.bekleyen.length > 0 && <div className="k-uyari turuncu">Bekleyen siparişi var: fiş {s.bekleyen[0].fis_no}, {dakikaGecti(s.bekleyen[0].olusturuldu)} dk önce</div>}
+          {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
+        </section>
+
+        {/* SAĞ: ürünler ve sepet */}
+        <section className="k-sag">
+          <div className="k-sekmeler">
+            {s.gruplar.map((g) => <button key={g} className={s.sekme === g ? 'acik' : ''} onClick={() => s.setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}
+            {!musteri && <span className="k-bos">Müşteri seçince ürünler ve fiyatları gelir</span>}
+          </div>
+          <div className="k-tablo-kutu">
+            <table className="k-tablo">
+              <thead><tr><th>ADI</th><th>FİYATI</th></tr></thead>
+              <tbody>
+                {s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === s.sekme).map((f) => (
+                  <tr key={f.urun_id} className="tikla" onClick={() => s.ekle(f.urun_id)} title="Sepete eklemek için tıklayın">
+                    <td>{f.ad}</td>
+                    <td>{Number(f.fiyat).toLocaleString('tr-TR')}{f.kaynak !== 'normal' && <span className={`k-rozet ${f.kaynak}`}>{f.kaynak === 'ozel' ? 'özel' : 'grup'}</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="k-sepet">
+            <table className="k-tablo sol">
+              <thead><tr><th style={{ width: '46%' }}>ADI</th><th>MİKTARI</th><th>BİRİM FİYATI</th><th>TUTARI</th></tr></thead>
+              <tbody>
+                {s.satirlar.map(({ f, adet }) => (
+                  <tr key={f.urun_id} className={seciliSatir === f.urun_id ? 'secili' : ''} onClick={() => setSeciliSatir(f.urun_id)}>
+                    <td>{f.ad}</td>
+                    <td><input className="k-kutu adet" type="number" min={0.5} step={0.5} value={adet} onChange={(e) => s.adetYaz(f.urun_id, Number(e.target.value))} aria-label="Miktar" /></td>
+                    <td>{Number(f.fiyat).toLocaleString('tr-TR')}</td>
+                    <td>{(Number(f.fiyat) * adet).toLocaleString('tr-TR')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="k-toplam"><span>Toplam:</span><b>{s.toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
+        </section>
+      </div>
+
+      {(s.kayit.durum === 'hata' || s.kayit.durum === 'tamam') && <div className={`k-mesaj ${s.kayit.durum}`}>{s.kayit.mesaj}</div>}
+
+      <div className="k-alt">
+        <div className="k-cubuk">
+          <button className="k-btn kirmizi" disabled title="Yakında">Pasife Al</button>
+          <button className="k-btn turuncu" onClick={() => setIleriAcik((x) => !x)}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
+          <button className="k-btn acikmavi" disabled title="Yakında">Ek Telefonlar</button>
+          <button className="k-btn beyaz" disabled title="Yakında">Ek Telefon Ata</button>
+          <button className="k-btn turuncu" disabled title="Yakında">Yeni Adres</button>
+          <button className="k-btn mavi" disabled title="Yakında">Adres Düzenle</button>
+        </div>
+        <div className="k-cubuk">
+          <button className="k-btn mavi" disabled title="Yakında">Müşteri Ekstresi</button>
+          <button className="k-btn turuncu" onClick={() => { s.temizle(); setSeciliSatir(null); setIleriAcik(false) }}>+ Yeni Sipariş</button>
+          <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
+          <input className="k-kutu" style={{ maxWidth: 150 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
+          <button className="k-btn kirmizi" disabled={seciliSatir == null} onClick={() => { if (seciliSatir != null) { s.adetYaz(seciliSatir, 0); setSeciliSatir(null) } }}>✕ Satır Sil</button>
+          <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>
+            ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Sipariş Kaydet'}
+          </button>
+        </div>
+      </div>
+
+      {yeniAcik && <YeniMusteri ilk={s.arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); s.musteriAc(id) }} />}
+    </div>
+  )
+}

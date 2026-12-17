@@ -4,6 +4,7 @@ import { sb, sorunBildir } from './lib/supabase'
 import { hataMetni } from './lib/format'
 import Giris from './pages/Giris'
 import SiparisAl from './pages/SiparisAl'
+import SiparisAlKlasik from './pages/SiparisAlKlasik'
 import Pano from './pages/Pano'
 
 type Sayfa = 'siparis' | 'pano'
@@ -12,6 +13,8 @@ export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
   const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
+  const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
+  useEffect(() => { localStorage.setItem('gorunum', klasik ? 'klasik' : 'yeni') }, [klasik])
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setOturum(data.session))
@@ -34,12 +37,13 @@ export default function App() {
           <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
         </nav>
         <div className="sag">
+          {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <span>{kullanici}</span>
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
       </header>
-      {sayfa === 'siparis' ? <SiparisAl /> : <Pano />}
+      {sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : <Pano />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>
   )
