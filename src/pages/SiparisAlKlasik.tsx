@@ -5,6 +5,7 @@ import { useSiparis, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
+import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
@@ -19,6 +20,8 @@ export default function SiparisAlKlasik() {
   const [ileriSayisi, setIleriSayisi] = useState(0)
   const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon'>('')
   const [islemHata, setIslemHata] = useState('')
+  const [arizaAcik, setArizaAcik] = useState(false)
+  const [arizaMesaj, setArizaMesaj] = useState('')
   const musteriGuncelle = async (alan: Record<string, unknown>) => {
     if (!musteri) return
     const { error } = await sb.from('musteri').update(alan).eq('id', musteri.id)
@@ -187,6 +190,7 @@ export default function SiparisAlKlasik() {
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 150 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
           <button className="k-btn kirmizi" disabled={seciliSatir == null} onClick={() => { if (seciliSatir != null) { s.adetYaz(seciliSatir, 0); setSeciliSatir(null) } }}>✕ Satır Sil</button>
+          <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>
             ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Sipariş Kaydet'}
           </button>
@@ -194,6 +198,9 @@ export default function SiparisAlKlasik() {
       </div>
 
       {islemHata && <div className="k-mesaj hata">{islemHata}</div>}
+      {arizaMesaj && <div className="k-mesaj" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
+      {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler}
+        kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && pencere === 'ekstre' && <EkstrePencere musteri={musteri} kapat={() => setPencere('')} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? adres : null} kapat={() => setPencere('')}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; bolge: { ad: string } | null }
 
@@ -134,7 +135,7 @@ export default function Pano() {
             <tbody>{teslim.map((s) => {
               const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(s.olusturuldu).getTime()) / 60000) : null
               const [et, renk] = odemeEtiket(s)
-              return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.urunler}</td><td className="sag">{tl(s.tutar)}</td>
+              return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
                 <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi geri al</button>{' '}
@@ -223,6 +224,26 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
   const dk = dakikaGecti(s.olusturuldu)
   const renk = bekleRengi(dk)
   const [et, er] = odemeEtiket(s)
+  if (s.tip === 'ariza') return (
+    <div className="pano-kart" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>
+      <span className="etiket" style={{ alignSelf: 'flex-start', background: ARIZA_RENK, color: '#fff' }}>ARIZA KAYDI</span>
+      <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
+      <span style={{ whiteSpace: 'pre-wrap' }}>{s.notlar}</span>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={async () => {
+          const c = prompt('Arıza nasıl giderildi?')
+          if (!c?.trim()) return
+          const { error } = await sb.rpc('ariza_kapat', { p_siparis: s.id, p_cozum: c })
+          if (error) { hataKaydet(error); alert(hataMetni(error)) }
+        }}>Arıza giderildi</button>
+        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, { plasiyer_id: Number(e.target.value) || null })}>
+          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+        </select>
+        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} arıza kaydı iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
+      </div>
+    </div>
+  )
   return (
     <div className="pano-kart" style={{ borderLeftColor: renk }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>

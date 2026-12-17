@@ -7,6 +7,7 @@ import { TeslimPencere, type S } from '../pages/Pano'
 import { TahsilatPencere } from '../pages/Kasa'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
+import { ARIZA_RENK } from '../components/ArizaPencere'
 
 type PS = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
@@ -14,6 +15,7 @@ type PS = {
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
+  tip: string; cozum: string | null
 }
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
@@ -53,7 +55,12 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
   }, [])
-  const uyarilar = useMemo(() => siparisUyarilari(liste ?? []), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => [
+    ...(liste ?? []).map((s) => s.tip === 'ariza'
+      ? { anahtar: `yeni-${s.id}`, baslik: '⚠ Yeni arıza kaydı', metin: `${s.musteri} · ${s.notlar ?? ''}`.slice(0, 140) }
+      : { anahtar: `yeni-${s.id}`, baslik: 'Yeni sipariş', metin: `${s.musteri}${s.urunler ? ` · ${s.urunler}` : ''}` }),
+    ...siparisUyarilari(liste ?? []),
+  ], [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
 
   return (
@@ -64,6 +71,14 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
       <div className="m-liste">
         {liste?.map((s) => {
           const dk = dakikaGecti(s.olusturuldu)
+          if (s.tip === 'ariza') return (
+            <button key={s.id} className="m-satir" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => setSecili(s)}>
+              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
+              <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span></div>
+              <div className="m-soluk">{[s.semt, s.adres].filter(Boolean).join(' · ')}</div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{s.notlar}</div>
+            </button>
+          )
           return (
             <button key={s.id} className="m-satir" style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => setSecili(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
@@ -79,7 +94,8 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
           )
         })}
       </div>
-      {secili && <SiparisDetay s={secili} kapat={() => setSecili(null)} teslim={() => { setTeslimEt(secili); setSecili(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
+      {secili && secili.tip === 'ariza' && <ArizaDetay s={secili} kapat={() => setSecili(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
+      {secili && secili.tip !== 'ariza' && <SiparisDetay s={secili} kapat={() => setSecili(null)} teslim={() => { setTeslimEt(secili); setSecili(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
       {teslimEt && <TeslimPencere s={teslimEt as unknown as S} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
     </>
   )
@@ -120,23 +136,63 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
   )
 }
 
+function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: string) => void }) {
+  const [cozum, setCozum] = useState('')
+  const [hata, setHata] = useState('')
+  const [bekle, setBekle] = useState(false)
+  const kapi = [s.apartman, s.dis_kapi && `No ${s.dis_kapi}`, s.ic_kapi && `D ${s.ic_kapi}`].filter(Boolean).join(' · ')
+  const giderildi = async () => {
+    if (!cozum.trim()) { setHata('Ne yaptığınızı kısaca yazın.'); return }
+    setBekle(true)
+    const { error } = await sb.rpc('ariza_kapat', { p_siparis: s.id, p_cozum: cozum })
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { kapat(); mesaj(`${s.musteri} arızası giderildi.`) }
+  }
+  return (
+    <div className="m-perde" onClick={kapat}>
+      <div className="m-kart-alt" style={{ borderTop: `6px solid ${ARIZA_RENK}` }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Arıza kaydı">
+        <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
+        <b style={{ fontSize: 18 }}>{s.musteri}</b>
+        <div>{[s.semt, s.mahalle].filter(Boolean).join(' / ')}</div>
+        {s.adres && <div><b>{s.adres}</b>{kapi ? ` · ${kapi}` : ''}</div>}
+        {s.tarif && <div className="m-soluk">Tarif: {s.tarif}</div>}
+        <div style={{ background: '#F5F0FF', borderRadius: 10, padding: 10, whiteSpace: 'pre-wrap', fontSize: 16 }}>{s.notlar}</div>
+        <div className="m-dugmeler">
+          {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
+          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{s.enlem ? <small>kayıtlı konum</small> : null}</a>
+        </div>
+        <textarea className="m-secim" rows={3} value={cozum} onChange={(e) => setCozum(e.target.value)} placeholder="Ne yaptınız? Örn. dedantör değiştirildi, kaçak yok" />
+        {hata && <div className="m-uyari kirmizi">{hata}</div>}
+        <button className="m-dugme-buyuk" style={{ background: ARIZA_RENK }} disabled={bekle} onClick={giderildi}>{bekle ? 'Kaydediliyor…' : 'Arıza giderildi'}</button>
+        <button className="m-dugme-ince" onClick={kapat}>Kapat</button>
+      </div>
+    </div>
+  )
+}
+
 // ---------- Teslim Edilenler ----------
 export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
   const { liste, hata } = usePlasiyerSiparisleri(plasiyer, true)
   const toplam = (liste ?? []).reduce((t, s) => t + Number(s.tutar), 0)
+  const siparisSayisi = (liste ?? []).filter((s) => s.tip !== 'ariza').length
   return (
     <>
       {hata && <div className="m-uyari kirmizi">{hata}</div>}
       {liste && liste.length === 0 && <p className="m-bos">Bugün teslim edilen sipariş yok.</p>}
       <div className="m-tablo">
         {liste?.map((s) => (
+          s.tip === 'ariza' ? (
+            <div key={s.id} className="m-tsatir" style={{ borderLeft: `5px solid ${ARIZA_RENK}` }}>
+              <div><b>{s.musteri}</b><small>{saat(s.teslim_zamani)} · <b style={{ color: ARIZA_RENK }}>Arıza</b> · {s.cozum}</small></div>
+            </div>
+          ) :
           <div key={s.id} className="m-tsatir">
             <div><b>{s.musteri}</b><small>{saat(s.teslim_zamani)} · {s.urunler}</small></div>
             <div className="sag"><b>{tl(s.tutar)}</b><small>{odemeAd(s)}</small></div>
           </div>
         ))}
       </div>
-      {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({liste.length})</span><b>{tl(toplam)}</b></div>}
+      {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({siparisSayisi})</span><b>{tl(toplam)}</b></div>}
     </>
   )
 }

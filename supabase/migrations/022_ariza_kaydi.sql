@@ -1,0 +1,3 @@
+-- Arıza kaydı: siparis.tip ('siparis'|'ariza'), siparis.cozum, ariza_kaydet, ariza_kapat; görünümlere tip/cozum;
+-- siparis_teslim arızayı reddeder; raporlar sadece tip='siparis' sayar.
+-- Uygulanan SQL Supabase'deki 022_ariza_kaydi migration'ındadır.

@@ -4,6 +4,7 @@ import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/forma
 import { useSiparis, urunKisa } from '../lib/useSiparis'
 import { EkstrePencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
+import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
 
@@ -16,6 +17,8 @@ export default function SiparisAl() {
   } = useSiparis()
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
+  const [arizaAcik, setArizaAcik] = useState(false)
+  const [arizaMesaj, setArizaMesaj] = useState('')
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -189,13 +192,17 @@ export default function SiparisAl() {
 
           {kayit.durum === 'hata' && <div className="uyari kirmizi">{kayit.mesaj}</div>}
           {kayit.durum === 'tamam' && <div className="uyari yesil">{kayit.mesaj}</div>}
+          {arizaMesaj && <div className="uyari" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
           <button className="dugme ana buyuk" disabled={!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor'} onClick={kaydet}>
             {kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Siparişi kaydet (Ctrl+Enter)'}
           </button>
+          <button className="dugme" style={{ borderColor: ARIZA_RENK, color: ARIZA_RENK, fontWeight: 700 }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>Arıza kaydı oluştur</button>
           {gecmis[0] && <span className="soluk kucuk">Son sipariş {tarih(gecmis[0].olusturuldu)} {saat(gecmis[0].olusturuldu)}</span>}
         </section>
       </div>
 
+      {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={adresId} plasiyerId={plasiyerId} plasiyerler={plasiyerler}
+        kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <EkstrePencere musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {yeniAcik && <YeniMusteri ilk={arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); musteriAc(id) }} />}
     </main>
