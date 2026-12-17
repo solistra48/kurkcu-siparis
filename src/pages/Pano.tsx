@@ -3,7 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number }
 type P = { id: number; ad: string; bolge: { ad: string } | null }
 
 const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin zorunlu', 'kirmizi'] : ['Tahsil edilecek', '']
@@ -129,7 +129,7 @@ export default function Pano() {
   )
 }
 
-function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: () => void }) {
+export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: () => void }) {
   const onceOdendi = s.odeme_durumu === 'tahsil_edildi'
   const [yontem, setYontem] = useState<string>(onceOdendi ? 'odendi' : s.odeme_durumu === 'cari' && s.cari_verilir ? 'cari' : s.odeme_yontemi ?? 'nakit')
   const [tutar, setTutar] = useState(String(Number(s.tutar)))

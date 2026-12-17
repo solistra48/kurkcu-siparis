@@ -8,13 +8,16 @@ import SiparisAlKlasik from './pages/SiparisAlKlasik'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
 import DepoSayfa from './pages/Depo'
+import Plasiyer from './pages/Plasiyer'
 
-type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo'
+type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer'
+type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
+  const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   useEffect(() => { localStorage.setItem('gorunum', klasik ? 'klasik' : 'yeni') }, [klasik])
 
@@ -23,6 +26,16 @@ export default function App() {
     const { data } = sb.auth.onAuthStateChange((_e, s) => setOturum(s))
     return () => data.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    const uid = oturum?.user.id
+    if (!uid) { setBen(null); return }
+    sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle().then(({ data }) => {
+      setBen(data ?? { rol: '', plasiyer_id: null })
+      if (data?.rol === 'plasiyer') setSayfa((x) => (x === 'depo' ? x : 'plasiyer'))
+    })
+  }, [oturum?.user.id])
+  const sadecePlasiyer = ben?.rol === 'plasiyer'
 
   useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}`) }, [sayfa])
 
@@ -35,9 +48,12 @@ export default function App() {
       <header className="ust">
         <div className="logo"><b>KT</b>Kürkçü Ticaret</div>
         <nav className="menu">
-          <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
-          <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
-          <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
+          {!sadecePlasiyer && <>
+            <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
+            <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
+            <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
+          </>}
+          <button className={sayfa === 'plasiyer' ? 'acik' : ''} onClick={() => setSayfa('plasiyer')}>{sadecePlasiyer ? 'Siparişlerim' : 'Plasiyer'}</button>
           <button className={sayfa === 'depo' ? 'acik' : ''} onClick={() => setSayfa('depo')}>Depo Sayımı</button>
         </nav>
         <div className="sag">
@@ -47,7 +63,9 @@ export default function App() {
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
       </header>
-      {sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
+      {sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} />
+        : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} />
+        : sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>
   )

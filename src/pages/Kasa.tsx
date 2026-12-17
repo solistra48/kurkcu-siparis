@@ -205,14 +205,14 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
   )
 }
 
-function TahsilatPencere({ kapat, bitti }: { kapat: () => void; bitti: () => void }) {
+export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic }: { kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
   const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
   const [bakiye, setBakiye] = useState<number | null>(null)
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
-  const [f, setF] = useState({ tutar: '', yontem: 'nakit', pos: '', plasiyer: '', aciklama: '' })
+  const [f, setF] = useState({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' })
   const [hata, setHata] = useState('')
   useEffect(() => {
     sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
@@ -227,6 +227,7 @@ function TahsilatPencere({ kapat, bitti }: { kapat: () => void; bitti: () => voi
     setMusteri(m); setSonuc([])
     const { data } = await sb.rpc('musteri_bakiye', { p_musteri: m.id }); setBakiye(Number(data))
   }
+  useEffect(() => { if (musteriBaslangic) sec(musteriBaslangic) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const kaydet = async () => {
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')

@@ -103,3 +103,26 @@ table.liste .sag { text-align: right; }
 .sayim-tablo.dokum tr:not(.ilk) td { border-top: none; }
 .sayim-tablo tr.tikla { cursor: pointer; }
 .sayim-tablo tr.tikla:hover td { background: var(--vurgu-acik); }
+
+.plasiyer-ekran { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin: 0 auto; width: 100%; }
+.pl-ozet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pl-ozet div { background: #fff; border: 1px solid var(--cizgi); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; }
+.pl-ozet span { font-size: 11px; color: var(--soluk); }
+.pl-ozet b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-kart { background: #fff; border: 1px solid var(--cizgi); border-left: 6px solid; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+.pl-ust { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pl-ust b { font-size: 16px; }
+.pl-adres { font-weight: 600; color: var(--koyu); }
+.pl-urun { font-weight: 700; }
+.pl-dugmeler { display: flex; gap: 6px; flex-wrap: wrap; }
+.pl-dugmeler > * { flex: 1; text-align: center; text-decoration: none; color: inherit; padding: 12px 8px; font-weight: 600; }
+.pl-dugmeler .dugme.ana, .pl-dugmeler .dugme.koyu { color: #fff; }
+.pl-dugmeler.alt { position: sticky; bottom: 0; background: var(--zemin); padding: 8px 0; }
+.pl-baslik { background: none; border: none; text-align: left; font-weight: 700; font-size: 15px; padding: 0; }
+.pl-satir { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--cizgi2); padding-top: 8px; font-size: 14px; }
+@media (max-width: 640px) {
+  .ust { padding: 8px 10px; gap: 8px; }
+  .ust .sag { margin-left: 0; width: 100%; justify-content: flex-end; }
+  .menu button { padding: 8px 10px; }
+  .pencere { padding: 14px; max-height: 92vh; overflow: auto; }
+}
