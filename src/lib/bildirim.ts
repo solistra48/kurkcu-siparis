@@ -40,17 +40,28 @@ export function useBildirimIzni() {
   return { izin, iste }
 }
 
+// Teşhis kaydı: bildirimin hangi adımda takıldığını görmek için
+export async function bildirimLog(olay: string, ayrinti: Record<string, unknown> = {}) {
+  try {
+    const { sb } = await import('./supabase')
+    await sb.from('bildirim_log').insert({ olay, ayrinti: { ...ayrinti, uygulama: UYGULAMA, native: Capacitor.isNativePlatform(), eklenti: Capacitor.isPluginAvailable('LocalNotifications'), gorunur: document.visibilityState } })
+  } catch { /* kayıt yazılamadı */ }
+}
+
 // Telefon uygulamasında gerçek Android bildirimi, tarayıcıda web bildirimi
 let bildirimNo = Math.floor(Date.now() / 1000) % 100000
 export async function bildirimGoster(baslik: string, metin: string, anahtar?: string) {
   try {
     if (UYGULAMA) {
-      if ((await LocalNotifications.checkPermissions()).display !== 'granted') await LocalNotifications.requestPermissions()
-      await LocalNotifications.schedule({ notifications: [{ id: ++bildirimNo, title: baslik, body: metin, extra: { anahtar } }] })
+      let izin = (await LocalNotifications.checkPermissions()).display
+      if (izin !== 'granted') izin = (await LocalNotifications.requestPermissions()).display
+      const sonuc = await LocalNotifications.schedule({ notifications: [{ id: ++bildirimNo, title: baslik, body: metin, extra: { anahtar } }] })
+      void bildirimLog('gonderildi', { anahtar, izin, sonuc })
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       new Notification(baslik, { body: metin, tag: anahtar })
-    }
-  } catch { /* bildirim gösterilemedi */ }
+      void bildirimLog('web_gonderildi', { anahtar })
+    } else void bildirimLog('gonderilemedi', { anahtar, sebep: 'izin yok / destek yok' })
+  } catch (e) { void bildirimLog('hata', { anahtar, hata: String(e) }) }
 }
 
 export type Uyari = { anahtar: string; baslik: string; metin: string }
@@ -95,10 +106,11 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
       const { data } = await q
       if (iptal || !data) return
       const liste = data as unknown as { id: number; tip: string; notlar: string | null; musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null }[]
-      if (!gorulen) { gorulen = new Set(liste.map((x) => x.id)); return }
+      if (!gorulen) { gorulen = new Set(liste.map((x) => x.id)); void bildirimLog('basladi', { plasiyer, bekleyen: liste.length }); return }
       const yeni = liste.filter((x) => !gorulen!.has(x.id))
       if (!yeni.length) return
       yeni.forEach((x) => gorulen!.add(x.id))
+      void bildirimLog('yeni_kayit', { plasiyer, idler: yeni.map((x) => x.id) })
       bip()
       for (const x of yeni.slice(0, 3)) {
         const ad = [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || x.musteri?.unvan || ''
@@ -109,7 +121,8 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
     let kanal: { unsubscribe: () => void } | null = null
     import('./supabase').then(({ sb }) => {
       if (iptal) return
-      const k = sb.channel(`yeni-kayit-${plasiyer ?? 'hepsi'}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => { void kontrol() }).subscribe()
+      const k = sb.channel(`yeni-kayit-${plasiyer ?? 'hepsi'}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => { void kontrol() })
+        .subscribe((durum) => { if (durum !== 'SUBSCRIBED') void bildirimLog('canli_baglanti', { durum }) })
       kanal = { unsubscribe: () => { sb.removeChannel(k) } }
     })
     // Canlı bağlantı koparsa da en geç 10 sn içinde yakalansın; uygulama öne gelince hemen bak
