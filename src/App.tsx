@@ -22,6 +22,7 @@ export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
   const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
+  const [yedekAcik, setYedekAcik] = useState(false)
   const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   const [mobil, setMobil] = useState(() => { const t = localStorage.getItem('mobil'); return t ? t === '1' : telefonMu() })
@@ -70,6 +71,7 @@ export default function App() {
         <div className="sag">
           {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
           <button onClick={() => mobilSec(true)}>Telefon görünümü</button>
+          {ben?.rol === 'yonetici' && <button onClick={() => setYedekAcik(true)}>Yedekler</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <span>{kullanici}</span>
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
@@ -79,6 +81,7 @@ export default function App() {
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
+      {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>
   )
@@ -112,6 +115,42 @@ function SorunPencere({ ekran, kapat }: { ekran: string; kapat: () => void }) {
             </div>
           </>
         )}
+      </div>
+    </div>
+  )
+}
+
+function YedekPencere({ kapat }: { kapat: () => void }) {
+  const [dosyalar, setDosyalar] = useState<{ name: string; boyut: number }[] | null>(null)
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    sb.storage.from('yedek').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } }).then(({ data, error }) => {
+      if (error) setHata(hataMetni(error))
+      else setDosyalar((data ?? []).map((d) => ({ name: d.name, boyut: Number(d.metadata?.size ?? 0) })))
+    })
+  }, [])
+  const indir = async (ad: string) => {
+    const { data, error } = await sb.storage.from('yedek').createSignedUrl(ad, 60, { download: true })
+    if (error) setHata(hataMetni(error)); else location.href = data.signedUrl
+  }
+  const tarih = (ad: string) => ad.match(/(\d{4})-(\d{2})-(\d{2})/)?.slice(1).reverse().join('.') ?? ad
+  return (
+    <div className="pencere-arka" onClick={kapat}>
+      <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yedekler">
+        <h2 style={{ fontSize: 18 }}>Gece yedekleri</h2>
+        <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda saklayın.</p>
+        {hata && <div className="uyari kirmizi">{hata}</div>}
+        {!dosyalar ? !hata && <p>Yükleniyor…</p> : dosyalar.length === 0 ? <p>Henüz yedek yok.</p> : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflow: 'auto' }}>
+            {dosyalar.map((d) => (
+              <div key={d.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid #EEF0F3' }}>
+                <span><b>{tarih(d.name)}</b> <small style={{ color: '#5B6472' }}>{(d.boyut / 1048576).toFixed(1)} MB</small></span>
+                <button className="dugme" onClick={() => indir(d.name)}>İndir</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="dugme koyu" onClick={kapat}>Kapat</button></div>
       </div>
     </div>
   )

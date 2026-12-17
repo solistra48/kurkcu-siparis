@@ -1,0 +1,3 @@
+-- Gece yedeği: 'yedek' kovası (sadece yönetici okur), anahtar kasada, tablo dökümü fonksiyonları,
+-- her gece 03:17 (İstanbul) pg_cron ile gece-yedegi Edge Function çağrılır. 30 gün saklanır.
+-- Uygulanan SQL Supabase'deki 017_gece_yedegi ve 018_gece_yedegi_zamanla migration'larındadır.
