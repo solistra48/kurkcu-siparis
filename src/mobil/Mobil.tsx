@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { Ikon, type IkonAd } from './ikonlar'
-import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TahsilatListesi } from './ekranlar'
+import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl } from './ekranlar'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'borclu'
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'gelen', ad: 'Gelen Siparişler', ikon: 'saat' },
   { ekran: 'teslim', ad: 'Teslim Edilenler', ikon: 'tik' },
   { ekran: 'tahsilat', ad: 'Tahsilat', ikon: 'para' },
-  { ekran: 'borclu', ad: 'Tahsilat Listesi (borçlular)', ikon: 'belge' },
   { ekran: 'kasa', ad: 'Kasa Raporu', ikon: 'grafik' },
   { ekran: 'gunsonu', ad: 'Gün Sonu (POS · Masraf)', ikon: 'fis' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
@@ -89,7 +88,6 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
           : ekran === 'depo' ? <DepoSayfa />
           : ekran === 'ekstre' ? <HesapEkstresi />
-          : ekran === 'borclu' ? <TahsilatListesi plasiyer={plasiyer} />
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />
           : null}
       </div>
