@@ -47,7 +47,7 @@ export default function App() {
   return (
     <>
       <header className="ust">
-        <div className="logo"><b>KT</b>Kürkçü Ticaret</div>
+        <div className="logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
         <nav className="menu">
           {!sadecePlasiyer && <>
             <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>

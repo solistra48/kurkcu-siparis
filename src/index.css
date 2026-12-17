@@ -18,7 +18,8 @@ h1, h2, h3 { margin: 0; }
 
 .ust { background: var(--lacivert); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 20px; }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
-.logo b { width: 30px; height: 30px; border-radius: 8px; background: var(--vurgu); display: grid; place-items: center; font-size: 14px; }
+.logo { background: #fff; border-radius: 8px; padding: 4px 10px; }
+.logo img { height: 36px; display: block; }
 .menu { display: flex; flex-wrap: wrap; gap: 4px; }
 .menu button { background: none; border: none; color: #C9D3E1; padding: 8px 14px; border-radius: 8px; font-size: 14px; }
 .menu button.acik { background: var(--lacivert2); color: #fff; font-weight: 600; }

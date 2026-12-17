@@ -20,9 +20,7 @@ export default function Giris() {
   return (
     <div className="giris-sayfa">
       <form className="kart" onSubmit={gir}>
-        <div className="logo" style={{ justifyContent: 'center', fontSize: 20, color: 'var(--yazi)' }}>
-          <b style={{ color: '#fff' }}>KT</b>Kürkçü Ticaret
-        </div>
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" style={{ width: '82%', margin: '6px auto 4px', display: 'block' }} />
         <label className="alan">Kullanıcı adı
           <input className="giris-kutu" autoComplete="username" value={ad} onChange={(e) => setAd(e.target.value)} required />
         </label>
