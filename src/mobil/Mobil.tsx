@@ -5,6 +5,7 @@ import { Ikon, type IkonAd } from './ikonlar'
 import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TalepEkrani } from './ekranlar'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
+import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
@@ -47,6 +48,9 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const menuyeDon = () => { if (location.hash.startsWith('#m-')) history.back(); else setEkran('menu') }
 
   const [sorunAcik, setSorunAcik] = useState(false)
+  useYeniKayitUyarisi(plasiyer)
+  const { izin, iste } = useBildirimIzni()
+  useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
   const baslik = MENU.find((m) => m.ekran === ekran)?.ad ?? ''
   const plAd = plasiyerler.find((p) => p.id === plasiyer)?.ad
 
@@ -66,6 +70,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             </button>
           ))}
         </nav>
+        {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>

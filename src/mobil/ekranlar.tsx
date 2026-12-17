@@ -56,12 +56,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
   }, [])
-  const uyarilar = useMemo(() => [
-    ...(liste ?? []).map((s) => s.tip === 'ariza'
-      ? { anahtar: `yeni-${s.id}`, baslik: '⚠ Yeni arıza kaydı', metin: `${s.musteri} · ${s.notlar ?? ''}`.slice(0, 140) }
-      : { anahtar: `yeni-${s.id}`, baslik: 'Yeni sipariş', metin: `${s.musteri}${s.urunler ? ` · ${s.urunler}` : ''}` }),
-    ...siparisUyarilari(liste ?? []),
-  ], [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => siparisUyarilari(liste ?? []), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
 
   return (

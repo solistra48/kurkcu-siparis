@@ -1,4 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
+
+const UYGULAMA = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications')
+
+// Telefon, dokunulmadan ses çalmaya izin vermez: ilk dokunuşta ses motorunu aç
+if (typeof window !== 'undefined') {
+  const ac = () => { try { ses ??= new AudioContext(); void ses.resume() } catch { /* ses yok */ } }
+  addEventListener('pointerdown', ac, { passive: true }); addEventListener('keydown', ac)
+}
 
 // Ekran açıkken uyarı: kısa ses + telefon titreşimi + (izin verildiyse) tarayıcı bildirimi.
 export const GECIKME_DK = 45
@@ -18,12 +28,29 @@ export function bip() {
   try { navigator.vibrate?.([200, 100, 200]) } catch { /* titreşim yok */ }
 }
 
-export function bildirimDestekli() { return typeof Notification !== 'undefined' }
+export function bildirimDestekli() { return UYGULAMA || typeof Notification !== 'undefined' }
 
 export function useBildirimIzni() {
-  const [izin, setIzin] = useState(() => (bildirimDestekli() ? Notification.permission : 'denied'))
-  const iste = async () => { if (bildirimDestekli()) setIzin(await Notification.requestPermission()) }
+  const [izin, setIzin] = useState<string>(() => (UYGULAMA ? 'default' : typeof Notification !== 'undefined' ? Notification.permission : 'denied'))
+  useEffect(() => { if (UYGULAMA) LocalNotifications.checkPermissions().then((p) => setIzin(p.display === 'granted' ? 'granted' : p.display === 'denied' ? 'denied' : 'default')).catch(() => {}) }, [])
+  const iste = async () => {
+    if (UYGULAMA) { const p = await LocalNotifications.requestPermissions(); setIzin(p.display === 'granted' ? 'granted' : 'denied') }
+    else if (typeof Notification !== 'undefined') setIzin(await Notification.requestPermission())
+  }
   return { izin, iste }
+}
+
+// Telefon uygulamasında gerçek Android bildirimi, tarayıcıda web bildirimi
+let bildirimNo = Math.floor(Date.now() / 1000) % 100000
+export async function bildirimGoster(baslik: string, metin: string, anahtar?: string) {
+  try {
+    if (UYGULAMA) {
+      if ((await LocalNotifications.checkPermissions()).display !== 'granted') await LocalNotifications.requestPermissions()
+      await LocalNotifications.schedule({ notifications: [{ id: ++bildirimNo, title: baslik, body: metin, extra: { anahtar } }] })
+    } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(baslik, { body: metin, tag: anahtar })
+    }
+  } catch { /* bildirim gösterilemedi */ }
 }
 
 export type Uyari = { anahtar: string; baslik: string; metin: string }
@@ -37,11 +64,7 @@ export function useUyariSesi(uyarilar: Uyari[]) {
     if (!yeni.length) return
     yeni.forEach((u) => gorulen.current!.add(u.anahtar))
     bip()
-    if (bildirimDestekli() && Notification.permission === 'granted') {
-      for (const u of yeni.slice(0, 3)) {
-        try { new Notification(u.baslik, { body: u.metin, tag: u.anahtar }) } catch { /* bazı telefonlarda sayfadan bildirim açılamaz */ }
-      }
-    }
+    for (const u of yeni.slice(0, 3)) void bildirimGoster(u.baslik, u.metin, u.anahtar)
   }, [uyarilar])
 }
 
@@ -57,4 +80,39 @@ export function siparisUyarilari(liste: { id: number; durum: string; olusturuldu
     if (s.tekrar_arama && s.son_arama) u.push({ anahtar: `ara-${s.id}-${s.son_arama}`, baslik: 'Müşteri tekrar aradı', metin: `${s.musteri}${s.plasiyer ? ` · ${s.plasiyer}` : ''}` })
   }
   return u
+}
+
+// Uygulama hangi ekranda olursa olsun: plasiyere yeni sipariş / arıza düşünce ses + bildirim
+export function useYeniKayitUyarisi(plasiyer: number | null) {
+  useEffect(() => {
+    let gorulen: Set<number> | null = null
+    let iptal = false
+    const kontrol = async () => {
+      const { sb } = await import('./supabase')
+      let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan)').in('durum', ['yeni', 'yolda'])
+        .gte('olusturuldu', new Date(Date.now() - 2 * 864e5).toISOString())
+      if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
+      const { data } = await q
+      if (iptal || !data) return
+      const liste = data as unknown as { id: number; tip: string; notlar: string | null; musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null }[]
+      if (!gorulen) { gorulen = new Set(liste.map((x) => x.id)); return }
+      const yeni = liste.filter((x) => !gorulen!.has(x.id))
+      if (!yeni.length) return
+      yeni.forEach((x) => gorulen!.add(x.id))
+      bip()
+      for (const x of yeni.slice(0, 3)) {
+        const ad = [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || x.musteri?.unvan || ''
+        void bildirimGoster(x.tip === 'ariza' ? '⚠ Yeni arıza kaydı' : 'Yeni sipariş', x.tip === 'ariza' ? `${ad} · ${x.notlar ?? ''}`.slice(0, 140) : ad, `yeni-${x.id}`)
+      }
+    }
+    kontrol()
+    let kanal: { unsubscribe: () => void } | null = null
+    import('./supabase').then(({ sb }) => {
+      if (iptal) return
+      const k = sb.channel(`yeni-kayit-${plasiyer ?? 'hepsi'}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => { void kontrol() }).subscribe()
+      kanal = { unsubscribe: () => { sb.removeChannel(k) } }
+    })
+    const t = setInterval(kontrol, 60_000)
+    return () => { iptal = true; clearInterval(t); kanal?.unsubscribe() }
+  }, [plasiyer])
 }
