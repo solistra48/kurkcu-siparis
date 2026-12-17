@@ -1,0 +1,2 @@
+-- acilis_bakiye tablosu (MAVA devri); musteri_bakiye, musteri_ekstre (Devir satırı, arıza hariç), borclu_listesi açılış bakiyesini içerir.
+-- Uygulanan SQL Supabase'deki 023_acilis_bakiyesi migration'ındadır.

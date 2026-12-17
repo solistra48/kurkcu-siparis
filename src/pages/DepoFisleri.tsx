@@ -89,6 +89,18 @@ function YeniFis({ depolar, urunler, kapat, bitti }: { depolar: Depo[]; urunler:
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
+  const [mevcut, setMevcut] = useState<Record<string, number>>({})
+  useEffect(() => {
+    if (!cikis) { setMevcut({}); return }
+    sb.rpc('depo_durum', { p_gun: gun, p_depo: cikis }).then(({ data }) => {
+      const m: Record<string, number> = {}
+      for (const r of (data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_bos: number; beklenen_arizali: number }[]) {
+        m[`${r.urun_id}-dolu`] = r.beklenen_dolu; m[`${r.urun_id}-bos`] = r.beklenen_bos; m[`${r.urun_id}-arizali`] = r.beklenen_arizali
+      }
+      setMevcut(m)
+    })
+  }, [cikis, gun])
+  const asan = (k: string) => { const n = hesapla(adet[k] ?? ''); return n != null && n > 0 && mevcut[k] != null && n > mevcut[k] }
 
   const kaydet = async () => {
     setHata('')
@@ -103,6 +115,8 @@ function YeniFis({ depolar, urunler, kapat, bitti }: { depolar: Depo[]; urunler:
       if (n > 0) satirlar.push({ urun_id: u.id, durum: a, miktar: n })
     }
     if (!satirlar.length) { setHata('En az bir ürün adedi girin.'); return }
+    const eksi = urunler.flatMap((u) => ALANLAR.filter(([a]) => asan(`${u.id}-${a}`)).map(([a, ad]) => `${u.ad} ${ad.toLocaleLowerCase('tr-TR')}: ${mevcut[`${u.id}-${a}`]} var`))
+    if (eksi.length && !confirm(`Çıkış deposunda yeterli görünmüyor, fiş kaydedilirse eksiye düşer:\n\n${eksi.join('\n')}\n\nYine de kaydedilsin mi?`)) return
     setBekle(true)
     const { error } = await sb.rpc('depo_hareket_ekle', { p: { tur: 'transfer', gun, depo_id: cikis, karsi_depo_id: giris, aciklama, satirlar } })
     setBekle(false)
@@ -141,13 +155,14 @@ function YeniFis({ depolar, urunler, kapat, bitti }: { depolar: Depo[]; urunler:
             <tr key={u.id}>
               <td>{u.ad}</td>
               {ALANLAR.map(([a]) => (
-                <td key={a}><input className="giris-kutu" style={{ padding: '6px 8px', textAlign: 'right' }} inputMode="numeric" value={adet[`${u.id}-${a}`] ?? ''}
-                  onChange={(e) => setAdet((x) => ({ ...x, [`${u.id}-${a}`]: e.target.value }))} aria-label={`${u.ad} ${a}`} /></td>
+                <td key={a}><input className="giris-kutu" style={{ padding: '6px 8px', textAlign: 'right', ...(asan(`${u.id}-${a}`) ? { borderColor: 'var(--kirmizi)', color: 'var(--kirmizi)' } : {}) }} inputMode="numeric" value={adet[`${u.id}-${a}`] ?? ''}
+                  onChange={(e) => setAdet((x) => ({ ...x, [`${u.id}-${a}`]: e.target.value }))} aria-label={`${u.ad} ${a}`} />
+                  {mevcut[`${u.id}-${a}`] != null && <small style={{ display: 'block', textAlign: 'right', color: asan(`${u.id}-${a}`) || mevcut[`${u.id}-${a}`] < 0 ? 'var(--kirmizi)' : 'var(--soluk)' }}>var: {mevcut[`${u.id}-${a}`]}</small>}</td>
               ))}
             </tr>
           ))}</tbody>
         </table>
-        <small className="soluk">Adetlere "14+6" gibi toplama yazabilirsiniz.</small>
+        <small className="soluk">Adetlere "14+6" gibi toplama yazabilirsiniz. "var" çıkış deposunda son sayım ve hareketlere göre olması gereken adettir; aşan adet kırmızı görünür.</small>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>

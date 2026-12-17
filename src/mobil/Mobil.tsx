@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { sb } from '../lib/supabase'
+import { sb, sorunBildir } from '../lib/supabase'
+import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
 import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl } from './ekranlar'
 import GunSonu from '../pages/GunSonu'
@@ -44,6 +45,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const ac = (e: Ekran) => { history.pushState(null, '', `${location.pathname}#m-${e}`); setEkran(e) }
   const menuyeDon = () => { if (location.hash.startsWith('#m-')) history.back(); else setEkran('menu') }
 
+  const [sorunAcik, setSorunAcik] = useState(false)
   const baslik = MENU.find((m) => m.ekran === ekran)?.ad ?? ''
   const plAd = plasiyerler.find((p) => p.id === plasiyer)?.ad
 
@@ -65,8 +67,10 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         </nav>
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
+          <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
+        {sorunAcik && <MobilSorun kapat={() => setSorunAcik(false)} />}
       </div>
     )
   }
@@ -90,6 +94,32 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />
           : null}
+      </div>
+    </div>
+  )
+}
+
+function MobilSorun({ kapat }: { kapat: () => void }) {
+  const [metin, setMetin] = useState('')
+  const [durum, setDurum] = useState('')
+  const gonder = async () => {
+    if (metin.trim().length < 3) { setDurum('Ne olduğunu kısaca yazın.'); return }
+    setDurum('gonderiliyor')
+    try { await sorunBildir('telefon', metin); setDurum('tamam') } catch (e) { setDurum(hataMetni(e)) }
+  }
+  return (
+    <div className="m-perde" onClick={kapat}>
+      <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sorun bildir">
+        <b style={{ fontSize: 18 }}>Sorun bildir</b>
+        {durum === 'tamam' ? <>
+          <div className="m-uyari yesil">Kaydedildi, en kısa sürede bakılacak.</div>
+          <button className="m-dugme-buyuk" onClick={kapat}>Tamam</button>
+        </> : <>
+          <textarea className="m-secim" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} autoFocus placeholder="Örn. Teslim et'e bastım, hata verdi" />
+          {durum && durum !== 'gonderiliyor' && <div className="m-uyari kirmizi">{durum}</div>}
+          <button className="m-dugme-buyuk" disabled={durum === 'gonderiliyor'} onClick={gonder}>Gönder</button>
+          <button className="m-dugme-ince" onClick={kapat}>Vazgeç</button>
+        </>}
       </div>
     </div>
   )
