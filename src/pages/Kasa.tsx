@@ -4,7 +4,7 @@ import { tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import './klasik.css'
 
 type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number }
-type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null }
+type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number }
 type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null; plasiyer: { ad: string } | null }
 
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -91,6 +91,7 @@ export default function Kasa() {
         </div>
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen). Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
 
+        {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} />}
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} />}
 
         <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, color: '#2C3E50', marginTop: 10 }}>STOK RAPORU</h2>
@@ -177,8 +178,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
       <section style={{ flex: '1 1 320px', maxWidth: 400, background: '#fff', border: '2px solid #2C3E50', padding: 14, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#2C3E50' }}>
         <h3 style={{ fontSize: 16 }}>KASA HESABI {kapali && <span className="etiket yesil">Kapandı {saat(hesap.kapandi)}</span>}</h3>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Nakit tahsilat</span><b>{sayi(hesap.nakit_giren)}</b></div>
-        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Nakit masraf (kasa + plasiyer)</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
         <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Kasada olması gereken</span><b style={{ fontSize: 18 }}>{sayi(hesap.olmasi_gereken)}</b></div>
         <div style={{ fontWeight: 700, marginTop: 6 }}>Küpür sayımı</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
@@ -254,6 +256,111 @@ function TahsilatPencere({ kapat, bitti }: { kapat: () => void; bitti: () => voi
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" onClick={kaydet}>Kaydet</button></div>
+      </div>
+    </div>
+  )
+}
+
+type HesapDurum = { plasiyer_id: number; plasiyer: string; son_hesap: string | null; son_tutar: number | null; acik_gun: number; ilk_acik_gun: string | null; teslim_etmeli: number }
+type HesapGun = { gun: string; nakit: number; masraf: number; teslim: number }
+type Teslim = { id: number; zaman: string; tutar: number; aciklama: string | null; plasiyer: { ad: string } | null }
+
+function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void }) {
+  const [liste, setListe] = useState<HesapDurum[]>([])
+  const [bugunAlinan, setBugunAlinan] = useState<Teslim[]>([])
+  const [secili, setSecili] = useState<HesapDurum | null>(null)
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(async () => {
+    const [d, t] = await Promise.all([
+      sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
+      sb.from('hesap_teslim').select('id, zaman, tutar, aciklama, plasiyer:plasiyer_id(ad)').eq('gun', gun).order('zaman'),
+    ])
+    const e = d.error ?? t.error
+    if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
+    setListe((d.data ?? []) as HesapDurum[]); setBugunAlinan((t.data ?? []) as unknown as Teslim[])
+  }, [gun])
+  useEffect(() => { yukle() }, [yukle])
+  const bitti = () => { setSecili(null); yukle(); yenile() }
+  const sil = async (id: number) => {
+    if (!confirm('Bu hesap teslimi silinsin mi?')) return
+    const { error } = await sb.from('hesap_teslim').delete().eq('id', id)
+    if (error) setHata(hataMetni(error)); else { yukle(); yenile() }
+  }
+  const gorunen = liste.filter((x) => Number(x.teslim_etmeli) || x.acik_gun || x.son_hesap)
+  const gunAd = (g: string) => new Date(g).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <h3 style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
+      <div style={{ overflowX: 'auto', background: '#fff' }}>
+        <table className="k-tablo sol">
+          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM ETMESİ GEREKEN</th><th></th></tr></thead>
+          <tbody>
+            {gorunen.map((x) => (
+              <tr key={x.plasiyer_id}>
+                <td>{x.plasiyer.toLocaleUpperCase('tr-TR')}</td>
+                <td>{x.son_hesap ? `${new Date(x.son_hesap).toLocaleDateString('tr-TR')} ${saat(x.son_hesap)} · ${sayi(x.son_tutar)}` : '—'}</td>
+                <td style={{ color: x.acik_gun >= 2 ? '#B91C1C' : undefined, fontWeight: x.acik_gun >= 2 ? 700 : undefined }}>{x.acik_gun ? `${x.acik_gun} gün (${gunAd(x.ilk_acik_gun!)}’den beri)` : '—'}</td>
+                <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
+                <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>Hesap al</button></td>
+              </tr>
+            ))}
+            {gorunen.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center' }}>Teslim edilecek plasiyer hesabı yok</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {bugunAlinan.length > 0 && (
+        <div style={{ fontSize: 13, color: '#2C3E50' }}>
+          <b>Bu gün alınan hesaplar: </b>
+          {bugunAlinan.map((t) => <span key={t.id} style={{ marginRight: 12 }}>{t.plasiyer?.ad} {sayi(t.tutar)} ₺ ({saat(t.zaman)}) <button className="k-btn kirmizi" style={{ padding: '0 6px' }} onClick={() => sil(t.id)} aria-label="Hesap teslimini sil">✕</button></span>)}
+        </div>
+      )}
+      <span style={{ fontSize: 12, color: '#2C3E50' }}>Teslim etmesi gereken = topladığı nakit − cebinden ödediği masraf − önceden teslim ettiği. Eksik ya da fazla verirse fark bir sonraki hesaba devreder.</span>
+      {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
+      {secili && <HesapAlPencere gun={gun} d={secili} kapat={() => setSecili(null)} bitti={bitti} />}
+    </section>
+  )
+}
+
+function HesapAlPencere({ gun, d, kapat, bitti }: { gun: string; d: HesapDurum; kapat: () => void; bitti: () => void }) {
+  const [gunler, setGunler] = useState<HesapGun[]>([])
+  const [tutar, setTutar] = useState(String(Number(d.teslim_etmeli)).replace('.', ','))
+  const [aciklama, setAciklama] = useState('')
+  const [hata, setHata] = useState('')
+  const [bekle, setBekle] = useState(false)
+  useEffect(() => {
+    sb.rpc('plasiyer_nakit_gunleri', { p_plasiyer: d.plasiyer_id, p_bitis: gun }).then(({ data }) => {
+      const t = (data ?? []) as HesapGun[]
+      setGunler(d.ilk_acik_gun ? t.filter((x) => x.gun >= d.ilk_acik_gun!) : t.slice(-10))
+    })
+  }, [d, gun])
+  const girilen = Number(tutar.replace(/\./g, '').replace(',', '.'))
+  const fark = girilen - Number(d.teslim_etmeli)
+  const kaydet = async () => {
+    if (!(girilen >= 0) || Number.isNaN(girilen)) return setHata('Tutarı kontrol edin.')
+    setBekle(true)
+    const { error } = await sb.from('hesap_teslim').insert({ plasiyer_id: d.plasiyer_id, gun, tutar: girilen, aciklama: aciklama || null })
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
+  }
+  return (
+    <div className="pencere-arka" onClick={kapat}>
+      <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Hesap al">
+        <h2 style={{ fontSize: 18 }}>Hesap al · {d.plasiyer}</h2>
+        <table className="k-tablo sol" style={{ fontSize: 13 }}>
+          <thead><tr><th>GÜN</th><th>NAKİT</th><th>MASRAF</th><th>TESLİM</th></tr></thead>
+          <tbody>{gunler.map((x) => <tr key={x.gun}><td>{new Date(x.gun).toLocaleDateString('tr-TR')}</td><td>{sayi(x.nakit)}</td><td>{Number(x.masraf) ? `−${sayi(x.masraf)}` : ''}</td><td>{Number(x.teslim) ? `−${sayi(x.teslim)}` : ''}</td></tr>)}</tbody>
+        </table>
+        <div className="toplam"><span>Teslim etmesi gereken</span><b>{sayi(d.teslim_etmeli)} ₺</b></div>
+        <label className="alan">Alınan nakit<input className="giris-kutu" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} /></label>
+        {tutar && !Number.isNaN(girilen) && Math.abs(fark) >= 0.01 && (
+          <div className={`uyari ${fark < 0 ? 'kirmizi' : 'turuncu'}`}>{fark < 0 ? `${sayi(-fark)} ₺ eksik. Plasiyerin bir sonraki hesabına eklenir.` : `${sayi(fark)} ₺ fazla. Bir sonraki hesabından düşülür.`}</div>
+        )}
+        <label className="alan">Not<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="İsteğe bağlı" /></label>
+        {hata && <div className="uyari kirmizi">{hata}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button className="dugme" onClick={kapat}>Vazgeç</button>
+          <button className="dugme ana" disabled={bekle} onClick={kaydet}>Hesabı aldım</button>
+        </div>
       </div>
     </div>
   )
