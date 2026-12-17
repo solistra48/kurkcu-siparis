@@ -14,6 +14,7 @@ import Tanimlar from './pages/Tanimlar'
 import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
+import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
@@ -34,6 +35,7 @@ export default function App() {
   const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : location.hash === '#talep' ? 'talep' : location.hash === '#alis' ? 'alis' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
+  const [komutAcik, setKomutAcik] = useState(false)
   const [bekleyenTalep, setBekleyenTalep] = useState(0)
   useEffect(() => {
     if (!oturum) return
@@ -106,6 +108,7 @@ export default function App() {
         <div className="sag">
           {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
           <button onClick={() => mobilSec(true)}>Telefon görünümü</button>
+          {!sadecePlasiyer && <button onClick={() => setKomutAcik(true)} title="Yazarak sipariş ver">⚡ Komutla sipariş</button>}
           {ben?.rol === 'yonetici' && <button onClick={() => setYedekAcik(true)}>Yedekler</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <span>{kullanici}</span>
@@ -123,6 +126,7 @@ export default function App() {
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
+      {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}
       {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
     </>

@@ -1,0 +1,2 @@
+-- ad_sade(), musteri_serbest_ara(q): boşluk/yazım farkına dayanıklı müşteri araması (komutla sipariş için).
+-- Uygulanan SQL Supabase'deki 034_serbest_musteri_arama migration'ındadır.
