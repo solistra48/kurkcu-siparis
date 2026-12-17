@@ -1,0 +1,2 @@
+-- alacak_seyri(bas, bit, plasiyer): dönem dönem veresiye, eski borçtan tahsilat, dönem sonu toplam alacak.
+-- Uygulanan SQL Supabase'deki 031_alacak_seyri migration'ındadır.

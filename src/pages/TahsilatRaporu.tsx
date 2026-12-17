@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tarih, saat } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import AlacakGrafigi from '../components/AlacakGrafigi'
 
 type Satir = { id: number; zaman: string; musteri: string; musteri_id: number; plasiyer: string | null; yontem: string; pos: string | null; aciklama: string | null; tutar: number; durum: string; fis_no: number | null; satis: boolean }
 type Veri = {
@@ -76,6 +77,7 @@ export default function TahsilatRaporu() {
           {n(o.onaysiz) > 0 && <Kutu baslik="Onay bekleyen" deger={tl(o.onaysiz)} alt="Günlük Kasa'da onaylanmadı" renk="var(--turuncu)" />}
           {n(o.indirim) > 0 && <Kutu baslik="İndirim" deger={tl(o.indirim)} alt="toplama katılmadı" />}
         </div>
+        <AlacakGrafigi bas={bas} bit={bit} plasiyer={plasiyer || null} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, alignItems: 'start' }}>
           <div className="kart">
             <h2 style={{ fontSize: 16, margin: 0 }}>Tahsilat yapana göre</h2>
