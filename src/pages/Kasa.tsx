@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
+import './klasik.css'
+
+type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number }
+type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null }
+type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null }
+
+const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const KUPURLER = [200, 100, 50, 20, 10, 5, 1, 0.5]
+const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
+
+export default function Kasa() {
+  const [gun, setGun] = useState(bugun())
+  const [depo, setDepo] = useState<number | ''>('')
+  const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
+  const [poslar, setPoslar] = useState<string[]>([])
+  const [satirlar, setSatirlar] = useState<Satir[] | null>(null)
+  const [hesap, setHesap] = useState<KasaHesap | null>(null)
+  const [masraflar, setMasraflar] = useState<Masraf[]>([])
+  const [hata, setHata] = useState('')
+  const [tahsilatAcik, setTahsilatAcik] = useState(false)
+
+  useEffect(() => {
+    sb.from('depo').select('id, ad').order('ad').then(({ data }) => setDepolar(data ?? []))
+    sb.from('pos').select('ad').eq('aktif', true).order('id').then(({ data }) => setPoslar((data ?? []).map((p) => p.ad)))
+  }, [])
+
+  const yukle = useCallback(async () => {
+    setHata('')
+    const [r, k, m] = await Promise.all([
+      sb.rpc('gunluk_kasa', { p_gun: gun, p_depo: depo || null }),
+      sb.rpc('kasa_hesabi', { p_gun: gun }),
+      sb.from('masraf').select('id, zaman, aciklama, tutar, odeme, kalem:masraf_kalemi(ad)').eq('gun', gun).order('zaman'),
+    ])
+    const e = r.error ?? k.error ?? m.error
+    if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
+    setSatirlar((r.data ?? []) as Satir[])
+    setHesap(((k.data ?? []) as KasaHesap[])[0] ?? null)
+    setMasraflar((m.data ?? []) as unknown as Masraf[])
+  }, [gun, depo])
+  useEffect(() => { yukle() }, [yukle])
+
+  const gorunen = (satirlar ?? []).filter((s) => Number(s.ciro) || Number(s.toplam_tahsilat) || Number(s.indirim))
+  const toplam = (k: keyof Satir) => gorunen.reduce((x, s) => x + Number(s[k] ?? 0), 0)
+  const posToplam = (ad: string) => gorunen.reduce((x, s) => x + Number(s.pos?.[ad] ?? 0), 0)
+  const renk = (n: number) => (n < 0 ? '#B91C1C' : n > 0 ? '#166534' : undefined)
+
+  return (
+    <div className="klasik">
+      <div className="k-baslik">Günlük Kasa</div>
+      <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, color: '#2C3E50' }}>GÜNLÜK KASA RAPORU</h2>
+        <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
+            <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+          </select>
+          <input className="k-kutu" style={{ width: 165 }} type="date" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" />
+          <button className="k-btn kirmizi" style={{ height: 33 }} onClick={yukle}>Ara</button>
+          <button className="k-btn mavi" style={{ height: 33, marginLeft: 'auto' }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button>
+        </div>
+        {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
+
+        <div style={{ overflowX: 'auto', background: '#fff' }}>
+          <table className="k-tablo kasa">
+            <thead><tr>
+              <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
+              {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th>
+            </tr></thead>
+            <tbody>
+              {gorunen.map((s) => (
+                <tr key={s.plasiyer_id}>
+                  <td>{s.personel.toLocaleUpperCase('tr-TR')}</td><td>{sayi(s.ciro)}</td><td>{sayi(s.nakit)}</td><td>{sayi(s.banka)}</td><td>{sayi(s.cek)}</td><td>{sayi(s.indirim)}</td>
+                  {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
+                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}</td>
+                  <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
+                </tr>
+              ))}
+              {satirlar && gorunen.length === 0 && <tr><td colSpan={11 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
+            </tbody>
+            {gorunen.length > 0 && <tfoot><tr>
+              <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
+              {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td>
+            </tr></tfoot>}
+          </table>
+        </div>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen).</span>
+
+        {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} />}
+
+        <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, color: '#2C3E50', marginTop: 10 }}>STOK RAPORU</h2>
+        <div style={{ background: '#fff', padding: 12, textAlign: 'center', fontSize: 13 }}>Depo stok hareketleri (devir, giren, transfer, zayi, satılan, kalan) bir sonraki adımda eklenecek.</div>
+      </div>
+      {tahsilatAcik && <TahsilatPencere kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
+    </div>
+  )
+}
+
+function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void }) {
+  const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
+  const [m, setM] = useState({ kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit' })
+  const [kupur, setKupur] = useState<Record<string, number>>(hesap.kupurler ?? {})
+  const [hata, setHata] = useState('')
+  useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setKalemler(data ?? [])) }, [])
+  useEffect(() => { setKupur(hesap.kupurler ?? {}) }, [hesap.kupurler, gun])
+
+  const sayilan = useMemo(() => KUPURLER.reduce((x, k) => x + k * (kupur[String(k)] ?? 0), 0), [kupur])
+  const kapali = !!hesap.kapandi
+  const fark = sayilan - Number(hesap.olmasi_gereken)
+
+  const masrafEkle = async () => {
+    const tutar = Number(m.tutar.replace(/\./g, '').replace(',', '.'))
+    if (!m.kalem_id || !(tutar > 0)) return setHata('Kalem ve tutar girin.')
+    const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), aciklama: m.aciklama || null, tutar, odeme: m.odeme })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setHata(''); setM({ ...m, aciklama: '', tutar: '' }); yenile()
+  }
+  const masrafSil = async (id: number) => {
+    if (!confirm('Masraf silinsin mi?')) return
+    const { error } = await sb.from('masraf').delete().eq('id', id)
+    if (error) setHata(hataMetni(error)); else yenile()
+  }
+  const kapat = async () => {
+    if (!confirm(`Kasa ${sayi(sayilan)} ₺ sayılan tutarla kapatılsın mı? Bu tutar sonraki günün devri olur.${fark ? ` Fark: ${sayi(fark)} ₺` : ''}`)) return
+    const { data: u } = await sb.auth.getUser()
+    const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, sayilan, kupurler: kupur, kapatan: u.user?.id, kapandi: new Date().toISOString() })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yenile()
+  }
+  const ac = async () => {
+    if (!confirm('Kapanmış kasa tekrar açılsın mı?')) return
+    const { error } = await sb.from('kasa_gunu').update({ kapandi: null }).eq('gun', gun)
+    if (error) setHata(hataMetni(error)); else yenile()
+  }
+
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+      <section style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h3 style={{ color: '#2C3E50', fontSize: 16 }}>MASRAFLAR</h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
+          <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
+            <option value="">Kalem seçin</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+          </select>
+          <input className="k-kutu" style={{ flex: '2 1 200px' }} placeholder="Açıklama" value={m.aciklama} onChange={(e) => setM({ ...m, aciklama: e.target.value })} />
+          <input className="k-kutu" style={{ flex: '1 1 100px', textAlign: 'right' }} placeholder="Tutar" inputMode="decimal" value={m.tutar} onChange={(e) => setM({ ...m, tutar: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && masrafEkle()} />
+          <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.odeme} onChange={(e) => setM({ ...m, odeme: e.target.value })} aria-label="Ödeme">
+            <option value="kasadan_nakit">Kasadan nakit</option><option value="kart">Kart</option><option value="plasiyer_odedi">Plasiyer ödedi</option>
+          </select>
+          <button className="k-btn turuncu" onClick={masrafEkle}>Ekle</button>
+        </div>
+        <div style={{ background: '#fff' }}>
+          <table className="k-tablo sol">
+            <thead><tr><th>SAAT</th><th>KALEM</th><th>AÇIKLAMA</th><th>ÖDEME</th><th>TUTAR</th><th></th></tr></thead>
+            <tbody>
+              {masraflar.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td>{x.kalem?.ad}</td><td>{x.aciklama}</td><td>{odemeAd[x.odeme]}</td><td>{sayi(x.tutar)}</td>
+                <td><button className="k-btn kirmizi" style={{ padding: '2px 8px' }} onClick={() => masrafSil(x.id)} aria-label="Masrafı sil">✕</button></td></tr>)}
+              {masraflar.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center' }}>Masraf yok</td></tr>}
+            </tbody>
+            <tfoot><tr><td colSpan={4}>TOPLAM</td><td>{sayi(masraflar.reduce((x, y) => x + Number(y.tutar), 0))}</td><td></td></tr></tfoot>
+          </table>
+        </div>
+        {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
+      </section>
+
+      <section style={{ flex: '1 1 320px', maxWidth: 400, background: '#fff', border: '2px solid #2C3E50', padding: 14, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#2C3E50' }}>
+        <h3 style={{ fontSize: 16 }}>KASA HESABI {kapali && <span className="etiket yesil">Kapandı {saat(hesap.kapandi)}</span>}</h3>
+        <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Nakit tahsilat</span><b>{sayi(hesap.nakit_giren)}</b></div>
+        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Kasada olması gereken</span><b style={{ fontSize: 18 }}>{sayi(hesap.olmasi_gereken)}</b></div>
+        <div style={{ fontWeight: 700, marginTop: 6 }}>Küpür sayımı</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
+          {KUPURLER.map((k) => (
+            <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 50, textAlign: 'right', fontWeight: 700 }}>{k < 1 ? '50 kr' : `${k} ₺`}</span><span>×</span>
+              <input className="k-kutu" style={{ width: 64, height: 28, textAlign: 'right' }} type="number" min={0} disabled={kapali} value={kupur[String(k)] ?? ''}
+                onChange={(e) => setKupur({ ...kupur, [String(k)]: Math.max(0, parseInt(e.target.value, 10) || 0) })} aria-label={`${k} adedi`} />
+            </label>
+          ))}
+        </div>
+        <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
+        <div className="k-hesap" style={{ padding: '6px 8px', background: fark === 0 ? '#E7F5EC' : '#FDE8E8', color: fark === 0 ? '#166534' : '#991B1B' }}>
+          <span>Fark</span><b>{fark === 0 ? 'Tamam' : `${fark > 0 ? '+' : ''}${sayi(fark)}`}</b></div>
+        {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ Günü kapat</button>}
+        <span style={{ fontSize: 12 }}>Devir, kapanan son günün sayılan tutarından gelir (pazar atlanır).</span>
+      </section>
+    </div>
+  )
+}
+
+function TahsilatPencere({ kapat, bitti }: { kapat: () => void; bitti: () => void }) {
+  const [q, setQ] = useState('')
+  const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
+  const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
+  const [bakiye, setBakiye] = useState<number | null>(null)
+  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
+  const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
+  const [f, setF] = useState({ tutar: '', yontem: 'nakit', pos: '', plasiyer: '', aciklama: '' })
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
+    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
+  }, [])
+  useEffect(() => {
+    if (musteri || q.trim().length < 2) { setSonuc([]); return }
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q }).then(({ data }) => setSonuc(data ?? [])), 300)
+    return () => clearTimeout(t)
+  }, [q, musteri])
+  const sec = async (m: { id: number; ad: string | null; soyad: string | null }) => {
+    setMusteri(m); setSonuc([])
+    const { data } = await sb.rpc('musteri_bakiye', { p_musteri: m.id }); setBakiye(Number(data))
+  }
+  const kaydet = async () => {
+    const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
+    if (!musteri) return setHata('Müşteri seçin.')
+    if (!(tutar > 0)) return setHata('Tutar girin.')
+    if (f.yontem === 'kart' && !f.pos) return setHata('POS seçin.')
+    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: f.yontem === 'kart' ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || 'Cariden tahsilat' })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
+  }
+  return (
+    <div className="pencere-arka" onClick={kapat}>
+      <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Tahsilat ekle">
+        <h2 style={{ fontSize: 18 }}>Tahsilat ekle (cariden)</h2>
+        {!musteri ? (
+          <>
+            <input className="giris-kutu" autoFocus placeholder="Müşteri: telefon, isim…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="sonuclar" style={{ maxHeight: 240 }}>{sonuc.map((s) => <button key={s.id} className="sonuc" onClick={() => sec(s)}><span><b>{adSoyad(s)}</b> <span className="soluk kucuk">{telefonGoster(s.telefon)} · {s.semt}</span></span></button>)}</div>
+          </>
+        ) : (
+          <div className="uyari turuncu" style={{ display: 'flex', justifyContent: 'space-between' }}><b>{adSoyad(musteri)}</b><span>Bakiye: {bakiye != null ? tl(bakiye) : '—'}</span><button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setMusteri(null)}>Değiştir</button></div>
+        )}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
+          <label className="alan" style={{ flex: 1 }}>Şekli<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
+            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="havale">Banka</option><option value="cek">Çek / senet</option><option value="indirim">İndirim</option></select></label>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {f.yontem === 'kart' && <label className="alan" style={{ flex: 1 }}>POS<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">—</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+        </div>
+        <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
+        {hata && <div className="uyari kirmizi">{hata}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" onClick={kaydet}>Kaydet</button></div>
+      </div>
+    </div>
+  )
+}

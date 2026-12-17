@@ -50,3 +50,12 @@
 .k-btn.yesil { background: #2ECC71; font-weight: 700; } .k-btn.yesilacik { background: #C8E6C9; color: #1B5E20; font-weight: 700; }
 .k-sayi { background: #fff; color: #C2410C; border-radius: 9px; padding: 0 6px; margin-left: 4px; font-size: 12px; font-weight: 700; }
 @media (max-width: 700px) { .k-satir > label { width: 100px; flex-basis: 100px; } .k-uyari { margin-left: 0; } }
+
+/* Günlük Kasa */
+.k-tablo.kasa { font-size: 12.5px; }
+.k-tablo.kasa th { font-size: 11.5px; text-align: left; vertical-align: bottom; white-space: normal; min-width: 70px; }
+.k-tablo.kasa td { text-align: right; padding: 3px 6px; border: 1px solid #E0E4E8; white-space: nowrap; }
+.k-tablo.kasa td:first-child { text-align: left; }
+.k-tablo tfoot td { background: #2C3E50; color: #fff; font-weight: 700; padding: 8px 6px; text-align: right; }
+.k-tablo.sol tfoot td:first-child, .k-tablo.kasa tfoot td:first-child { text-align: left; }
+.k-hesap { display: flex; justify-content: space-between; align-items: baseline; }
