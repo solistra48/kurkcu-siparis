@@ -3,9 +3,9 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import './klasik.css'
 
-type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number }
+type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number }
 type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null }
-type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null }
+type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null; plasiyer: { ad: string } | null }
 
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -33,7 +33,7 @@ export default function Kasa() {
     const [r, k, m] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun, p_depo: depo || null }),
       sb.rpc('kasa_hesabi', { p_gun: gun }),
-      sb.from('masraf').select('id, zaman, aciklama, tutar, odeme, kalem:masraf_kalemi(ad)').eq('gun', gun).order('zaman'),
+      sb.from('masraf').select('id, zaman, aciklama, tutar, odeme, kalem:masraf_kalemi(ad), plasiyer:plasiyer_id(ad)').eq('gun', gun).order('zaman'),
     ])
     const e = r.error ?? k.error ?? m.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
@@ -43,7 +43,7 @@ export default function Kasa() {
   }, [gun, depo])
   useEffect(() => { yukle() }, [yukle])
 
-  const gorunen = (satirlar ?? []).filter((s) => Number(s.ciro) || Number(s.toplam_tahsilat) || Number(s.indirim))
+  const gorunen = (satirlar ?? []).filter((s) => Number(s.ciro) || Number(s.toplam_tahsilat) || Number(s.indirim) || Number(s.masraf))
   const toplam = (k: keyof Satir) => gorunen.reduce((x, s) => x + Number(s[k] ?? 0), 0)
   const posToplam = (ad: string) => gorunen.reduce((x, s) => x + Number(s.pos?.[ad] ?? 0), 0)
   const renk = (n: number) => (n < 0 ? '#B91C1C' : n > 0 ? '#166534' : undefined)
@@ -68,7 +68,7 @@ export default function Kasa() {
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
               {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
-              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th>
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>
             </tr></thead>
             <tbody>
               {gorunen.map((s) => (
@@ -77,18 +77,19 @@ export default function Kasa() {
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
+                  <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
                 </tr>
               ))}
-              {satirlar && gorunen.length === 0 && <tr><td colSpan={11 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
+              {satirlar && gorunen.length === 0 && <tr><td colSpan={13 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
             </tbody>
             {gorunen.length > 0 && <tfoot><tr>
               <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
               {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
-              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td>
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>
             </tr></tfoot>}
           </table>
         </div>
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen).</span>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen). Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
 
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} />}
 
@@ -102,10 +103,12 @@ export default function Kasa() {
 
 function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void }) {
   const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
-  const [m, setM] = useState({ kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit' })
+  const [m, setM] = useState({ kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit', plasiyer_id: '' })
+  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [kupur, setKupur] = useState<Record<string, number>>(hesap.kupurler ?? {})
   const [hata, setHata] = useState('')
-  useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setKalemler(data ?? [])) }, [])
+  useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setKalemler(data ?? []))
+    sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? [])) }, [])
   useEffect(() => { setKupur(hesap.kupurler ?? {}) }, [hesap.kupurler, gun])
 
   const sayilan = useMemo(() => KUPURLER.reduce((x, k) => x + k * (kupur[String(k)] ?? 0), 0), [kupur])
@@ -115,7 +118,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
   const masrafEkle = async () => {
     const tutar = Number(m.tutar.replace(/\./g, '').replace(',', '.'))
     if (!m.kalem_id || !(tutar > 0)) return setHata('Kalem ve tutar girin.')
-    const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), aciklama: m.aciklama || null, tutar, odeme: m.odeme })
+    if (m.odeme === 'plasiyer_odedi' && !m.plasiyer_id) return setHata('Masrafı hangi plasiyer ödedi? Plasiyer seçin.')
+    const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), aciklama: m.aciklama || null, tutar, odeme: m.odeme, plasiyer_id: m.odeme === 'plasiyer_odedi' ? Number(m.plasiyer_id) : null })
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     setHata(''); setM({ ...m, aciklama: '', tutar: '' }); yenile()
   }
@@ -149,13 +153,18 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.odeme} onChange={(e) => setM({ ...m, odeme: e.target.value })} aria-label="Ödeme">
             <option value="kasadan_nakit">Kasadan nakit</option><option value="kart">Kart</option><option value="plasiyer_odedi">Plasiyer ödedi</option>
           </select>
+          {m.odeme === 'plasiyer_odedi' && (
+            <select className="k-kutu" style={{ flex: '1 1 150px' }} value={m.plasiyer_id} onChange={(e) => setM({ ...m, plasiyer_id: e.target.value })} aria-label="Ödeyen plasiyer">
+              <option value="">Hangi plasiyer?</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            </select>
+          )}
           <button className="k-btn turuncu" onClick={masrafEkle}>Ekle</button>
         </div>
         <div style={{ background: '#fff' }}>
           <table className="k-tablo sol">
             <thead><tr><th>SAAT</th><th>KALEM</th><th>AÇIKLAMA</th><th>ÖDEME</th><th>TUTAR</th><th></th></tr></thead>
             <tbody>
-              {masraflar.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td>{x.kalem?.ad}</td><td>{x.aciklama}</td><td>{odemeAd[x.odeme]}</td><td>{sayi(x.tutar)}</td>
+              {masraflar.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td>{x.kalem?.ad}</td><td>{x.aciklama}</td><td>{odemeAd[x.odeme]}{x.plasiyer ? ` · ${x.plasiyer.ad}` : ''}</td><td>{sayi(x.tutar)}</td>
                 <td><button className="k-btn kirmizi" style={{ padding: '2px 8px' }} onClick={() => masrafSil(x.id)} aria-label="Masrafı sil">✕</button></td></tr>)}
               {masraflar.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center' }}>Masraf yok</td></tr>}
             </tbody>
@@ -169,7 +178,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
         <h3 style={{ fontSize: 16 }}>KASA HESABI {kapali && <span className="etiket yesil">Kapandı {saat(hesap.kapandi)}</span>}</h3>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Nakit tahsilat</span><b>{sayi(hesap.nakit_giren)}</b></div>
-        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Nakit masraf (kasa + plasiyer)</span><b>{sayi(hesap.nakit_masraf)}</b></div>
         <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Kasada olması gereken</span><b style={{ fontSize: 18 }}>{sayi(hesap.olmasi_gereken)}</b></div>
         <div style={{ fontWeight: 700, marginTop: 6 }}>Küpür sayımı</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
