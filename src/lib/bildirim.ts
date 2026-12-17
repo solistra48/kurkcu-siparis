@@ -49,14 +49,23 @@ export async function bildirimLog(olay: string, ayrinti: Record<string, unknown>
   } catch { /* kayıt yazılamadı */ }
 }
 
-// Telefon uygulamasında gerçek Android bildirimi, tarayıcıda web bildirimi
+// Telefon uygulamasında gerçek Android bildirimi, tarayıcıda web bildirimi.
+// Ayrı, yüksek öncelikli kanal: ekranın üstünde açılır, ses ve titreşimle gelir.
+let kanalHazir: Promise<void> | null = null
+function kanal() {
+  kanalHazir ??= LocalNotifications.createChannel({ id: 'siparis', name: 'Siparişler ve arızalar', description: 'Yeni sipariş, arıza ve talep bildirimleri', importance: 5, visibility: 1, vibration: true, lights: true })
+    .catch((e) => { void bildirimLog('kanal_hatasi', { hata: String(e) }) })
+  return kanalHazir
+}
 let bildirimNo = Math.floor(Date.now() / 1000) % 100000
-export async function bildirimGoster(baslik: string, metin: string, anahtar?: string) {
+export async function bildirimGoster(baslik: string, metin: string, anahtar?: string, no?: number) {
   try {
     if (UYGULAMA) {
       let izin = (await LocalNotifications.checkPermissions()).display
       if (izin !== 'granted') izin = (await LocalNotifications.requestPermissions()).display
-      const sonuc = await LocalNotifications.schedule({ notifications: [{ id: ++bildirimNo, title: baslik, body: metin, extra: { anahtar } }] })
+      await kanal()
+      const id = no ?? ++bildirimNo
+      const sonuc = await LocalNotifications.schedule({ notifications: [{ id, title: baslik, body: metin, largeBody: metin, channelId: 'siparis', autoCancel: true, extra: { anahtar } }] })
       void bildirimLog('gonderildi', { anahtar, izin, sonuc })
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       new Notification(baslik, { body: metin, tag: anahtar })
@@ -102,13 +111,14 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
     void bildirimLog('kanca', { plasiyer, surum: __SURUM__ })
     const kontrol = async () => {
       const { sb } = await import('./supabase')
-      let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan)').in('durum', ['yeni', 'yolda'])
+      let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').in('durum', ['yeni', 'yolda'])
         .gte('olusturuldu', new Date(Date.now() - 2 * 864e5).toISOString())
       if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
       const { data, error } = await q
       if (error) { void bildirimLog('sorgu_hatasi', { hata: error.message }); return }
       if (iptal || !data) return
-      const liste = data as unknown as { id: number; tip: string; notlar: string | null; musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null }[]
+      const liste = (data as unknown as { id: number; tip: string; notlar: string | null; musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null; satirlar: { adet: number; urun: { ad: string } | null }[] }[])
+        .map((x) => ({ ...x, urunler: (x.satirlar ?? []).map((s) => `${Number(s.adet)} × ${s.urun?.ad ?? ''}`).join(', ') }))
       if (!gorulen) { gorulen = new Set(liste.map((x) => x.id)); void bildirimLog('basladi', { plasiyer, bekleyen: liste.length }); return }
       const yeni = liste.filter((x) => !gorulen!.has(x.id))
       if (!yeni.length) return
@@ -117,7 +127,7 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
       bip()
       for (const x of yeni.slice(0, 3)) {
         const ad = [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || x.musteri?.unvan || ''
-        void bildirimGoster(x.tip === 'ariza' ? '⚠ Yeni arıza kaydı' : 'Yeni sipariş', x.tip === 'ariza' ? `${ad} · ${x.notlar ?? ''}`.slice(0, 140) : ad, `yeni-${x.id}`)
+        void bildirimGoster(x.tip === 'ariza' ? '⚠ Yeni arıza kaydı' : `Yeni sipariş · ${ad}`, x.tip === 'ariza' ? `${ad} · ${x.notlar ?? ''}`.slice(0, 140) : (x.urunler || ad), `yeni-${x.id}`, x.id % 2_000_000_000)
       }
     }
     kontrol()
