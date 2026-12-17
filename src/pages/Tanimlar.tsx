@@ -360,7 +360,7 @@ function BasitListe({ tablo, baslik, yonetici, aktifVar, aciklama }: { tablo: st
 }
 
 // ---------- Plasiyer ve depolar ----------
-type Pl = { id: number; ad: string; bolge_id: number | null; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean }
+type Pl = { id: number; ad: string; bolge_id: number | null; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean; talep_verir: boolean }
 type Dp = { id: number; ad: string; plasiyer_id: number | null; ana_depo: boolean; tur: string; aktif: boolean }
 const PL_TUR: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', arac: 'Araç' }
 const DP_TUR: Record<string, string> = { plasiyer: 'Plasiyer deposu', ana: 'Ana depo', arac: 'Araç' }
@@ -386,7 +386,7 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerler</h2>
         <table className="liste">
-          <thead><tr><th>Ad</th><th>Tür</th><th>Bölge</th><th>Telefon</th><th>Hesap verir</th><th>Aktif</th></tr></thead>
+          <thead><tr><th>Ad</th><th>Tür</th><th>Bölge</th><th>Telefon</th><th>Hesap verir</th><th>Talep fişi açar</th><th>Aktif</th></tr></thead>
           <tbody>{pl.map((p) => (
             <tr key={p.id} style={{ opacity: p.aktif ? 1 : 0.55 }}>
               <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={p.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.ad && calis(sb.from('plasiyer').update({ ad: e.target.value.trim() }).eq('id', p.id))} /></td>
@@ -394,6 +394,7 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
               <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.bolge_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ bolge_id: Number(e.target.value) || null }).eq('id', p.id))}><option value="">—</option>{bolgeler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}</select></td>
               <td><input className="giris-kutu" style={kucuk} disabled={d} inputMode="tel" defaultValue={p.telefon ?? ''} onBlur={(e) => e.target.value.trim() !== (p.telefon ?? '') && calis(sb.from('plasiyer').update({ telefon: e.target.value.trim() || null }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.hesap_verir} onChange={(e) => calis(sb.from('plasiyer').update({ hesap_verir: e.target.checked }).eq('id', p.id))} /></td>
+              <td><input type="checkbox" disabled={d} checked={p.talep_verir} onChange={(e) => calis(sb.from('plasiyer').update({ talep_verir: e.target.checked }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.aktif} onChange={(e) => calis(sb.from('plasiyer').update({ aktif: e.target.checked }).eq('id', p.id))} /></td>
             </tr>
           ))}</tbody>

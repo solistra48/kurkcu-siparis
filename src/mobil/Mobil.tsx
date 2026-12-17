@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { sb, sorunBildir } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
-import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl } from './ekranlar'
+import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TalepEkrani } from './ekranlar'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis'
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
@@ -17,6 +17,7 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'kasa', ad: 'Kasa Raporu', ikon: 'grafik' },
   { ekran: 'gunsonu', ad: 'Gün Sonu (POS · Masraf)', ikon: 'fis' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
+  { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },
   { ekran: 'siparis', ad: 'Sipariş Al', ikon: 'arti' },
 ]
@@ -25,11 +26,11 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const plasiyerMi = ben.rol === 'plasiyer'
   const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? (location.hash.slice(3) as Ekran) : 'menu'))
   const [plasiyer, setPlasiyer] = useState<number | null>(() => ben.plasiyer_id ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
-  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
+  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean }[]>([])
   const [benimAdim, setBenimAdim] = useState('')
 
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
+    sb.from('plasiyer').select('id, ad, talep_verir').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
       setPlasiyerler(data ?? [])
       if (ben.plasiyer_id) setBenimAdim(data?.find((p) => p.id === ben.plasiyer_id)?.ad ?? '')
     })
@@ -59,7 +60,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           </select>
         )}
         <nav className="m-menu">
-          {MENU.map((m) => (
+          {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
               <span className="m-ikon"><Ikon ad={m.ikon} /></span>{m.ad}
             </button>
@@ -92,6 +93,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
           : ekran === 'depo' ? <DepoSayfa />
           : ekran === 'ekstre' ? <HesapEkstresi />
+          : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />
           : null}
       </div>

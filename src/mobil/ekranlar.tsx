@@ -8,6 +8,7 @@ import { TahsilatPencere } from '../pages/Kasa'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
 import { ARIZA_RENK } from '../components/ArizaPencere'
+import { talepleriGetir, TALEP_DURUM, type Talep } from '../lib/talep'
 
 type PS = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
@@ -409,3 +410,76 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
   )
 }
 
+
+// ---------- Talep fişi (plasiyer deposundaki eksikler için merkeze istek) ----------
+export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
+  const [urunler, setUrunler] = useState<{ id: number; ad: string }[]>([])
+  const [mevcut, setMevcut] = useState<Record<number, number>>({})
+  const [adet, setAdet] = useState<Record<number, string>>({})
+  const [acil, setAcil] = useState(false)
+  const [notu, setNotu] = useState('')
+  const [mesaj, setMesaj] = useState<{ t: string; m: string } | null>(null)
+  const [bekle, setBekle] = useState(false)
+  const [liste, setListe] = useState<Talep[]>([])
+  const yukle = useCallback(() => { talepleriGetir({ plasiyer, gun: 3 }).then(setListe, (e) => setMesaj({ t: 'kirmizi', m: hataMetni(e) })) }, [plasiyer])
+  useEffect(() => {
+    sb.from('urun').select('id, ad').eq('bos_doner', true).eq('aktif', true).order('sira').then(({ data }) => setUrunler(data ?? []))
+    sb.from('depo').select('id').eq('plasiyer_id', plasiyer).eq('aktif', true).order('id').limit(1).then(async ({ data }) => {
+      const d = data?.[0]?.id; if (!d) return
+      const { data: dd } = await sb.rpc('depo_durum', { p_gun: gunIst(), p_depo: d })
+      setMevcut(Object.fromEntries(((dd ?? []) as { urun_id: number; beklenen_dolu: number }[]).map((x) => [x.urun_id, x.beklenen_dolu])))
+    })
+    yukle()
+    const k = sb.channel(`talep-${plasiyer}`).on('postgres_changes', { event: '*', schema: 'public', table: 'talep' }, () => yukle()).subscribe()
+    return () => { sb.removeChannel(k) }
+  }, [plasiyer, yukle])
+  const gonder = async () => {
+    const satirlar = urunler.map((u) => ({ urun_id: u.id, adet: Number(adet[u.id]) || 0 })).filter((x) => x.adet > 0)
+    if (!satirlar.length) { setMesaj({ t: 'kirmizi', m: 'En az bir ürün adedi yazın.' }); return }
+    setBekle(true)
+    const { error } = await sb.rpc('talep_olustur', { p: { plasiyer_id: plasiyer, acil, notu, satirlar } })
+    setBekle(false)
+    if (error) { hataKaydet(error); setMesaj({ t: 'kirmizi', m: hataMetni(error) }); return }
+    setAdet({}); setNotu(''); setAcil(false); setMesaj({ t: 'yesil', m: 'Talep merkeze gönderildi.' }); yukle()
+  }
+  const iptal = async (t: Talep) => {
+    if (!confirm('Talep iptal edilsin mi?')) return
+    const { error } = await sb.rpc('talep_sonuclandir', { p_talep: t.id, p_durum: 'iptal' })
+    if (error) setMesaj({ t: 'kirmizi', m: hataMetni(error) }); else yukle()
+  }
+  return (
+    <>
+      {mesaj && <div className={`m-uyari ${mesaj.t}`} onClick={() => setMesaj(null)}>{mesaj.m}</div>}
+      <div className="m-kbaslik">Eksik ürünler · istenen dolu adet</div>
+      <div className="m-kkutu">
+        {urunler.map((u) => (
+          <div key={u.id} className="m-ksatir" style={{ alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}><span>{urunKisa(u.ad)}</span>{mevcut[u.id] != null && <small className="m-soluk">depoda: {mevcut[u.id]}</small>}</div>
+            <input inputMode="numeric" style={{ width: 80, padding: 10, fontSize: 18, textAlign: 'right', borderRadius: 10, border: '1px solid #D5DAE0' }}
+              value={adet[u.id] ?? ''} onChange={(e) => setAdet((a) => ({ ...a, [u.id]: e.target.value.replace(/\D/g, '') }))} placeholder="0" aria-label={u.ad} />
+          </div>
+        ))}
+      </div>
+      <textarea className="m-secim" rows={2} value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Not (isteğe bağlı)" />
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 16, fontWeight: 700, color: acil ? '#B91C1C' : undefined }}>
+        <input type="checkbox" checked={acil} onChange={(e) => setAcil(e.target.checked)} style={{ width: 22, height: 22 }} />Acil talep
+      </label>
+      <button className="m-dugme-buyuk" disabled={bekle} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Talebi gönder'}</button>
+      {liste.length > 0 && <div className="m-kbaslik" style={{ marginBottom: 0 }}>Son taleplerim</div>}
+      <div className="m-liste">
+        {liste.map((t) => {
+          const [d, renk] = TALEP_DURUM[t.durum] ?? [t.durum, '#374151']
+          return (
+            <div key={t.id} className="m-satir" style={{ borderLeftColor: renk }}>
+              <div className="m-satir-ust"><b>{tarih(t.zaman)} {saat(t.zaman)}{t.acil ? ' · ACİL' : ''}</b><span style={{ color: renk, fontWeight: 700 }}>{d}</span></div>
+              {t.satirlar.map((s) => <div key={s.urun_id} className="m-satir-ust"><span>{urunKisa(s.urun?.ad ?? '')}</span><span>{s.istenen}{s.verilen != null ? ` → ${s.verilen} geldi` : ''}</span></div>)}
+              {t.notu && <div className="m-soluk">Not: {t.notu}</div>}
+              {t.cevap_notu && <div style={{ color: renk }}>Merkez: {t.cevap_notu}</div>}
+              {t.durum === 'bekliyor' && <button className="m-dugme-ince" onClick={() => iptal(t)}>İptal et</button>}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}

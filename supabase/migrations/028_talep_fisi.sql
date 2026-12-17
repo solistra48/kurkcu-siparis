@@ -1,0 +1,2 @@
+-- Talep fişi: plasiyer.talep_verir, talep, talep_satir, talep_olustur, talep_karsila (transfer fişi oluşturur), talep_sonuclandir.
+-- Uygulanan SQL Supabase'deki 028_talep_fisi migration'ındadır.

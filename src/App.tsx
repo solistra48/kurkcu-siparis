@@ -12,6 +12,7 @@ import DepoFisleri from './pages/DepoFisleri'
 import Raporlar from './pages/Raporlar'
 import Tanimlar from './pages/Tanimlar'
 import Musteriler from './pages/Musteriler'
+import Talepler from './pages/Talepler'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
@@ -24,14 +25,22 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri'
+type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri' | 'talep'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : location.hash === '#talep' ? 'talep' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
+  const [bekleyenTalep, setBekleyenTalep] = useState(0)
+  useEffect(() => {
+    if (!oturum) return
+    const say = () => sb.from('talep').select('id', { count: 'exact', head: true }).eq('durum', 'bekliyor').then(({ count }) => setBekleyenTalep(count ?? 0))
+    say()
+    const k = sb.channel('talep-sayac').on('postgres_changes', { event: '*', schema: 'public', table: 'talep' }, say).subscribe()
+    return () => { sb.removeChannel(k) }
+  }, [oturum])
   const [ben, setBen] = useState<Ben | null>(null)
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   const [mobil, setMobil] = useState(() => {
@@ -87,6 +96,7 @@ export default function App() {
           <button className={sayfa === 'depo' ? 'acik' : ''} onClick={() => setSayfa('depo')}>Depo Sayımı</button>
           {!sadecePlasiyer && <>
             <button className={sayfa === 'fis' ? 'acik' : ''} onClick={() => setSayfa('fis')}>Depo Fişleri</button>
+            <button className={sayfa === 'talep' ? 'acik' : ''} onClick={() => setSayfa('talep')}>Talepler{bekleyenTalep ? <span className="etiket kirmizi" style={{ marginLeft: 6 }}>{bekleyenTalep}</span> : null}</button>
             <button className={sayfa === 'rapor' ? 'acik' : ''} onClick={() => setSayfa('rapor')}>Raporlar</button>
             <button className={sayfa === 'tanim' ? 'acik' : ''} onClick={() => setSayfa('tanim')}>Tanımlar</button>
           </>}
@@ -103,6 +113,7 @@ export default function App() {
       {sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar />
+        : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
