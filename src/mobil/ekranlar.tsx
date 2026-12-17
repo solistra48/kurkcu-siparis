@@ -7,6 +7,7 @@ import { TeslimPencere, type S } from '../pages/Pano'
 import { TahsilatPencere } from '../pages/Kasa'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
+import { borcluGetir, type Borclu } from '../lib/borclu'
 
 type PS = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
@@ -348,6 +349,38 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
       <div className="m-alt-bar">
         <div className="m-toplam" style={{ position: 'static', margin: 0 }}><span>Toplam</span><b>{tl(s.toplam)}</b></div>
         <button className="m-dugme-buyuk yesil" disabled={!s.satirlar.length || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>Siparişi kaydet</button>
+      </div>
+    </>
+  )
+}
+
+// ---------- Tahsilat Listesi (borçlu müşteriler) ----------
+export function TahsilatListesi({ plasiyer }: { plasiyer: number | null }) {
+  const [liste, setListe] = useState<Borclu[] | null>(null)
+  const [hata, setHata] = useState('')
+  const [acik, setAcik] = useState<number | null>(null)
+  useEffect(() => { setListe(null); borcluGetir(plasiyer).then(setListe, (e) => setHata(hataMetni(e))) }, [plasiyer])
+  const toplam = (liste ?? []).reduce((t, x) => t + Number(x.bakiye), 0)
+  if (hata) return <div className="m-uyari kirmizi">{hata}</div>
+  if (!liste) return <p className="m-bos">Yükleniyor…</p>
+  if (!liste.length) return <p className="m-bos">Borçlu müşteri yok.</p>
+  return (
+    <>
+      <div className="m-toplam" style={{ position: 'static' }}><span>{liste.length} müşteri</span><b>{tl(toplam)}</b></div>
+      <div className="m-tablo">
+        {liste.map((x) => (
+          <div key={x.musteri_id}>
+            <button className="m-tsatir" onClick={() => setAcik(acik === x.musteri_id ? null : x.musteri_id)}>
+              <div><b>{x.ad}</b><small>{[x.bolge, x.son_odeme ? `son ödeme ${tarih(x.son_odeme)}` : 'ödeme kaydı yok'].filter(Boolean).join(' · ')}</small></div>
+              <div className="sag"><b style={{ color: '#B91C1C' }}>{tl(x.bakiye)}</b></div>
+            </button>
+            {acik === x.musteri_id && x.gsm && (
+              <div style={{ padding: '0 12px 12px', background: '#fff' }}>
+                <a className="m-dugme" href={`tel:${x.gsm}`}><Ikon ad="tel" />Ara<small>{telefonGoster(x.gsm)}</small></a>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </>
   )

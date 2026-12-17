@@ -1,0 +1,3 @@
+-- borclu_listesi(p_plasiyer): yeni sistemdeki sipariş - tahsilat bakiyesi borç olan müşteriler,
+-- GSM (cep öncelikli), bölge (varsayılan adresin semti), plasiyer ve son ödeme tarihiyle, büyükten küçüğe.
+-- Uygulanan SQL Supabase'deki 020_borclu_listesi migration'ındadır.

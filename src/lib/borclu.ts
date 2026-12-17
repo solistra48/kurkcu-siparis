@@ -1,0 +1,82 @@
+import { sb } from './supabase'
+
+export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; bolge: string | null; plasiyer_id: number | null; son_odeme: string | null }
+
+export async function borcluGetir(plasiyer: number | null = null) {
+  const { data, error } = await sb.rpc('borclu_listesi', { p_plasiyer: plasiyer })
+  if (error) throw error
+  return (data ?? []) as Borclu[]
+}
+
+// Akşam hazırlanan liste ertesi günün tarihiyle adlanır: 11 Aralık akşamı → 1212
+export function dosyaAdi(simdi = new Date()) {
+  const y = new Date(simdi.getTime() + 86400_000)
+  return `${String(y.getDate()).padStart(2, '0')}${String(y.getMonth() + 1).padStart(2, '0')}`
+}
+
+const gsmYaz = (n: string | null) => {
+  const d = (n ?? '').replace(/\D/g, '')
+  return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : (n ?? '')
+}
+
+function indir(blob: Blob, ad: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = ad
+  document.body.append(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+}
+
+export async function excelIndir(liste: Borclu[], ad = dosyaAdi()) {
+  const XLSX = await import('xlsx-js-style')
+  const toplam = liste.reduce((t, x) => t + Number(x.bakiye), 0)
+  const kalin = { font: { bold: true } }
+  const para = { numFmt: '#,##0.00' }
+  const satirlar = [
+    [],
+    [{ v: 'MÜŞTERİ ADI', s: kalin }, { v: 'GSM', s: kalin }, { v: 'BAKİYE', s: { ...kalin, alignment: { horizontal: 'right' } } }],
+    [{ v: 'TOPLAMLAR', s: kalin }, '', { v: toplam, t: 'n', s: { ...kalin, ...para } }],
+    ...liste.map((x) => [x.ad, gsmYaz(x.gsm), { v: Number(x.bakiye), t: 'n', s: para }]),
+  ]
+  const ws = XLSX.utils.aoa_to_sheet(satirlar)
+  ws['!cols'] = [{ wch: 42 }, { wch: 16 }, { wch: 14 }]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Borçlu Cari')
+  const veri = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+  indir(new Blob([veri], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${ad}.xlsx`)
+}
+
+async function fontBase64(yol: string) {
+  const b = new Uint8Array(await (await fetch(`${import.meta.env.BASE_URL}fonts/${yol}`)).arrayBuffer())
+  let s = ''
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+export async function pdfOlustur(liste: Borclu[], baslik = 'BORÇLU CARİ LİSTESİ') {
+  const [{ jsPDF }, { default: autoTable }, normal, kalin] = await Promise.all([
+    import('jspdf'), import('jspdf-autotable'), fontBase64('DejaVuSansCondensed.ttf'), fontBase64('DejaVuSansCondensed-Bold.ttf'),
+  ])
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  doc.addFileToVFS('dv.ttf', normal); doc.addFont('dv.ttf', 'DejaVu', 'normal')
+  doc.addFileToVFS('dvb.ttf', kalin); doc.addFont('dvb.ttf', 'DejaVu', 'bold')
+  doc.setFont('DejaVu', 'bold'); doc.setFontSize(12)
+  doc.text(`${baslik} · ${new Date().toLocaleDateString('tr-TR')}`, 14, 14)
+  const toplam = liste.reduce((t, x) => t + Number(x.bakiye), 0)
+  const p = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  autoTable(doc, {
+    startY: 19,
+    head: [['MÜŞTERİ ADI', 'GSM', { content: 'BAKİYE', styles: { halign: 'right' } }]],
+    body: [[{ content: 'TOPLAMLAR', styles: { fontStyle: 'bold' } }, '', { content: p(toplam), styles: { fontStyle: 'bold' } }], ...liste.map((x) => [x.ad, gsmYaz(x.gsm), p(Number(x.bakiye))])],
+    styles: { font: 'DejaVu', fontSize: 9, cellPadding: 1.2, lineWidth: 0 },
+    headStyles: { font: 'DejaVu', fontStyle: 'bold', fillColor: [255, 255, 255], textColor: 0 },
+    alternateRowStyles: { fillColor: [244, 246, 249] },
+    columnStyles: { 1: { cellWidth: 32 }, 2: { cellWidth: 30, halign: 'right' } },
+    theme: 'plain',
+  })
+  return doc
+}
+
+export async function pdfIndir(liste: Borclu[], ad = dosyaAdi()) {
+  const doc = await pdfOlustur(liste)
+  indir(doc.output('blob'), `${ad}.pdf`)
+}
