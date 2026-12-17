@@ -1,0 +1,279 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { hataMetni, tl, tarih, saat } from '../lib/format'
+
+type Urun = {
+  id: number; kod: string | null; ad: string; grup_id: number | null; normal_fiyat: number | null; alis_fiyati: number | null
+  birim: string; kdv: number; barkod: string | null; kritik_stok: number | null; aciklama: string | null
+  sira: number; aktif: boolean; bos_doner: boolean; guncellendi: string
+}
+type Grup = { id: number; ad: string; sira: number }
+type MGrup = { id: number; ad: string }
+type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
+const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
+const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+const sayi = (v: string) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
+const kar = (u: { normal_fiyat: number | null; alis_fiyati: number | null }) =>
+  u.normal_fiyat && u.alis_fiyati ? Math.round(((Number(u.normal_fiyat) - Number(u.alis_fiyati)) / Number(u.alis_fiyati)) * 1000) / 10 : null
+
+export default function Tanimlar({ yonetici }: { yonetici: boolean }) {
+  const [sekme, setSekme] = useState<'stok' | 'grup' | 'fiyat'>('stok')
+  return (
+    <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Tanımlar</h1>
+        <div className="secim" style={{ minWidth: 420 }}>
+          <button className={sekme === 'stok' ? 'acik' : ''} onClick={() => setSekme('stok')}>Stok kartları</button>
+          <button className={sekme === 'grup' ? 'acik' : ''} onClick={() => setSekme('grup')}>Ürün grupları</button>
+          <button className={sekme === 'fiyat' ? 'acik' : ''} onClick={() => setSekme('fiyat')}>Grup fiyatları</button>
+        </div>
+      </div>
+      {!yonetici && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için yönetici girişi gerekir.</div>}
+      {sekme === 'stok' ? <StokKartlari yonetici={yonetici} /> : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} /> : <GrupFiyatlari yonetici={yonetici} />}
+    </main>
+  )
+}
+
+function useTemel() {
+  const [urunler, setUrunler] = useState<Urun[] | null>(null)
+  const [gruplar, setGruplar] = useState<Grup[]>([])
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(async () => {
+    const [u, g] = await Promise.all([
+      sb.from('urun').select('*').order('sira').order('ad'),
+      sb.from('urun_grubu').select('*').order('sira'),
+    ])
+    const e = u.error ?? g.error
+    if (e) { hataKaydet(e); setHata(hataMetni(e)) }
+    setUrunler((u.data ?? []) as Urun[]); setGruplar((g.data ?? []) as Grup[])
+  }, [])
+  useEffect(() => { yukle() }, [yukle])
+  return { urunler, gruplar, hata, yukle }
+}
+
+// ---------- Stok kartları ----------
+function StokKartlari({ yonetici }: { yonetici: boolean }) {
+  const { urunler, gruplar, hata, yukle } = useTemel()
+  const [q, setQ] = useState('')
+  const [grup, setGrup] = useState<number | ''>('')
+  const [pasif, setPasif] = useState(false)
+  const [duzenle, setDuzenle] = useState<Urun | 'yeni' | null>(null)
+  const [stok, setStok] = useState<Record<number, { dolu: number; bos: number }>>({})
+  useEffect(() => {
+    sb.rpc('depo_durum', { p_gun: gunIst() }).then(({ data }) => {
+      const m: Record<number, { dolu: number; bos: number }> = {}
+      for (const r of (data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_bos: number }[]) {
+        const x = (m[r.urun_id] ??= { dolu: 0, bos: 0 }); x.dolu += r.beklenen_dolu; x.bos += r.beklenen_bos
+      }
+      setStok(m)
+    })
+  }, [])
+  const gorunen = useMemo(() => (urunler ?? []).filter((u) =>
+    (pasif || u.aktif) && (!grup || u.grup_id === grup) &&
+    (!q.trim() || `${u.ad} ${u.kod ?? ''} ${u.barkod ?? ''}`.toLocaleLowerCase('tr-TR').includes(q.trim().toLocaleLowerCase('tr-TR')))), [urunler, q, grup, pasif])
+  const grupAd = (id: number | null) => gruplar.find((g) => g.id === id)?.ad ?? '—'
+  const sag = { textAlign: 'right' as const }
+  return (
+    <div className="kart">
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input className="giris-kutu" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, kod ya da barkod ara" />
+        <select className="giris-kutu" style={{ width: 'auto' }} value={grup} onChange={(e) => setGrup(Number(e.target.value) || '')} aria-label="Grup">
+          <option value="">Tüm gruplar</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
+        </select>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={pasif} onChange={(e) => setPasif(e.target.checked)} />Pasifleri de göster</label>
+        {yonetici && <button className="dugme ana" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle('yeni')}>+ Yeni stok kartı</button>}
+      </div>
+      {hata && <div className="uyari kirmizi">{hata}</div>}
+      {!urunler ? <p>Yükleniyor…</p> : (
+        <table className="liste">
+          <thead><tr><th>Kod</th><th>Ürün</th><th>Grup</th><th>Birim</th><th style={sag}>Satış fiyatı</th><th style={sag}>Alış</th><th style={sag}>Kâr</th><th style={sag}>KDV</th><th style={sag}>Depolarda dolu</th><th style={sag}>Boş</th><th>Özellik</th></tr></thead>
+          <tbody>{gorunen.map((u) => {
+            const k = kar(u), st = stok[u.id], az = u.kritik_stok != null && st && st.dolu < u.kritik_stok
+            return (
+              <tr key={u.id} onClick={() => setDuzenle(u)} style={{ cursor: 'pointer', opacity: u.aktif ? 1 : 0.5 }}>
+                <td>{u.kod}</td><td><b>{u.ad}</b></td><td>{grupAd(u.grup_id)}</td><td>{u.birim}</td>
+                <td style={{ ...sag, fontWeight: 700 }}>{u.normal_fiyat != null ? tl(u.normal_fiyat) : '—'}</td>
+                <td style={sag}>{u.alis_fiyati != null ? tl(u.alis_fiyati) : ''}</td>
+                <td style={{ ...sag, color: k != null && k < 0 ? 'var(--kirmizi)' : undefined }}>{k != null ? `%${k}` : ''}</td>
+                <td style={sag}>%{Number(u.kdv)}</td>
+                <td style={{ ...sag, color: az ? 'var(--kirmizi)' : undefined, fontWeight: az ? 700 : undefined }}>{u.bos_doner && st ? st.dolu : ''}</td>
+                <td style={sag}>{u.bos_doner && st ? st.bos : ''}</td>
+                <td>{[u.bos_doner && 'Boş döner', !u.aktif && 'Pasif', az && 'Kritik stok'].filter(Boolean).join(' · ')}</td>
+              </tr>
+            )
+          })}
+          {!gorunen.length && <tr><td colSpan={11} className="soluk">Kayıt yok.</td></tr>}</tbody>
+        </table>
+      )}
+      <small className="soluk">Satıra tıklayınca kart açılır. "Depolarda dolu/boş" son sayım ve hareketlere göre tüm depoların toplamıdır.</small>
+      {duzenle && <StokKarti urun={duzenle === 'yeni' ? null : duzenle} gruplar={gruplar} yonetici={yonetici} kapat={() => setDuzenle(null)} bitti={() => { setDuzenle(null); yukle() }} />}
+    </div>
+  )
+}
+
+function StokKarti({ urun, gruplar, yonetici, kapat, bitti }: { urun: Urun | null; gruplar: Grup[]; yonetici: boolean; kapat: () => void; bitti: () => void }) {
+  const [f, setF] = useState({
+    kod: urun?.kod ?? '', ad: urun?.ad ?? '', grup_id: (urun ? urun.grup_id : gruplar[0]?.id ?? null) as number | null, birim: urun?.birim ?? 'Adet',
+    normal_fiyat: urun?.normal_fiyat?.toString() ?? '', alis_fiyati: urun?.alis_fiyati?.toString() ?? '', kdv: String(urun?.kdv ?? 20),
+    barkod: urun?.barkod ?? '', kritik_stok: urun?.kritik_stok?.toString() ?? '', aciklama: urun?.aciklama ?? '',
+    sira: String(urun?.sira ?? 0), aktif: urun?.aktif ?? true, bos_doner: urun?.bos_doner ?? false,
+  })
+  const [gecmis, setGecmis] = useState<{ zaman: string; eski_fiyat: number | null; yeni_fiyat: number | null; eski_alis: number | null; yeni_alis: number | null }[]>([])
+  const [hata, setHata] = useState('')
+  const [bekle, setBekle] = useState(false)
+  useEffect(() => {
+    if (urun) sb.from('urun_fiyat_gecmis').select('zaman, eski_fiyat, yeni_fiyat, eski_alis, yeni_alis').eq('urun_id', urun.id).order('zaman', { ascending: false }).limit(10)
+      .then(({ data }) => setGecmis(data ?? []))
+  }, [urun])
+  const yaz = (a: Partial<typeof f>) => setF((x) => ({ ...x, ...a }))
+  const kaydet = async () => {
+    setHata('')
+    if (f.ad.trim().length < 2) { setHata('Ürün adını yazın.'); return }
+    const fiyat = sayi(f.normal_fiyat), alis = sayi(f.alis_fiyati), kdv = sayi(f.kdv), kritik = sayi(f.kritik_stok)
+    if (fiyat == null || fiyat < 0) { setHata('Satış fiyatını yazın.'); return }
+    if (kdv == null || kdv < 0 || kdv > 100) { setHata('KDV oranı 0 ile 100 arasında olmalı.'); return }
+    const kayit = {
+      kod: f.kod.trim() || null, ad: f.ad.trim().toLocaleUpperCase('tr-TR'), grup_id: f.grup_id, birim: f.birim, normal_fiyat: fiyat, alis_fiyati: alis,
+      kdv, barkod: f.barkod.trim() || null, kritik_stok: kritik == null ? null : Math.round(kritik), aciklama: f.aciklama.trim() || null,
+      sira: Number(f.sira) || 0, aktif: f.aktif, bos_doner: f.bos_doner,
+    }
+    setBekle(true)
+    const { error } = urun ? await sb.from('urun').update(kayit).eq('id', urun.id) : await sb.from('urun').insert(kayit)
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(/duplicate|unique/i.test(error.message) ? 'Bu kod ya da ad başka bir üründe var.' : hataMetni(error)) } else bitti()
+  }
+  const k = kar({ normal_fiyat: sayi(f.normal_fiyat), alis_fiyati: sayi(f.alis_fiyati) })
+  const dis = !yonetici
+  return (
+    <div className="pencere-arka" onClick={kapat}>
+      <div className="pencere" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Stok kartı">
+        <h2 style={{ fontSize: 18 }}>{urun ? 'Stok kartı' : 'Yeni stok kartı'}</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+          <label className="alan">Stok kodu<input className="giris-kutu" disabled={dis} value={f.kod} onChange={(e) => yaz({ kod: e.target.value })} /></label>
+          <label className="alan">Ürün adı<input className="giris-kutu" disabled={dis} value={f.ad} onChange={(e) => yaz({ ad: e.target.value })} placeholder="Örn. 12 KG LPG ŞİŞMAN TÜP" /></label>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 8 }}>
+          <label className="alan">Grup
+            <select className="giris-kutu" disabled={dis} value={f.grup_id ?? ''} onChange={(e) => yaz({ grup_id: Number(e.target.value) || null })}>
+              <option value="">Grupsuz</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
+            </select>
+          </label>
+          <label className="alan">Birim
+            <select className="giris-kutu" disabled={dis} value={f.birim} onChange={(e) => yaz({ birim: e.target.value })}>{BIRIMLER.map((b) => <option key={b}>{b}</option>)}</select>
+          </label>
+          <label className="alan">Sıra<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.sira} onChange={(e) => yaz({ sira: e.target.value })} /></label>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'end' }}>
+          <label className="alan">Satış fiyatı (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.normal_fiyat} onChange={(e) => yaz({ normal_fiyat: e.target.value })} /></label>
+          <label className="alan">Alış fiyatı (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.alis_fiyati} onChange={(e) => yaz({ alis_fiyati: e.target.value })} /></label>
+          <label className="alan">KDV %<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.kdv} onChange={(e) => yaz({ kdv: e.target.value })} /></label>
+          <div style={{ paddingBottom: 10 }}>{k != null && <span style={{ color: k < 0 ? 'var(--kirmizi)' : 'var(--yesil)', fontWeight: 700 }}>Kâr %{k}</span>}</div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <label className="alan">Barkod<input className="giris-kutu" disabled={dis} value={f.barkod} onChange={(e) => yaz({ barkod: e.target.value })} /></label>
+          <label className="alan">Kritik stok (dolu adet)<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.kritik_stok} onChange={(e) => yaz({ kritik_stok: e.target.value })} placeholder="Altına düşünce uyarı" /></label>
+        </div>
+        <label className="alan">Açıklama<input className="giris-kutu" disabled={dis} value={f.aciklama} onChange={(e) => yaz({ aciklama: e.target.value })} /></label>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" disabled={dis} checked={f.bos_doner} onChange={(e) => yaz({ bos_doner: e.target.checked })} />Boş döner (tüp, damacana: depoda dolu/boş takip edilir)</label>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" disabled={dis} checked={f.aktif} onChange={(e) => yaz({ aktif: e.target.checked })} />Aktif (satışta görünür)</label>
+        </div>
+        {gecmis.length > 0 && (
+          <details>
+            <summary className="soluk">Fiyat geçmişi</summary>
+            <table className="liste"><tbody>{gecmis.map((g, i) => (
+              <tr key={i}><td>{tarih(g.zaman)} {saat(g.zaman)}</td>
+                <td>{g.eski_fiyat != null || g.yeni_fiyat != null ? `Satış: ${g.eski_fiyat != null ? tl(g.eski_fiyat) : '—'} → ${g.yeni_fiyat != null ? tl(g.yeni_fiyat) : '—'}` : ''}</td>
+                <td>{g.eski_alis !== g.yeni_alis ? `Alış: ${g.eski_alis != null ? tl(g.eski_alis) : '—'} → ${g.yeni_alis != null ? tl(g.yeni_alis) : '—'}` : ''}</td></tr>
+            ))}</tbody></table>
+          </details>
+        )}
+        {hata && <div className="uyari kirmizi">{hata}</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button className="dugme" onClick={kapat}>{dis ? 'Kapat' : 'Vazgeç'}</button>
+          {!dis && <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Kaydet'}</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Ürün grupları ----------
+function UrunGruplari({ yonetici }: { yonetici: boolean }) {
+  const { urunler, gruplar, hata, yukle } = useTemel()
+  const [yeni, setYeni] = useState('')
+  const [mesaj, setMesaj] = useState('')
+  const calis = async (p: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await p
+    if (error) { hataKaydet(error); setMesaj(/foreign key|violates/i.test(error.message) ? 'Bu grupta ürün var; önce ürünleri başka gruba taşıyın.' : hataMetni(error)) } else { setMesaj(''); yukle() }
+  }
+  return (
+    <div className="kart" style={{ maxWidth: 620 }}>
+      {(hata || mesaj) && <div className="uyari kirmizi">{hata || mesaj}</div>}
+      <table className="liste">
+        <thead><tr><th style={{ width: 70 }}>Sıra</th><th>Grup adı</th><th style={{ textAlign: 'right' }}>Ürün</th>{yonetici && <th />}</tr></thead>
+        <tbody>{gruplar.map((g) => (
+          <tr key={g.id}>
+            <td><input className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} defaultValue={g.sira} onBlur={(e) => Number(e.target.value) !== g.sira && calis(sb.from('urun_grubu').update({ sira: Number(e.target.value) || 0 }).eq('id', g.id))} /></td>
+            <td><input className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} defaultValue={g.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== g.ad && calis(sb.from('urun_grubu').update({ ad: e.target.value.trim() }).eq('id', g.id))} /></td>
+            <td style={{ textAlign: 'right' }}>{(urunler ?? []).filter((u) => u.grup_id === g.id).length}</td>
+            {yonetici && <td><button className="dugme" onClick={() => confirm(`"${g.ad}" grubu silinsin mi?`) && calis(sb.from('urun_grubu').delete().eq('id', g.id))}>Sil</button></td>}
+          </tr>
+        ))}</tbody>
+      </table>
+      {yonetici && (
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="giris-kutu" value={yeni} onChange={(e) => setYeni(e.target.value)} placeholder="Yeni grup adı" />
+          <button className="dugme ana" disabled={!yeni.trim()} onClick={() => { calis(sb.from('urun_grubu').insert({ ad: yeni.trim(), sira: Math.max(0, ...gruplar.map((g) => g.sira)) + 1 })); setYeni('') }}>Ekle</button>
+        </div>
+      )}
+      <small className="soluk">Ad ve sırayı değiştirip kutudan çıkınca kaydedilir. Sıra, Sipariş Al'daki sekmelerin sırasıdır.</small>
+    </div>
+  )
+}
+
+// ---------- Grup fiyatları ----------
+function GrupFiyatlari({ yonetici }: { yonetici: boolean }) {
+  const { urunler, gruplar } = useTemel()
+  const [mgruplar, setMgruplar] = useState<MGrup[]>([])
+  const [fiyatlar, setFiyatlar] = useState<GFiyat[]>([])
+  const [mesaj, setMesaj] = useState('')
+  const yukle = useCallback(() => {
+    sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => setMgruplar(data ?? []))
+    sb.from('grup_fiyat').select('grup_id, urun_id, fiyat').then(({ data }) => setFiyatlar((data ?? []) as GFiyat[]))
+  }, [])
+  useEffect(yukle, [yukle])
+  const kaydet = async (grup_id: number, urun_id: number, deger: string) => {
+    const eski = fiyatlar.find((f) => f.grup_id === grup_id && f.urun_id === urun_id)?.fiyat
+    const n = sayi(deger)
+    if (n === (eski != null ? Number(eski) : null)) return
+    const { error } = n == null
+      ? await sb.from('grup_fiyat').delete().eq('grup_id', grup_id).eq('urun_id', urun_id)
+      : await sb.from('grup_fiyat').upsert({ grup_id, urun_id, fiyat: n, guncellendi: new Date().toISOString() })
+    if (error) { hataKaydet(error); setMesaj(hataMetni(error)) } else { setMesaj('Kaydedildi.'); yukle() }
+  }
+  const aktif = (urunler ?? []).filter((u) => u.aktif)
+  const grupAd = (id: number | null) => gruplar.find((g) => g.id === id)?.ad ?? ''
+  return (
+    <div className="kart">
+      <p className="soluk" style={{ margin: 0 }}>Boş kutu = o müşteri grubu normal fiyattan alır. Fiyatı yazıp kutudan çıkınca kaydedilir; silip çıkınca grup fiyatı kalkar.</p>
+      {mesaj && <div className={`uyari ${mesaj === 'Kaydedildi.' ? 'yesil' : 'kirmizi'}`}>{mesaj}</div>}
+      <div style={{ overflowX: 'auto' }}>
+        <table className="liste">
+          <thead><tr><th>Ürün</th><th style={{ textAlign: 'right' }}>Normal</th>{mgruplar.filter((g) => g.ad !== 'NORMAL').map((g) => <th key={g.id} style={{ textAlign: 'right' }}>{g.ad}</th>)}</tr></thead>
+          <tbody>{aktif.map((u, i) => [
+            i === 0 || aktif[i - 1].grup_id !== u.grup_id ? <tr key={`g${u.id}`}><td colSpan={mgruplar.length + 1} style={{ background: '#EEF2F7', fontWeight: 700 }}>{grupAd(u.grup_id)}</td></tr> : null,
+            <tr key={u.id}>
+              <td>{u.ad}</td><td style={{ textAlign: 'right' }}>{u.normal_fiyat != null ? tl(u.normal_fiyat) : ''}</td>
+              {mgruplar.filter((g) => g.ad !== 'NORMAL').map((g) => {
+                const f = fiyatlar.find((x) => x.grup_id === g.id && x.urun_id === u.id)
+                return <td key={g.id}><input key={`${g.id}-${u.id}-${f?.fiyat ?? ''}`} className="giris-kutu" style={{ padding: '4px 6px', width: 90, textAlign: 'right', fontWeight: f ? 700 : undefined }}
+                  disabled={!yonetici} inputMode="decimal" defaultValue={f ? String(f.fiyat) : ''} onBlur={(e) => kaydet(g.id, u.id, e.target.value)} /></td>
+              })}
+            </tr>,
+          ])}</tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
