@@ -273,7 +273,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
   const [liste, setListe] = useState<HesapDurum[]>([])
   const [bugunAlinan, setBugunAlinan] = useState<Teslim[]>([])
   const [secili, setSecili] = useState<HesapDurum | null>(null)
-  const [gunSonu, setGunSonu] = useState<Record<number, { nakit: number | null; zaman: string; notu: string | null }>>({})
+  const [gunSonu, setGunSonu] = useState<Record<number, { zaman: string; notu: string | null; posFark: number | null }>>({})
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
     const [d, t] = await Promise.all([
@@ -283,8 +283,19 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
     const e = d.error ?? t.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
     setListe((d.data ?? []) as HesapDurum[]); setBugunAlinan((t.data ?? []) as unknown as Teslim[])
-    const gs = await sb.from('plasiyer_gun_sonu').select('plasiyer_id, nakit, zaman, notu').eq('gun', gun)
-    setGunSonu(Object.fromEntries((gs.data ?? []).map((x) => [x.plasiyer_id, x])))
+    const [gs, gk, ps] = await Promise.all([
+      sb.from('plasiyer_gun_sonu').select('plasiyer_id, pos, zaman, notu').eq('gun', gun),
+      sb.rpc('gunluk_kasa', { p_gun: gun }),
+      sb.from('pos').select('id, ad'),
+    ])
+    const posAd = Object.fromEntries((ps.data ?? []).map((p) => [String(p.id), p.ad as string]))
+    const sistem = Object.fromEntries(((gk.data ?? []) as Satir[]).map((x) => [x.plasiyer_id, x.pos ?? {}]))
+    setGunSonu(Object.fromEntries((gs.data ?? []).map((x) => {
+      const girilen = Object.entries((x.pos ?? {}) as Record<string, number>)
+      // POS fişi − sistemdeki kart (yalnız fişi girilen POS'lar için)
+      const posFark = girilen.length ? girilen.reduce((t, [id, v]) => t + Number(v) - Number(sistem[x.plasiyer_id]?.[posAd[id]] ?? 0), 0) : null
+      return [x.plasiyer_id, { zaman: x.zaman, notu: x.notu, posFark }]
+    })))
   }, [gun])
   useEffect(() => { yukle() }, [yukle])
   const bitti = () => { setSecili(null); yukle(); yenile() }
@@ -300,7 +311,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
       <h3 style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
       <div style={{ overflowX: 'auto', background: '#fff' }}>
         <table className="k-tablo sol">
-          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM ETMESİ GEREKEN</th><th>GÜN SONU (SAYDIĞI NAKİT)</th><th></th></tr></thead>
+          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM ETMESİ GEREKEN</th><th>GÜN SONU</th><th></th></tr></thead>
           <tbody>
             {gorunen.map((x) => (
               <tr key={x.plasiyer_id}>
@@ -308,7 +319,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
                 <td>{x.son_hesap ? `${new Date(x.son_hesap).toLocaleDateString('tr-TR')} ${saat(x.son_hesap)} · ${sayi(x.son_tutar)}` : '—'}</td>
                 <td style={{ color: x.acik_gun >= 2 ? '#B91C1C' : undefined, fontWeight: x.acik_gun >= 2 ? 700 : undefined }}>{x.acik_gun ? `${x.acik_gun} gün (${gunAd(x.ilk_acik_gun!)}’den beri)` : '—'}</td>
                 <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
-                <td>{gunSonu[x.plasiyer_id] ? <>{sayi(gunSonu[x.plasiyer_id].nakit)} <span style={{ fontSize: 11 }}>({saat(gunSonu[x.plasiyer_id].zaman)}){gunSonu[x.plasiyer_id].notu ? ` · ${gunSonu[x.plasiyer_id].notu}` : ''}</span></> : '—'}</td>
+                <td>{gunSonu[x.plasiyer_id] ? <>Gönderdi {saat(gunSonu[x.plasiyer_id].zaman)}{gunSonu[x.plasiyer_id].posFark != null && (Math.abs(gunSonu[x.plasiyer_id].posFark!) < 0.01 ? ' · POS tutuyor' : <b style={{ color: '#B45309' }}> · POS farkı {sayi(gunSonu[x.plasiyer_id].posFark)}</b>)}{gunSonu[x.plasiyer_id].notu ? <span style={{ fontSize: 11 }}> · {gunSonu[x.plasiyer_id].notu}</span> : ''}</> : '—'}</td>
                 <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>Hesap al</button></td>
               </tr>
             ))}
@@ -324,14 +335,14 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
       )}
       <span style={{ fontSize: 12, color: '#2C3E50' }}>Teslim etmesi gereken = topladığı nakit − cebinden ödediği masraf − önceden teslim ettiği. Eksik ya da fazla verirse fark bir sonraki hesaba devreder.</span>
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
-      {secili && <HesapAlPencere gun={gun} d={secili} sayilan={gunSonu[secili.plasiyer_id]?.nakit ?? null} kapat={() => setSecili(null)} bitti={bitti} />}
+      {secili && <HesapAlPencere gun={gun} d={secili} posFark={gunSonu[secili.plasiyer_id]?.posFark ?? null} kapat={() => setSecili(null)} bitti={bitti} />}
     </section>
   )
 }
 
-function HesapAlPencere({ gun, d, sayilan, kapat, bitti }: { gun: string; d: HesapDurum; sayilan: number | null; kapat: () => void; bitti: () => void }) {
+function HesapAlPencere({ gun, d, posFark, kapat, bitti }: { gun: string; d: HesapDurum; posFark: number | null; kapat: () => void; bitti: () => void }) {
   const [gunler, setGunler] = useState<HesapGun[]>([])
-  const [tutar, setTutar] = useState(String(Number(sayilan ?? d.teslim_etmeli)).replace('.', ','))
+  const [tutar, setTutar] = useState('')
   const [aciklama, setAciklama] = useState('')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
@@ -342,9 +353,11 @@ function HesapAlPencere({ gun, d, sayilan, kapat, bitti }: { gun: string; d: Hes
     })
   }, [d, gun])
   const girilen = Number(tutar.replace(/\./g, '').replace(',', '.'))
-  const fark = girilen - Number(d.teslim_etmeli)
+  // POS fişi sistemden azsa o tutar nakit alınmış demektir: nakit o kadar fazla gelmeli
+  const olmasi = Number(d.teslim_etmeli) - (posFark ?? 0)
+  const fark = girilen - olmasi
   const kaydet = async () => {
-    if (!(girilen >= 0) || Number.isNaN(girilen)) return setHata('Tutarı kontrol edin.')
+    if (!tutar.trim() || !(girilen >= 0) || Number.isNaN(girilen)) return setHata('Saydığınız tutarı yazın.')
     setBekle(true)
     const { error } = await sb.from('hesap_teslim').insert({ plasiyer_id: d.plasiyer_id, gun, tutar: girilen, aciklama: aciklama || null })
     setBekle(false)
@@ -358,17 +371,19 @@ function HesapAlPencere({ gun, d, sayilan, kapat, bitti }: { gun: string; d: Hes
           <thead><tr><th>GÜN</th><th>NAKİT</th><th>MASRAF</th><th>TESLİM</th></tr></thead>
           <tbody>{gunler.map((x) => <tr key={x.gun}><td>{new Date(x.gun).toLocaleDateString('tr-TR')}</td><td>{sayi(x.nakit)}</td><td>{Number(x.masraf) ? `−${sayi(x.masraf)}` : ''}</td><td>{Number(x.teslim) ? `−${sayi(x.teslim)}` : ''}</td></tr>)}</tbody>
         </table>
-        <div className="toplam"><span>Teslim etmesi gereken</span><b>{sayi(d.teslim_etmeli)} ₺</b></div>
-        {sayilan != null && <span className="soluk kucuk">Plasiyerin gün sonunda saydığı nakit: {sayi(sayilan)} ₺ (tutar kutusuna yazıldı)</span>}
-        <label className="alan">Alınan nakit<input className="giris-kutu" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} /></label>
-        {tutar && !Number.isNaN(girilen) && Math.abs(fark) >= 0.01 && (
-          <div className={`uyari ${fark < 0 ? 'kirmizi' : 'turuncu'}`}>{fark < 0 ? `${sayi(-fark)} ₺ eksik. Plasiyerin bir sonraki hesabına eklenir.` : `${sayi(fark)} ₺ fazla. Bir sonraki hesabından düşülür.`}</div>
-        )}
+        {posFark != null && Math.abs(posFark) >= 0.01 && <div className="uyari turuncu">POS gün sonu fişi sistemden {sayi(Math.abs(posFark))} ₺ {posFark < 0 ? 'az: bu tutar nakit alınmış, nakit o kadar fazla gelmeli.' : 'fazla: bu tutar kartla alınmış, nakit o kadar az gelmeli.'}</div>}
+        <div className="hesap-teyit">
+          <div><span>Olması gereken</span><b>{sayi(olmasi)} ₺</b></div>
+          <label><span>Alınan (saydığınız)</span><input className="giris-kutu" inputMode="decimal" autoFocus value={tutar} onChange={(e) => setTutar(e.target.value)} placeholder="0,00" /></label>
+        </div>
+        {tutar && !Number.isNaN(girilen) && (Math.abs(fark) < 0.01
+          ? <div className="uyari yesil">Tutuyor.</div>
+          : <div className={`uyari ${fark < 0 ? 'kirmizi' : 'turuncu'}`}>{fark < 0 ? `${sayi(-fark)} ₺ eksik. Plasiyerin bir sonraki hesabına eklenir.` : `${sayi(fark)} ₺ fazla. Bir sonraki hesabından düşülür.`}</div>)}
         <label className="alan">Not<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="İsteğe bağlı" /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle} onClick={kaydet}>Hesabı aldım</button>
+          <button className="dugme ana" disabled={bekle || !tutar.trim()} onClick={kaydet}>Teyit et</button>
         </div>
       </div>
     </div>

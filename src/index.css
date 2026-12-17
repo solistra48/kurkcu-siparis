@@ -131,3 +131,9 @@ table.liste .sag { text-align: right; }
 .gs-kupur { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .gs-kupur label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--soluk); }
 .gs-kupur input { text-align: center; font-size: 16px; padding: 8px 4px; }
+
+.hesap-teyit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hesap-teyit > * { border: 1px solid var(--cizgi); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.hesap-teyit span { font-size: 12px; color: var(--soluk); }
+.hesap-teyit b { font-size: 22px; }
+.hesap-teyit input { font-size: 20px; font-weight: 700; padding: 6px 8px; }

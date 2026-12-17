@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, hataMetni } from '../lib/format'
 
@@ -6,7 +6,6 @@ type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: numb
 type Kayit = { pos: Record<string, number>; nakit: number | null; kupurler: Record<string, number> | null; notu: string | null; zaman: string; revizyon: number }
 type Masraf = { id: number; tutar: number; aciklama: string | null; kalem: { ad: string } | null }
 
-const KUPURLER = [200, 100, 50, 20, 10, 5, 1, 0.5]
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 const sayiOku = (s: string) => { const n = Number(s.replace(/\s|₺/g, '').replace(/\./g, '').replace(',', '.')); return s.trim() === '' || Number.isNaN(n) ? null : n }
 
@@ -22,7 +21,6 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const [kayit, setKayit] = useState<Kayit | null>(null)
   const [perf, setPerf] = useState<{ teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number } | null>(null)
   const [posGiris, setPosGiris] = useState<Record<string, string>>({})
-  const [kupur, setKupur] = useState<Record<string, number>>({})
   const [notu, setNotu] = useState('')
   const [m, setM] = useState({ kalem_id: '', tutar: '', aciklama: '' })
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
@@ -54,7 +52,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     setKayit(kk)
     if (formuDoldur) {
       setPosGiris(Object.fromEntries(Object.entries(kk?.pos ?? {}).map(([a, b]) => [a, String(b).replace('.', ',')])))
-      setKupur(kk?.kupurler ?? {}); setNotu(kk?.notu ?? '')
+      setNotu(kk?.notu ?? '')
     }
   }, [secili, gun])
   useEffect(() => { yukle(true) }, [yukle])
@@ -64,10 +62,8 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const kartGirilen = poslar.reduce((t, p) => t + (sayiOku(posGiris[p.id] ?? '') ?? 0), 0)
   const kartGirildi = poslar.some((p) => (posGiris[p.id] ?? '').trim() !== '')
   const kartFark = kartGirilen - kartSistem
-  const nakitSayilan = useMemo(() => KUPURLER.reduce((t, k) => t + k * (kupur[String(k)] ?? 0), 0), [kupur])
   // POS fişi sistemden azsa aradaki fark nakit alınmış demektir: nakit o kadar fazla olmalı (ve tersi)
   const nakitBeklenen = teslimEtmeli - (kartGirildi ? kartFark : 0)
-  const nakitFark = nakitSayilan - nakitBeklenen
 
   const masrafEkle = async () => {
     const tutar = sayiOku(m.tutar)
@@ -85,7 +81,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     if (poslar.some((p) => (posGiris[p.id] ?? '').trim() !== '' && sayiOku(posGiris[p.id]) == null)) return setMesaj(['kirmizi', 'POS tutarlarını kontrol edin.'])
     setBekle(true)
     const pos = Object.fromEntries(poslar.filter((p) => (posGiris[p.id] ?? '').trim() !== '').map((p) => [p.id, sayiOku(posGiris[p.id])]))
-    const { error } = await sb.rpc('plasiyer_gun_sonu_gonder', { p: { gun, plasiyer_id: secili, pos, nakit: nakitSayilan, kupurler: kupur, notu } })
+    const { error } = await sb.rpc('plasiyer_gun_sonu_gonder', { p: { gun, plasiyer_id: secili, pos, nakit: null, kupurler: null, notu } })
     setBekle(false)
     if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
     setMesaj(['yesil', 'Gün sonu gönderildi.']); yukle()
@@ -157,20 +153,8 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
           </div>
 
           <div className="kart">
-            <b>Nakit sayımı</b>
-            <div className="gs-kupur">
-              {KUPURLER.map((k) => (
-                <label key={k}><span>{k < 1 ? '50 kr' : `${k} ₺`}</span>
-                  <input className="giris-kutu" inputMode="numeric" placeholder="0" value={kupur[String(k)] || ''} onChange={(e) => setKupur((x) => ({ ...x, [String(k)]: Math.max(0, parseInt(e.target.value) || 0) }))} />
-                </label>
-              ))}
-            </div>
-            {satir('Sayılan nakit', nakitSayilan)}
-            {satir('Teslim edilmesi gereken nakit', nakitBeklenen)}
-            <span className="soluk kucuk">Son hesaptan bu yana toplanan nakit − masraflar{kartGirildi && Math.abs(kartFark) >= 0.01 ? ' ± POS farkı' : ''}.</span>
-            {nakitSayilan > 0 && (Math.abs(nakitFark) < 0.01
-              ? <div className="uyari yesil">Nakit tutuyor.</div>
-              : <div className={`uyari ${nakitFark < 0 ? 'kirmizi' : 'turuncu'}`}>{nakitFark < 0 ? `${tl(-nakitFark)} eksik.` : `${tl(nakitFark)} fazla.`}</div>)}
+            {satir('Teslim edeceğin nakit', nakitBeklenen)}
+            <span className="soluk kucuk">Son hesaptan bu yana toplanan nakit − masraflar{kartGirildi && Math.abs(kartFark) >= 0.01 ? ' ± POS farkı' : ''}. Nakiti sayıp teslim edin, yönetim sayıp teyit edecek.</span>
             <label className="alan">Not<input className="giris-kutu" value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Varsa açıklama" /></label>
           </div>
           {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
