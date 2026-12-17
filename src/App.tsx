@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { sb, sorunBildir } from './lib/supabase'
+import { hataMetni } from './lib/format'
+import Giris from './pages/Giris'
+import SiparisAl from './pages/SiparisAl'
+import Pano from './pages/Pano'
+
+type Sayfa = 'siparis' | 'pano'
+
+export default function App() {
+  const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : 'siparis'))
+  const [sorunAcik, setSorunAcik] = useState(false)
+
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => setOturum(data.session))
+    const { data } = sb.auth.onAuthStateChange((_e, s) => setOturum(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}`) }, [sayfa])
+
+  if (oturum === undefined) return <div className="giris-sayfa" />
+  if (!oturum) return <Giris />
+
+  const kullanici = oturum.user.email?.split('@')[0] ?? ''
+  return (
+    <>
+      <header className="ust">
+        <div className="logo"><b>KT</b>Kürkçü Ticaret</div>
+        <nav className="menu">
+          <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
+          <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
+        </nav>
+        <div className="sag">
+          <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
+          <span>{kullanici}</span>
+          <button onClick={() => sb.auth.signOut()}>Çıkış</button>
+        </div>
+      </header>
+      {sayfa === 'siparis' ? <SiparisAl /> : <Pano />}
+      {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
+    </>
+  )
+}
+
+function SorunPencere({ ekran, kapat }: { ekran: string; kapat: () => void }) {
+  const [metin, setMetin] = useState('')
+  const [durum, setDurum] = useState<'' | 'gonderiliyor' | 'tamam' | string>('')
+  const gonder = async () => {
+    setDurum('gonderiliyor')
+    try { await sorunBildir(ekran, metin); setDurum('tamam') } catch (e) { setDurum(hataMetni(e)) }
+  }
+  return (
+    <div className="pencere-arka" onClick={kapat}>
+      <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sorun bildir">
+        <h2 style={{ fontSize: 18 }}>Sorun bildir</h2>
+        {durum === 'tamam' ? (
+          <>
+            <div className="uyari yesil">Kaydedildi. Claude'a "sorun bildirdim" yazmanız yeterli, ayrıntılar kayıtta.</div>
+            <button className="dugme koyu" onClick={kapat}>Tamam</button>
+          </>
+        ) : (
+          <>
+            <label className="alan">Ne oldu? (kısa yazın)
+              <textarea className="giris-kutu" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Örn. Kaydet'e bastım, hiçbir şey olmadı" />
+            </label>
+            {durum && durum !== 'gonderiliyor' && <div className="uyari kirmizi">{durum}</div>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="dugme" onClick={kapat}>Vazgeç</button>
+              <button className="dugme ana" disabled={durum === 'gonderiliyor'} onClick={gonder}>Gönder</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

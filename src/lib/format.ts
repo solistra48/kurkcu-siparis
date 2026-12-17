@@ -1,0 +1,28 @@
+export const tl = (n: number | string | null | undefined) =>
+  `${Number(n ?? 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺`
+
+export const saat = (t: string | null | undefined) =>
+  t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : ''
+
+export const tarih = (t: string | null | undefined) =>
+  t ? new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
+
+export const dakikaGecti = (t: string) => Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000))
+
+export const telefonGoster = (n: string | null | undefined) => {
+  if (!n) return ''
+  const d = n.replace(/\D/g, '')
+  return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : n
+}
+
+export const adSoyad = (m: { ad?: string | null; soyad?: string | null; unvan?: string | null }) =>
+  [m.ad, m.soyad].filter(Boolean).join(' ') || m.unvan || 'İsimsiz müşteri'
+
+export const bekleRengi = (dk: number) => (dk < 20 ? 'var(--yesil)' : dk < 40 ? 'var(--turuncu)' : 'var(--kirmizi)')
+
+export const hataMetni = (e: unknown) => {
+  const m = (e as { message?: string })?.message ?? String(e)
+  if (/Invalid login credentials/i.test(m)) return 'Kullanıcı adı ya da şifre yanlış.'
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'İnternet bağlantısı yok ya da sunucuya ulaşılamıyor.'
+  return m
+}

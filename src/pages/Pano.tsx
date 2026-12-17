@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+
+type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number }
+type P = { id: number; ad: string; bolge: { ad: string } | null }
+
+const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin zorunlu', 'kirmizi'] : ['Tahsil edilecek', '']
+
+export default function Pano() {
+  const [liste, setListe] = useState<S[]>([])
+  const [plasiyerler, setPlasiyerler] = useState<P[]>([])
+  const [sekme, setSekme] = useState<'bekleyen' | 'teslim' | 'tumu'>('bekleyen')
+  const [hata, setHata] = useState('')
+  const [, setSaat] = useState(0)
+
+  const yukle = useCallback(async () => {
+    const { data, error } = await sb.from('bugunku_siparisler').select('*').order('olusturuldu', { ascending: false })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setHata(''); setListe((data ?? []) as S[])
+  }, [])
+
+  useEffect(() => {
+    yukle()
+    sb.from('plasiyer').select('id, ad, bolge(ad)').eq('aktif', true).order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
+    const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle()).subscribe()
+    const t = setInterval(() => setSaat((x) => x + 1), 30000)
+    return () => { sb.removeChannel(kanal); clearInterval(t) }
+  }, [yukle])
+
+  const guncelle = async (id: number, alanlar: Record<string, unknown>) => {
+    const { error } = await sb.from('siparis').update(alanlar).eq('id', id)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yukle()
+  }
+
+  const aktif = liste.filter((s) => s.durum !== 'iptal')
+  const bekleyen = aktif.filter((s) => s.durum !== 'teslim')
+  const teslim = aktif.filter((s) => s.durum === 'teslim')
+  const ortSure = useMemo(() => {
+    const t = teslim.filter((s) => s.teslim_zamani).map((s) => (new Date(s.teslim_zamani!).getTime() - new Date(s.olusturuldu).getTime()) / 60000)
+    return t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null
+  }, [teslim])
+  const ozet = plasiyerler.map((p) => {
+    const b = bekleyen.filter((s) => s.plasiyer_id === p.id), t = teslim.filter((s) => s.plasiyer_id === p.id)
+    return { p, b: b.length, t: t.length, tutar: [...b, ...t].reduce((x, s) => x + Number(s.tutar), 0) }
+  }).filter((x) => x.b + x.t > 0)
+  const atanmamis = bekleyen.filter((s) => !s.plasiyer_id)
+
+  return (
+    <main className="sayfa">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
+        <div><h1 style={{ fontSize: 24 }}>Bugünkü siparişler</h1><span className="soluk kucuk">Canlı · yeni sipariş gelince kendiliğinden yenilenir</span></div>
+        <button className="dugme" onClick={yukle}>Yenile</button>
+      </div>
+      {hata && <div className="uyari kirmizi">{hata}</div>}
+
+      <div className="ozet">
+        <div className="kart"><span className="soluk kucuk">Toplam sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
+        <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{bekleyen.filter((s) => dakikaGecti(s.olusturuldu) >= 40).length} tanesi 40 dk üstü</span></div>
+        <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
+        <div className="kart"><span className="soluk kucuk">Ortalama teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
+      </div>
+
+      {ozet.length > 0 && (
+        <div className="kart" style={{ overflowX: 'auto' }}>
+          <h2 style={{ fontSize: 16 }}>Plasiyerlere göre</h2>
+          <table className="liste">
+            <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Tutar</th></tr></thead>
+            <tbody>{ozet.map((x) => (
+              <tr key={x.p.id}><td><b>{x.p.ad}</b> <span className="soluk">· {x.p.bolge?.ad}</span></td>
+                <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td><td className="sag">{tl(x.tutar)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="secim" style={{ maxWidth: 520 }}>
+        <button className={sekme === 'bekleyen' ? 'acik' : ''} onClick={() => setSekme('bekleyen')}>Bekleyen ({bekleyen.length})</button>
+        <button className={sekme === 'teslim' ? 'acik' : ''} onClick={() => setSekme('teslim')}>Teslim edilen ({teslim.length})</button>
+        <button className={sekme === 'tumu' ? 'acik' : ''} onClick={() => setSekme('tumu')}>Tümü ({aktif.length})</button>
+      </div>
+
+      {sekme !== 'teslim' && (
+        <div className="pano-kolonlar">
+          {[...(atanmamis.length ? [{ id: 0, ad: 'Plasiyer atanmamış', bolge: null } as P] : []), ...plasiyerler].map((p) => {
+            const kartlar = bekleyen.filter((s) => (s.plasiyer_id ?? 0) === p.id)
+            if (!kartlar.length && sekme === 'bekleyen') return null
+            return (
+              <div key={p.id} className="pano-kolon">
+                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.bolge?.ad}</span></div>
+                {kartlar.map((s) => <Kart key={s.id} s={s} plasiyerler={plasiyerler} guncelle={guncelle} />)}
+              </div>
+            )
+          })}
+          {bekleyen.length === 0 && <p className="soluk">Bekleyen sipariş yok.</p>}
+        </div>
+      )}
+
+      {sekme !== 'bekleyen' && (
+        <div className="kart" style={{ overflowX: 'auto' }}>
+          <table className="liste">
+            <thead><tr><th>Teslim</th><th>Müşteri</th><th>Plasiyer</th><th>Ürünler</th><th className="sag">Tutar</th><th>Ödeme</th><th className="sag">Süre</th></tr></thead>
+            <tbody>{teslim.map((s) => {
+              const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(s.olusturuldu).getTime()) / 60000) : null
+              const [et, renk] = odemeEtiket(s)
+              return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.urunler}</td><td className="sag">{tl(s.tutar)}</td>
+                <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td></tr>
+            })}</tbody>
+          </table>
+          {teslim.length === 0 && <p className="soluk" style={{ margin: 0 }}>Bugün teslim edilen sipariş yok.</p>}
+        </div>
+      )}
+    </main>
+  )
+}
+
+function Kart({ s, plasiyerler, guncelle }: { s: S; plasiyerler: P[]; guncelle: (id: number, a: Record<string, unknown>) => void }) {
+  const dk = dakikaGecti(s.olusturuldu)
+  const renk = bekleRengi(dk)
+  const [et, er] = odemeEtiket(s)
+  return (
+    <div className="pano-kart" style={{ borderLeftColor: renk }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>
+      <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
+      <span>{s.urunler}</span>
+      {s.notlar && <span style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</span>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className={`etiket ${er}`}>{et}</span><b>{tl(s.tutar)}</b></div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        {s.durum === 'yeni' && <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => guncelle(s.id, { durum: 'yolda' })}>Yola çıktı</button>}
+        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => guncelle(s.id, { durum: 'teslim', teslim_zamani: new Date().toISOString() })}>Teslim edildi</button>
+        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, { plasiyer_id: Number(e.target.value) || null })}>
+          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+        </select>
+        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
+      </div>
+    </div>
+  )
+}
