@@ -1,0 +1,3 @@
+-- 025: plasiyer, depo, bolge, semt, masraf_kalemi, pos: personel okur, yönetici yazar; depo.aktif
+-- 026: personel birbirini görür (raporlarda ad için)
+-- Uygulanan SQL Supabase'deki 025_tanim_yetkileri ve 026_personel_gorunurluk migration'larındadır.

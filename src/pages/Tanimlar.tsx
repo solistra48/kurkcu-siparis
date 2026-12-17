@@ -10,8 +10,8 @@ type Urun = {
 type Grup = { id: number; ad: string; sira: number }
 type MGrup = { id: number; ad: string }
 type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
-type Sekme = 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'bolge' | 'diger'
-const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['plasiyer', 'Plasiyer ve depolar'], ['bolge', 'Bölge ve semtler'], ['diger', 'Masraf ve POS']]
+type Sekme = 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'bolge' | 'diger' | 'personel'
+const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['plasiyer', 'Plasiyer ve depolar'], ['bolge', 'Bölge ve semtler'], ['diger', 'Masraf ve POS'], ['personel', 'Personel ve kullanıcılar']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = (v: string) => { const n = Number(v.replace(/\./g, '').replace(',', '.')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
@@ -35,6 +35,7 @@ export default function Tanimlar({ yonetici }: { yonetici: boolean }) {
         : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
         : sekme === 'bolge' ? <Bolgeler yonetici={yonetici} />
+        : sekme === 'personel' ? (yonetici ? <Personeller /> : <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>)
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
             <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
             <BasitListe tablo="pos" baslik="POS cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />
@@ -431,5 +432,73 @@ function Bolgeler({ yonetici }: { yonetici: boolean }) {
       </div>
       <BasitListe tablo="bolge" baslik="Bölgeler" yonetici={yonetici} aktifVar={false} aciklama="Plasiyerin bölgesi 'Plasiyer ve depolar' sekmesinden seçilir." />
     </div>
+  )
+}
+
+// ---------- Personel ve kullanıcılar ----------
+type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null }
+const ROL: Record<string, string> = { yonetici: 'Yönetici (her şey)', personel: 'Personel (sipariş, kasa)', plasiyer: 'Plasiyer (sadece telefon)' }
+async function personelIslem(b: Record<string, unknown>) {
+  const { data, error } = await sb.functions.invoke('personel-yonet', { body: b })
+  if (error) {
+    let m = error.message
+    try { const j = await (error as { context?: Response }).context?.json(); if (j?.hata) m = j.hata } catch { /* */ }
+    throw new Error(m)
+  }
+  if (data?.hata) throw new Error(data.hata)
+  return data
+}
+
+function Personeller() {
+  const [liste, setListe] = useState<Kisi[] | null>(null)
+  const [pl, setPl] = useState<Pl[]>([])
+  const [mesaj, setMesaj] = useState<{ t: 'yesil' | 'kirmizi'; m: string } | null>(null)
+  const [yeni, setYeni] = useState({ ad: '', kullanici: '', sifre: '', rol: 'plasiyer', plasiyer_id: '' as number | '' })
+  const yukle = useCallback(() => {
+    personelIslem({ islem: 'liste' }).then((d) => setListe(d as Kisi[]), (e) => { setMesaj({ t: 'kirmizi', m: hataMetni(e) }); setListe([]) })
+    sb.from('plasiyer').select('*').eq('aktif', true).order('ad').then(({ data }) => setPl((data ?? []) as Pl[]))
+  }, [])
+  useEffect(yukle, [yukle])
+  const yap = async (b: Record<string, unknown>, basari: string) => {
+    try { await personelIslem(b); setMesaj({ t: 'yesil', m: basari }); yukle(); return true } catch (e) { setMesaj({ t: 'kirmizi', m: hataMetni(e) }); return false }
+  }
+  const kucuk = { padding: '4px 6px' }
+  return (
+    <>
+      {mesaj && <div className={`uyari ${mesaj.t}`} onClick={() => setMesaj(null)}>{mesaj.m}</div>}
+      <div className="kart">
+        <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcılar</h2>
+        {!liste ? <p>Yükleniyor…</p> : (
+          <table className="liste">
+            <thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Yetki</th><th>Plasiyer</th><th>Son giriş</th><th>Aktif</th><th /></tr></thead>
+            <tbody>{liste.map((k) => (
+              <tr key={k.user_id} style={{ opacity: k.aktif ? 1 : 0.55 }}>
+                <td><input className="giris-kutu" style={kucuk} defaultValue={k.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== k.ad && yap({ islem: 'guncelle', user_id: k.user_id, ad: e.target.value.trim() }, 'Kaydedildi.')} /></td>
+                <td><b>{k.kullanici}</b></td>
+                <td><select className="giris-kutu" style={kucuk} value={k.rol} onChange={(e) => yap({ islem: 'guncelle', user_id: k.user_id, rol: e.target.value }, 'Yetki değişti.')}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></td>
+                <td><select className="giris-kutu" style={kucuk} value={k.plasiyer_id ?? ''} onChange={(e) => yap({ islem: 'guncelle', user_id: k.user_id, plasiyer_id: Number(e.target.value) || null }, 'Kaydedildi.')}><option value="">—</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></td>
+                <td className="soluk">{k.son_giris ? `${tarih(k.son_giris)} ${saat(k.son_giris)}` : 'hiç'}</td>
+                <td><input type="checkbox" checked={k.aktif} onChange={(e) => (e.target.checked || confirm(`${k.ad} artık giriş yapamayacak. Emin misiniz?`)) && yap({ islem: 'guncelle', user_id: k.user_id, aktif: e.target.checked }, e.target.checked ? 'Kullanıcı açıldı.' : 'Kullanıcı kapatıldı, artık giriş yapamaz.')} /></td>
+                <td><button className="dugme" onClick={() => { const y = prompt(`${k.ad} için yeni şifre (en az 6 karakter)`); if (y) yap({ islem: 'sifre', user_id: k.user_id, sifre: y }, `${k.ad} kullanıcısının şifresi değişti.`) }}>Şifre değiştir</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+        <small className="soluk">Ayrılan kişiyi "Aktif" kutusunu kaldırarak kapatın; kayıtları silinmez, sadece giriş yapamaz. Plasiyer yetkisindeki kullanıcı sadece telefon ekranlarını ve kendi siparişlerini görür.</small>
+      </div>
+      <div className="kart" style={{ maxWidth: 640 }}>
+        <h2 style={{ fontSize: 16, margin: 0 }}>Yeni kullanıcı</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <label className="alan">Ad soyad<input className="giris-kutu" value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} /></label>
+          <label className="alan">Kullanıcı adı (girişte yazılacak)<input className="giris-kutu" value={yeni.kullanici} onChange={(e) => setYeni({ ...yeni, kullanici: e.target.value })} placeholder="örn. hasan" /></label>
+          <label className="alan">Şifre<input className="giris-kutu" type="text" value={yeni.sifre} onChange={(e) => setYeni({ ...yeni, sifre: e.target.value })} placeholder="en az 6 karakter" /></label>
+          <label className="alan">Yetki<select className="giris-kutu" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
+          {yeni.rol === 'plasiyer' && <label className="alan">Hangi plasiyer?<select className="giris-kutu" value={yeni.plasiyer_id} onChange={(e) => setYeni({ ...yeni, plasiyer_id: Number(e.target.value) || '' })}><option value="">Seçin</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+        </div>
+        <button className="dugme ana" style={{ alignSelf: 'flex-start' }} onClick={async () => {
+          if (await yap({ islem: 'ekle', ...yeni }, `${yeni.ad} eklendi. Kullanıcı adı: ${yeni.kullanici}`)) setYeni({ ad: '', kullanici: '', sifre: '', rol: 'plasiyer', plasiyer_id: '' })
+        }}>Kullanıcıyı oluştur</button>
+      </div>
+    </>
   )
 }
