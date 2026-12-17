@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null }
+type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; bolge: { ad: string } | null }
 
 const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin zorunlu', 'kirmizi'] : ['Tahsil edilecek', '']
@@ -13,7 +15,9 @@ export default function Pano() {
   const [plasiyerler, setPlasiyerler] = useState<P[]>([])
   const [sekme, setSekme] = useState<'bekleyen' | 'teslim' | 'tumu'>('bekleyen')
   const [hata, setHata] = useState('')
-  const [, setSaat] = useState(0)
+  const [tik, setSaat] = useState(0)
+  const [perf, setPerf] = useState<Record<number, Perf>>({})
+  const izin = useBildirimIzni()
   const [teslimEdilen, setTeslimEdilen] = useState<S | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
 
@@ -21,13 +25,17 @@ export default function Pano() {
     const { data, error } = await sb.from('bugunku_siparisler').select('*').order('olusturuldu', { ascending: false })
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     setHata(''); setListe((data ?? []) as S[])
+    const g = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+    const pf = await sb.rpc('plasiyer_performans', { p_bas: g, p_bit: g })
+    setPerf(Object.fromEntries(((pf.data ?? []) as Perf[]).map((x) => [x.plasiyer_id, x])))
   }, [])
 
   useEffect(() => {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     sb.from('plasiyer').select('id, ad, bolge(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
-    const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle()).subscribe()
+    const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setSaat((x) => x + 1), 30000)
     return () => { sb.removeChannel(kanal); clearInterval(t) }
   }, [yukle])
@@ -54,6 +62,10 @@ export default function Pano() {
     return { p, b: b.length, t: t.length, tutar: [...b, ...t].reduce((x, s) => x + Number(s.tutar), 0) }
   }).filter((x) => x.b + x.t > 0)
   const atanmamis = bekleyen.filter((s) => !s.plasiyer_id)
+  const uyarilar = useMemo(() => siparisUyarilari(liste), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  useUyariSesi(uyarilar)
+  const geciken = uyarilar.filter((u) => u.anahtar.startsWith('gec-')).length
+  const arayan = bekleyen.filter((s) => s.tekrar_arama)
 
   return (
     <main className="sayfa">
@@ -62,10 +74,17 @@ export default function Pano() {
         <button className="dugme" onClick={yukle}>Yenile</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
+      {(geciken > 0 || arayan.length > 0) && (
+        <div className="uyari kirmizi" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          {geciken > 0 && <b>{geciken} sipariş {GECIKME_DK} dakikayı geçti.</b>}
+          {arayan.length > 0 && <b>Tekrar arayan: {arayan.map((s) => `${s.musteri} (${s.plasiyer ?? 'plasiyer yok'})`).join(', ')}</b>}
+        </div>
+      )}
+      {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri aç (başka pencerede olsanız da uyarı gelsin)</button>}
 
       <div className="ozet">
         <div className="kart"><span className="soluk kucuk">Toplam sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
-        <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{bekleyen.filter((s) => dakikaGecti(s.olusturuldu) >= 40).length} tanesi 40 dk üstü</span></div>
+        <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{geciken} tanesi {GECIKME_DK} dk üstü</span></div>
         <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
         <div className="kart"><span className="soluk kucuk">İptal edilen</span><b>{liste.filter((x) => x.durum === 'iptal').length}</b></div>
         <div className="kart"><span className="soluk kucuk">Ortalama teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
@@ -75,10 +94,12 @@ export default function Pano() {
         <div className="kart" style={{ overflowX: 'auto' }}>
           <h2 style={{ fontSize: 16 }}>Plasiyerlere göre</h2>
           <table className="liste">
-            <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Tutar</th></tr></thead>
+            <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Ort. süre</th><th className="sag">En uzun</th><th className="sag">{GECIKME_DK} dk üstü</th><th className="sag">Tutar</th></tr></thead>
             <tbody>{ozet.map((x) => (
               <tr key={x.p.id}><td><b>{x.p.ad}</b> <span className="soluk">· {x.p.bolge?.ad}</span></td>
-                <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td><td className="sag">{tl(x.tutar)}</td></tr>
+                <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td>
+                <td className="sag">{perf[x.p.id]?.ort_dk != null ? `${perf[x.p.id].ort_dk} dk` : '—'}</td><td className="sag">{perf[x.p.id]?.en_uzun_dk != null ? `${perf[x.p.id].en_uzun_dk} dk` : '—'}</td>
+                <td className="sag" style={{ color: perf[x.p.id]?.gec_45 ? 'var(--kirmizi)' : undefined, fontWeight: 700 }}>{perf[x.p.id]?.gec_45 ?? 0}</td><td className="sag">{tl(x.tutar)}</td></tr>
             ))}</tbody>
           </table>
         </div>
@@ -208,6 +229,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
       <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
       <span>{s.urunler}</span>
       {s.notlar && <span style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</span>}
+      {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama ?? null)}</span>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className={`etiket ${er}`}>{et}</span><b>{tl(s.tutar)}</b></div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         {s.durum === 'yeni' && <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => guncelle(s.id, { durum: 'yolda' })}>Yola çıktı</button>}

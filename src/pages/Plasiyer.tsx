@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni, telefonGoster } from '../lib/format'
 import { TeslimPencere, type S } from './Pano'
 import { TahsilatPencere } from './Kasa'
+import { siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli, GECIKME_DK } from '../lib/bildirim'
 
 type PS = {
   id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
-  urunler: string | null; tutar: number; odeme_yontemi: string | null
+  urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
 }
 type Ozet = { nakit: number; kart: number; teslim_etmeli: number | null; masraf: number }
 
@@ -28,7 +29,8 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   const [tahsilat, setTahsilat] = useState<false | true | PS>(false)
   const [teslimAcik, setTeslimAcik] = useState(false)
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
-  const [, setTik] = useState(0)
+  const [tik, setTik] = useState(0)
+  const izin = useBildirimIzni()
 
   useEffect(() => { if (secili) localStorage.setItem('plasiyer_ekrani', String(secili)) }, [secili])
   useEffect(() => {
@@ -54,7 +56,8 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
 
   useEffect(() => {
     yukle()
-    const kanal = sb.channel('plasiyer-ekrani').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle()).subscribe()
+    const kanal = sb.channel('plasiyer-ekrani').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setTik((x) => x + 1), 30000)
     return () => { sb.removeChannel(kanal); clearInterval(t) }
   }, [yukle])
@@ -76,6 +79,10 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
 
   const bekleyen = liste.filter((s) => s.durum === 'yeni' || s.durum === 'yolda')
   const teslim = liste.filter((s) => s.durum === 'teslim').reverse()
+  const uyarilar = useMemo(() => siparisUyarilari(liste), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  useUyariSesi(uyarilar)
+  const geciken = uyarilar.filter((u) => u.anahtar.startsWith('gec-')).length
+  const arayan = bekleyen.filter((s) => s.tekrar_arama)
 
   return (
     <main className="plasiyer-ekran">
@@ -94,6 +101,9 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
           </div>
           {ozet?.teslim_etmeli != null && <div className="uyari turuncu">Teslim edilecek nakit (son hesaptan beri, masraflar düşülmüş): <b>{tl(ozet.teslim_etmeli)}</b></div>}
           {mesaj && <div className={`uyari ${mesaj[0]}`} onClick={() => setMesaj(null)}>{mesaj[1]}</div>}
+          {arayan.length > 0 && <div className="uyari kirmizi"><b>Müşteri tekrar aradı: {arayan.map((s) => s.musteri).join(', ')}</b></div>}
+          {geciken > 0 && <div className="uyari kirmizi">{geciken} sipariş {GECIKME_DK} dakikayı geçti.</div>}
+          {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" onClick={izin.iste}>Bildirimleri aç</button>}
 
           {bekleyen.length === 0 && <div className="kart" style={{ alignItems: 'center' }}><b>Bekleyen sipariş yok</b><span className="soluk">Yeni sipariş gelince burada görünür.</span></div>}
           {bekleyen.map((s) => {
@@ -106,6 +116,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
                 {s.tarif && <div className="soluk">Tarif: {s.tarif}</div>}
                 <div className="pl-urun">{s.urunler}</div>
                 {s.notlar && <div style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</div>}
+                {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Müşteri tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama)}</span>}
                 <div className="pl-ust"><span className={`etiket ${er}`}>{et}</span><b style={{ fontSize: 18 }}>{tl(s.tutar)}</b></div>
                 <div className="pl-dugmeler">
                   {s.telefon && <a className="dugme" href={`tel:${s.telefon}`}>Ara {telefonGoster(s.telefon)}</a>}

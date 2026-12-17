@@ -4,6 +4,7 @@ import { tl, dakikaGecti, adSoyad } from '../lib/format'
 import { useSiparis, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
+import { TekrarAradiDugme } from '../components/TekrarAradi'
 import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
@@ -126,7 +127,7 @@ export default function SiparisAlKlasik() {
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {musteri && !musteri.cari_verilir && <div className="k-uyari">Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</div>}
-          {s.bekleyen.length > 0 && <div className="k-uyari turuncu">Bekleyen siparişi var: fiş {s.bekleyen[0].fis_no}, {dakikaGecti(s.bekleyen[0].olusturuldu)} dk önce</div>}
+          {s.bekleyen.length > 0 && <div className="k-uyari turuncu">Bekleyen siparişi var: fiş {s.bekleyen[0].fis_no}, {dakikaGecti(s.bekleyen[0].olusturuldu)} dk önce <TekrarAradiDugme key={s.bekleyen[0].id} siparisId={s.bekleyen[0].id} klasik /></div>}
           {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
         </section>
 

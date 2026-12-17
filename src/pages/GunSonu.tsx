@@ -20,6 +20,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const [teslimEtmeli, setTeslimEtmeli] = useState(0)
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [kayit, setKayit] = useState<Kayit | null>(null)
+  const [perf, setPerf] = useState<{ teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number } | null>(null)
   const [posGiris, setPosGiris] = useState<Record<string, string>>({})
   const [kupur, setKupur] = useState<Record<string, number>>({})
   const [notu, setNotu] = useState('')
@@ -36,12 +37,14 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
 
   const yukle = useCallback(async (formuDoldur = false) => {
     if (!secili) return
-    const [k, h, ms, gs] = await Promise.all([
+    const [k, h, ms, gs, pf] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
       sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
       sb.from('masraf').select('id, tutar, aciklama, kalem:masraf_kalemi(ad)').eq('gun', gun).eq('plasiyer_id', secili).eq('odeme', 'plasiyer_odedi').order('zaman'),
       sb.from('plasiyer_gun_sonu').select('pos, nakit, kupurler, notu, zaman, revizyon').eq('gun', gun).eq('plasiyer_id', secili).maybeSingle(),
+      sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }),
     ])
+    setPerf(((pf.data ?? []) as { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }[]).find((x) => x.plasiyer_id === secili) ?? null)
     const e = k.error ?? h.error ?? ms.error ?? gs.error
     if (e) { hataKaydet(e); setMesaj(['kirmizi', hataMetni(e)]); return }
     setKasa(((k.data ?? []) as KasaSatir[]).find((x) => x.plasiyer_id === secili) ?? null)
@@ -107,6 +110,11 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
         <>
           <div className="kart">
             <div className="pl-ust"><b>Gün sonu kasa raporu</b><span className={`etiket ${kayit ? 'yesil' : 'turuncu'}`}>{kayit ? `Gönderildi ${saat(kayit.zaman)}` : 'Gönderilmedi'}</span></div>
+            <div className="pl-ozet" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+              <div><span>Teslim edilen</span><b>{perf?.teslim_sayisi ?? 0}</b></div>
+              <div><span>Ortalama süre</span><b>{perf?.ort_dk != null ? `${perf.ort_dk} dk` : '—'}</b></div>
+              <div><span>45 dk üstü</span><b style={{ color: perf?.gec_45 ? 'var(--kirmizi)' : undefined }}>{perf?.gec_45 ?? 0}</b></div>
+            </div>
             {satir('Ciro (teslim edilen)', Number(kasa?.ciro ?? 0))}
             {satir('Nakit tahsilat', Number(kasa?.nakit ?? 0))}
             {satir('Kart (POS toplamı)', kartSistem)}
