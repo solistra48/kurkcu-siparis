@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "219924636174",
+    "project_id": "kurkcu-ticaret",
+    "storage_bucket": "kurkcu-ticaret.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:219924636174:android:4686bd67e0de076630925f",
+        "android_client_info": {
+          "package_name": "com.kurkcu.ticaret"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDp5weuPvD0Ip9QqIB3R6EPHyQ_JKC6OiA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
