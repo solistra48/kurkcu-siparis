@@ -57,7 +57,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
   }, [])
-  const uyarilar = useMemo(() => siparisUyarilari(liste ?? []), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
 
   return (

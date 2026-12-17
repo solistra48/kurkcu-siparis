@@ -13,6 +13,7 @@ const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.o
 
 export default function Pano() {
   const [liste, setListe] = useState<S[]>([])
+  const [yuklendi, setYuklendi] = useState(false)
   const [plasiyerler, setPlasiyerler] = useState<P[]>([])
   const [sekme, setSekme] = useState<'bekleyen' | 'teslim' | 'tumu'>('bekleyen')
   const [hata, setHata] = useState('')
@@ -25,7 +26,7 @@ export default function Pano() {
   const yukle = useCallback(async () => {
     const { data, error } = await sb.from('bugunku_siparisler').select('*').order('olusturuldu', { ascending: false })
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    setHata(''); setListe((data ?? []) as S[])
+    setHata(''); setListe((data ?? []) as S[]); setYuklendi(true)
     const g = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
     const pf = await sb.rpc('plasiyer_performans', { p_bas: g, p_bit: g })
     setPerf(Object.fromEntries(((pf.data ?? []) as Perf[]).map((x) => [x.plasiyer_id, x])))
@@ -63,9 +64,9 @@ export default function Pano() {
     return { p, b: b.length, t: t.length, tutar: [...b, ...t].reduce((x, s) => x + Number(s.tutar), 0) }
   }).filter((x) => x.b + x.t > 0)
   const atanmamis = bekleyen.filter((s) => !s.plasiyer_id)
-  const uyarilar = useMemo(() => siparisUyarilari(liste), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => (yuklendi ? siparisUyarilari(liste) : null), [liste, tik, yuklendi]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
-  const geciken = uyarilar.filter((u) => u.anahtar.startsWith('gec-')).length
+  const geciken = (uyarilar ?? []).filter((u) => u.anahtar.startsWith('gec-')).length
   const arayan = bekleyen.filter((s) => s.tekrar_arama)
 
   return (

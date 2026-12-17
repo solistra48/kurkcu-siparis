@@ -23,6 +23,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   const [secili, setSecili] = useState<number | null>(() => plasiyerId ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [liste, setListe] = useState<PS[]>([])
+  const [yuklendi, setYuklendi] = useState(false)
   const [ozet, setOzet] = useState<Ozet | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [teslimEdilen, setTeslimEdilen] = useState<PS | null>(null)
@@ -48,7 +49,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
     ])
     const e = l.error ?? k.error ?? h.error
     if (e) { hataKaydet(e); setMesaj(['kirmizi', hataMetni(e)]); return }
-    setListe((l.data ?? []) as PS[])
+    setListe((l.data ?? []) as PS[]); setYuklendi(true)
     const ks = ((k.data ?? []) as { plasiyer_id: number; nakit: number; pos: Record<string, number>; masraf: number }[]).find((x) => x.plasiyer_id === secili)
     const hs = ((h.data ?? []) as { plasiyer_id: number; teslim_etmeli: number }[]).find((x) => x.plasiyer_id === secili)
     setOzet({ nakit: Number(ks?.nakit ?? 0), kart: Object.values(ks?.pos ?? {}).reduce((a, b) => a + Number(b), 0), masraf: Number(ks?.masraf ?? 0), teslim_etmeli: hs ? Number(hs.teslim_etmeli) : null })
@@ -79,9 +80,9 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
 
   const bekleyen = liste.filter((s) => s.durum === 'yeni' || s.durum === 'yolda')
   const teslim = liste.filter((s) => s.durum === 'teslim').reverse()
-  const uyarilar = useMemo(() => siparisUyarilari(liste), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => (yuklendi ? siparisUyarilari(liste) : null), [liste, tik, yuklendi]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
-  const geciken = uyarilar.filter((u) => u.anahtar.startsWith('gec-')).length
+  const geciken = (uyarilar ?? []).filter((u) => u.anahtar.startsWith('gec-')).length
   const arayan = bekleyen.filter((s) => s.tekrar_arama)
 
   return (

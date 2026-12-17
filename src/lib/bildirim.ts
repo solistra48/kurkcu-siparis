@@ -77,9 +77,10 @@ export async function bildirimGoster(baslik: string, metin: string, anahtar?: st
 export type Uyari = { anahtar: string; baslik: string; metin: string }
 
 // Yeni çıkan uyarılar için bir kez ses/bildirim. İlk yüklemede var olanlar sessizce kabul edilir.
-export function useUyariSesi(uyarilar: Uyari[]) {
+export function useUyariSesi(uyarilar: Uyari[] | null) {
   const gorulen = useRef<Set<string> | null>(null)
   useEffect(() => {
+    if (!uyarilar) return // liste daha yüklenmedi: ilk gelen liste "zaten görülmüş" sayılsın
     if (!gorulen.current) { gorulen.current = new Set(uyarilar.map((u) => u.anahtar)); return }
     const yeni = uyarilar.filter((u) => !gorulen.current!.has(u.anahtar))
     if (!yeni.length) return
