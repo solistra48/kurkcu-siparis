@@ -72,7 +72,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     <input className={`k-kutu ${musteri ? '' : 'salt'} ${s.adresYazi?.[k] != null ? 'degisti' : ''}`} aria-label={ad} readOnly={!musteri} value={s.adresYazi?.[k] ?? adres?.[k] ?? ''} onChange={(e) => s.adresYaz(k, e.target.value)}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && s.adresDegisti) void s.adresKaydet(); if (e.key === 'Escape' && s.adresDegisti) { e.stopPropagation(); s.adresVazgec() } }} {...ek} />
 
-  const plasiyer = s.plasiyerler.find((p) => p.id === s.plasiyerId)
   const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
   const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
@@ -141,7 +140,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <select className="k-kutu" value={s.plasiyerId ?? ''} onChange={(e) => s.setPlasiyerId(Number(e.target.value) || null)}>
               <option value=""></option>{s.plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}
             </select>
-            <label className="ara">DEPO</label>{ro(plasiyer?.depo?.[0]?.ad)}
+            <label className="ara">DEPO</label><select className={`k-kutu ${s.baskaDepo ? 'degisti' : ''}`} aria-label="Depo" title="Ürünün alınacağı depo. Seçmezseniz plasiyerin kendi deposu." value={s.depoId ?? ''} onChange={(e) => s.setDepoId(Number(e.target.value))}><option value=""></option>{s.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
           </div></div>
           <div className="k-satir"><label>ÖDEME ŞEKLİ</label><div className="k-ic">
             <select className="k-kutu" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { aramaMetni, tl, saat, tarih, beklemeBasi, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
+import { aramaMetni, tl, saat, tarih, beklemeBasi, sureYaz, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
 import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildirimle gelir, iki kez çıkmasın
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
@@ -17,7 +17,7 @@ type PS = {
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
-  tip: string; cozum: string | null; arayan_numara: string | null; odemeler?: string | null
+  tip: string; cozum: string | null; arayan_numara: string | null; odemeler?: string | null; depo_ad?: string | null; baska_depo?: boolean
 }
 // Müşteri dükkanı hangi numaradan aradıysa o; elle girilen siparişte kayıtlı numarası
 const aranacak = (s: PS) => s.arayan_numara ?? s.telefon
@@ -77,7 +77,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
           const dk = dakikaGecti(beklemeBasi(s))
           if (s.tip === 'ariza') return (
             <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => dokun(s)}>
-              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
+              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{sureYaz(dk)}</span></div>
               <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
@@ -86,12 +86,13 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
           )
           return (
             <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => dokun(s)}>
-              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
+              <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{sureYaz(dk)}</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
-              {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
+              {(!!s.tekrar_arama || dk >= GECIKME_DK || s.baska_depo) && (
                 <div className="m-etiketler">
+                  {s.baska_depo && <span className="m-etiket" style={{ background: '#1E3A8A', color: '#fff' }}>Ürünü {s.depo_ad} deposundan al</span>}
                   {!!s.tekrar_arama && <span className="m-etiket kirmizi">Tekrar aradı {saat(s.son_arama)}</span>}
                   {dk >= GECIKME_DK && <span className="m-etiket kirmizi">{GECIKME_DK} dk geçti</span>}
                 </div>
@@ -161,6 +162,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     ['Durum', s.durum === 'yolda' ? 'Yolda' : 'Yeni sipariş'],
     ['Tarih', `${tarih(s.olusturuldu)} ${saat(s.olusturuldu)}`],
     ...(s.ileri_tarih ? [['İleri tarih', `${tarih(s.ileri_tarih)} ${saat(s.ileri_tarih)}`] as [string, string]] : []),
+    ...(s.baska_depo ? [['Depo', `${s.depo_ad} deposundan alınacak`] as [string, string]] : []),
     ['Ödeme durumu', odemeAd(s)],
     ['Ödeme yöntemi', s.odeme_yontemi ? ODEME_YONTEMI[s.odeme_yontemi] ?? s.odeme_yontemi : 'Seçilmedi'],
     ['Veresiye', s.cari_verilir ? 'Verilir' : 'Verilmez, peşin al'],

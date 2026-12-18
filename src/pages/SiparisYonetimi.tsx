@@ -8,7 +8,7 @@ import './klasik.css'
 
 type Ham = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null
-  satis_grubu?: { ad: string } | null; notlar: string | null; plasiyer_id: number | null; alan_kullanici: string | null; tip: string | null; musteri_id: number | null
+  satis_grubu?: { ad: string } | null; notlar: string | null; plasiyer_id: number | null; depo_id: number | null; alan_kullanici: string | null; tip: string | null; musteri_id: number | null
   musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null
   plasiyer: { ad: string } | null; depo: { ad: string } | null
   satirlar: { id: number; adet: number; birim_fiyat: number; urun_id: number; urun: { kod: string | null; ad: string } | null }[]
@@ -22,7 +22,7 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
 const tutar = (x: Ham) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const sure = (x: Ham) => (x.durum === 'teslim' && x.teslim_zamani ? Math.max(0, Math.round((+new Date(x.teslim_zamani) - +new Date(x.olusturuldu)) / 60000)) : null)
-const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad))'
+const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad))'
 const SAYFA = 1000
 type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
 
@@ -191,6 +191,12 @@ type DSatir = { urun_id: number; kod: string | null; ad: string; adet: number; f
 function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: Plasiyer[]; kapat: () => void; kaydedildi: () => void }) {
   const [plasiyer, setPlasiyer] = useState<number | ''>(x.plasiyer_id ?? '')
   const [belge, setBelge] = useState(x.belge_tipi)
+  const [depo, setDepo] = useState<number | ''>(x.depo_id ?? '')
+  const [depolar, setDepolar] = useState<{ id: number; ad: string; tur: string }[]>([])
+  useEffect(() => { sb.from('depo').select('id, ad, tur').eq('aktif', true).order('ad').then(({ data }) => setDepolar((data ?? []).filter((d) => d.tur !== 'arac' || d.id === x.depo_id))) }, [x.depo_id])
+  // Depo plasiyerinkiyse plasiyerle birlikte değişir; elle seçilmişse kalır
+  const ilkDepo = (p: number | '') => Math.min(...(plasiyerler.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity]))
+  const plasiyerSec = (p: number | '') => { if (depo === '' || depo === ilkDepo(plasiyer)) { const d = ilkDepo(p); setDepo(Number.isFinite(d) ? d : '') } setPlasiyer(p) }
   const [notu, setNotu] = useState(x.notlar ?? '')
   const [fiyatlar, setFiyatlar] = useState<Fiyat[]>([])
   const [satirlar, setSatirlar] = useState<DSatir[]>(() => {
@@ -248,6 +254,7 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
     const { error } = await sb.rpc('siparis_duzenle', { p_id: x.id, p: {
       belge_tipi: belge, notlar: notu.trim(),
       ...(!bitti && plasiyer !== (x.plasiyer_id ?? '') ? { plasiyer_id: plasiyer || null } : {}),
+      ...(!bitti && depo && (depo !== x.depo_id || plasiyer !== (x.plasiyer_id ?? '')) ? { depo_id: depo } : {}),
       ...(urunDegisti ? { satirlar: satirlar.map((s) => ({ urun_id: s.urun_id, adet: s.adet, ...(s.degisti ? { fiyat: s.fiyat } : {}) })) } : {}),
     } })
     setBekle(false)
@@ -259,7 +266,8 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
         <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
         <span><b>{adSoyad(x.musteri ?? {})}</b> · {DURUM[x.durum] ?? x.durum}</span>
         <div className="k-duzenle-ust">
-          <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+          <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+          <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
           <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         </div>
         {!urunlu ? <>
