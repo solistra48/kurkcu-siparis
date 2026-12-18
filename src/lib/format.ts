@@ -9,6 +9,9 @@ export const tarih = (t: string | null | undefined) =>
 
 // İleri tarihli siparişte bekleme, seçilen saatten başlar
 export const beklemeBasi = (s: { olusturuldu: string; ileri_tarih?: string | null }) => (s.ileri_tarih && s.ileri_tarih > s.olusturuldu ? s.ileri_tarih : s.olusturuldu)
+// 135 → "2 sa 15 dk", bir günü geçince "2 gün"
+export const sureYaz = (dk: number) => (dk < 60 ? `${dk} dk` : dk < 1440 ? `${Math.floor(dk / 60)} sa${dk % 60 ? ` ${dk % 60} dk` : ''}` : `${Math.floor(dk / 1440)} gün`)
+export const bugunMu = (t: string) => new Date(t).toDateString() === new Date().toDateString()
 export const dakikaGecti = (t: string) => Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000))
 
 export const telefonGoster = (n: string | null | undefined) => {

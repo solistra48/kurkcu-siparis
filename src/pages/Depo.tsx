@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import SayimOzeti from './SayimOzeti'
+import DigerStok from './DigerStok'
 
 type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
 type Urun = { id: number; ad: string; sira: number }
@@ -33,13 +34,14 @@ export function hesapla(metin: string): number | null {
   return n >= 0 && n <= 100000 ? n : null
 }
 
-export default function DepoSayfa() {
+export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   const [gun, setGun] = useState(gunIst())
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
   const [yonetici, setYonetici] = useState(false)
-  const [sekme, setSekme] = useState<'sayim' | 'tum' | 'ozet'>('sayim')
+  const [sekme, setSekme] = useState<'sayim' | 'tum' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
+  const [ofis, setOfis] = useState(false)
 
   useEffect(() => {
     (async () => {
@@ -53,10 +55,10 @@ export default function DepoSayfa() {
       const uid = me.data.user?.id
       const p = uid ? (await sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle()).data : null
       const yon = p?.rol === 'yonetici'
-      setYonetici(yon)
+      setYonetici(yon); setOfis(!!p && p.rol !== 'plasiyer')
       const kendi = dl.find((x) => p?.plasiyer_id && x.plasiyer_id === p.plasiyer_id)
       setDepo(kendi?.id ?? (yon ? '' : dl[0]?.id ?? ''))
-      if (yon && !kendi) setSekme('ozet')
+      if (yon && !kendi) setSekme((s) => (s === 'diger' ? s : 'ozet'))
     })()
   }, [])
 
@@ -70,7 +72,7 @@ export default function DepoSayfa() {
         <select className="giris-kutu" style={{ width: 'auto' }} value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Gün">
           {gunler.map((g, i) => <option key={g} value={g}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : GUN_ADI[new Date(g).getDay()]} · {tarih(g)}</option>)}
         </select>
-        <select className="giris-kutu" style={{ width: 'auto' }} value={depo} onChange={(e) => { setDepo(Number(e.target.value) || ''); setSekme('sayim') }} aria-label="Depo">
+        <select className="giris-kutu" style={{ width: 'auto' }} value={depo} onChange={(e) => { setDepo(Number(e.target.value) || ''); setSekme((s) => (s === 'diger' ? s : 'sayim')) }} aria-label="Depo">
           <option value="">Depo seçin</option>
           {(['plasiyer', 'ana', 'arac'] as const).map((t) => (
             <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : t === 'ana' ? 'Ana depo' : 'Araçlar'}>
@@ -79,14 +81,17 @@ export default function DepoSayfa() {
           ))}
         </select>
       </div>
-      {yonetici && (
-        <div className="secim" style={{ maxWidth: 520 }}>
-          <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>
-          <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>
-          <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>Seçili depo</button>
+      {ofis && (
+        <div className="secim" style={{ maxWidth: 720 }}>
+          {yonetici && <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>}
+          {yonetici && <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>}
+          <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>{yonetici ? 'Seçili depo' : 'Tüp ve damacana sayımı'}</button>
+          <button className={sekme === 'diger' ? 'acik' : ''} onClick={() => setSekme('diger')}>Diğer ürünler</button>
         </div>
       )}
-      {sekme === 'ozet' && yonetici
+      {sekme === 'diger' && ofis
+        ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
+        : sekme === 'ozet' && yonetici
         ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
         : sekme === 'tum' && yonetici
         ? <TumDepolar gun={gun} depolar={depolar} ac={depoAc} />

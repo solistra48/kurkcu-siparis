@@ -2,7 +2,7 @@ import { molada, useMolalar } from '../lib/mola'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { odemeDurumu } from '../lib/teslimKural'
-import { sayiOku, tl, saat, beklemeBasi, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+import { sayiOku, tl, saat, beklemeBasi, bugunMu, dakikaGecti, sureYaz, tarih, bekleRengi, hataMetni } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
@@ -61,7 +61,7 @@ export default function Pano() {
   const bekleyen = aktif.filter((s) => s.durum !== 'teslim')
   const teslim = aktif.filter((s) => s.durum === 'teslim')
   const ortSure = useMemo(() => {
-    const t = teslim.filter((s) => s.teslim_zamani).map((s) => (new Date(s.teslim_zamani!).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000)
+    const t = teslim.filter((s) => s.teslim_zamani && bugunMu(beklemeBasi(s))).map((s) => (new Date(s.teslim_zamani!).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000)
     return t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null
   }, [teslim])
   const ozet = plasiyerler.map((p) => {
@@ -72,6 +72,7 @@ export default function Pano() {
   const uyarilar = useMemo(() => (yuklendi ? siparisUyarilari(liste) : null), [liste, tik, yuklendi]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
   const geciken = (uyarilar ?? []).filter((u) => u.anahtar.startsWith('gec-')).length
+  const eski = bekleyen.filter((s) => !bugunMu(beklemeBasi(s))).length
   const arayan = bekleyen.filter((s) => s.tekrar_arama)
 
   return (
@@ -95,7 +96,7 @@ export default function Pano() {
 
       <div className="ozet">
         <div className="kart"><span className="soluk kucuk">Toplam sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
-        <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{geciken} tanesi {GECIKME_DK} dk üstü</span></div>
+        <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{geciken} tanesi {GECIKME_DK} dk üstü{eski > 0 ? ` · ${eski} tanesi önceki günlerden` : ''}</span></div>
         <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
         <div className="kart"><span className="soluk kucuk">İptal edilen</span><b>{liste.filter((x) => x.durum === 'iptal').length}</b></div>
         <div className="kart"><span className="soluk kucuk">Ortalama teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
@@ -146,7 +147,7 @@ export default function Pano() {
               const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000) : null
               const [et, renk] = odemeEtiket(s)
               return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
-                <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td>
+                <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? sureYaz(dk) : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi geri al</button>{' '}
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
@@ -279,7 +280,8 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
   const [et, er] = odemeEtiket(s)
   if (s.tip === 'ariza') return (
     <div className="pano-kart" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk, whiteSpace: 'nowrap' }}>{sureYaz(dk)}</b></div>
+      {!bugunMu(beklemeBasi(s)) && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>{tarih(beklemeBasi(s))} gününden kaldı</span>}
       <span className="etiket" style={{ alignSelf: 'flex-start', background: ARIZA_RENK, color: '#fff' }}>ARIZA KAYDI</span>
       <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
       <span style={{ whiteSpace: 'pre-wrap' }}>{s.notlar}</span>
@@ -299,7 +301,8 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
   )
   return (
     <div className="pano-kart" style={{ borderLeftColor: renk }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk, whiteSpace: 'nowrap' }}>{sureYaz(dk)}</b></div>
+      {!bugunMu(beklemeBasi(s)) && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>{tarih(beklemeBasi(s))} gününden kaldı</span>}
       {s.ileri_tarih && <span className="etiket" style={{ alignSelf: 'flex-start', background: '#F0AD4E', color: '#3B2600' }}>İleri tarihli · {saat(s.ileri_tarih)}</span>}
       <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
       <span>{s.urunler}</span>

@@ -71,8 +71,9 @@ function StokKartlari({ yonetici }: { yonetici: boolean }) {
   const [duzenle, setDuzenle] = useState<Urun | 'yeni' | null>(null)
   const [stok, setStok] = useState<Record<number, { dolu: number; bos: number }>>({})
   useEffect(() => {
-    sb.rpc('depo_durum', { p_gun: gunIst() }).then(({ data }) => {
+    Promise.all([sb.rpc('depo_durum', { p_gun: gunIst() }), sb.rpc('diger_stok')]).then(([{ data }, diger]) => {
       const m: Record<number, { dolu: number; bos: number }> = {}
+      for (const r of (diger.data ?? []) as { urun_id: number; adet: number }[]) (m[r.urun_id] ??= { dolu: 0, bos: 0 }).dolu += r.adet
       for (const r of (data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_bos: number }[]) {
         const x = (m[r.urun_id] ??= { dolu: 0, bos: 0 }); x.dolu += r.beklenen_dolu; x.bos += r.beklenen_bos
       }
@@ -97,9 +98,9 @@ function StokKartlari({ yonetici }: { yonetici: boolean }) {
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {!urunler ? <p>Yükleniyor…</p> : (
         <table className="liste">
-          <thead><tr><th>Kod</th><th>Ürün</th><th>Grup</th><th>Birim</th><th style={sag}>Satış fiyatı</th><th style={sag}>Alış</th><th style={sag}>Kâr</th><th style={sag}>KDV</th><th style={sag}>Depolarda dolu</th><th style={sag}>Boş</th><th>Özellik</th></tr></thead>
+          <thead><tr><th>Kod</th><th>Ürün</th><th>Grup</th><th>Birim</th><th style={sag}>Satış fiyatı</th><th style={sag}>Alış</th><th style={sag}>Kâr</th><th style={sag}>KDV</th><th style={sag}>Depolarda var</th><th style={sag}>Boş</th><th>Özellik</th></tr></thead>
           <tbody>{gorunen.map((u) => {
-            const k = kar(u), st = stok[u.id], az = u.kritik_stok != null && st && st.dolu < u.kritik_stok
+            const k = kar(u), st = stok[u.id], az = u.kritik_stok != null && (st?.dolu ?? 0) < u.kritik_stok
             return (
               <tr key={u.id} onClick={() => setDuzenle(u)} style={{ cursor: 'pointer', opacity: u.aktif ? 1 : 0.5 }}>
                 <td>{u.kod}</td><td><b>{u.ad}</b></td><td>{grupAd(u.grup_id)}</td><td>{u.birim}</td>
@@ -107,7 +108,7 @@ function StokKartlari({ yonetici }: { yonetici: boolean }) {
                 <td style={sag}>{u.alis_fiyati != null ? tl(u.alis_fiyati) : ''}</td>
                 <td style={{ ...sag, color: k != null && k < 0 ? 'var(--kirmizi)' : undefined }}>{k != null ? `%${k}` : ''}</td>
                 <td style={sag}>%{Number(u.kdv)}</td>
-                <td style={{ ...sag, color: az ? 'var(--kirmizi)' : undefined, fontWeight: az ? 700 : undefined }}>{u.bos_doner && st ? st.dolu : ''}</td>
+                <td style={{ ...sag, color: az ? 'var(--kirmizi)' : undefined, fontWeight: az ? 700 : undefined }}>{st ? st.dolu : u.bos_doner ? '' : 0}</td>
                 <td style={sag}>{u.bos_doner && st ? st.bos : ''}</td>
                 <td>{[u.bos_doner && 'Boş döner', !u.aktif && 'Pasif', az && 'Kritik stok'].filter(Boolean).join(' · ')}</td>
               </tr>
@@ -116,7 +117,7 @@ function StokKartlari({ yonetici }: { yonetici: boolean }) {
           {!gorunen.length && <tr><td colSpan={11} className="soluk">Kayıt yok.</td></tr>}</tbody>
         </table>
       )}
-      <small className="soluk">Satıra tıklayınca kart açılır. "Depolarda dolu/boş" son sayım ve hareketlere göre tüm depoların toplamıdır.</small>
+      <small className="soluk">Satıra tıklayınca kart açılır. "Depolarda var/boş" son sayım ve hareketlere göre tüm depoların toplamıdır.</small>
       {duzenle && <StokKarti urun={duzenle === 'yeni' ? null : duzenle} gruplar={gruplar} yonetici={yonetici} kapat={() => setDuzenle(null)} bitti={() => { setDuzenle(null); yukle() }} />}
     </div>
   )

@@ -23,6 +23,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Talepler', sayfa: 'talep' },
     { ad: 'Depo Fişleri', sayfa: 'fis' },
     { ad: 'Depo Sayımı', sayfa: 'depo' },
+    { ad: 'Diğer Ürünlerin Stoğu', sayfa: 'depo', alt: 'diger' },
   ] },
   { ad: 'Sipariş', ikon: ciz('M3 4h2l2.5 12h11l2-8H6M9 20h.01M17 20h.01'), maddeler: [
     { ad: 'Sipariş Al', sayfa: 'siparis' },

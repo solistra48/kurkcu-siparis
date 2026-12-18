@@ -114,9 +114,10 @@ function FisListesi({ depolar, yonetici }: { depolar: Depo[]; yonetici: boolean 
 
 const depodakiler = async (gun: string, depo: number | '') => {
   if (!depo) return null
-  const { data, error } = await sb.rpc('depo_durum', { p_gun: gun, p_depo: depo })
-  if (error) { hataKaydet(error); return null }
-  return Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((r) => [r.urun_id, { dolu: r.beklenen_dolu, arizali: r.beklenen_arizali }])) as Mevcut
+  const [{ data, error }, d] = await Promise.all([sb.rpc('depo_durum', { p_gun: gun, p_depo: depo }), sb.rpc('diger_stok', { p_gun: gun, p_depo: depo })])
+  if (error || d.error) { hataKaydet(error ?? d.error); return null }
+  const diger = Object.fromEntries(((d.data ?? []) as { urun_id: number; adet: number }[]).map((r) => [r.urun_id, { dolu: r.adet, arizali: 0 }]))
+  return Object.assign(diger, Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((r) => [r.urun_id, { dolu: r.beklenen_dolu, arizali: r.beklenen_arizali }]))) as Mevcut
 }
 type Mevcut = Record<number, { dolu: number; arizali: number }>
 
@@ -173,7 +174,7 @@ function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[];
 
   const sayi = (id: number, a: Alan) => hesapla(adet[`${id}-${a}`] ?? '') ?? 0
   const yaz = (id: number, a: Alan, v: string) => { setMesaj(''); setAdet((x) => ({ ...x, [`${id}-${a}`]: v })) }
-  const varMi = (m: Mevcut | null, u: Urun, a: 'dolu' | 'arizali') => (u.takip && m ? m[u.id]?.[a] ?? 0 : null)
+  const varMi = (m: Mevcut | null, u: Urun, a: 'dolu' | 'arizali') => ((u.takip || a === 'dolu') && m ? m[u.id]?.[a] ?? 0 : null)
   const asan = (u: Urun, a: 'dolu' | 'arizali') => { const v = varMi(cikisVar, u, a); return v != null && sayi(u.id, a) > v }
   const tutar = (u: Urun) => u.fiyat * sayi(u.id, 'dolu')
   const toplamAdet = satirlar.reduce((t, u) => t + sayi(u.id, 'dolu') + sayi(u.id, 'arizali'), 0)
