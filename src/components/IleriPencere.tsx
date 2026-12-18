@@ -9,15 +9,15 @@ type Kayit = {
   satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[]
 }
 const iki = (n: number) => String(n).padStart(2, '0')
-const birSaat = () => yerel(new Date(Date.now() + 3600e3).toISOString())
+const dkSonra = (dk: number) => yerel(new Date(Date.now() + dk * 60_000).toISOString())
 const gunEkle = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}` }
 const gunAdi = (z: string) => new Date(z).toLocaleDateString('tr-TR', { weekday: 'long' })
 const yerel = (z: string) => { const d = new Date(z); return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}T${iki(d.getHours())}:${iki(d.getMinutes())}` }
 
 // Üstte açık siparişin ileri tarihi seçilir, altta bekleyen ileri tarihli siparişler yönetilir
 export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, kapat, degisti }: { musteri: string | null; ileri: string; setIleri: (v: string) => void; elle: boolean; setElle: (v: boolean) => void; kapat: () => void; degisti: () => void }) {
-  const [gun, setGun] = useState(ileri.slice(0, 10) || gunEkle(1))
-  const [saati, setSaati] = useState(ileri.slice(11, 16) || '09:00')
+  const [gun, setGun] = useState((ileri || dkSonra(60)).slice(0, 10))
+  const [saati, setSaati] = useState((ileri || dkSonra(60)).slice(11, 16))
   const [liste, setListe] = useState<Kayit[] | null>(null)
   const [duzen, setDuzen] = useState<{ id: number; v: string } | null>(null)
   const [hata, setHata] = useState('')
@@ -57,8 +57,8 @@ export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, 
         <div className="k-ileri-yeni">
           <b>{musteri} siparişini ne zaman gönderelim?</b>
           <div className="k-ileri-sec">
-            <button className="dugme" onClick={() => { const z = birSaat(); setGun(z.slice(0, 10)); setSaati(z.slice(11)) }}>1 saat sonra</button>
-            {([['Yarın', 1], ['2 gün sonra', 2], ['1 hafta sonra', 7]] as const).map(([ad, n]) => <button key={ad} className={`dugme ${gun === gunEkle(n) ? 'koyu' : ''}`} onClick={() => setGun(gunEkle(n))}>{ad}</button>)}
+            {([['+30 dk', 30], ['+45 dk', 45], ['+1 saat', 60]] as const).map(([ad, dk]) => <button key={ad} className={`dugme ${`${gun}T${saati}` === dkSonra(dk) ? 'koyu' : ''}`} onClick={() => { const z = dkSonra(dk); setGun(z.slice(0, 10)); setSaati(z.slice(11)) }}>{ad}</button>)}
+            {([['Yarın', 1], ['2 gün sonra', 2], ['1 hafta sonra', 7]] as const).map(([ad, n]) => <button key={ad} className={`dugme ${gun === gunEkle(n) ? 'koyu' : ''}`} onClick={() => { setGun(gunEkle(n)); setSaati('09:00') }}>{ad}</button>)}
             <input type="date" className="giris-kutu" min={gunEkle(0)} value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Gün" />
             <input type="time" className="giris-kutu" value={saati} onChange={(e) => setSaati(e.target.value)} aria-label="Saat" />
           </div>
