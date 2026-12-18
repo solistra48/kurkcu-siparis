@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { aramaDinle, aramaSekmesiMi } from './arama'
 import { sb, hataKaydet } from './supabase'
 import { hataMetni } from './format'
 
@@ -40,6 +41,7 @@ export function useSiparis({ bosalt = false } = {}) {
   const [notlar, setNotlar] = useState('')
   const [kayit, setKayit] = useState<{ durum: 'bos' | 'kaydediliyor' | 'tamam' | 'hata'; mesaj?: string }>({ durum: 'bos' })
   const aramaRef = useRef<HTMLInputElement>(null)
+  const mesgul = useRef(false) // az önce arama alındı, ekran daha dolmadı
 
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad), depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
@@ -102,7 +104,7 @@ export function useSiparis({ bosalt = false } = {}) {
   // Telefon çalınca açılan sekme, sipariş kaydedilince fiş no'yu kısa süre gösterip kapanır. Elle açılan sekme kapanmaz, boş sayfaya döner.
   // Bu arada yeni müşteri aranır ya da açılırsa kapanmaz. Tarayıcı izin vermezse boş sayfa kalır.
   useEffect(() => {
-    if (!bosalt || kayit.durum !== 'tamam' || musteri || arama || sessionStorage.getItem('aramaSekmesi') !== '1') return
+    if (!bosalt || kayit.durum !== 'tamam' || musteri || arama || !aramaSekmesiMi()) return
     const t = setTimeout(() => window.close(), 1500)
     return () => clearTimeout(t)
   }, [bosalt, kayit.durum, musteri, arama])
@@ -156,6 +158,20 @@ export function useSiparis({ bosalt = false } = {}) {
   }
 
   const temizle = sifirla
+
+  // Telefon çalınca: bu sayfa boşsa arayan müşteri burada açılır, doluysa arama temiz sekmede kalır
+  const bosMu = useRef<() => boolean>(() => false)
+  const aramaAl = useRef((_no: string, _kaynak: string) => {})
+  useEffect(() => {
+    bosMu.current = () => !musteri && !arama && !satirlar.length && !notlar && !mesgul.current && kayit.durum !== 'kaydediliyor' && !(kayit.durum === 'tamam' && aramaSekmesiMi())
+    aramaAl.current = (no, kaynak) => {
+      mesgul.current = true; setTimeout(() => { mesgul.current = false }, 1000)
+      sifirla(); setGelenArama(no); setArama(no)
+      sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error))
+      ara(no, true)
+    }
+  })
+  useEffect(() => (bosalt ? aramaDinle(() => bosMu.current(), (no, k) => aramaAl.current(no, k)) : undefined), [bosalt])
 
   return {
     arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId, adres,
