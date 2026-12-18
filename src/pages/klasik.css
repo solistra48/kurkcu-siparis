@@ -221,3 +221,20 @@
 .k-sekil button { border: none; border-right: 1px solid #C8CED5; background: #fff; color: #2C3E50; font-size: 13.5px; font-weight: 700; height: 33px; padding: 0 13px; white-space: nowrap; } .k-sekil button:last-child { border-right: none; }
 .k-sekil button.acik { background: #2C3E50; color: #fff; }
 .k-kutu.k-suzulu { border-color: #C2410C; background: #FFF4E5; font-weight: 700; }
+
+/* Tahsilat özeti: sağ altta küçülen pencere */
+.k-ozet { position: fixed; right: 18px; bottom: 60px; z-index: 8; width: 290px; max-height: min(560px, calc(100vh - 240px)); display: flex; flex-direction: column; background: #fff; border: 1px solid #2C3E50; border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 27, 45, .32); overflow: hidden; }
+.k-ozet header { background: #2C3E50; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; font-size: 14.5px; flex-shrink: 0; }
+.k-ozet header button { width: 34px; height: 30px; border: none; border-radius: 6px; background: rgba(255, 255, 255, .16); color: #fff; font-size: 16px; font-weight: 700; }
+.k-ozet button { cursor: pointer; }
+.k-ozet-sekil { flex-shrink: 0; } .k-ozet-kisi { overflow: auto; min-height: 66px; }
+.k-ozet-sekil button, .k-ozet-kisi button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: none; border-bottom: 1px solid #E5E9EE; border-left: 5px solid transparent; background: #fff; color: #1F2D3D; padding: 8px 12px 8px 9px; font-size: 14px; text-align: left; }
+.k-ozet-sekil button b { font-size: 16px; } .k-ozet-sekil small { margin-left: 7px; color: #5B6472; font-weight: 400; }
+.k-ozet-sekil .y-nakit { border-left-color: #15803D; } .k-ozet-sekil .y-kart { border-left-color: #1D4ED8; } .k-ozet-sekil .y-havale { border-left-color: #B45309; }
+.k-ozet-sekil .toplam { background: #F1F3F5; font-weight: 700; }
+.k-ozet-sekil button:hover, .k-ozet-kisi button:hover { background: #EAF2FB; }
+.k-ozet-sekil button.acik:not(.toplam), .k-ozet-kisi button.acik { background: #C2410C; color: #fff; border-left-color: #7C2D12; } .k-ozet-sekil button.acik:not(.toplam) small { color: #fff; }
+.k-ozet h3 { margin: 0; background: #E2E5E8; color: #2C3E50; font-size: 12px; padding: 5px 12px; flex-shrink: 0; } .k-ozet-kisi p { margin: 0; padding: 12px; font-size: 13px; color: #5B6472; }
+.k-ozet-hepsi { flex-shrink: 0; border: none; background: #FFF4E5; color: #9A3412; font-weight: 700; font-size: 13px; padding: 9px; }
+.k-ozet-kucuk { position: fixed; right: 18px; bottom: 60px; z-index: 8; border: none; border-radius: 20px; background: #C2410C; color: #fff; padding: 10px 18px; font-size: 14.5px; box-shadow: 0 6px 18px rgba(15, 27, 45, .32); cursor: pointer; } .k-ozet-kucuk i { font-style: normal; margin-left: 8px; opacity: .9; }
+@media print { .k-ozet, .k-ozet-kucuk { display: none; } }
