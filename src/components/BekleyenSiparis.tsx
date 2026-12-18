@@ -37,7 +37,7 @@ function Panel({ id, klasik }: { id: number; klasik?: boolean }) {
   }, [id])
   useEffect(() => {
     yukle()
-    const k = sb.channel(`bekleyen-${id}`)
+    const k = sb.channel(`bekleyen-${id}-${Math.random()}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari', filter: `siparis_id=eq.${id}` }, () => yukle())
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'siparis', filter: `id=eq.${id}` }, () => yukle())
       .subscribe()

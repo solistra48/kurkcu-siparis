@@ -156,3 +156,20 @@ table.liste .sag { text-align: right; }
   .kart { border: none; padding: 0; break-inside: avoid; }
   body { background: #fff; }
 }
+
+/* Sipariş kutuları: tek sekmede sırayla açık siparişler */
+.kutu-serit { display: flex; align-items: center; gap: 6px; padding: 4px 16px; min-height: 36px; background: #FFF4E5; border-bottom: 1px solid #F5C892; overflow-x: auto; flex-shrink: 0; }
+.sayfa > .kutu-serit { border-radius: 8px; }
+.kutu { display: inline-flex; align-items: center; flex: none; max-width: 260px; background: #fff; color: #2C3E50; border: 2px solid #94A3B8; border-radius: 6px; font-size: 13px; }
+.kutu > button, button.kutu { background: none; border: none; padding: 3px 10px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.kutu { border: 2px solid #C2410C; }
+.kutu .kutu-kapat { padding: 3px 8px; color: inherit; opacity: .7; flex: none; }
+.kutu .kutu-kapat:hover { opacity: 1; }
+.kutu.acik { background: #2A3F54; color: #fff; border-color: #2A3F54; }
+.kutu.yeni, button.kutu.yeni { background: #F97316; color: #1A0B02; border-color: #C2410C; font-weight: 700; animation: kutu-yanson 1.4s ease-in-out infinite; }
+@keyframes kutu-yanson { 50% { background: #FDBA74; } }
+@media (prefers-reduced-motion: reduce) { .kutu.yeni { animation: none !important; } }
+.kutu-ekle { background: #fff; border: 2px dashed #94A3B8; border-radius: 6px; padding: 1px 10px; font-weight: 700; flex: none; }
+.kutu-mesaj { margin-left: auto; flex: none; background: #E7F5EC; color: #166534; font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 6px; }
+.kutu-uyari { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px); background: #FFF4E5; color: #7C2D12; border: 2px solid #F0AD4E; border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+@media print { .kutu-serit, .kutu-uyari { display: none; } }

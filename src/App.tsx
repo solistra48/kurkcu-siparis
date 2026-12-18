@@ -3,8 +3,8 @@ import type { Session } from '@supabase/supabase-js'
 import { sb, sorunBildir } from './lib/supabase'
 import { hataMetni } from './lib/format'
 import Giris from './pages/Giris'
-import SiparisAl from './pages/SiparisAl'
-import SiparisAlKlasik from './pages/SiparisAlKlasik'
+import SiparisKutulari from './components/SiparisKutulari'
+import { useKutular } from './lib/kutular'
 import SiparisYonetimi from './pages/SiparisYonetimi'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
@@ -83,6 +83,8 @@ export default function App() {
 
   useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}${alt ? `/${alt}` : ''}`) }, [sayfa, alt])
 
+  const kutular = useKutular(!!oturum && !!ben && !sadecePlasiyer && !mobil, sayfa === 'siparis')
+
   if (oturum === undefined) return <div className="giris-sayfa" />
   if (!oturum) return <Giris />
 
@@ -93,7 +95,7 @@ export default function App() {
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} kullanici={kullanici}
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
         komut={() => setKomutAcik(true)} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon görünümü', () => mobilSec(true)],
@@ -112,7 +114,9 @@ export default function App() {
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
-        : sayfa === 'siparis' ? (klasik ? <SiparisAlKlasik /> : <SiparisAl />) : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
+        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
+      {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
+      <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}
       {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}

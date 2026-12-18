@@ -1,27 +1,28 @@
 import YerSecimi from '../components/YerSecimi'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
-import { useSiparis, urunKisa } from '../lib/useSiparis'
+import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import { EkstrePencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
 
-export default function SiparisAl() {
+export default function SiparisAl({ s: siparis, aktif, serit }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode }) {
   const {
-    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
+    arama, setArama, sonuclar, araniyor, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
     semtler, yer, setYer, plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
-  } = useSiparis({ bosalt: true })
+  } = siparis
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
 
   useEffect(() => {
+    if (!aktif) return
     const tus = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) kaydet()
       if (e.key === 'Escape') temizle()
@@ -32,12 +33,7 @@ export default function SiparisAl() {
 
   return (
     <main className="sayfa">
-      {gelenArama && (
-        <div className="uyari turuncu" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
-          <b>Gelen arama</b><span>{telefonGoster(gelenArama)}</span>
-          <span className="soluk">{musteri ? 'kayıtlı müşteri' : sonuclar.length > 1 ? `${sonuclar.length} müşteride kayıtlı, seçin` : araniyor ? 'aranıyor…' : 'kayıtlı müşteri bulunamadı'}</span>
-        </div>
-      )}
+      {serit}
 
       <div className="uc-kolon">
         {/* Sol: müşteri */}
@@ -192,7 +188,6 @@ export default function SiparisAl() {
           </label>
 
           {kayit.durum === 'hata' && <div className="uyari kirmizi">{kayit.mesaj}</div>}
-          {kayit.durum === 'tamam' && <div className="uyari yesil">{kayit.mesaj}</div>}
           {arizaMesaj && <div className="uyari" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
           <button className="dugme ana buyuk" disabled={!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor'} onClick={kaydet}>
             {kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Siparişi kaydet (Ctrl+Enter)'}

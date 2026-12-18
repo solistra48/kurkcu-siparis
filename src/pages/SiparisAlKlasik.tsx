@@ -1,8 +1,8 @@
 import YerSecimi from '../components/YerSecimi'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, adSoyad } from '../lib/format'
-import { useSiparis, type Yontem } from '../lib/useSiparis'
+import { type SiparisDurumu, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -10,8 +10,7 @@ import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
-export default function SiparisAlKlasik() {
-  const s = useSiparis({ bosalt: true })
+export default function SiparisAlKlasik({ s, aktif, serit }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode }) {
   const { musteri, adres } = s
   const [aramaTuru, setAramaTuru] = useState('tel')
   const [seciliSatir, setSeciliSatir] = useState<number | null>(null)
@@ -35,9 +34,8 @@ export default function SiparisAlKlasik() {
       .then(({ count }) => setIleriSayisi(count ?? 0))
   }, [s.kayit.durum])
 
-  useEffect(() => { if (s.kayit.durum === 'tamam') { setSeciliSatir(null); setIleriAcik(false) } }, [s.kayit.durum])
-
   useEffect(() => {
+    if (!aktif) return
     const tus = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) s.kaydet()
       if (e.key === 'Escape' && !pencere && !yeniAcik) s.temizle()
@@ -54,7 +52,7 @@ export default function SiparisAlKlasik() {
   return (
     <div className="klasik k-tam">
       <div className="k-baslik">Sipariş Al</div>
-      {s.gelenArama && <div className="k-arama-seridi">Gelen arama: <b>{s.gelenArama}</b> {musteri ? '· kayıtlı müşteri' : s.sonuclar.length > 1 ? `· ${s.sonuclar.length} müşteride kayıtlı, seçin` : ''}</div>}
+      {serit}
 
       <div className="k-govde">
         {/* SOL: form */}
@@ -176,7 +174,7 @@ export default function SiparisAlKlasik() {
         </section>
       </div>
 
-      {(s.kayit.durum === 'hata' || s.kayit.durum === 'tamam') && <div className={`k-mesaj ${s.kayit.durum}`}>{s.kayit.mesaj}</div>}
+      {s.kayit.durum === 'hata' && <div className="k-mesaj hata">{s.kayit.mesaj}</div>}
 
       <div className="k-alt">
         <div className="k-cubuk">

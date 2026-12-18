@@ -46,8 +46,8 @@ const GRUPLAR: Grup[] = [
 ]
 const ILK_SEKME: Partial<Record<Sayfa, string>> = { tanim: 'stok', rapor: 'yonetim' }
 
-export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, kullanici, komut, islemler }: {
-  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; kullanici: string
+export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acikSiparis, kullanici, komut, islemler }: {
+  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; acikSiparis: number; kullanici: string
   komut: () => void; islemler: (readonly [string, () => void])[]
 }) {
   const [acik, setAcik] = useState('')
@@ -71,7 +71,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, kull
         <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => { git('pano'); setAcik('') }}>{ciz('M3 11l9-8 9 8M5 9v12h5v-6h4v6h5V9')}<span>Anasayfa</span></button>
         {GRUPLAR.map((g) => (
           <div key={g.ad} className="menu-grup">
-            {grupDugme(g.ad, <>{g.ikon}<span>{g.ad} ▾{g.ad === 'Depo' && bekleyenTalep > 0 && <i className="menu-sayi">{bekleyenTalep}</i>}</span></>, g.maddeler.some(burada))}
+            {grupDugme(g.ad, <>{g.ikon}<span>{g.ad} ▾{g.ad === 'Depo' && bekleyenTalep > 0 && <i className="menu-sayi">{bekleyenTalep}</i>}{g.ad === 'Sipariş' && acikSiparis > 0 && sayfa !== 'siparis' && <i className="menu-sayi">{acikSiparis}</i>}</span></>, g.maddeler.some(burada))}
             {acik === g.ad && <div className="menu-liste">{g.maddeler.filter((m) => !m.yonetici || yonetici).map((m) => (
               <button key={m.ad} className={burada(m) ? 'acik' : ''} onClick={() => { git(m.sayfa, m.alt); setAcik('') }}>{m.ad}{m.sayfa === 'talep' && bekleyenTalep > 0 && <i className="menu-sayi">{bekleyenTalep}</i>}</button>
             ))}</div>}

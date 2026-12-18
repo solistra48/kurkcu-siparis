@@ -3,6 +3,9 @@
 declare const __SURUM__: string
 
 let kontrolEdiliyor = false
+// Açık sipariş kutuları varken yenileme bekler, yoksa yarım siparişler silinir
+let durduruldu = false
+export const yenilemeyiDurdur = (v: boolean) => { durduruldu = v }
 async function kontrol() {
   if (kontrolEdiliyor || document.visibilityState !== 'visible') return
   kontrolEdiliyor = true
@@ -12,7 +15,7 @@ async function kontrol() {
       const { surum } = (await r.json()) as { surum: string }
       // Yazılmakta olan bir form varsa kullanıcıyı bölmemek için yalnızca boştayken yenile
       const yaziliyor = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement
-      if (surum && surum !== __SURUM__ && !yaziliyor) {
+      if (surum && surum !== __SURUM__ && !yaziliyor && !durduruldu) {
         // Önbellekteki eski sayfa yerine yenisini zorla: adrese sürüm eklenir (aynı sürüme ikinci kez gitme)
         const u = new URL(location.href)
         if (u.searchParams.get('v') === surum) return

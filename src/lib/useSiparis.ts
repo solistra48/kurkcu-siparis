@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { aramaDinle, aramaSekmesiMi } from './arama'
 import { sb, hataKaydet } from './supabase'
 import { hataMetni } from './format'
 
@@ -18,12 +17,12 @@ export type Yontem = '' | 'nakit' | 'kart' | 'havale'
 export const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').replace(/ LPG/, '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (h) => h.toLocaleUpperCase('tr-TR'))
 
 // Sipariş Al ekranının bütün işi burada; "Yeni" ve "Klasik" görünüm aynı mantığı kullanır
-// bosalt: kayıttan sonra sayfa tamamen boşalır, sadece "kaydedildi" yazısı kalır (telefon ekranı kendi onay sayfasını gösterir)
-export function useSiparis({ bosalt = false } = {}) {
-  const [arama, setArama] = useState('')
+// Kutu içinde (web): no = arayan numara, gonderildi = sipariş kaydedilince kutu kapanır. Telefon ekranı ikisini de vermez.
+export function useSiparis({ no: kutuNo, gonderildi }: { no?: string; gonderildi?: (mesaj: string) => void } = {}) {
+  const [arama, setArama] = useState(kutuNo ?? '')
   const [sonuclar, setSonuclar] = useState<Sonuc[]>([])
   const [araniyor, setAraniyor] = useState(false)
-  const [gelenArama, setGelenArama] = useState<string | null>(null)
+  const [gelenArama, setGelenArama] = useState<string | null>(kutuNo ?? null)
   const [musteri, setMusteri] = useState<Musteri | null>(null)
   const [adresId, setAdresId] = useState<number | null>(null)
   const [fiyatlar, setFiyatlar] = useState<Fiyat[]>([])
@@ -45,7 +44,7 @@ export function useSiparis({ bosalt = false } = {}) {
   const [yeniYer, setYeniYer] = useState<Yer | null>(null) // siparişte değiştirilen semt/mahalle/sokak; sipariş kaydedilince adrese yazılır
   const [kayit, setKayit] = useState<{ durum: 'bos' | 'kaydediliyor' | 'tamam' | 'hata'; mesaj?: string }>({ durum: 'bos' })
   const aramaRef = useRef<HTMLInputElement>(null)
-  const mesgul = useRef(false) // az önce arama alındı, ekran daha dolmadı
+  const [bulunamadi, setBulunamadi] = useState(false)
 
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad), depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
@@ -81,38 +80,21 @@ export function useSiparis({ bosalt = false } = {}) {
     setAraniyor(false)
     if (error) { hataKaydet(error); return }
     const s = (data ?? []) as Sonuc[]
+    setBulunamadi(!s.length)
     if (otomatikAc && s.length === 1) musteriAc(s[0].id)
     else setSonuclar(s)
   }, [musteriAc])
 
-  // Telefon çalınca açılan adres: ?no=05321234567
+  // Telefonla gelen kutu: arayan müşteri kendiliğinden açılır
   useEffect(() => {
-    // Sabit hat (arayan.exe): ?no=...  ·  Cep (Firefox eklentisi): ?k=cep&no=...
-    const q = new URLSearchParams(location.search)
-    const no = q.get('no')
-    if (!no) return
-    const kaynak = q.get('k') === 'cep' ? 'cep' : 'sabit'
-    // Sayfa yenilenince aynı arama tekrar kaydedilmesin
-    history.replaceState(null, '', `${location.pathname}${location.hash}`)
-    sessionStorage.setItem('aramaSekmesi', '1')
-    setGelenArama(no); setArama(no)
-    sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error))
-    ara(no, true)
-  }, [ara])
+    if (kutuNo) ara(kutuNo, true)
+  }, [kutuNo, ara])
 
   useEffect(() => {
     if (gelenArama && arama === gelenArama) return
     const t = setTimeout(() => ara(arama), 300)
     return () => clearTimeout(t)
   }, [arama, ara, gelenArama])
-
-  // Telefon çalınca açılan sekme, sipariş kaydedilince fiş no'yu kısa süre gösterip kapanır. Elle açılan sekme kapanmaz, boş sayfaya döner.
-  // Bu arada yeni müşteri aranır ya da açılırsa kapanmaz. Tarayıcı izin vermezse boş sayfa kalır.
-  useEffect(() => {
-    if (!bosalt || kayit.durum !== 'tamam' || musteri || arama || !aramaSekmesiMi()) return
-    const t = setTimeout(() => window.close(), 1500)
-    return () => clearTimeout(t)
-  }, [bosalt, kayit.durum, musteri, arama])
 
   const adres = musteri?.adresler.find((a) => a.id === adresId) ?? null
   const yer: Yer = yeniYer ?? { semt: adres?.semt?.id ?? null, mahalle: adres?.mahalle?.id ?? null, sokak: adres?.sokak?.id ?? null }
@@ -169,28 +151,15 @@ export function useSiparis({ bosalt = false } = {}) {
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     const p = plasiyerler.find((x) => x.id === plasiyerId)
     const mesaj = `Sipariş kaydedildi · fiş ${fis}${p ? ` · ${p.ad}` : ''}`
-    if (bosalt) sifirla(); else await musteriAc(musteri.id)
+    if (gonderildi) { gonderildi(mesaj); return } // kutu kapanır
+    await musteriAc(musteri.id)
     setKayit({ durum: 'tamam', mesaj })
   }
 
   const temizle = sifirla
 
-  // Telefon çalınca: bu sayfa boşsa arayan müşteri burada açılır, doluysa arama temiz sekmede kalır
-  const bosMu = useRef<() => boolean>(() => false)
-  const aramaAl = useRef((_no: string, _kaynak: string) => {})
-  useEffect(() => {
-    bosMu.current = () => !musteri && !arama && !satirlar.length && !notlar && !mesgul.current && kayit.durum !== 'kaydediliyor' && !(kayit.durum === 'tamam' && aramaSekmesiMi())
-    aramaAl.current = (no, kaynak) => {
-      mesgul.current = true; setTimeout(() => { mesgul.current = false }, 1000)
-      sifirla(); setGelenArama(no); setArama(no)
-      sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error))
-      ara(no, true)
-    }
-  })
-  useEffect(() => (bosalt ? aramaDinle(() => bosMu.current(), (no, k) => aramaAl.current(no, k)) : undefined), [bosalt])
-
   return {
-    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
+    arama, setArama, sonuclar, araniyor, bulunamadi, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId, poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
