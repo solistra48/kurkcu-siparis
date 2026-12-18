@@ -15,6 +15,7 @@ import Tanimlar from './pages/Tanimlar'
 import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
+import UstMenu from './components/UstMenu'
 import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
@@ -28,12 +29,19 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-type Sayfa = 'siparis' | 'yonetim' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri' | 'talep' | 'alis'
+const SAYFALAR = ['siparis', 'yonetim', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis'] as const
+export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#yonetim' ? 'yonetim' : location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : location.hash === '#talep' ? 'talep' : location.hash === '#alis' ? 'alis' : 'siparis'))
+  // Adres: #sayfa ya da #sayfa/sekme (örn. #tanim/fiyat)
+  const [[sayfa, alt], setYer] = useState<[Sayfa, string]>(() => {
+    const [a, b = ''] = location.hash.slice(1).split('/')
+    return [SAYFALAR.includes(a as Sayfa) ? (a as Sayfa) : 'siparis', b]
+  })
+  const setSayfa = (y: Sayfa, b = '') => setYer([y, b])
+  const setAlt = (b: string) => setYer([sayfa, b])
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
   const [komutAcik, setKomutAcik] = useState(false)
@@ -68,12 +76,12 @@ export default function App() {
     if (!uid) { setBen(null); return }
     sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle().then(({ data }) => {
       setBen(data ?? { rol: '', plasiyer_id: null })
-      if (data?.rol === 'plasiyer') setSayfa((x) => (x === 'depo' || x === 'gunsonu' ? x : 'plasiyer'))
+      if (data?.rol === 'plasiyer') setYer(([x]) => [x === 'depo' || x === 'gunsonu' ? x : 'plasiyer', ''])
     })
   }, [oturum?.user.id])
   const sadecePlasiyer = ben?.rol === 'plasiyer'
 
-  useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}`) }, [sayfa])
+  useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}${alt ? `/${alt}` : ''}`) }, [sayfa, alt])
 
   if (oturum === undefined) return <div className="giris-sayfa" />
   if (!oturum) return <Giris />
@@ -85,46 +93,22 @@ export default function App() {
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <header className="ust">
-        <div className="logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
-        <nav className="menu">
-          {!sadecePlasiyer && <>
-            <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
-            <button className={sayfa === 'yonetim' ? 'acik' : ''} onClick={() => setSayfa('yonetim')}>Sipariş Yönetimi</button>
-            <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
-            <button className={sayfa === 'musteri' ? 'acik' : ''} onClick={() => setSayfa('musteri')}>Müşteri Yönetimi</button>
-            <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
-            <button className={sayfa === 'borclu' ? 'acik' : ''} onClick={() => setSayfa('borclu')}>Müşteri Bakiyesi</button>
-          </>}
-          <button className={sayfa === 'plasiyer' ? 'acik' : ''} onClick={() => setSayfa('plasiyer')}>{sadecePlasiyer ? 'Siparişlerim' : 'Plasiyer'}</button>
-          <button className={sayfa === 'gunsonu' ? 'acik' : ''} onClick={() => setSayfa('gunsonu')}>Gün Sonu</button>
-          <button className={sayfa === 'depo' ? 'acik' : ''} onClick={() => setSayfa('depo')}>Depo Sayımı</button>
-          {!sadecePlasiyer && <>
-            <button className={sayfa === 'alis' ? 'acik' : ''} onClick={() => setSayfa('alis')}>Alış Faturaları</button>
-            <button className={sayfa === 'fis' ? 'acik' : ''} onClick={() => setSayfa('fis')}>Depo Fişleri</button>
-            <button className={sayfa === 'talep' ? 'acik' : ''} onClick={() => setSayfa('talep')}>Talepler{bekleyenTalep ? <span className="etiket kirmizi" style={{ marginLeft: 6 }}>{bekleyenTalep}</span> : null}</button>
-            <button className={sayfa === 'rapor' ? 'acik' : ''} onClick={() => setSayfa('rapor')}>Raporlar</button>
-            <button className={sayfa === 'tanim' ? 'acik' : ''} onClick={() => setSayfa('tanim')}>Tanımlar</button>
-          </>}
-        </nav>
-        <div className="sag">
-          {sayfa === 'siparis' && <button onClick={() => setKlasik((k) => !k)} title="Sipariş Al görünümünü değiştir">Görünüm: {klasik ? 'Klasik' : 'Yeni'}</button>}
-          <button onClick={() => mobilSec(true)}>Telefon görünümü</button>
-          {!sadecePlasiyer && <button onClick={() => setKomutAcik(true)} title="Yazarak sipariş ver">⚡ Komutla sipariş</button>}
-          {ben?.rol === 'yonetici' && <button onClick={() => setYedekAcik(true)}>Yedekler</button>}
-          <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
-          <span>{kullanici}</span>
-          <button onClick={() => sb.auth.signOut()}>Çıkış</button>
-        </div>
-      </header>
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} kullanici={kullanici}
+        komut={() => setKomutAcik(true)} islemler={[
+          ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
+          ['Telefon görünümü', () => mobilSec(true)],
+          ...(ben.rol === 'yonetici' ? [['Yedekler', () => setYedekAcik(true)] as const] : []),
+          ['Sorun bildir', () => setSorunAcik(true)],
+          ['Çıkış', () => { sb.auth.signOut() }],
+        ]} />
       {sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
         : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
-        : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} />
+        : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
-        : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} />
+        : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />

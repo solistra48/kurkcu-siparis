@@ -25,8 +25,9 @@ const sayi = (v: string) => {
 const kar = (u: { normal_fiyat: number | null; alis_fiyati: number | null }) =>
   u.normal_fiyat && u.alis_fiyati ? Math.round(((Number(u.normal_fiyat) - Number(u.alis_fiyati)) / Number(u.alis_fiyati)) * 1000) / 10 : null
 
-export default function Tanimlar({ yonetici }: { yonetici: boolean }) {
-  const [sekme, setSekme] = useState<Sekme>('stok')
+export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean; alt: string; setAlt: (s: string) => void }) {
+  const sekme: Sekme = SEKMELER.find(([k]) => k === alt)?.[0] ?? 'stok'
+  const setSekme = (k: Sekme) => setAlt(k)
   return (
     <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

@@ -51,7 +51,7 @@ export default function SiparisAlKlasik() {
   const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
 
   return (
-    <div className="klasik">
+    <div className="klasik k-tam">
       <div className="k-baslik">Sipariş Al</div>
       {s.gelenArama && <div className="k-arama-seridi">Gelen arama: <b>{s.gelenArama}</b> {musteri ? '· kayıtlı müşteri' : s.sonuclar.length > 1 ? `· ${s.sonuclar.length} müşteride kayıtlı, seçin` : ''}</div>}
 
@@ -190,7 +190,7 @@ export default function SiparisAlKlasik() {
           <button className="k-btn mavi" disabled={!musteri} onClick={() => setPencere('ekstre')}>Müşteri Ekstresi</button>
           <button className="k-btn turuncu" onClick={() => { s.temizle(); setSeciliSatir(null); setIleriAcik(false) }}>+ Yeni Sipariş</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
-          <input className="k-kutu" style={{ maxWidth: 150 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
+          <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
           <button className="k-btn kirmizi" disabled={seciliSatir == null} onClick={() => { if (seciliSatir != null) { s.adetYaz(seciliSatir, 0); setSeciliSatir(null) } }}>✕ Satır Sil</button>
           <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>

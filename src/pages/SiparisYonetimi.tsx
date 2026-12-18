@@ -119,7 +119,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   }
 
   return (
-    <main className="klasik k-yonetim">
+    <main className="klasik k-tam k-yonetim">
       <div className="k-baslik">Sipariş Yönetimi</div>
       <div className="k-arac">
         <button className="k-btn yesil" onClick={siparisAl}>+ Ekle</button>

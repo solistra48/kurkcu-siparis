@@ -22,8 +22,9 @@ const ayAdi = (ay: string) => `${AYLAR[Number(ay.slice(5)) - 1]} ${ay.slice(0, 4
 const n = (x: unknown) => Number(x ?? 0)
 const adetYaz = (x: unknown) => n(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 
-export default function Raporlar({ yonetici }: { yonetici: boolean }) {
-  const [sekme, setSekme] = useState<'yonetim' | 'tahsilat' | 'satis' | 'personel' | 'arama'>('yonetim')
+export default function Raporlar({ yonetici, alt, setAlt }: { yonetici: boolean; alt: string; setAlt: (s: string) => void }) {
+  const sekme = ['tahsilat', 'satis', 'personel', 'arama'].includes(alt) ? alt : 'yonetim'
+  const setSekme = setAlt
   return (
     <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

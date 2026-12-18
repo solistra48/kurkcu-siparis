@@ -1,5 +1,5 @@
 /* MAVA Sipariş Al görünümü */
-.klasik { min-height: calc(100vh - 52px); background: linear-gradient(180deg, #E9ECEF 0%, #B7C0CB 35%, #5E6E82 100%); display: flex; flex-direction: column; font-family: Arial, 'Helvetica Neue', sans-serif; color: #2C3E50; }
+.klasik { min-height: calc(100vh - 54px); background: linear-gradient(180deg, #E9ECEF 0%, #B7C0CB 35%, #5E6E82 100%); display: flex; flex-direction: column; font-family: Arial, 'Helvetica Neue', sans-serif; color: #2C3E50; }
 .k-baslik { background: linear-gradient(90deg, #DCE1E6 0%, #34495E 35%, #34495E 65%, #DCE1E6 100%); color: #fff; text-align: center; font-weight: 700; font-size: 20px; padding: 6px; }
 .k-arama-seridi { background: #FFF4E5; color: #9A3412; padding: 6px 20px; font-size: 14px; border-bottom: 1px solid #F5C892; }
 .k-govde { display: flex; flex-wrap: wrap; gap: 24px; padding: 14px 20px; flex: 1; }
@@ -66,7 +66,7 @@
 .k-arac .k-kutu { width: auto; }
 .k-ara { margin-left: auto; font-weight: 700; font-size: 13px; }
 .k-yonetim > .k-mesaj { margin: 10px 20px 0; }
-.k-liste { margin: 10px 20px 0; background: #fff; border: 1px solid #D5DAE0; overflow: auto; flex: 1; max-height: calc(100vh - 260px); min-height: 240px; }
+.k-liste { margin: 10px 20px 0; background: #fff; border: 1px solid #D5DAE0; overflow: auto; flex: 1; min-height: 180px; }
 .k-liste > .k-tablo { font-size: 13px; }
 .k-liste > .k-tablo > thead { position: sticky; top: 0; z-index: 2; }
 .k-liste thead th { white-space: nowrap; }
@@ -84,3 +84,28 @@
   .k-yonetim .k-liste { max-height: none; overflow: visible; border: none; margin: 0; }
   .k-liste > .k-tablo { font-size: 10px; }
 }
+
+/* Ekrana tam oturma: sayfa kaymaz, boyu kısa ekranda satırlar sıkışır, uzun listeler kendi içinde kayar */
+@media (min-width: 1100px) and (min-height: 560px) {
+  .klasik.k-tam { height: calc(100vh - 54px); min-height: 0; overflow: hidden; }
+  .k-tam > * { flex-shrink: 0; }
+  .k-tam > .k-baslik { font-size: 16px; padding: 3px; }
+  .k-tam > .k-govde { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; overflow: auto; padding: 8px 16px; gap: 16px; }
+  .k-tam .k-form { gap: clamp(3px, calc(2.4vh - 11px), 9px); flex: 1 1 0; }
+  .k-tam .k-form .k-kutu { height: clamp(24px, 3.7vh, 33px); padding-block: 2px; }
+  .k-tam .k-form .k-btn { padding-block: 4px; }
+  .k-tam .k-satir > label { width: 120px; flex-basis: 120px; }
+  .k-tam .k-uyari { margin-left: 132px; }
+  .k-tam .k-sag { flex: 1 1 0; min-height: 0; }
+  .k-tam .k-sekmeler { max-height: 30%; overflow: auto; flex-shrink: 0; }
+  .k-tam .k-sekmeler button { padding: clamp(5px, .9vh, 12px) 12px; font-size: 12.5px; }
+  .k-tam .k-tablo-kutu { flex: 3 1 0; height: auto; min-height: 90px; }
+  .k-tam .k-sepet { flex: 2 1 0; min-height: 80px; overflow: auto; margin-top: 8px; }
+  .k-tam .k-sag .k-toplam { padding-block: 6px; flex-shrink: 0; }
+  .k-tam > .k-mesaj { margin: 0 16px 6px; padding: 5px 12px; }
+  .k-tam > .k-alt { padding: 0 16px 8px; gap: 16px; flex-wrap: nowrap; }
+  .k-tam .k-cubuk { flex: 1 1 0; padding: 5px; gap: 5px; min-width: 0; }
+  .k-tam .k-cubuk .k-btn { padding: 6px 9px; font-size: 12.5px; }
+  .k-tam > .k-liste { flex: 1 1 0; min-height: 0; }
+}
+@media print { .klasik.k-tam { height: auto; overflow: visible; } }

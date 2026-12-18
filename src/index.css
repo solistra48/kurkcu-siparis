@@ -16,15 +16,21 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 a { color: var(--mavi); }
 h1, h2, h3 { margin: 0; }
 
-.ust { background: var(--lacivert); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 20px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
-.logo { background: #fff; border-radius: 8px; padding: 4px 10px; }
-.logo img { height: 36px; display: block; }
-.menu { display: flex; flex-wrap: wrap; gap: 4px; }
-.menu button { background: none; border: none; color: #C9D3E1; padding: 8px 14px; border-radius: 8px; font-size: 14px; }
-.menu button.acik { background: var(--lacivert2); color: #fff; font-weight: 600; }
-.ust .sag { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #C9D3E1; }
-.ust .sag button { background: var(--lacivert2); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 13px; }
+.ust { background: #2A3F54; color: #fff; display: flex; align-items: stretch; gap: 12px; padding: 0 12px; height: 54px; position: sticky; top: 0; z-index: 30; }
+.logo { background: #fff; border-radius: 6px; padding: 3px 8px; align-self: center; flex: none; }
+.logo img { height: 34px; display: block; }
+.menu { display: flex; }
+.menu > button, .menu-grup > button { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: none; color: #fff; padding: 0 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.menu > button:hover, .menu-grup > button:hover, .menu .basili { background: #1F3042; }
+.menu > button.acik, .menu-grup > button.acik { background: #1ABB9C; color: #0B2A24; }
+.menu-grup { position: relative; }
+.menu-liste { position: absolute; top: 100%; left: 0; min-width: 230px; background: #2A3F54; border: 1px solid #1F3042; box-shadow: 0 8px 20px rgba(0,0,0,.3); padding: 4px 0; }
+.menu-liste.saga { left: auto; right: 0; }
+.menu-liste button { display: block; width: 100%; text-align: left; background: none; border: none; color: #fff; font-size: 14px; font-weight: 600; padding: 9px 16px; white-space: nowrap; }
+.menu-liste button:hover, .menu-liste button:focus-visible { background: #1F3042; }
+.menu-liste button.acik { box-shadow: inset 4px 0 #1ABB9C; }
+.menu-sayi { font-style: normal; background: #DC2626; color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 6px; font-size: 11px; }
+.menu-sag { margin-left: auto; }
 
 .sayfa { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .uc-kolon { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
@@ -88,7 +94,7 @@ table.liste .sag { text-align: right; }
 .ozet .kart { gap: 2px; padding: 12px 14px; }
 .ozet b { font-size: 24px; }
 
-.pencere-arka { position: fixed; inset: 0; background: rgba(15,27,45,.45); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.pencere-arka { position: fixed; inset: 0; background: rgba(15,27,45,.45); display: grid; place-items: center; padding: 16px; z-index: 40; }
 .pencere { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
 
 .tup-tablo { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -122,9 +128,9 @@ table.liste .sag { text-align: right; }
 .pl-baslik { background: none; border: none; text-align: left; font-weight: 700; font-size: 15px; padding: 0; }
 .pl-satir { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--cizgi2); padding-top: 8px; font-size: 14px; }
 @media (max-width: 640px) {
-  .ust { padding: 8px 10px; gap: 8px; }
-  .ust .sag { margin-left: 0; width: 100%; justify-content: flex-end; }
-  .menu button { padding: 8px 10px; }
+  .ust { height: auto; flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
+  .menu { flex-wrap: wrap; }
+  .menu > button, .menu-grup > button { height: 46px; padding: 0 9px; }
   .pencere { padding: 14px; max-height: 92vh; overflow: auto; }
 }
 
