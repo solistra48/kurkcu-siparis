@@ -87,6 +87,7 @@ export function useSiparis({ bosalt = false } = {}) {
     const kaynak = q.get('k') === 'cep' ? 'cep' : 'sabit'
     // Sayfa yenilenince aynı arama tekrar kaydedilmesin
     history.replaceState(null, '', `${location.pathname}${location.hash}`)
+    sessionStorage.setItem('aramaSekmesi', '1')
     setGelenArama(no); setArama(no)
     sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error))
     ara(no, true)
@@ -97,6 +98,14 @@ export function useSiparis({ bosalt = false } = {}) {
     const t = setTimeout(() => ara(arama), 300)
     return () => clearTimeout(t)
   }, [arama, ara, gelenArama])
+
+  // Telefon çalınca açılan sekme, sipariş kaydedilince fiş no'yu kısa süre gösterip kapanır. Elle açılan sekme kapanmaz, boş sayfaya döner.
+  // Bu arada yeni müşteri aranır ya da açılırsa kapanmaz. Tarayıcı izin vermezse boş sayfa kalır.
+  useEffect(() => {
+    if (!bosalt || kayit.durum !== 'tamam' || musteri || arama || sessionStorage.getItem('aramaSekmesi') !== '1') return
+    const t = setTimeout(() => window.close(), 1500)
+    return () => clearTimeout(t)
+  }, [bosalt, kayit.durum, musteri, arama])
 
   const adres = musteri?.adresler.find((a) => a.id === adresId) ?? null
   useEffect(() => {
