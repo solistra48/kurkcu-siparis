@@ -27,6 +27,8 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
 
 export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGec?: () => void }) {
   const plasiyerMi = ben.rol === 'plasiyer'
+  // Kendi hesabı olan kullanıcı (plasiyer ya da dükkân) sadece onu görür; listeden seçme yöneticide kalır
+  const tekHesap = plasiyerMi || (ben.rol !== 'yonetici' && !!ben.plasiyer_id)
   const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? (location.hash.slice(3) as Ekran) : 'menu'))
   const [plasiyer, setPlasiyer] = useState<number | null>(() => ben.plasiyer_id ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean }[]>([])
@@ -35,10 +37,10 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, talep_verir').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
       setPlasiyerler(data ?? [])
-      if (ben.plasiyer_id) setBenimAdim(data?.find((p) => p.id === ben.plasiyer_id)?.ad ?? '')
     })
+    if (ben.plasiyer_id) sb.from('plasiyer').select('ad').eq('id', ben.plasiyer_id).maybeSingle().then(({ data }) => setBenimAdim(data?.ad ?? ''))
   }, [ben.plasiyer_id])
-  useEffect(() => { if (plasiyer && !plasiyerMi) localStorage.setItem('plasiyer_ekrani', String(plasiyer)) }, [plasiyer, plasiyerMi])
+  useEffect(() => { if (plasiyer && !tekHesap) localStorage.setItem('plasiyer_ekrani', String(plasiyer)) }, [plasiyer, tekHesap])
 
   // Telefonun geri tuşu ana menüye döner
   useEffect(() => {
@@ -61,12 +63,12 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
     return (
       <div className="m-ana">
         <div className="m-logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
-        {plasiyerMi ? <div className="m-kim">{benimAdim}</div> : (
+        {tekHesap ? <div className="m-kim">{benimAdim}</div> : (
           <select className="m-kim-sec" value={plasiyer ?? ''} onChange={(e) => setPlasiyer(Number(e.target.value) || null)} aria-label="Plasiyer">
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
-        {plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
+        {plasiyerMi && plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <nav className="m-menu">
           {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
@@ -91,7 +93,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
       <header className="m-ust">
         <button onClick={menuyeDon} aria-label="Ana menü"><Ikon ad="geri" /></button>
         <h1>{baslik}</h1>
-        <span className="m-ust-sag">{plasiyerMi ? '' : plAd ?? 'Tümü'}</span>
+        <span className="m-ust-sag">{tekHesap ? '' : plAd ?? 'Tümü'}</span>
       </header>
       <div className="m-icerik">
         {plasiyerGerekli ? <p className="m-bos">Bu ekran için ana menüden bir plasiyer seçin.</p>

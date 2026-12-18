@@ -527,6 +527,46 @@ async function personelIslem(b: Record<string, unknown>) {
   return data
 }
 
+const sadeAd = (ad: string) => (ad.trim().split(/\s+/)[0] ?? '').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h)
+// Kullanıcısı olmayan plasiyerler hazır listelenir; yönetici şifreleri yazar, hepsi birden oluşur
+function TopluKullanici({ pl, alinmis, bitti }: { pl: Pl[]; alinmis: string[]; bitti: (t: 'yesil' | 'kirmizi', m: string) => void }) {
+  const [adlar, setAdlar] = useState<Record<number, string>>({})
+  const [sifreler, setSifreler] = useState<Record<number, string>>({})
+  const [mesgul, setMesgul] = useState(false)
+  const adi = (p: Pl) => adlar[p.id] ?? sadeAd(p.ad)
+  const dolu = pl.filter((p) => sifreler[p.id])
+  if (!pl.length) return null
+  const olustur = async () => {
+    const kisa = dolu.filter((p) => sifreler[p.id].length < 6)
+    if (kisa.length) return bitti('kirmizi', `Şifre en az 6 karakter olmalı: ${kisa.map((p) => p.ad).join(', ')}`)
+    const ayni = dolu.filter((p, i) => alinmis.includes(adi(p)) || dolu.findIndex((x) => adi(x) === adi(p)) !== i)
+    if (ayni.length) return bitti('kirmizi', `Bu kullanıcı adı başkasında var: ${ayni.map(adi).join(', ')}`)
+    setMesgul(true)
+    const oldu: string[] = [], olmadi: string[] = []
+    for (const p of dolu) {
+      try { await personelIslem({ islem: 'ekle', ad: p.ad, kullanici: adi(p), sifre: sifreler[p.id], rol: 'plasiyer', plasiyer_id: p.id }); oldu.push(adi(p)) } catch (e) { olmadi.push(`${p.ad}: ${hataMetni(e)}`) }
+    }
+    setSifreler({}); setMesgul(false)
+    bitti(olmadi.length ? 'kirmizi' : 'yesil', [oldu.length ? `Oluşturuldu: ${oldu.join(', ')}.` : '', olmadi.length ? `Olmadı: ${olmadi.join(' · ')}` : ''].filter(Boolean).join(' '))
+  }
+  return (
+    <div className="kart" style={{ maxWidth: 760, borderLeft: '5px solid #F0AD4E' }}>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcısı olmayan plasiyerler ({pl.length})</h2>
+      <small className="soluk">Şifreleri yazıp "Kullanıcıları oluştur"a basın. Hepsi "Plasiyer (sadece telefon)" yetkisiyle açılır. Boş bıraktığınız atlanır.</small>
+      <table className="liste">
+        <thead><tr><th>Ad soyad</th><th>Kullanıcı adı</th><th>Şifre (en az 6 karakter)</th></tr></thead>
+        <tbody>{pl.map((p) => (
+          <tr key={p.id}><td><b>{p.ad}</b></td>
+            <td><input className="giris-kutu" style={{ padding: '4px 8px' }} aria-label={`${p.ad} kullanıcı adı`} value={adi(p)} onChange={(e) => setAdlar({ ...adlar, [p.id]: sadeKullanici(e.target.value) })} /></td>
+            <td><input className="giris-kutu" style={{ padding: '4px 8px' }} autoComplete="off" aria-label={`${p.ad} şifre`} value={sifreler[p.id] ?? ''} onChange={(e) => setSifreler({ ...sifreler, [p.id]: e.target.value })} /></td></tr>
+        ))}</tbody>
+      </table>
+      <button className="dugme ana" style={{ alignSelf: 'flex-start' }} disabled={!dolu.length || mesgul} onClick={olustur}>{mesgul ? 'Oluşturuluyor…' : `Kullanıcıları oluştur${dolu.length ? ` (${dolu.length})` : ''}`}</button>
+    </div>
+  )
+}
+const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
+
 function Personeller() {
   const [liste, setListe] = useState<Kisi[] | null>(null)
   const [pl, setPl] = useState<Pl[]>([])
@@ -564,6 +604,7 @@ function Personeller() {
         )}
         <small className="soluk">Ayrılan kişiyi "Aktif" kutusunu kaldırarak kapatın; kayıtları silinmez, sadece giriş yapamaz. Plasiyer yetkisindeki kullanıcı sadece telefon ekranlarını ve kendi siparişlerini görür.</small>
       </div>
+      {liste && <TopluKullanici pl={pl.filter((p) => p.tur !== 'arac' && !liste.some((k) => k.plasiyer_id === p.id))} alinmis={liste.map((k) => k.kullanici)} bitti={(t, m) => { setMesaj({ t, m }); yukle() }} />}
       <div className="kart" style={{ maxWidth: 640 }}>
         <h2 style={{ fontSize: 16, margin: 0 }}>Yeni kullanıcı</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
