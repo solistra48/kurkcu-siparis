@@ -17,12 +17,12 @@ type PS = {
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
-  tip: string; cozum: string | null; arayan_numara: string | null
+  tip: string; cozum: string | null; arayan_numara: string | null; odemeler?: string | null
 }
 // Müşteri dükkanı hangi numaradan aradıysa o; elle girilen siparişte kayıtlı numarası
 const aranacak = (s: PS) => s.arayan_numara ?? s.telefon
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
-const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
+const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? s.odemeler ?? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
 const yolTarifi = (s: PS) => s.enlem && s.boylam
   ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
   : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`

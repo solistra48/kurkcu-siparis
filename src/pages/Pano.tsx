@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+import { sayiOku, tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
@@ -154,11 +154,16 @@ export default function Pano() {
   )
 }
 
+type Odeme = { yontem: 'nakit' | 'kart' | 'havale'; tutar: string; pos: string; elle: boolean }
+const ODEME_AD = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka' } as const
+
 export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: () => void }) {
   const onceOdendi = s.odeme_durumu === 'tahsil_edildi'
-  const [yontem, setYontem] = useState<string>(onceOdendi ? 'odendi' : s.odeme_durumu === 'cari' && s.cari_verilir ? 'cari' : s.odeme_yontemi ?? 'nakit')
-  const [tutar, setTutar] = useState(String(Number(s.tutar)))
-  const [pos, setPos] = useState<number | ''>('')
+  // 'para': ödeme alındı (tek ya da parçalı), 'cari': borca yazılır, 'odendi': önceden ödenmiş
+  const [tur, setTur] = useState<'para' | 'cari' | 'odendi'>(onceOdendi ? 'odendi' : s.odeme_durumu === 'cari' && s.cari_verilir ? 'cari' : 'para')
+  const para = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+  const tekBanka = poslar.length === 1 ? String(poslar[0].id) : ''
+  const [odemeler, setOdemeler] = useState<Odeme[]>([{ yontem: (s.odeme_yontemi as Odeme['yontem']) ?? 'nakit', tutar: para(Number(s.tutar)), pos: tekBanka, elle: false }])
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const [tupler, setTupler] = useState<TupSatir[]>([])
@@ -169,32 +174,65 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
     })
   }, [s.id])
   const tupHatali = tupler.some((t) => t.adet - t.depozitli - t.emanet - t.arizali < 0)
+  const alinan = Math.round(odemeler.reduce((t, o) => t + (sayiOku(o.tutar) ?? 0), 0) * 100) / 100
+  const kalan = Math.round((Number(s.tutar) - alinan) * 100) / 100
+  // Bir ödemenin tutarı yazılınca, elle dokunulmamış son ödeme kalanı kendiliğinden alır
+  const dagit = (l: Odeme[], degisen: number) => {
+    const bos = l.map((_, i) => i).filter((i) => i !== degisen && !l[i].elle).pop()
+    if (l.length < 2 || bos === undefined) return l
+    const diger = l.reduce((t, o, i) => (i === bos ? t : t + (sayiOku(o.tutar) ?? 0)), 0)
+    return l.map((o, i) => (i === bos ? { ...o, tutar: Number(s.tutar) - diger > 0 ? para(Number(s.tutar) - diger) : '' } : o))
+  }
+  const yaz = (i: number, a: Partial<Odeme>) => { setHata(''); setOdemeler((l) => { const y = l.map((o, j) => (j === i ? { ...o, ...a, elle: a.tutar !== undefined || o.elle } : o)); return a.tutar !== undefined ? dagit(y, i) : y }) }
+  const tekSec = (y: Odeme['yontem']) => { setTur('para'); setHata(''); setOdemeler((l) => l.length === 1 ? [{ ...l[0], yontem: y }] : l) }
+  const parcaEkle = () => { setTur('para'); setOdemeler((l) => [...l.map((o) => (l.length === 1 ? { ...o, elle: alinan < Number(s.tutar) } : o)), { yontem: l.some((o) => o.yontem === 'kart') ? (l.some((o) => o.yontem === 'nakit') ? 'havale' : 'nakit') : 'kart', tutar: kalan > 0 ? para(kalan) : '', pos: tekBanka, elle: false }]) }
+  const parcaSil = (i: number) => setOdemeler((l) => { const y = l.filter((_, j) => j !== i); return y.length === 1 ? [{ ...y[0], tutar: para(Number(s.tutar)), elle: false }] : dagit(y, -1) })
+
   const onayla = async () => {
-    setBekle(true); setHata('')
-    const t = Number(tutar.replace(',', '.'))
+    setHata('')
+    if (tur === 'para') {
+      if (odemeler.some((o) => !((sayiOku(o.tutar) ?? 0) > 0))) return setHata('Her ödemeye tutar yazın. Kullanmadığınız satırı ✕ ile silin.')
+      if (odemeler.some((o) => o.yontem !== 'nakit' && !o.pos)) return setHata('Kart ve banka için hangi banka olduğunu seçin.')
+      if (kalan > 0 && !confirm(`${tl(kalan)} eksik alındı. ${s.musteri} müşterisine borç yazılsın mı?`)) return
+    }
+    setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
-    const { error } = await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: yontem, p_tutar: ['nakit', 'kart', 'havale'].includes(yontem) ? t : null, p_pos: yontem === 'kart' ? pos || null : null, p_satirlar })
+    const { error } = tur === 'para'
+      ? await sb.rpc('siparis_teslim_parcali', { p_siparis: s.id, p_odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: sayiOku(o.tutar), pos_id: o.yontem === 'nakit' ? '' : o.pos })), p_satirlar })
+      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: tur, p_tutar: null, p_pos: null, p_satirlar })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
   }
-  const sec = (v: string, etiket: string, kapali = false) => <button className={yontem === v ? 'acik' : ''} disabled={kapali} onClick={() => setYontem(v)}>{etiket}</button>
+  const tekli = odemeler.length === 1
+  const sec = (v: Odeme['yontem'], etiket: string) => <button className={tur === 'para' && odemeler[0].yontem === v ? 'acik' : ''} onClick={() => tekSec(v)}>{etiket}</button>
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Teslim">
         <h2 style={{ fontSize: 18 }}>Teslim · {s.musteri}</h2>
         <span className="soluk">{s.urunler}</span>
         <div className="toplam"><span>Tutar</span><b>{tl(s.tutar)}</b></div>
-        <div className="secim">
-          {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}{sec('cari', 'Cari', !s.cari_verilir)}
-          {onceOdendi && sec('odendi', 'Önceden ödendi')}
-        </div>
+        {tekli && <div className="secim">
+          {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}
+          <button className={tur === 'cari' ? 'acik' : ''} disabled={!s.cari_verilir} onClick={() => setTur('cari')}>Cari</button>
+          {onceOdendi && <button className={tur === 'odendi' ? 'acik' : ''} onClick={() => setTur('odendi')}>Önceden ödendi</button>}
+        </div>}
         {!s.cari_verilir && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
-        {['nakit', 'kart', 'havale'].includes(yontem) && (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <label className="alan" style={{ flex: 1 }}>Alınan tutar<input className="giris-kutu" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} /></label>
-            {yontem === 'kart' && <label className="alan" style={{ flex: 1 }}>POS<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
-          </div>
-        )}
+        {tur === 'para' && <>
+          {odemeler.map((o, i) => (
+            <div key={i} className={tekli ? 'odeme-satir' : 'odeme-satir cok'}>
+              {!tekli && <div className="secim">
+                {(['nakit', 'kart', 'havale'] as const).map((y) => <button key={y} className={o.yontem === y ? 'acik' : ''} aria-label={`${i + 1}. ödeme ${ODEME_AD[y]}`} onClick={() => yaz(i, { yontem: y })}>{ODEME_AD[y]}</button>)}
+                <button className="odeme-sil" aria-label={`${i + 1}. ödemeyi sil`} onClick={() => parcaSil(i)}>✕</button>
+              </div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <label className="alan" style={{ flex: 1 }}>{tekli ? 'Alınan tutar' : `${ODEME_AD[o.yontem]} tutarı`}<input className="giris-kutu" inputMode="decimal" value={o.tutar} aria-label={`${i + 1}. ödeme tutarı`} onFocus={(e) => e.target.select()} onChange={(e) => yaz(i, { tutar: e.target.value })} /></label>
+                {o.yontem !== 'nakit' && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={o.pos} aria-label={`${i + 1}. ödeme bankası`} onChange={(e) => yaz(i, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+              </div>
+            </div>
+          ))}
+          <button className="dugme" style={{ alignSelf: 'flex-start' }} disabled={odemeler.length >= 4} onClick={parcaEkle}>{tekli ? '+ Parçalı ödeme (yarısı nakit, yarısı kart gibi)' : '+ Ödeme ekle'}</button>
+          {(!tekli || kalan !== 0) && <div className={`odeme-ozet ${kalan > 0 ? 'eksik' : ''}`}><span>Alınan <b>{tl(alinan)}</b></span><b>{kalan > 0 ? `Eksik: ${tl(kalan)}` : kalan < 0 ? `Fazla: ${tl(-kalan)} (borcundan düşer)` : '✓ Tamam'}</b></div>}
+        </>}
         {tupler.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <b style={{ fontSize: 13 }}>Tüpler · müşteriden ne alındı?</b>
@@ -216,7 +254,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle || tupHatali || (yontem === 'kart' && !pos)} onClick={onayla}>Teslim edildi</button>
+          <button className="dugme ana" disabled={bekle || tupHatali} onClick={onayla}>Teslim edildi</button>
         </div>
       </div>
     </div>

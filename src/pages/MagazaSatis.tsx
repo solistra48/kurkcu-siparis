@@ -51,10 +51,10 @@ export default function MagazaSatis() {
 
   const tamamla = async () => {
     if (!satirlar.length || bekle) return
-    if (odeme === 'kart' && !pos) { setHata('Kredi kartı için banka seçin.'); return }
+    if (odeme !== 'nakit' && !pos) { setHata('Hangi banka olduğunu seçin.'); return }
     setBekle(true); setHata(''); setMesaj('')
     const { data, error } = await sb.rpc('magaza_satis', { p: {
-      yontem: odeme, pos_id: odeme === 'kart' ? pos : '', notlar: notu.trim(),
+      yontem: odeme, pos_id: odeme !== 'nakit' ? pos : '', notlar: notu.trim(),
       satirlar: satirlar.map(({ f, s }) => ({ urun_id: f.urun_id, adet: s.adet, ...(s.fiyat != null ? { elle_fiyat: s.fiyat } : {}), tup: s.tup })),
     } })
     setBekle(false)
@@ -100,7 +100,7 @@ export default function MagazaSatis() {
           <div className="k-toplam"><span>Toplam:</span><b>{toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
           <div className="k-magaza-odeme">
             <div className="k-odeme-tipi">{ODEME.map(([k, v]) => <button key={k} className={odeme === k ? 'acik' : ''} aria-pressed={odeme === k} onClick={() => setOdeme(k)}>{v}</button>)}</div>
-            {odeme === 'kart' && <select className="k-kutu" aria-label="Banka" value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
+            {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
             {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl(nakitVerilen - toplam)}` : ''}</b></label>}
             <input className="k-kutu" placeholder="Not (isteğe bağlı)" aria-label="Not" value={notu} onChange={(e) => setNotu(e.target.value)} />
           </div>

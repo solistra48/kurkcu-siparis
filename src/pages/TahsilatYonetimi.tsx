@@ -213,7 +213,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
     if (!musteri) return setHata('Müşteri seçin.')
     for (const s of satirlar) {
       if (!((sayiOku(s.tutar) ?? 0) > 0)) return setHata('Her satıra sıfırdan büyük bir tutar yazın.')
-      if (s.yontem === 'kart' && !s.pos) return setHata('Kredi kartı satırında banka seçin.')
+      if (['kart', 'havale'].includes(s.yontem) && !s.pos) return setHata('Kredi kartı ve banka satırında hangi banka olduğunu seçin.')
     }
     const ilkGun = t ? gunu(t.zaman) : bugun()
     if ((gun < bugun() || ilkGun < bugun()) && !confirm(`Bu kayıt ${tarih(gun)} gününün kasasını değiştirir. Devam edilsin mi?`)) return
@@ -224,7 +224,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
       ;({ error } = await sb.rpc('tahsilat_duzenle', { p_id: t.id, p: { tutar: sayiOku(s.tutar), yontem: s.yontem, pos_id: s.pos, plasiyer_id: yapan, aciklama: s.aciklama.trim(), makbuz_no: makbuz.trim(), vade: s.vade, gun } }))
     } else {
       ;({ error } = await sb.from('tahsilat').insert(satirlar.map((s) => ({
-        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, yontem: s.yontem, pos_id: s.yontem === 'kart' ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null,
+        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, yontem: s.yontem, pos_id: ['kart', 'havale'].includes(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null,
         aciklama: s.aciklama.trim() || 'Cariden tahsilat', makbuz_no: makbuz.trim() || null, vade: s.yontem === 'cek' && s.vade ? s.vade : null,
         zaman: gun === bugun() ? new Date().toISOString() : `${gun}T12:00:00+03:00`,
       }))))
@@ -267,7 +267,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
             <tr key={s.no}>
               <td><select className="k-kutu" aria-label="Ödeme tipi seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => !t?.siparis_id || ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><input className="k-kutu" aria-label="Tutar" inputMode="decimal" disabled={kilitli} value={s.tutar} onChange={(e) => yaz(s.no, { tutar: e.target.value })} style={{ textAlign: 'right' }} /></td>
-              <td>{s.yontem === 'kart' ? <select className="k-kutu" aria-label="Banka" disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
+              <td>{['kart', 'havale'].includes(s.yontem) ? <select className="k-kutu" aria-label="Banka" disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
                 : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} /> : '—'}</td>
               <td><input className="k-kutu" aria-label="Açıklama" disabled={kilitli} value={s.aciklama} onChange={(e) => yaz(s.no, { aciklama: e.target.value })} /></td>
               {!t && <td><button className="dugme" aria-label="Satırı sil" disabled={satirlar.length === 1} onClick={() => setSatirlar((l) => l.filter((x) => x.no !== s.no))}>✕</button></td>}

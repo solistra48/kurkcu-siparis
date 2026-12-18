@@ -185,3 +185,9 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .as-dugme { background: #fff; color: #5B2323; border: 1px solid #D9B3B3; border-radius: 6px; padding: 6px 12px; font-size: 13px; }
 .as-dugme.ana { background: #D9342B; border-color: #B91C1C; color: #fff; font-weight: 700; }
 .as-dugme.ana:disabled { background: #E7F5EC; border-color: #9BD3AE; color: #166534; opacity: 1; }
+/* Teslimde ödeme satırları */
+.odeme-satir { display: flex; flex-direction: column; gap: 8px; }
+.odeme-satir.cok { border: 1px solid var(--cizgi); border-radius: 10px; padding: 10px; background: #F8FAFC; }
+.odeme-satir .odeme-sil { flex: 0 0 44px; color: var(--kirmizi); }
+.odeme-ozet { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 8px; background: #E7F5EC; color: #166534; }
+.odeme-ozet.eksik { background: #FFF4E5; color: #9A3412; }
