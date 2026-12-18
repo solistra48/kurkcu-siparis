@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl, tarih } from '../lib/format'
+import { saat, hataMetni, tl, tarih } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import YonetimRaporu from './YonetimRaporu'
 import TahsilatRaporu from './TahsilatRaporu'
@@ -113,6 +113,55 @@ function StokSatis() {
   )
 }
 
+type MolaSatir = { id: number; gun: string; basladi: string; bitis: string; bitti: string | null; biriken: number | null; plasiyer: { ad: string } | null }
+// Personel raporunun altında: kim, hangi gün, kaçta yemeğe çıktı ve kaç dakika sürdü
+function YemekMolalari({ ay }: { ay: string }) {
+  const [liste, setListe] = useState<MolaSatir[] | null>(null)
+  const [kim, setKim] = useState('')
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    const [b, e] = ayAraligi(ay)
+    setListe(null); setHata('')
+    sb.from('yemek_molasi').select('id, gun, basladi, bitis, bitti, biriken, plasiyer:plasiyer_id(ad)').gte('gun', b).lte('gun', e).order('basladi', { ascending: false }).then(({ data, error }) => {
+      if (error) { hataKaydet(error); setHata(hataMetni(error)) }
+      setListe((data ?? []) as unknown as MolaSatir[])
+    })
+  }, [ay])
+  const sure = (m: MolaSatir) => Math.max(0, Math.round((Math.min(new Date(m.bitti ?? m.bitis).getTime(), Date.now()) - new Date(m.basladi).getTime()) / 60000))
+  const suruyor = (m: MolaSatir) => !m.bitti && new Date(m.bitis).getTime() > Date.now()
+  const adlar = [...new Set((liste ?? []).map((m) => m.plasiyer?.ad ?? ''))].sort((a, b) => a.localeCompare(b, 'tr'))
+  const secili = kim && adlar.includes(kim) ? kim : ''
+  const l = (liste ?? []).filter((m) => !secili || m.plasiyer?.ad === secili)
+  const ozet = adlar.filter((a) => !secili || a === secili).map((ad) => { const x = l.filter((m) => m.plasiyer?.ad === ad); return { ad, gun: new Set(x.map((m) => m.gun)).size, sayi: x.length, dk: x.reduce((t, m) => t + sure(m), 0) } })
+  const saatDk = (dk: number) => (dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa${dk % 60 ? ` ${dk % 60} dk` : ''}`)
+  const sag = { textAlign: 'right' as const }
+  return (
+    <div className="kart">
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <h2 style={{ fontSize: 16, margin: 0 }}>🍽 Yemek molaları · {ayAdi(ay)}</h2>
+        {adlar.length > 1 && <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Mola plasiyeri" value={secili} onChange={(e) => setKim(e.target.value)}><option value="">Tüm personel</option>{adlar.map((a) => <option key={a}>{a}</option>)}</select>}
+        <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!l.length} onClick={() => tabloExcel(`yemek-molalari-${ay}`, `Yemek molaları · ${ayAdi(ay)}`, ['Tarih', 'Personel', 'Başladı', 'Bitti', 'Süre (dk)', 'Biriken sipariş'],
+          l.map((m) => [tarih(m.basladi), m.plasiyer?.ad ?? '', saat(m.basladi), suruyor(m) ? 'Sürüyor' : saat(m.bitti ?? m.bitis), sure(m), m.biriken ?? 0]))}>Excel</button>
+      </div>
+      {hata && <div className="uyari kirmizi">{hata}</div>}
+      {!liste ? <p>Yükleniyor…</p> : !l.length ? <p className="soluk">Bu ay yemek molası kaydı yok.</p> : (
+        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' }}>
+          <table className="liste">
+            <thead><tr><th>Personel</th><th style={sag}>Gün</th><th style={sag}>Mola sayısı</th><th style={sag}>Toplam süre</th></tr></thead>
+            <tbody>{ozet.map((o) => <tr key={o.ad}><td><b>{o.ad}</b></td><td style={sag}>{o.gun}</td><td style={sag}>{o.sayi}</td><td style={sag}>{saatDk(o.dk)}</td></tr>)}</tbody>
+          </table>
+          <div style={{ maxHeight: 420, overflow: 'auto' }}>
+            <table className="liste">
+              <thead><tr><th>Tarih</th><th>Personel</th><th style={sag}>Başladı</th><th style={sag}>Bitti</th><th style={sag}>Süre</th><th style={sag}>Biriken sipariş</th></tr></thead>
+              <tbody>{l.map((m) => <tr key={m.id}><td>{tarih(m.basladi)}</td><td>{m.plasiyer?.ad}</td><td style={sag}>{saat(m.basladi)}</td><td style={sag}>{suruyor(m) ? <b style={{ color: '#B45309' }}>Sürüyor</b> : saat(m.bitti ?? m.bitis)}</td><td style={sag}>{saatDk(sure(m))}</td><td style={sag}>{m.biriken ?? ''}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function PersonelRaporu() {
   const [ay, setAy] = useState(bugun().slice(0, 7))
   const [veri, setVeri] = useState<Pers[] | null>(null)
@@ -187,6 +236,7 @@ function PersonelRaporu() {
         )}
         <small className="soluk">Ciro: teslim edilen siparişler. Net katkı: ciro eksi plasiyerin girdiği masraflar. Önceki ay: ciroya göre değişim.</small>
       </div>
+      <YemekMolalari ay={ay} />
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Sipariş alan personel · {ayAdi(ay)}</h2>
         {!alanlar.length ? <p className="soluk">Bu ay sipariş kaydı yok.</p> : (

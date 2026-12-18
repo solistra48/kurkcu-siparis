@@ -66,7 +66,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
-        {plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} siparislereGit={() => ac('gelen')} />}
+        {plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <nav className="m-menu">
           {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>

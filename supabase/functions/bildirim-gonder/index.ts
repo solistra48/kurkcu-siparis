@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
       for (const { token, surum } of cihazlar) {
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
           method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: { token, notification: { title: 'Yeni siparişler', body: `Size gönderilen ${adet} sipariş var.` }, data: { tip: 'mola' },
+          body: JSON.stringify({ message: { token, notification: { title: 'Yeni siparişler', body: `Size gönderilecek ${adet} sipariş var.` }, data: { tip: 'mola' },
             android: { priority: 'HIGH', notification: { channel_id: surum >= 2 ? 'siparis_su' : 'siparis', sound: surum >= 2 ? 'su_damlasi' : 'default', tag: 'mola', default_vibrate_timings: true } } } }),
         })
         if (r.ok) n++

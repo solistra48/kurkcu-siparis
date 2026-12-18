@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni } from '../lib/format'
+import { hataMetni, saat } from '../lib/format'
+import { molada, useMolalar } from '../lib/mola'
 
 // Arıza kaydı: sipariş gibi plasiyere düşer, telefonda farklı renkte görünür
 const HAZIR = ['Gaz kaçırıyor', 'Dedantör arızalı', 'Hortum değişecek', 'Vana açılmıyor / sıkışmış', 'Tüp boş ya da eksik geldi', 'Ocak yanmıyor']
@@ -15,6 +16,9 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
   const [plasiyer, setPlasiyer] = useState<number | ''>(plasiyerId ?? '')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  const { liste: molalar } = useMolalar()
+  const mola = molalar?.find((m) => m.plasiyer_id === plasiyer && molada(m))
+  const plAd = plasiyerler.find((p) => p.id === plasiyer)?.ad ?? ''
   const metin = [konu.join(', '), aciklama.trim()].filter(Boolean).join('. ')
   const gonder = async () => {
     setHata('')
@@ -25,7 +29,7 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
-    bitti(`Arıza kaydı gönderildi · ${musteriAd} · fiş ${fis} · ${plasiyerler.find((p) => p.id === plasiyer)?.ad ?? ''}`)
+    bitti(mola ? `Arıza kaydedildi · ${musteriAd} · fiş ${fis} · ${plAd} yemekte, ${saat(mola.bitis)}'den sonra düşecek` : `Arıza kaydı gönderildi · ${musteriAd} · fiş ${fis} · ${plAd}`)
   }
   return (
     <div className="pencere-arka" onClick={kapat}>
@@ -47,6 +51,7 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
             <option value="">Seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         </label>
+        {mola && <div className="uyari kirmizi" style={{ fontWeight: 600 }}>🍽 {plAd} yemekte. Bu kayıt ona {saat(mola.bitis)}'den sonra düşer. Gaz kaçağıysa kendisini telefonla arayın ya da başka plasiyer seçin.</div>}
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
