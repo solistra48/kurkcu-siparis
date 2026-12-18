@@ -4,7 +4,7 @@ import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { Pencere } from './MusteriIslemleri'
 
 type Kayit = {
-  id: number; fis_no: number; ileri_tarih: string; ileri_otomatik: boolean; notlar: string | null
+  id: number; fis_no: number; ileri_tarih: string; ileri_otomatik: boolean; mola_bekliyor: boolean; notlar: string | null
   musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null; plasiyer: { ad: string } | null
   satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[]
 }
@@ -22,7 +22,7 @@ export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, 
   const [duzen, setDuzen] = useState<{ id: number; v: string } | null>(null)
   const [hata, setHata] = useState('')
   const yukle = useCallback(() => {
-    sb.from('siparis').select('id, fis_no, ileri_tarih, ileri_otomatik, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
+    sb.from('siparis').select('id, fis_no, ileri_tarih, ileri_otomatik, mola_bekliyor, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
       .eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda']).order('ileri_tarih').then(({ data, error }) => {
         if (error) { hataKaydet(error); setHata(hataMetni(error)); setListe([]) } else setListe((data ?? []) as unknown as Kayit[])
       })
@@ -71,7 +71,7 @@ export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, 
             <button className="dugme ana" onClick={uygula}>Bu tarihe al</button>
             {ileri && <button className="dugme" onClick={() => { setIleri(''); kapat() }}>İleri tarihi kaldır</button>}
           </div>
-          <small className="soluk">Tarihi seçtikten sonra ürünleri ekleyip her zamanki gibi Sipariş Kaydet'e basın.</small>
+          <small className="soluk">Tarihi seçtikten sonra ürünleri ekleyip İleri Tarihe Kaydet'e basın.</small>
         </div>
       ) : <p className="soluk" style={{ margin: 0 }}>Yeni bir siparişi ileri tarihe almak için önce müşteriyi açın.</p>}
       {hata && <div className="uyari kirmizi">{hata}</div>}
@@ -85,7 +85,7 @@ export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, 
             {liste?.map((k) => (
               <tr key={k.id}>
                 <td>{duzen?.id === k.id ? <input type="datetime-local" className="k-kutu" aria-label="Yeni tarih" value={duzen.v} onChange={(e) => setDuzen({ id: k.id, v: e.target.value })} /> : <><b>{tarih(k.ileri_tarih)} {saat(k.ileri_tarih)}</b><br /><small>{gunAdi(k.ileri_tarih)}</small></>}</td>
-                <td><select className="k-kutu" aria-label="Saati gelince" value={k.ileri_otomatik ? 'oto' : 'elle'} onChange={(e) => guncelle(k, { ileri_otomatik: e.target.value === 'oto' })}><option value="oto">Otomatik gönder</option><option value="elle">Pencere aç</option></select></td>
+                <td>{k.mola_bekliyor ? <b>🍽 Yemek molası bitince</b> : <select className="k-kutu" style={{ minWidth: 158 }} aria-label="Saati gelince" value={k.ileri_otomatik ? 'oto' : 'elle'} onChange={(e) => guncelle(k, { ileri_otomatik: e.target.value === 'oto' })}><option value="oto">Otomatik gönder</option><option value="elle">Pencere aç</option></select>}</td>
                 <td>{adSoyad(k.musteri ?? {})}<br /><small>fiş {k.fis_no}{k.notlar ? ` · ${k.notlar}` : ''}</small></td>
                 <td>{k.satirlar.map((s) => `${Number(s.adet)} × ${s.urun?.ad ?? ''}`).join(', ')}</td>
                 <td>{k.plasiyer?.ad ?? 'Atanmamış'}</td>

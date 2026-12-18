@@ -3,6 +3,7 @@ import { sb, sorunBildir } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
 import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TalepEkrani } from './ekranlar'
+import YemekMolasi from './YemekMolasi'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
@@ -65,6 +66,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
+        {plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} siparislereGit={() => ac('gelen')} />}
         <nav className="m-menu">
           {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>

@@ -27,7 +27,29 @@ Deno.serve(async (req) => {
     const ham = Deno.env.get('FCM_SERVICE_ACCOUNT')
     if (!ham) { await log('fcm_ayarsiz', {}); return Response.json({ tamam: false, sebep: 'FCM_SERVICE_ACCOUNT yok' }) }
     const sa = JSON.parse(ham)
-    const { siparis_id, uyari_id } = await req.json()
+    const { siparis_id, uyari_id, mola_plasiyer, adet } = await req.json()
+    // Yemek molası bitti: biriken siparişler için tek bildirim
+    if (mola_plasiyer) {
+      const { data: cihazlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', mola_plasiyer)
+      if (!cihazlar?.length) { await log('fcm_cihaz_yok', { mola: true, plasiyer: mola_plasiyer }); return Response.json({ tamam: true, gonderilen: 0 }) }
+      const t = await googleToken(sa)
+      let n = 0
+      for (const { token, surum } of cihazlar) {
+        const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+          method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: { token, notification: { title: 'Yemek molanız bitti', body: adet > 0 ? `Size gönderilen ${adet} sipariş var.` : 'Bekleyen yeni sipariş yok.' }, data: { tip: 'mola' },
+            android: { priority: 'HIGH', notification: { channel_id: surum >= 2 ? 'siparis_su' : 'siparis', sound: surum >= 2 ? 'su_damlasi' : 'default', tag: 'mola', default_vibrate_timings: true } } } }),
+        })
+        if (r.ok) n++
+        else {
+          const hata = await r.text()
+          if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(hata)) await sb.from('cihaz_token').delete().eq('token', token)
+          await log('fcm_hata', { mola: true, durum: r.status, hata: hata.slice(0, 300) })
+        }
+      }
+      await log('fcm_gonderildi', { mola: true, plasiyer: mola_plasiyer, adet, gonderilen: n, cihaz: cihazlar.length })
+      return Response.json({ tamam: true, gonderilen: n })
+    }
     const { data: s } = await sb.from('siparis').select('id, tip, durum, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
     // Teslim ya da iptal edilmişse bildirim gitmez (Mağaza Satış siparişi aynı anda teslim edilir)
     if (s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })

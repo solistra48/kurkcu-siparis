@@ -1,3 +1,4 @@
+import { molada, useMolalar } from '../lib/mola'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { odemeDurumu } from '../lib/teslimKural'
@@ -23,6 +24,7 @@ export default function Pano() {
   const [tik, setSaat] = useState(0)
   const [perf, setPerf] = useState<Record<number, Perf>>({})
   const izin = useBildirimIzni()
+  const { liste: molalar } = useMolalar()
   const [teslimEdilen, setTeslimEdilen] = useState<S | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
 
@@ -85,6 +87,10 @@ export default function Pano() {
           {arayan.length > 0 && <b>Tekrar arayan: {arayan.map((s) => `${s.musteri} (${s.plasiyer ?? 'plasiyer yok'})`).join(', ')}</b>}
         </div>
       )}
+      {(() => {
+        const l = (molalar ?? []).filter(molada)
+        return l.length > 0 && <div className="uyari" style={{ background: '#FFF4E5', color: '#7A4100', fontWeight: 600 }}>🍽 Yemek molasında: {l.map((m) => `${plasiyerler.find((p) => p.id === m.plasiyer_id)?.ad ?? ''} (${saat(m.bitis)}'e kadar)`).join(', ')}</div>
+      })()}
       {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri aç (başka pencerede olsanız da uyarı gelsin)</button>}
 
       <div className="ozet">

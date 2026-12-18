@@ -138,7 +138,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
             <select className="k-kutu" value={s.plasiyerId ?? ''} onChange={(e) => s.setPlasiyerId(Number(e.target.value) || null)}>
-              <option value=""></option>{s.plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}</option>)}
+              <option value=""></option>{s.plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}
             </select>
             <label className="ara">DEPO</label>{ro(plasiyer?.depo?.[0]?.ad)}
           </div></div>
