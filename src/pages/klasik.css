@@ -215,3 +215,9 @@
 .k-kategori button.acik { background: #C2410C; border-color: #C2410C; color: #fff; } .k-kategori button.acik:nth-of-type(1) { background: #2A3F54; border-color: #2A3F54; }
 .k-magaza-urunler button s { margin-left: 8px; font-size: 13px; font-weight: 400; color: #5B6472; }
 .k-kategori-ad { margin-right: auto; background: #C2410C; border-radius: 12px; padding: 2px 12px; font-size: 15px; }
+
+/* Tahsilat: ödeme şekli süzgeci */
+.k-sekil { display: flex; border: 1px solid #C8CED5; border-radius: 4px; overflow: hidden; background: #fff; }
+.k-sekil button { border: none; border-right: 1px solid #C8CED5; background: #fff; color: #2C3E50; font-size: 13.5px; font-weight: 700; height: 33px; padding: 0 13px; white-space: nowrap; } .k-sekil button:last-child { border-right: none; }
+.k-sekil button.acik { background: #2C3E50; color: #fff; }
+.k-kutu.k-suzulu { border-color: #C2410C; background: #FFF4E5; font-weight: 700; }
