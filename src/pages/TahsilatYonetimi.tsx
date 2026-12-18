@@ -177,14 +177,14 @@ export default function TahsilatYonetimi() {
         {Object.entries(YONTEM).map(([k, v]) => <span key={k}>{v}: {tl(toplam(k))}</span>)}
         <span>Toplam (indirim hariç): {tl(toplam())}</span>
       </div>
-      <OzetPencere sekiller={suzulen(['tip'])} kisiler={suzulen(['yapan'])} tip={suz.tip ?? ''} yapan={suz.yapan ?? ''} sec={suzYaz} />
+      <OzetPencere sekiller={suzulen(['tip'])} tip={suz.tip ?? ''} yapan={suz.yapan ?? ''} sec={suzYaz} />
       {pencere && <TahsilatFormu t={pencere === 'ekle' ? null : pencere} plasiyerler={plasiyerler} poslar={poslar} kapat={() => setPencere(null)} bitti={bitti} />}
     </main>
   )
 }
 
-// Sağ alttaki küçültülebilen özet: ödeme şekline ya da plasiyere basınca liste süzülür, tekrar basınca kalkar
-function OzetPencere({ sekiller, kisiler, tip, yapan, sec }: { sekiller: T[]; kisiler: T[]; tip: string; yapan: string; sec: (k: string, v: string) => void }) {
+// Sağ alttaki küçültülebilen özet: ödeme şekline basınca liste süzülür, tekrar basınca kalkar
+function OzetPencere({ sekiller, tip, yapan, sec }: { sekiller: T[]; tip: string; yapan: string; sec: (k: string, v: string) => void }) {
   const [acik, setAcik] = useState(() => { try { const v = localStorage.getItem('tahsilat_ozet'); return v ? v === 'acik' : innerWidth >= 1500 } catch { return true } })
   const ac = (v: boolean) => { setAcik(v); try { localStorage.setItem('tahsilat_ozet', v ? 'acik' : 'kapali') } catch { /* */ } }
   const gecerli = (l: T[]) => l.filter((x) => x.durum !== 'silindi')
@@ -192,24 +192,14 @@ function OzetPencere({ sekiller, kisiler, tip, yapan, sec }: { sekiller: T[]; ki
   const sekil = (y: string) => gecerli(sekiller).filter((x) => x.yontem === y)
   const para = gecerli(sekiller).filter((x) => x.yontem !== 'indirim')
   const satirlar = Object.entries(YONTEM).map(([k, ad]) => ({ ad, l: sekil(k), k })).filter((x) => ['nakit', 'kart', 'havale'].includes(x.k) || x.l.length || x.ad === tip)
-  const kisi = new Map<string, T[]>()
-  for (const x of gecerli(kisiler)) if (x.yontem !== 'indirim' || tip === YONTEM.indirim) { const ad = x.plasiyer?.ad ?? MERKEZ; kisi.set(ad, [...(kisi.get(ad) ?? []), x]) }
-  if (yapan && !kisi.has(yapan)) kisi.set(yapan, [])
-  const kisiListe = [...kisi].map(([ad, l]) => ({ ad, l, t: topla(l) })).sort((a, b) => b.t - a.t)
   if (!acik) return <button className="k-ozet-kucuk" onClick={() => ac(true)} title="Özeti aç">▲ Özet · <b>{tl(topla(para))}</b>{(yapan || tip) && <i>{[yapan, tip].filter(Boolean).join(' · ')}</i>}</button>
   return (
     <aside className="k-ozet" aria-label="Tahsilat özeti">
-      <header><b>{yapan || 'Herkes'}</b><button onClick={() => ac(false)} aria-label="Özeti küçült" title="Küçült">—</button></header>
+      <header><b>{yapan || 'Bütün tahsilatlar'}</b><button onClick={() => ac(false)} aria-label="Özeti küçült" title="Küçült">—</button></header>
       <div className="k-ozet-sekil">
-        {satirlar.map((x) => <button key={x.k} className={`y-${x.k} ${tip === x.ad ? 'acik' : ''}`} aria-pressed={tip === x.ad} onClick={() => sec('tip', tip === x.ad ? '' : x.ad)}><span>{x.ad}<small>{x.l.length} adet</small></span><b>{tl(topla(x.l))}</b></button>)}
+        {satirlar.map((x) => <button key={x.k} className={`y-${x.k} ${tip === x.ad ? 'acik' : ''}`} aria-pressed={tip === x.ad} onClick={() => sec('tip', tip === x.ad ? '' : x.ad)}><span>{x.ad}</span><b>{tl(topla(x.l))}</b></button>)}
         <button className={`toplam ${tip ? '' : 'acik'}`} aria-pressed={!tip} onClick={() => sec('tip', '')}><span>Toplam</span><b>{tl(topla(para))}</b></button>
       </div>
-      <h3>PLASİYERLER{tip ? ` · ${tip}` : ''}</h3>
-      <div className="k-ozet-kisi">
-        {kisiListe.map((x) => <button key={x.ad} className={yapan === x.ad ? 'acik' : ''} aria-pressed={yapan === x.ad} onClick={() => sec('yapan', yapan === x.ad ? '' : x.ad)}><span>{x.ad}</span><b>{tl(x.t)}</b></button>)}
-        {!kisiListe.length && <p>Bu tarihlerde tahsilat yok.</p>}
-      </div>
-      {yapan && <button className="k-ozet-hepsi" onClick={() => sec('yapan', '')}>✕ Bütün plasiyerleri göster</button>}
     </aside>
   )
 }
