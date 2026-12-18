@@ -15,7 +15,8 @@ export type Yontem = '' | 'nakit' | 'kart' | 'havale'
 export const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').replace(/ LPG/, '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (h) => h.toLocaleUpperCase('tr-TR'))
 
 // Sipariş Al ekranının bütün işi burada; "Yeni" ve "Klasik" görünüm aynı mantığı kullanır
-export function useSiparis() {
+// bosalt: kayıttan sonra sayfa tamamen boşalır, sadece "kaydedildi" yazısı kalır (telefon ekranı kendi onay sayfasını gösterir)
+export function useSiparis({ bosalt = false } = {}) {
   const [arama, setArama] = useState('')
   const [sonuclar, setSonuclar] = useState<Sonuc[]>([])
   const [araniyor, setAraniyor] = useState(false)
@@ -121,6 +122,14 @@ export function useSiparis() {
     setSepet(yeni)
   }
 
+  const sifirla = () => {
+    setMusteri(null); setAdresId(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
+    setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null); setBelge('belgesiz'); setIleri(''); setDna(''); setNotlar('')
+    setArama(''); setGelenArama(null); setSonuclar([]); setKayit({ durum: 'bos' })
+    history.replaceState(null, '', location.pathname + location.hash)
+    aramaRef.current?.focus()
+  }
+
   const kaydet = async () => {
     if (!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor') return
     setKayit({ durum: 'kaydediliyor' })
@@ -133,15 +142,11 @@ export function useSiparis() {
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     const p = plasiyerler.find((x) => x.id === plasiyerId)
     const mesaj = `Sipariş kaydedildi · fiş ${fis}${p ? ` · ${p.ad}` : ''}`
-    await musteriAc(musteri.id)
+    if (bosalt) sifirla(); else await musteriAc(musteri.id)
     setKayit({ durum: 'tamam', mesaj })
   }
 
-  const temizle = () => {
-    setMusteri(null); setBakiye(null); setSepet({}); setArama(''); setGelenArama(null); setKayit({ durum: 'bos' }); setSonuclar([])
-    history.replaceState(null, '', location.pathname + location.hash)
-    aramaRef.current?.focus()
-  }
+  const temizle = sifirla
 
   return {
     arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId, adres,

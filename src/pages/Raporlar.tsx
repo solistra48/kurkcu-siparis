@@ -4,6 +4,7 @@ import { hataMetni, tl, tarih } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import YonetimRaporu from './YonetimRaporu'
 import TahsilatRaporu from './TahsilatRaporu'
+import MusteriAramalari from './MusteriAramalari'
 
 type Satis = { grup: string; urun_id: number; urun: string; adet: number; tutar: number; siparis_sayisi: number; bos_alinan: number; depozitli: number; emanet: number; arizali: number }
 type Pers = { plasiyer_id: number; ad: string; tur: string; gun_sayisi: number; teslim_sayisi: number; tup_adet: number; su_adet: number; diger_adet: number; ciro: number; nakit: number; kart: number; havale: number; cari: number; tahsilat: number; masraf: number; ort_dk: number | null; gec_45: number }
@@ -22,19 +23,20 @@ const n = (x: unknown) => Number(x ?? 0)
 const adetYaz = (x: unknown) => n(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 
 export default function Raporlar({ yonetici }: { yonetici: boolean }) {
-  const [sekme, setSekme] = useState<'yonetim' | 'tahsilat' | 'satis' | 'personel'>('yonetim')
+  const [sekme, setSekme] = useState<'yonetim' | 'tahsilat' | 'satis' | 'personel' | 'arama'>('yonetim')
   return (
     <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Raporlar</h1>
-        <div className="secim" style={{ minWidth: 620 }}>
+        <div className="secim" style={{ minWidth: 760 }}>
           <button className={sekme === 'yonetim' ? 'acik' : ''} onClick={() => setSekme('yonetim')}>Yönetim raporu</button>
           <button className={sekme === 'tahsilat' ? 'acik' : ''} onClick={() => setSekme('tahsilat')}>Tahsilat raporu</button>
           <button className={sekme === 'satis' ? 'acik' : ''} onClick={() => setSekme('satis')}>Stok satış raporu</button>
           <button className={sekme === 'personel' ? 'acik' : ''} onClick={() => setSekme('personel')}>Personel raporu (aylık)</button>
+          <button className={sekme === 'arama' ? 'acik' : ''} onClick={() => setSekme('arama')}>Müşteri aramaları</button>
         </div>
       </div>
-      {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'tahsilat' ? <TahsilatRaporu /> : sekme === 'satis' ? <StokSatis /> : <PersonelRaporu />}
+      {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'tahsilat' ? <TahsilatRaporu /> : sekme === 'satis' ? <StokSatis /> : sekme === 'arama' ? <MusteriAramalari /> : <PersonelRaporu />}
     </main>
   )
 }

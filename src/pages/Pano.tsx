@@ -7,7 +7,9 @@ import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDe
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
 export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
-type P = { id: number; ad: string; bolge: { ad: string } | null }
+type P = { id: number; ad: string; bolge: { ad: string } | null; depo?: { id: number }[] }
+// Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
+const plasiyerDegis = (l: P[], id: number | null) => ({ plasiyer_id: id, depo_id: l.find((p) => p.id === id)?.depo?.map((d) => d.id).sort((a, b) => a - b)[0] ?? null })
 
 const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin zorunlu', 'kirmizi'] : ['Tahsil edilecek', '']
 
@@ -35,7 +37,7 @@ export default function Pano() {
   useEffect(() => {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
-    sb.from('plasiyer').select('id, ad, bolge(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
+    sb.from('plasiyer').select('id, ad, bolge(ad), depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
     const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setSaat((x) => x + 1), 30000)
@@ -238,7 +240,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
           const { error } = await sb.rpc('ariza_kapat', { p_siparis: s.id, p_cozum: c })
           if (error) { hataKaydet(error); alert(hataMetni(error)) }
         }}>Arıza giderildi</button>
-        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, { plasiyer_id: Number(e.target.value) || null })}>
+        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, plasiyerDegis(plasiyerler, Number(e.target.value) || null))}>
           <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
         </select>
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} arıza kaydı iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
@@ -256,7 +258,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         {s.durum === 'yeni' && <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => guncelle(s.id, { durum: 'yolda' })}>Yola çıktı</button>}
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={teslim}>Teslim edildi</button>
-        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, { plasiyer_id: Number(e.target.value) || null })}>
+        <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, plasiyerDegis(plasiyerler, Number(e.target.value) || null))}>
           <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
         </select>
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>

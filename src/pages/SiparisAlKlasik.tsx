@@ -10,7 +10,7 @@ import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
 export default function SiparisAlKlasik() {
-  const s = useSiparis()
+  const s = useSiparis({ bosalt: true })
   const { musteri, adres } = s
   const [aramaTuru, setAramaTuru] = useState('tel')
   const [seciliSatir, setSeciliSatir] = useState<number | null>(null)
@@ -33,6 +33,8 @@ export default function SiparisAlKlasik() {
     sb.from('siparis').select('id', { count: 'exact', head: true }).gt('ileri_tarih', new Date().toISOString()).neq('durum', 'iptal')
       .then(({ count }) => setIleriSayisi(count ?? 0))
   }, [s.kayit.durum])
+
+  useEffect(() => { if (s.kayit.durum === 'tamam') { setSeciliSatir(null); setIleriAcik(false) } }, [s.kayit.durum])
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -79,7 +81,7 @@ export default function SiparisAlKlasik() {
               )}
             </div>
           </div>
-          <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro(s.kayit.durum === 'tamam' ? 'KAYDEDİLDİ' : 'YENİ SİPARİŞ')}</div></div>
+          <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro('YENİ SİPARİŞ')}</div></div>
           <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label>{ro(musteri?.grup?.ad ?? (musteri ? 'NORMAL' : ''))}</div></div>
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} />{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>

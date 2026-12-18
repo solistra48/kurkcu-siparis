@@ -14,7 +14,7 @@ export default function SiparisAl() {
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
-  } = useSiparis()
+  } = useSiparis({ bosalt: true })
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
   const [arizaAcik, setArizaAcik] = useState(false)
