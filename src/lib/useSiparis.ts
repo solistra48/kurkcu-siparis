@@ -4,8 +4,8 @@ import { sb, hataKaydet } from './supabase'
 import { hataMetni } from './format'
 
 export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; grup: string | null; cari_verilir: boolean; telefon: string | null; adres: string | null; semt: string | null }
-export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; bolge_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
-export type Semt = { id: number; ad: string; bolge_id: number | null }
+export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; plasiyer_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
+export type Semt = { id: number; ad: string; plasiyer_id: number | null }
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
 export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
@@ -50,7 +50,7 @@ export function useSiparis({ bosalt = false } = {}) {
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad), depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
       .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
-    sb.from('semt').select('id, ad, bolge_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
+    sb.from('semt').select('id, ad, plasiyer_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
   }, [])
 
@@ -58,7 +58,7 @@ export function useSiparis({ bosalt = false } = {}) {
     setSonuclar([])
     if (!sepetiKoru) { setYeniYer(null); setKayit({ durum: 'bos' }); setSepet({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
     const [m, f, g, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, bolge_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
@@ -116,12 +116,12 @@ export function useSiparis({ bosalt = false } = {}) {
 
   const adres = musteri?.adresler.find((a) => a.id === adresId) ?? null
   const yer: Yer = yeniYer ?? { semt: adres?.semt?.id ?? null, mahalle: adres?.mahalle?.id ?? null, sokak: adres?.sokak?.id ?? null }
-  const bolge = yeniYer ? semtler.find((x) => x.id === yer.semt)?.bolge_id : adres?.semt?.bolge_id
+  const semtPlasiyeri = yeniYer ? semtler.find((x) => x.id === yer.semt)?.plasiyer_id : adres?.semt?.plasiyer_id
   // Semt değişince plasiyer (ve onun deposu) kendiliğinden değişir; sonradan elle seçilen plasiyer korunur
   useEffect(() => {
-    const p = plasiyerler.find((x) => bolge != null && x.bolge_id === bolge) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
+    const p = plasiyerler.find((x) => x.id === semtPlasiyeri) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
     setPlasiyerId(p?.id ?? null)
-  }, [musteri?.id, adresId, yer.semt, bolge, plasiyerler])
+  }, [musteri?.id, adresId, yer.semt, semtPlasiyeri, plasiyerler])
 
   const gruplar = useMemo(() => [...new Set(fiyatlar.map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
   const fiyatMap = useMemo(() => Object.fromEntries(fiyatlar.map((f) => [f.urun_id, f])), [fiyatlar])

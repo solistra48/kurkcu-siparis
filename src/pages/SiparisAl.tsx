@@ -158,7 +158,7 @@ export default function SiparisAl() {
           <label className="alan">Plasiyer
             <select className="giris-kutu" value={plasiyerId ?? ''} onChange={(e) => setPlasiyerId(Number(e.target.value) || null)}>
               <option value="">— seçin —</option>
-              {plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad} · {p.bolge?.ad}</option>)}
+              {plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} deposu` : ' · deposu yok'}</option>)}
             </select>
           </label>
 
