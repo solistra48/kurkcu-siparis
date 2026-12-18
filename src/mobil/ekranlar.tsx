@@ -4,7 +4,7 @@ import { tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adS
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
 import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildirimle gelir, iki kez çıkmasın
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
-import { TeslimPencere, type S } from '../pages/Pano'
+import OdemeEkrani from './OdemeEkrani'
 import { TahsilatPencere } from '../pages/Kasa'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
@@ -110,7 +110,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
       )}
       {detay && detay.tip === 'ariza' && <ArizaDetay s={detay} kapat={() => setDetay(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
       {detay && detay.tip !== 'ariza' && <SiparisDetay s={detay} kapat={() => setDetay(null)} teslim={() => { setTeslimEt(detay); setDetay(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
-      {teslimEt && <TeslimPencere s={teslimEt as unknown as S} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
+      {teslimEt && <OdemeEkrani s={teslimEt} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
     </>
   )
 }

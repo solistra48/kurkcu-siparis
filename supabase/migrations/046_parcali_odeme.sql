@@ -10,7 +10,7 @@ create or replace view public.siparis_odeme with (security_invoker = true) as
 revoke all on public.siparis_odeme from anon;
 grant select on public.siparis_odeme to authenticated, service_role;
 
--- p_odemeler: [{"yontem":"nakit","tutar":1000},{"yontem":"kart","tutar":850,"pos_id":2}]
+-- p_odemeler: [{"yontem":"nakit","tutar":1000},{"yontem":"kart","tutar":850,"pos_id":2}]; aciklama ve vade isteğe bağlı
 create or replace function public.siparis_teslim_parcali(p_siparis bigint, p_odemeler jsonb, p_satirlar jsonb default null) returns void
 language plpgsql set search_path to 'public' as $function$
 declare e jsonb; v_ana jsonb; v_fis bigint; v_musteri bigint; v_plasiyer int; v_ilk bigint;
@@ -25,13 +25,10 @@ begin
   select x into v_ana from jsonb_array_elements(p_odemeler) with ordinality t(x, n) order by (x->>'tutar')::numeric desc, n limit 1;
   perform siparis_teslim(p_siparis, v_ana->>'yontem', (v_ana->>'tutar')::numeric, nullif(v_ana->>'pos_id', '')::int, p_satirlar);
   select fis_no, musteri_id, plasiyer_id into v_fis, v_musteri, v_plasiyer from siparis where id = p_siparis;
-  if v_ana->>'yontem' = 'havale' then
-    select max(id) into v_ilk from tahsilat where siparis_id = p_siparis;
-    update tahsilat set pos_id = (v_ana->>'pos_id')::int where id = v_ilk;
-    update siparis set pos_id = (v_ana->>'pos_id')::int where id = p_siparis;
-  end if;
-  insert into tahsilat (musteri_id, siparis_id, tutar, yontem, pos_id, plasiyer_id, aciklama)
-  select v_musteri, p_siparis, (x->>'tutar')::numeric, x->>'yontem', case when x->>'yontem' <> 'nakit' then (x->>'pos_id')::int end, v_plasiyer, 'Teslimde tahsil · fiş ' || v_fis
+  select max(id) into v_ilk from tahsilat where siparis_id = p_siparis;
+  update tahsilat set aciklama = concat_ws(' · ', aciklama, nullif(v_ana->>'aciklama', '')), vade = nullif(v_ana->>'vade', '')::date where id = v_ilk;
+  insert into tahsilat (musteri_id, siparis_id, tutar, yontem, pos_id, plasiyer_id, aciklama, vade)
+  select v_musteri, p_siparis, (x->>'tutar')::numeric, x->>'yontem', case when x->>'yontem' <> 'nakit' then (x->>'pos_id')::int end, v_plasiyer, concat_ws(' · ', 'Teslimde tahsil · fiş ' || v_fis, nullif(x->>'aciklama', '')), nullif(x->>'vade', '')::date
   from jsonb_array_elements(p_odemeler) with ordinality t(x, n)
   where n <> (select n from jsonb_array_elements(p_odemeler) with ordinality t(x, n) order by (x->>'tutar')::numeric desc, n limit 1) order by n;
 end $function$;
