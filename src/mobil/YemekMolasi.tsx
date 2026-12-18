@@ -43,7 +43,7 @@ export default function YemekMolasi({ plasiyer, siparislereGit }: { plasiyer: nu
           <button onClick={() => { setHata(''); setSoru('bitir') }}>Molayı bitir</button>
         </div>
       ) : !m ? <button className="m-mola" onClick={() => { setHata(''); setSoru('basla') }}>🍽 Yemek molasındayım</button>
-        : <div className="m-mola-bitti">Yemek molası bitti ({saat(m.basladi)} – {saat(m.bitti ?? m.bitis)}){!!gelen && <> · <button onClick={siparislereGit}>{gelen} sipariş geldi</button></>}</div>}
+        : gelen ? <div className="m-mola-bitti"><button onClick={siparislereGit}>{gelen} yeni sipariş geldi</button></div> : null}
       {soru && (
         <div className="m-perde" onClick={() => setSoru('')}>
           <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yemek molası">

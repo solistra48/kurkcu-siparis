@@ -72,6 +72,7 @@ begin
     and (mola_bekliyor or (ileri_otomatik and ileri_tarih <= now()));
   get diagnostics n = row_count;
   perform set_config('kurkcu.toplu', '', true);
+  if n = 0 then return 0; end if; -- biriken sipariş yoksa bildirim gitmez
   begin
     perform net.http_post(
       url := 'https://cmxqrhcakbifevavgtff.supabase.co/functions/v1/bildirim-gonder',

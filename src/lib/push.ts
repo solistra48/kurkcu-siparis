@@ -23,7 +23,7 @@ export function usePushBildirim(plasiyer: number | null, acSiparisler: () => voi
           await PushNotifications.addListener('registrationError', (e) => { void bildirimLog('push_kayit_hatasi', { hata: JSON.stringify(e) }) })
           // Uygulama açıkken Android anlık bildirimi kendisi göstermez. Yeni siparişi useYeniKayitUyarisi gösterir, "tekrar aradı"yı burası.
           await PushNotifications.addListener('pushNotificationReceived', (b) => {
-            if (b.data?.tip === 'mola') { bip(); void bildirimGoster(b.title ?? 'Yemek molanız bitti', b.body ?? '', 'mola'); return }
+            if (b.data?.tip === 'mola') { bip(); void bildirimGoster(b.title ?? 'Yeni siparişler', b.body ?? '', 'mola'); return }
             if (b.data?.tip !== 'tekrar') return
             bip('arp'); void bildirimGoster(b.title ?? 'Müşteri tekrar aradı', b.body ?? '', `ara-${b.data.siparis_id}`)
           })
