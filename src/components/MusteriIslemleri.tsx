@@ -3,7 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import type { Adres, Musteri } from '../lib/useSiparis'
 
-function Pencere({ baslik, kapat, genis, children }: { baslik: string; kapat: () => void; genis?: boolean; children: React.ReactNode }) {
+export function Pencere({ baslik, kapat, genis, children }: { baslik: string; kapat: () => void; genis?: boolean; children: React.ReactNode }) {
   useEffect(() => {
     const t = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); kapat() } }
     addEventListener('keydown', t, true)

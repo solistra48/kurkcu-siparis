@@ -1,4 +1,5 @@
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
+import WhatsappPencere from '../components/WhatsappPencere'
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
@@ -19,8 +20,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [ileriAcik, setIleriAcik] = useState(!!s.ileri)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
+  const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
-  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon'>('')
+  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp'>('')
   const [islemHata, setIslemHata] = useState('')
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
@@ -32,7 +34,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
 
   useEffect(() => {
     sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => setGruplar(data ?? []))
-    sb.auth.getUser().then(({ data }) => setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR')))
+    sb.auth.getUser().then(({ data }) => {
+      setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR'))
+      if (data.user) sb.from('personel').select('rol').eq('user_id', data.user.id).maybeSingle().then((p) => setYonetici(p.data?.rol === 'yonetici'))
+    })
     sb.from('siparis').select('id', { count: 'exact', head: true }).gt('ileri_tarih', new Date().toISOString()).neq('durum', 'iptal')
       .then(({ count }) => setIleriSayisi(count ?? 0))
   }, [s.kayit.durum])
@@ -211,6 +216,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn turuncu" onClick={() => setIleriAcik((x) => !x)}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
           <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
+          <button className="k-btn" style={{ background: '#128C4A' }} disabled={!musteri} onClick={() => setPencere('whatsapp')}>WhatsApp</button>
           <button className="k-btn turuncu" disabled={!musteri} onClick={() => setPencere('yeniAdres')}>+ Yeni Adres</button>
           <button className="k-btn mavi" disabled={!adres} onClick={() => setPencere('adresDuzenle')}>Adres Düzenle</button>
         </div>
@@ -232,6 +238,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && pencere === 'ekstre' && <EkstrePencere musteri={musteri} kapat={() => setPencere('')} />}
+      {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? adres : null} kapat={() => setPencere('')}
         kaydedildi={(id) => { setPencere(''); s.setAdresId(id); s.yenile() }} />}

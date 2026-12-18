@@ -1,0 +1,70 @@
+import { useCallback, useEffect, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { adSoyad, hataMetni, telefonGoster, tl } from '../lib/format'
+import type { Musteri } from '../lib/useSiparis'
+import { Pencere } from './MusteriIslemleri'
+
+type Mesaj = { id: number; ad: string; metin: string; sira: number }
+const cepMi = (n: string) => /^05\d{9}$/.test(n)
+const duz = (n: string) => n.replace(/\D/g, '').replace(/^(00)?90(?=5\d{9}$)/, '0').replace(/^(?=5\d{9}$)/, '0')
+
+// Müşterinin sohbetini bilgisayardaki WhatsApp uygulamasında açar. Mesaj yazılı gelir, göndermeyi kullanıcı yapar.
+export default function WhatsappPencere({ musteri, arayan, toplam, yonetici, kapat }: { musteri: Musteri; arayan: string | null; toplam: number; yonetici: boolean; kapat: () => void }) {
+  const cepler = [...new Set([...(arayan ? [duz(arayan)] : []), ...[...musteri.telefonlar].sort((a, b) => Number(b.ana) - Number(a.ana)).map((t) => duz(t.numara))])].filter(cepMi)
+  const [numara, setNumara] = useState(cepler[0] ?? '')
+  const [mesajlar, setMesajlar] = useState<Mesaj[] | null>(null)
+  const [secili, setSecili] = useState<number | null>(null)
+  const [metin, setMetin] = useState('')
+  const [duzenle, setDuzenle] = useState(false)
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(() => {
+    sb.from('whatsapp_mesaj').select('id, ad, metin, sira').order('sira').order('id').then(({ data, error }) => {
+      if (error) { hataKaydet(error); setHata(hataMetni(error)); setMesajlar([]) } else setMesajlar((data ?? []) as Mesaj[])
+    })
+  }, [])
+  useEffect(yukle, [yukle])
+  // Ekranda sipariş yoksa tutarın geçtiği satır hiç yazılmaz
+  const doldur = (m: string) => m.split('\n').filter((x) => toplam > 0 || !x.includes('{tutar}')).join('\n').replaceAll('{ad}', adSoyad(musteri)).replaceAll('{tutar}', tl(toplam)).trim()
+  const eksik = metin.includes('(buraya')
+  const sec = (m: Mesaj | null) => { setSecili(m?.id ?? null); setMetin(m ? doldur(m.metin) : '') }
+  const kaydet = async (p: PromiseLike<{ error: unknown }>) => { const { error } = await p; if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setHata(''); yukle() } }
+  const sorgu = `phone=90${numara.slice(1)}${metin.trim() ? `&text=${encodeURIComponent(metin.trim())}` : ''}`
+
+  return (
+    <Pencere baslik={`WhatsApp · ${adSoyad(musteri)}`} kapat={kapat}>
+      {!cepler.length ? <div className="uyari kirmizi">Bu müşterinin kayıtlı cep numarası yok. "Ek Telefon Ata"dan 05 ile başlayan bir numara ekleyin.</div>
+        : duzenle ? <>
+          {(mesajlar ?? []).map((m) => (
+            <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <input className="giris-kutu" style={{ width: 150, flexShrink: 0 }} defaultValue={m.ad} aria-label="Düğme adı" onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== m.ad && kaydet(sb.from('whatsapp_mesaj').update({ ad: e.target.value.trim() }).eq('id', m.id))} />
+              <textarea className="giris-kutu" rows={4} defaultValue={m.metin} aria-label={`${m.ad} metni`} onBlur={(e) => e.target.value !== m.metin && kaydet(sb.from('whatsapp_mesaj').update({ metin: e.target.value }).eq('id', m.id))} />
+              <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={() => confirm(`"${m.ad}" mesajı silinsin mi?`) && kaydet(sb.from('whatsapp_mesaj').delete().eq('id', m.id))}>Sil</button>
+            </div>
+          ))}
+          <small className="soluk">Kutudan çıkınca kaydedilir. Mesajda {'{ad}'} müşterinin adı, {'{tutar}'} ekrandaki siparişin toplamı olur.</small>
+          {hata && <div className="uyari kirmizi">{hata}</div>}
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <button className="dugme" onClick={() => kaydet(sb.from('whatsapp_mesaj').insert({ ad: 'Yeni mesaj', metin: '', sira: 100 }))}>+ Yeni mesaj</button>
+            <button className="dugme ana" onClick={() => { sec(null); setDuzenle(false) }}>Tamam</button>
+          </div>
+        </> : <>
+          <label className="alan">Numara
+            <select className="giris-kutu" value={numara} onChange={(e) => setNumara(e.target.value)} aria-label="Numara">{cepler.map((n) => <option key={n} value={n}>{telefonGoster(n)}{arayan && duz(arayan) === n ? ' · arayan' : ''}</option>)}</select>
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className={`dugme ${secili == null ? 'koyu' : ''}`} onClick={() => sec(null)}>Boş sohbet</button>
+            {(mesajlar ?? []).map((m) => <button key={m.id} className={`dugme ${secili === m.id ? 'koyu' : ''}`} onClick={() => sec(m)}>{m.ad}</button>)}
+            {yonetici && <button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle(true)}>✎ Mesajları düzenle</button>}
+          </div>
+          <label className="alan">Mesaj<textarea className="giris-kutu" rows={5} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Boş bırakırsanız sadece sohbet açılır" aria-label="Mesaj" /></label>
+          {eksik && <div className="uyari kirmizi">Bu mesajda doldurulmamış yer var. "Mesajları düzenle"den IBAN ve hesap adını bir kez yazın.</div>}
+          {hata && <div className="uyari kirmizi">{hata}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <a className="soluk kucuk" href={`https://web.whatsapp.com/send?${sorgu}`} target="_blank" rel="noreferrer" style={{ marginRight: 'auto' }}>Uygulama açılmazsa WhatsApp Web'de aç</a>
+            <a className="dugme ana" aria-disabled={eksik} onClick={(e) => { if (eksik) e.preventDefault() }} style={{ background: '#128C4A', borderColor: '#128C4A', textDecoration: 'none', opacity: eksik ? 0.5 : 1 }} href={`whatsapp://send?${sorgu}`}>WhatsApp'ta aç</a>
+          </div>
+          <small className="soluk">Mesaj yazılı gelir, göndermek için WhatsApp'ta Enter'a basın.</small>
+        </>}
+    </Pencere>
+  )
+}
