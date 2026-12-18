@@ -112,3 +112,8 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
   .m-alt-linkler { flex-wrap: nowrap; gap: 6px; }
   .m-alt-linkler button { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
 }
+
+.m-adres { display: flex; flex-direction: column; gap: 3px; background: #EEF4FB; border: 1px solid #C7D9EE; border-radius: 10px; padding: 10px 12px; font-size: 16px; overflow-wrap: anywhere; }
+.m-adres small { color: #1E3A8A; font-weight: 700; font-size: 13px; }
+.m-adres b { font-size: 18px; }
+.m-liste-adres { font-size: 15px; font-weight: 600; color: #1E3A8A; overflow-wrap: anywhere; }

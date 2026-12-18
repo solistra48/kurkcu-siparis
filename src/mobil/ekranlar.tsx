@@ -73,14 +73,14 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
             <button key={s.id} className="m-satir" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => setSecili(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
               <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span></div>
-              <div className="m-soluk">{[s.semt, s.adres].filter(Boolean).join(' · ')}</div>
+              <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               <div style={{ whiteSpace: 'pre-wrap' }}>{s.notlar}</div>
             </button>
           )
           return (
             <button key={s.id} className="m-satir" style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => setSecili(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
-              <div className="m-soluk">{[s.semt, s.adres].filter(Boolean).join(' · ')}</div>
+              <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
               {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
                 <div className="m-etiketler">
@@ -99,8 +99,20 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
   )
 }
 
+function AdresKutusu({ s }: { s: PS }) {
+  const bolge = [s.semt, s.mahalle].filter(Boolean).join(' / ')
+  const kapi = [s.apartman, s.dis_kapi && `No ${s.dis_kapi}`, s.ic_kapi && `Daire ${s.ic_kapi}`].filter(Boolean).join(' · ')
+  return (
+    <div className="m-adres">
+      <small>ADRES{bolge ? ` · ${bolge}` : ''}</small>
+      <b>{s.adres || kapi || 'Adres yazılmamış, müşteriyi arayın'}</b>
+      {s.adres && kapi && <span>{kapi}</span>}
+      {s.tarif && <span>Tarif: {s.tarif}</span>}
+    </div>
+  )
+}
+
 function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; teslim: () => void; mesaj: (m: string) => void }) {
-  const kapi = [s.apartman, s.dis_kapi && `No ${s.dis_kapi}`, s.ic_kapi && `D ${s.ic_kapi}`].filter(Boolean).join(' · ')
   const konumKaydet = () => {
     if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
     if (s.enlem && !confirm('Kayıtlı konum var. Şu anki yerinizle değiştirilsin mi?')) return
@@ -114,9 +126,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     <div className="m-perde" onClick={kapat}>
       <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sipariş">
         <div className="m-satir-ust"><b style={{ fontSize: 18 }}>{s.musteri}</b><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
-        <div>{[s.semt, s.mahalle].filter(Boolean).join(' / ')}</div>
-        {s.adres && <div><b>{s.adres}</b>{kapi ? ` · ${kapi}` : ''}</div>}
-        {s.tarif && <div className="m-soluk">Tarif: {s.tarif}</div>}
+        <AdresKutusu s={s} />
         <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
         <div className="m-soluk">Ödeme: {odemeAd(s)}</div>
         {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
@@ -138,7 +148,6 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
   const [cozum, setCozum] = useState('')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
-  const kapi = [s.apartman, s.dis_kapi && `No ${s.dis_kapi}`, s.ic_kapi && `D ${s.ic_kapi}`].filter(Boolean).join(' · ')
   const giderildi = async () => {
     if (!cozum.trim()) { setHata('Ne yaptığınızı kısaca yazın.'); return }
     setBekle(true)
@@ -151,9 +160,7 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
       <div className="m-kart-alt" style={{ borderTop: `6px solid ${ARIZA_RENK}` }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Arıza kaydı">
         <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
         <b style={{ fontSize: 18 }}>{s.musteri}</b>
-        <div>{[s.semt, s.mahalle].filter(Boolean).join(' / ')}</div>
-        {s.adres && <div><b>{s.adres}</b>{kapi ? ` · ${kapi}` : ''}</div>}
-        {s.tarif && <div className="m-soluk">Tarif: {s.tarif}</div>}
+        <AdresKutusu s={s} />
         <div style={{ background: '#F5F0FF', borderRadius: 10, padding: 10, whiteSpace: 'pre-wrap', fontSize: 16 }}>{s.notlar}</div>
         <div className="m-dugmeler">
           {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
