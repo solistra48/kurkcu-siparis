@@ -165,3 +165,4 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-odeme-form select:disabled { background: #D4D7DB; color: #5B6472; opacity: 1; }
 .m-odeme-form > div:last-child { display: flex; justify-content: space-around; margin-top: 6px; }
 .m-odeme-form button { min-width: 104px; height: 50px; border: none; border-radius: 8px; background: #1E49A8; color: #fff; font-size: 17px; font-weight: 700; }
+.m-uyari.m-dikkat { background: #FFF4E5; color: #9A3412; border: 2px solid #F59E0B; font-weight: 700; font-size: 16px; }

@@ -5,7 +5,7 @@ create index if not exists tahsilat_siparis_idx on public.tahsilat (siparis_id) 
 create or replace view public.siparis_odeme with (security_invoker = true) as
   select t.siparis_id, coalesce(sum(t.tutar) filter (where t.yontem = 'nakit'), 0) nakit, coalesce(sum(t.tutar) filter (where t.yontem = 'kart'), 0) kart,
     coalesce(sum(t.tutar) filter (where t.yontem = 'havale'), 0) havale,
-    string_agg(case t.yontem when 'nakit' then 'Nakit' when 'kart' then 'Kart' when 'havale' then 'Banka' else t.yontem end || ' ' || trim(to_char(t.tutar, 'FM999999990.##'), '.'), ' + ' order by t.id) ozet, count(*)::int adet
+    string_agg(case t.yontem when 'nakit' then 'Nakit' when 'kart' then 'Kart' when 'havale' then 'Banka' else t.yontem end || ' ' || trim(to_char(t.tutar, 'FM999999990.99'), '.'), ' + ' order by t.id) ozet, count(*)::int adet
   from tahsilat t where t.siparis_id is not null and t.durum <> 'silindi' and t.yontem <> 'indirim' group by t.siparis_id;
 revoke all on public.siparis_odeme from anon;
 grant select on public.siparis_odeme to authenticated, service_role;
@@ -13,7 +13,7 @@ grant select on public.siparis_odeme to authenticated, service_role;
 -- p_odemeler: [{"yontem":"nakit","tutar":1000},{"yontem":"kart","tutar":850,"pos_id":2}]; aciklama ve vade isteğe bağlı
 create or replace function public.siparis_teslim_parcali(p_siparis bigint, p_odemeler jsonb, p_satirlar jsonb default null) returns void
 language plpgsql set search_path to 'public' as $function$
-declare e jsonb; v_ana jsonb; v_fis bigint; v_musteri bigint; v_plasiyer int; v_ilk bigint;
+declare e jsonb; v_ana jsonb; v_fis bigint; v_musteri bigint; v_plasiyer int; v_ilk bigint; v_alinan numeric; v_tutar numeric; v_cari boolean;
 begin
   if jsonb_array_length(coalesce(p_odemeler, '[]')) = 0 then raise exception 'En az bir ödeme girin'; end if;
   for e in select * from jsonb_array_elements(p_odemeler) loop
@@ -21,9 +21,16 @@ begin
     if coalesce((e->>'tutar')::numeric, 0) <= 0 then raise exception 'Her ödemeye sıfırdan büyük bir tutar yazın'; end if;
     if e->>'yontem' in ('kart', 'havale') and nullif(e->>'pos_id', '') is null then raise exception 'Kart ve banka ödemesinde hangi banka olduğunu seçin'; end if;
   end loop;
+  -- Cari verilmeyen müşteride eksik ödemeyle teslim kesinlikle kapanmaz
+  select sum((x->>'tutar')::numeric) into v_alinan from jsonb_array_elements(p_odemeler) x;
+  select m.cari_verilir, (select coalesce(sum(adet * birim_fiyat), 0) from siparis_satir where siparis_id = si.id) into v_cari, v_tutar
+  from siparis si join musteri m on m.id = si.musteri_id where si.id = p_siparis;
+  if not v_cari and v_alinan < v_tutar then raise exception 'Bu müşteriye cari verilmez: % ₺ eksik, tamamı alınmadan teslim edilemez', trim(to_char(v_tutar - v_alinan, 'FM999999990.99'), '.'); end if;
+  perform set_config('app.parcali', '1', true); -- toplam burada denetlendi, siparis_teslim tek parçaya bakmasın
   -- Siparişin ödeme şekli en büyük ödemeninkidir; teslim, stok ve o ödeme siparis_teslim ile yazılır
   select x into v_ana from jsonb_array_elements(p_odemeler) with ordinality t(x, n) order by (x->>'tutar')::numeric desc, n limit 1;
   perform siparis_teslim(p_siparis, v_ana->>'yontem', (v_ana->>'tutar')::numeric, nullif(v_ana->>'pos_id', '')::int, p_satirlar);
+  perform set_config('app.parcali', '', true);
   select fis_no, musteri_id, plasiyer_id into v_fis, v_musteri, v_plasiyer from siparis where id = p_siparis;
   select max(id) into v_ilk from tahsilat where siparis_id = p_siparis;
   update tahsilat set aciklama = concat_ws(' · ', aciklama, nullif(v_ana->>'aciklama', '')), vade = nullif(v_ana->>'vade', '')::date where id = v_ilk;
@@ -44,6 +51,9 @@ begin
   d := pg_get_functiondef('public.siparis_teslim(bigint,text,numeric,integer,jsonb)'::regprocedure);
   if position('case when p_yontem = ''kart'' then p_pos end' in d) = 0 or position('case when p_yontem = ''kart'' then p_pos else pos_id end' in d) = 0 then raise exception '% siparis_teslim', function_yok; end if;
   d := replace(replace(d, 'case when p_yontem = ''kart'' then p_pos end', 'case when p_yontem in (''kart'', ''havale'') then p_pos end'), 'case when p_yontem = ''kart'' then p_pos else pos_id end', 'case when p_yontem in (''kart'', ''havale'') then p_pos else pos_id end');
+  if position('into v_tutar from siparis_satir where siparis_id = p_siparis;' in d) = 0 then raise exception '% siparis_teslim tutar', function_yok; end if;
+  d := replace(d, 'into v_tutar from siparis_satir where siparis_id = p_siparis;', 'into v_tutar from siparis_satir where siparis_id = p_siparis;' || chr(10) ||
+    '  if p_yontem in (''nakit'', ''kart'', ''havale'') and p_tutar < v_tutar and not s.cari_verilir and coalesce(current_setting(''app.parcali'', true), '''') <> ''1'' then raise exception ''Bu müşteriye cari verilmez, tamamı alınmadan teslim edilemez''; end if;');
   execute d;
 
   -- Tahsilat düzenleme: banka seçimi korunur; parçalı ödemede siparişin ödeme şekli en büyük ödemeden gelir

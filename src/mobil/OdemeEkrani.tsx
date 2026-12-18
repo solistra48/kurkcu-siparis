@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, sayiOku, tl } from '../lib/format'
+import { odemeDurumu } from '../lib/teslimKural'
 
-export type OdemeSiparisi = { id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null }
+export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null }
 type Yontem = 'nakit' | 'kart' | 'havale'
 type Odeme = { yontem: Yontem; pos: string; vade: string; aciklama: string; tutar: number }
 type Form = { yontem: Yontem | ''; pos: string; vade: string; aciklama: string; tutar: string }
@@ -28,18 +29,21 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const [tupler, setTupler] = useState<Tup[]>([])
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  const [bakiye, setBakiye] = useState<number | null>(null)
   const alinan = yuvarla(odemeler.reduce((t, o) => t + o.tutar, 0))
   const kalan = yuvarla(Number(s.tutar) - alinan)
+  const durum = odemeDurumu(Number(s.tutar), alinan, s.cari_verilir, s.musteri, bakiye)
   const yaz = (n: number) => String(yuvarla(n)).replace('.', ',')
   const bankaAd = (id: string) => poslar.find((p) => String(p.id) === id)?.ad ?? ''
 
   useEffect(() => {
+    sb.rpc('musteri_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) })
     sb.from('siparis').select('belge_tipi').eq('id', s.id).single().then(({ data }) => setBelge(data?.belge_tipi ?? 'belgesiz'))
     sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
       const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
       setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), depozitli: 0, emanet: 0, arizali: 0 })))
     })
-  }, [s.id])
+  }, [s.id, s.musteri_id])
 
   const ekleAc = () => {
     setFormHata(''); setHata('')
@@ -69,7 +73,10 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
       else if (!s.cari_verilir) return setHata('Bu müşteriye cari verilmez. Önce + ile ödeme ekleyin.')
       else if (confirm(`Ödeme eklenmedi. ${tl(s.tutar)} müşterinin borcuna (cari) yazılsın mı?`)) tur = 'cari'
       else return
-    } else if (kalan > 0 && !confirm(`${tl(kalan)} eksik alındı. ${s.musteri} müşterisine borç yazılsın mı?`)) return
+    } else {
+      if (durum.engel) return setHata(durum.engel)
+      if (durum.uyari && !confirm(`DİKKAT: ${durum.uyari}\n\nTeslim onaylansın mı?`)) return
+    }
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
     const { error } = tur === 'para'
@@ -102,6 +109,8 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
       <div className="m-odeme-govde">
         {onceOdendi && !odemeler.length && <div className="m-uyari yesil">Bu sipariş önceden ödenmiş. Teslim için alttaki tike basın.</div>}
         {!onceOdendi && !odemeler.length && <p className="m-bos">Alttaki <b>+</b> ile ödeme ekleyin.{s.cari_verilir ? ' Cariye yazılacaksa doğrudan tike basın.' : ''}</p>}
+        {odemeler.length > 0 && durum.engel && !hata && <div className="m-uyari kirmizi">{durum.engel}</div>}
+        {odemeler.length > 0 && durum.uyari && <div className="m-uyari m-dikkat" role="alert">⚠ {durum.uyari}</div>}
         {odemeler.length > 0 && secili == null && <small style={{ textAlign: 'center', color: '#5B6472' }}>Silmek ya da düzeltmek için ödemeye dokunun.</small>}
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
         {tupler.length > 0 && (

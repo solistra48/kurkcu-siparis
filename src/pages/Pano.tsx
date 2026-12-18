@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import { odemeDurumu } from '../lib/teslimKural'
 import { sayiOku, tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
@@ -162,6 +163,8 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
   // 'para': ödeme alındı (tek ya da parçalı), 'cari': borca yazılır, 'odendi': önceden ödenmiş
   const [tur, setTur] = useState<'para' | 'cari' | 'odendi'>(onceOdendi ? 'odendi' : s.odeme_durumu === 'cari' && s.cari_verilir ? 'cari' : 'para')
   const para = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+  const [bakiye, setBakiye] = useState<number | null>(null)
+  useEffect(() => { if (s.musteri_id) sb.rpc('musteri_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) }) }, [s.musteri_id])
   const tekBanka = poslar.length === 1 ? String(poslar[0].id) : ''
   const [odemeler, setOdemeler] = useState<Odeme[]>([{ yontem: (s.odeme_yontemi as Odeme['yontem']) ?? 'nakit', tutar: para(Number(s.tutar)), pos: tekBanka, elle: false }])
   const [hata, setHata] = useState('')
@@ -176,6 +179,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
   const tupHatali = tupler.some((t) => t.adet - t.depozitli - t.emanet - t.arizali < 0)
   const alinan = Math.round(odemeler.reduce((t, o) => t + (sayiOku(o.tutar) ?? 0), 0) * 100) / 100
   const kalan = Math.round((Number(s.tutar) - alinan) * 100) / 100
+  const durum = odemeDurumu(Number(s.tutar), alinan, s.cari_verilir, s.musteri, bakiye)
   // Bir ödemenin tutarı yazılınca, elle dokunulmamış son ödeme kalanı kendiliğinden alır
   const dagit = (l: Odeme[], degisen: number) => {
     const bos = l.map((_, i) => i).filter((i) => i !== degisen && !l[i].elle).pop()
@@ -193,7 +197,8 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
     if (tur === 'para') {
       if (odemeler.some((o) => !((sayiOku(o.tutar) ?? 0) > 0))) return setHata('Her ödemeye tutar yazın. Kullanmadığınız satırı ✕ ile silin.')
       if (odemeler.some((o) => o.yontem !== 'nakit' && !o.pos)) return setHata('Kart ve banka için hangi banka olduğunu seçin.')
-      if (kalan > 0 && !confirm(`${tl(kalan)} eksik alındı. ${s.musteri} müşterisine borç yazılsın mı?`)) return
+      if (durum.engel) return setHata(durum.engel)
+      if (durum.uyari && !confirm(`DİKKAT: ${durum.uyari}\n\nTeslim onaylansın mı?`)) return
     }
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
@@ -231,7 +236,8 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
             </div>
           ))}
           <button className="dugme" style={{ alignSelf: 'flex-start' }} disabled={odemeler.length >= 4} onClick={parcaEkle}>{tekli ? '+ Parçalı ödeme (yarısı nakit, yarısı kart gibi)' : '+ Ödeme ekle'}</button>
-          {(!tekli || kalan !== 0) && <div className={`odeme-ozet ${kalan > 0 ? 'eksik' : ''}`}><span>Alınan <b>{tl(alinan)}</b></span><b>{kalan > 0 ? `Eksik: ${tl(kalan)}` : kalan < 0 ? `Fazla: ${tl(-kalan)} (borcundan düşer)` : '✓ Tamam'}</b></div>}
+          {(!tekli || kalan !== 0) && <div className={`odeme-ozet ${kalan > 0 ? 'eksik' : ''}`}><span>Alınan <b>{tl(alinan)}</b></span><b>{kalan > 0 ? `Eksik: ${tl(kalan)}` : kalan < 0 ? `Fazla: ${tl(-kalan)}` : '✓ Tamam'}</b></div>}
+          {(durum.engel || durum.uyari) && <div className={`uyari ${durum.engel ? 'kirmizi' : 'turuncu'}`}>⚠ {durum.engel || durum.uyari}</div>}
         </>}
         {tupler.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
