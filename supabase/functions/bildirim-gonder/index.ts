@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const { data: s } = await sb.from('siparis').select('id, tip, durum, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
     if (uyari_id && s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })
     if (!s?.plasiyer_id) return Response.json({ tamam: true, gonderilen: 0 })
-    const { data: tokenlar } = await sb.from('cihaz_token').select('token').eq('plasiyer_id', s.plasiyer_id)
+    const { data: tokenlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', s.plasiyer_id)
     if (!tokenlar?.length) { await log('fcm_cihaz_yok', { siparis_id, plasiyer: s.plasiyer_id }); return Response.json({ tamam: true, gonderilen: 0 }) }
     const m = s.musteri as { ad: string | null; soyad: string | null; unvan: string | null } | null
     const ad = [m?.ad, m?.soyad].filter(Boolean).join(' ') || m?.unvan || ''
@@ -42,11 +42,12 @@ Deno.serve(async (req) => {
     const metin = (uyari_id ? `${dk < 1440 ? `${dk} dakikadır bekliyor · ` : ''}${icerik}` : icerik).slice(0, 200)
     const erisimToken = await googleToken(sa)
     let gonderilen = 0
-    for (const { token } of tokenlar) {
+    // Yeni APK'da (sürüm 2+) her türün kendi sesi var; kanal adları MainActivity ile aynı olmalı
+    for (const { token, surum } of tokenlar) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: 'POST', headers: { Authorization: `Bearer ${erisimToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token, notification: { title: baslik, body: metin }, data: { siparis_id: String(s.id), tip: uyari_id ? 'tekrar' : s.tip },
-          android: { priority: 'HIGH', notification: { channel_id: 'siparis', sound: 'default', tag: uyari_id ? `tekrar-${uyari_id}` : `siparis-${s.id}`, default_vibrate_timings: true } } } }),
+          android: { priority: 'HIGH', notification: { channel_id: surum >= 2 ? (uyari_id ? 'tekrar_arp' : 'siparis_su') : 'siparis', sound: surum >= 2 ? (uyari_id ? 'arp' : 'su_damlasi') : 'default', tag: uyari_id ? `tekrar-${uyari_id}` : `siparis-${s.id}`, default_vibrate_timings: true } } } }),
       })
       if (r.ok) gonderilen++
       else {

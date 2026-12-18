@@ -15,17 +15,33 @@ if (typeof window !== 'undefined') {
 export const GECIKME_DK = 45
 
 let ses: AudioContext | null = null
-export function bip() {
-  try {
-    ses ??= new AudioContext()
-    const o = ses.createOscillator(), g = ses.createGain()
-    o.type = 'sine'; o.frequency.value = 880
-    g.gain.setValueAtTime(0.0001, ses.currentTime)
-    g.gain.exponentialRampToValueAtTime(0.4, ses.currentTime + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, ses.currentTime + 0.5)
-    o.connect(g).connect(ses.destination); o.start(); o.stop(ses.currentTime + 0.55)
-    setTimeout(() => { o.frequency.value = 660 }, 180)
-  } catch { /* ses çalınamadı */ }
+export type SesTuru = 'su_damlasi' | 'arp' // yeni kayıt · müşteri tekrar aradı
+// Sürüm 2 ve sonrası APK'da bu sesler telefonun bildirim kanallarında var; sesi bildirim kendisi çalar
+export const APK_SURUMU = Number(/KurkcuTicaret\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 1)
+const KENDI_SESI = UYGULAMA && APK_SURUMU >= 2
+const kanalAdi = (t: SesTuru) => (!KENDI_SESI ? 'siparis' : t === 'arp' ? 'tekrar_arp' : 'siparis_su')
+const sesler = new Map<SesTuru, Promise<AudioBuffer>>()
+function cal(ac: AudioContext, t: SesTuru) {
+  let b = sesler.get(t)
+  if (!b) {
+    b = fetch(`${import.meta.env.BASE_URL}ses/${t}.mp3`).then((r) => { if (!r.ok) throw new Error(`ses ${r.status}`); return r.arrayBuffer() }).then((x) => ac.decodeAudioData(x))
+    sesler.set(t, b)
+    b.catch(() => sesler.delete(t)) // internet yoksa sonra yeniden denenir
+  }
+  return b.then((buffer) => { const k = ac.createBufferSource(); k.buffer = buffer; k.connect(ac.destination); k.start() })
+}
+function duzBip(ac: AudioContext) {
+  const o = ac.createOscillator(), g = ac.createGain()
+  o.type = 'sine'; o.frequency.value = 880
+  g.gain.setValueAtTime(0.0001, ac.currentTime)
+  g.gain.exponentialRampToValueAtTime(0.4, ac.currentTime + 0.02)
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.5)
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.55)
+  setTimeout(() => { o.frequency.value = 660 }, 180)
+}
+export function bip(tur: SesTuru = 'su_damlasi') {
+  if (KENDI_SESI) return
+  try { const ac = (ses ??= new AudioContext()); cal(ac, tur).catch(() => duzBip(ac)) } catch { /* ses çalınamadı */ }
   try { navigator.vibrate?.([200, 100, 200]) } catch { /* titreşim yok */ }
 }
 
@@ -53,19 +69,20 @@ export async function bildirimLog(olay: string, ayrinti: Record<string, unknown>
 // Ayrı, yüksek öncelikli kanal: ekranın üstünde açılır, ses ve titreşimle gelir.
 let kanalHazir: Promise<void> | null = null
 function kanal() {
+  if (KENDI_SESI) return Promise.resolve() // kanalları uygulama açılırken MainActivity kurar
   kanalHazir ??= LocalNotifications.createChannel({ id: 'siparis', name: 'Siparişler ve arızalar', description: 'Yeni sipariş, arıza ve talep bildirimleri', importance: 5, visibility: 1, vibration: true, lights: true })
     .catch((e) => { void bildirimLog('kanal_hatasi', { hata: String(e) }) })
   return kanalHazir
 }
 let bildirimNo = Math.floor(Date.now() / 1000) % 100000
-export async function bildirimGoster(baslik: string, metin: string, anahtar?: string, no?: number) {
+export async function bildirimGoster(baslik: string, metin: string, anahtar?: string, no?: number, tur: SesTuru = anahtar?.startsWith('ara-') ? 'arp' : 'su_damlasi') {
   try {
     if (UYGULAMA) {
       let izin = (await LocalNotifications.checkPermissions()).display
       if (izin !== 'granted') izin = (await LocalNotifications.requestPermissions()).display
       await kanal()
       const id = no ?? ++bildirimNo
-      const sonuc = await LocalNotifications.schedule({ notifications: [{ id, title: baslik, body: metin, largeBody: metin, channelId: 'siparis', autoCancel: true, extra: { anahtar } }] })
+      const sonuc = await LocalNotifications.schedule({ notifications: [{ id, title: baslik, body: metin, largeBody: metin, channelId: kanalAdi(tur), autoCancel: true, extra: { anahtar } }] })
       void bildirimLog('gonderildi', { anahtar, izin, sonuc })
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       new Notification(baslik, { body: metin, tag: anahtar })
@@ -85,7 +102,7 @@ export function useUyariSesi(uyarilar: Uyari[] | null) {
     const yeni = uyarilar.filter((u) => !gorulen.current!.has(u.anahtar))
     if (!yeni.length) return
     yeni.forEach((u) => gorulen.current!.add(u.anahtar))
-    bip()
+    bip(yeni.some((u) => u.anahtar.startsWith('ara-')) ? 'arp' : 'su_damlasi')
     for (const u of yeni.slice(0, 3)) void bildirimGoster(u.baslik, u.metin, u.anahtar)
   }, [uyarilar])
 }

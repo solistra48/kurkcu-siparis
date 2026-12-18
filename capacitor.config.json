@@ -6,5 +6,5 @@
     "url": "https://solistra48.github.io/kurkcu-siparis/",
     "androidScheme": "https"
   },
-  "android": { "allowMixedContent": false }
+  "android": { "allowMixedContent": false, "appendUserAgent": "KurkcuTicaret/2" }
 }
