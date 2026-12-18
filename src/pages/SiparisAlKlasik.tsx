@@ -101,9 +101,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
                   {s.sonuclar.length >= 30 && <p>İlk 30 müşteri gösteriliyor. Aradığınız yoksa soyadını da yazın.</p>}
                 </div>
               )}
-              {!musteri && s.arama.trim().length >= 2 && !s.araniyor && s.sonuclar.length === 0 && (
-                <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt bulunamadı · <b>+ Yeni müşteri ekle</b></button></div>
-              )}
+              {!musteri && !s.araniyor && s.sonuclar.length === 0 && (s.aramaHatasi
+                ? <div className="k-sonuclar"><button onClick={() => void s.hemenAra()}><b>Arama yapılamadı.</b> İnternet bağlantısını kontrol edip buraya basın, yeniden arar.</button></div>
+                : telefonMu(s.arama) && s.arama.replace(/\D/g, '').length < 4 ? s.arama.trim().length > 0 && <div className="k-sonuclar"><p>Telefonla aramak için en az 4 rakam yazın (son 4 rakam da olur).</p></div>
+                  : s.bulunamadi && <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt bulunamadı · <b>+ Yeni müşteri ekle</b></button></div>)}
             </div>
           </div>
           <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro('YENİ SİPARİŞ')}</div></div>

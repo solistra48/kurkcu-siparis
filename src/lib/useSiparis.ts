@@ -61,7 +61,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [yeniYer, setYeniYer] = useState<Yer | null>(taslak?.yer ?? null) // siparişte değiştirilen semt/mahalle/sokak; sipariş kaydedilince adrese yazılır
   const [kayit, setKayit] = useState<{ durum: 'bos' | 'kaydediliyor' | 'tamam' | 'hata'; mesaj?: string }>({ durum: 'bos' })
   const aramaRef = useRef<HTMLInputElement>(null)
-  const [bulunamadi, setBulunamadi] = useState(false)
+  const [aramaSonu, setAramaSonu] = useState<{ q: string; hata: boolean } | null>(null) // hangi yazı için arama bitti
   const [adresYazi, setAdresYazi] = useState<AdresYazi | null>(taslak?.adresYazi ?? null) // daha kaydedilmemiş adres düzeltmesi
   const [adresBekle, setAdresBekle] = useState(false)
   const aramaSirasi = useRef(0), sonAranan = useRef('')
@@ -101,9 +101,9 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     const { data, error } = await sb.rpc('musteri_ara', { q: aramaMetni(q) })
     if (sira !== aramaSirasi.current) return // bu arada başka arama yapıldı ya da müşteri açıldı
     setAraniyor(false)
-    if (error) { hataKaydet(error); return }
+    setAramaSonu({ q, hata: !!error })
+    if (error) { hataKaydet(error); setSonuclar([]); return }
     const s = (data ?? []) as Sonuc[]
-    setBulunamadi(!s.length)
     if (otomatikAc && s.length === 1) musteriAc(s[0].id)
     else setSonuclar(s)
   }, [musteriAc])
@@ -223,7 +223,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   }
 
   return {
-    arama, setArama, sonuclar, araniyor, bulunamadi, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
+    arama, setArama, sonuclar, araniyor, bulunamadi: !!aramaSonu && !aramaSonu.hata && aramaSonu.q === arama && !sonuclar.length, aramaHatasi: !!aramaSonu?.hata && aramaSonu.q === arama, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId: (id: number | null) => { setElPlasiyer({ yer: yerAnahtari, id }); setPlasiyerId(id) }, poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri, arayan,
