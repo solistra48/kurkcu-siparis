@@ -200,5 +200,5 @@
 @media (min-width: 1100px) and (max-width: 1450px) {
   .k-siparis.k-tam .k-cubuk { gap: 3px; padding-inline: 3px; }
   .k-siparis.k-tam .k-cubuk .k-btn { font-size: 11px; padding-inline: 3px; }
-  .k-siparis .k-cubuk .k-btn svg { width: 13px; height: 13px; margin-right: 3px !important; }
+  .k-siparis .k-cubuk .k-btn img { width: 17px; height: 17px; margin-right: 3px !important; }
 }
