@@ -18,6 +18,17 @@ const YOL = {
   duzenle: 'M12 5H5v14h14v-7M9 15l1-4 9-9 3 3-9 9z', tamam: 'M5 13l5 5L20 6',
 }
 
+// Müşterinin bu siparişten önceki borcu ve siparişle birlikte toplamı. Sipariş Al'da gizlenen müşteride hiç çizilmez.
+export function BakiyeSatiri({ bakiye, tutar }: { bakiye: number; tutar: number }) {
+  const eski = yuvarla(bakiye - tutar)
+  return (
+    <div className="m-bakiye-satir">
+      <span>{eski < 0 ? 'Alacağı' : 'Eski borcu'}<b className={eski > 0 ? 'borc' : ''}>{tl(Math.abs(eski))}</b></span>
+      <span>Bu siparişle toplam<b className={bakiye > 0 ? 'borc' : ''}>{bakiye < 0 ? `${tl(-bakiye)} alacaklı` : tl(bakiye)}</b></span>
+    </div>
+  )
+}
+
 // Plasiyerin teslim ekranı: ödemeler listeye eklenir (nakit + kart + banka), alttaki tik ile sipariş teslim edilir
 export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSiparisi; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: () => void }) {
   const onceOdendi = s.odeme_durumu === 'tahsil_edildi'
@@ -37,7 +48,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const bankaAd = (id: string) => poslar.find((p) => String(p.id) === id)?.ad ?? ''
 
   useEffect(() => {
-    sb.rpc('musteri_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) })
+    sb.rpc('plasiyer_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) })
     sb.from('siparis').select('belge_tipi').eq('id', s.id).single().then(({ data }) => setBelge(data?.belge_tipi ?? 'belgesiz'))
     sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
       const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
@@ -95,6 +106,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     <div className="m-odeme" role="dialog" aria-label="Ödeme ve teslim">
       <header><b>{s.musteri}</b><span>Sipariş Tutarı: {tl(s.tutar)}</span></header>
       <div className="m-odeme-bilgi"><span>{BELGE[belge] ?? belge}</span><span className={s.cari_verilir ? 'verilir' : 'verilmez'}>{s.cari_verilir ? 'Cari Verilir' : 'Cari Verilmez'}</span></div>
+      {bakiye != null && <BakiyeSatiri bakiye={bakiye} tutar={Number(s.tutar)} />}
       <table className="m-odeme-tablo">
         <thead><tr><th>Ödeme</th><th>Banka</th><th>Vade</th><th>Açıklama</th><th>Tutar</th></tr></thead>
         <tbody>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { adSoyad, hataMetni, saat, sayiOku, tarih, telefonGoster, tl } from '../lib/format'
+import { aramaMetni, adSoyad, hataMetni, saat, sayiOku, tarih, telefonGoster, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import './klasik.css'
 
@@ -190,7 +190,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
   useEffect(() => {
     if (musteri || q.trim().length < 2) { setSonuc(null); return }
     let iptal = false
-    const z = setTimeout(() => sb.rpc('musteri_ara', { q }).then(({ data, error }) => {
+    const z = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data, error }) => {
       if (iptal) return
       if (error) { hataKaydet(error); setHata(hataMetni(error)) } else setSonuc((data ?? []) as Bulunan[])
     }), 300)

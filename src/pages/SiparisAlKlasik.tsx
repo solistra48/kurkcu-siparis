@@ -3,8 +3,8 @@ import WhatsappPencere from '../components/WhatsappPencere'
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
-import { tl, adSoyad } from '../lib/format'
-import { telefonMu, type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
+import { tl, adSoyad, telefonMu } from '../lib/format'
+import { type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -110,7 +110,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
               {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
             </select></div></div>
-          <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} />{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
+          <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} /><label className={`k-onay ${musteri && !musteri.bakiye_goster ? 'kapali' : ''}`} title="Kapalıysa bu müşterinin bakiyesi plasiyerin telefonunda görünmez. Müşteride saklanır, sonraki siparişlerde de geçerlidir.">
+              <input type="checkbox" disabled={!musteri} checked={musteri?.bakiye_goster ?? true} onChange={(e) => void musteriGuncelle({ bakiye_goster: e.target.checked })} />Plasiyer bakiyeyi görsün</label>{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
             {musteri && musteri.adresler.length > 1 && <select className="k-kutu" style={{ flex: '0 0 130px', width: 130 }} aria-label="Adres seç" title="Müşterinin adresleri" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a, i) => <option key={a.id} value={a.id}>{i + 1}. {a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>}

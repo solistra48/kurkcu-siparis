@@ -166,3 +166,7 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-odeme-form > div:last-child { display: flex; justify-content: space-around; margin-top: 6px; }
 .m-odeme-form button { min-width: 104px; height: 50px; border: none; border-radius: 8px; background: #1E49A8; color: #fff; font-size: 17px; font-weight: 700; }
 .m-uyari.m-dikkat { background: #FFF4E5; color: #9A3412; border: 2px solid #F59E0B; font-weight: 700; font-size: 16px; }
+.m-bakiye-satir { display: grid; grid-template-columns: 1fr 1fr; background: #FFF8E6; border: 1px solid #F2D38A; border-radius: 10px; }
+.m-bakiye-satir span { padding: 9px 12px; font-size: 13px; color: #5B4A1E; } .m-bakiye-satir span + span { border-left: 1px solid #F2D38A; }
+.m-bakiye-satir b { display: block; font-size: 18px; color: #166534; } .m-bakiye-satir b.borc { color: #B91C1C; }
+.m-odeme > .m-bakiye-satir { border-radius: 0; border-width: 0 0 1px; }

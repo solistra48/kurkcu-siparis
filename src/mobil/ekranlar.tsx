@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
+import { aramaMetni, tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
 import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildirimle gelir, iki kez çıkmasın
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
-import OdemeEkrani from './OdemeEkrani'
+import OdemeEkrani, { BakiyeSatiri } from './OdemeEkrani'
 import { TahsilatPencere } from '../pages/Kasa'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
@@ -154,7 +154,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
       const k = d.alan_kullanici ? await sb.from('personel').select('ad').eq('user_id', d.alan_kullanici).maybeSingle() : null
       if (!iptal) setEk({ belge_tipi: d.belge_tipi, satirlar: d.satirlar, alan: k?.data?.ad ?? '' })
     })()
-    sb.rpc('musteri_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!iptal && !error) setBakiye(Number(data)) })
+    sb.rpc('plasiyer_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!iptal && !error && data != null) setBakiye(Number(data)) })
     return () => { iptal = true }
   }, [s.id, s.musteri_id])
   const bilgiler: [string, string][] = [
@@ -165,7 +165,6 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     ['Ödeme yöntemi', s.odeme_yontemi ? ODEME_YONTEMI[s.odeme_yontemi] ?? s.odeme_yontemi : 'Seçilmedi'],
     ['Veresiye', s.cari_verilir ? 'Verilir' : 'Verilmez, peşin al'],
     ...(ek ? [['Belge', BELGE[ek.belge_tipi] ?? ek.belge_tipi] as [string, string], ['Sipariş alan', ek.alan || '—'] as [string, string]] : []),
-    ...(bakiye != null ? [['Bakiye (bu sipariş dahil)', tl(bakiye)] as [string, string]] : []),
   ]
   const konumKaydet = () => {
     if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
@@ -188,6 +187,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
             <tfoot><tr><td colSpan={3}>Toplam</td><td>{tl(s.tutar)}</td></tr></tfoot>
           </table>
         ) : <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>}
+        {bakiye != null && <BakiyeSatiri bakiye={bakiye} tutar={Number(s.tutar)} />}
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
         <dl className="m-bilgi">{bilgiler.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
@@ -357,17 +357,25 @@ export function HesapEkstresi() {
   const [sonuc, setSonuc] = useState<Sonuc[]>([])
   const [m, setM] = useState<Sonuc | null>(null)
   const [satirlar, setSatirlar] = useState<Hareket[] | null>(null)
+  const [gizli, setGizli] = useState(false)
   useEffect(() => {
     if (m || q.trim().length < 3) { setSonuc([]); return }
-    const t = setTimeout(() => sb.rpc('musteri_ara', { q: q.trim() }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 15))), 300)
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 15))), 300)
     return () => clearTimeout(t)
   }, [q, m])
   useEffect(() => {
     if (!m) return
-    setSatirlar(null)
+    setSatirlar(null); setGizli(false)
+    sb.from('musteri').select('bakiye_goster').eq('id', m.id).single().then(({ data }) => setGizli(data?.bakiye_goster === false))
     sb.rpc('musteri_ekstre', { p_musteri: m.id }).then(({ data, error }) => { if (error) hataKaydet(error); setSatirlar((data ?? []) as Hareket[]) })
   }, [m])
   const son = satirlar?.[satirlar.length - 1]
+  if (m && gizli) return (
+    <>
+      <button className="m-dugme-ince" onClick={() => { setM(null); setQ('') }}>← Başka müşteri</button>
+      <p className="m-bos">{adSoyad(m)} müşterisinin hesabı telefonda gösterilmiyor. Dükkana sorun.</p>
+    </>
+  )
   if (!m) return (
     <>
       <div className="m-arama"><Ikon ad="ara" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Müşteri adı ya da telefon" inputMode="search" /></div>
@@ -433,7 +441,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
   return (
     <>
       <div className="m-musteri-bar">
-        <div><b>{adSoyad(s.musteri)}</b><small>{s.musteri.grup?.ad ?? ''}{s.bakiye != null ? ` · bakiye ${tl(s.bakiye)}` : ''}{!s.musteri.cari_verilir ? ' · peşin' : ''}</small></div>
+        <div><b>{adSoyad(s.musteri)}</b><small>{s.musteri.grup?.ad ?? ''}{s.bakiye != null && s.musteri.bakiye_goster ? ` · bakiye ${tl(s.bakiye)}` : ''}{!s.musteri.cari_verilir ? ' · peşin' : ''}</small></div>
         <button onClick={s.temizle}>Değiştir</button>
       </div>
       {s.musteri.adresler.length > 1 && (

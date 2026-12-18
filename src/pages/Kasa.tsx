@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
+import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import './klasik.css'
 
 type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number }
@@ -238,12 +238,13 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic }: { 
   }, [])
   useEffect(() => {
     if (musteri || q.trim().length < 2) { setSonuc([]); return }
-    const t = setTimeout(() => sb.rpc('musteri_ara', { q }).then(({ data }) => setSonuc(data ?? [])), 300)
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data }) => setSonuc(data ?? [])), 300)
     return () => clearTimeout(t)
   }, [q, musteri])
   const sec = async (m: { id: number; ad: string | null; soyad: string | null }) => {
     setMusteri(m); setSonuc([])
-    const { data } = await sb.rpc('musteri_bakiye', { p_musteri: m.id }); setBakiye(Number(data))
+    // Plasiyerin telefonundan açıldıysa bakiyesi gizlenen müşteride gösterilmez
+    const { data } = await sb.rpc(plasiyer ? 'plasiyer_bakiye' : 'musteri_bakiye', { p_musteri: m.id }); setBakiye(data == null ? null : Number(data))
   }
   useEffect(() => { if (musteriBaslangic) sec(musteriBaslangic) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const kaydet = async () => {

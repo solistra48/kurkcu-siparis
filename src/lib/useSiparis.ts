@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from './supabase'
-import { hataMetni } from './format'
+import { aramaMetni, hataMetni } from './format'
 
 export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; grup: string | null; cari_verilir: boolean; telefon: string | null; adres: string | null; semt: string | null }
 export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; plasiyer_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
 export type Semt = { id: number; ad: string; plasiyer_id: number | null }
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
-export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
+export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; bakiye_goster: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
 export type Plasiyer = { id: number; ad: string; depo: { ad: string }[] }
 export type GecmisSiparis = { id: number; fis_no: number; durum: string; olusturuldu: string; satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
@@ -24,8 +24,6 @@ export type Taslak = {
 }
 // Müşteri üzerinden yazılarak düzeltilen adres alanları
 export type AdresYazi = Partial<Record<'metin' | 'tarif' | 'apartman' | 'dis_kapi' | 'ic_kapi', string>>
-// Yalnız rakam, boşluk ve telefon işaretleri yazıldıysa telefon, yoksa isim aranır
-export const telefonMu = (v: string) => /^[\d\s()+\-./]+$/.test(v.trim())
 // Kutu içinde (web): no = arayan numara, taslak = saklanan sipariş, gonderildi = sipariş kaydedilince kutu kapanır. Telefon ekranı ikisini de vermez.
 export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; taslak?: Taslak; gonderildi?: (mesaj: string) => void } = {}) {
   const [arama, setArama] = useState(taslak?.arama ?? kutuNo ?? '')
@@ -74,7 +72,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     aramaSirasi.current++; setAraniyor(false); setSonuclar([])
     if (!sepetiKoru) { setBekleyenMusteri(null); setElPlasiyer(null); setYeniYer(null); setAdresYazi(null); setKayit({ durum: 'bos' }); setSepet({}); setElFiyat({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
     const [m, f, g, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, bakiye_goster, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
@@ -95,9 +93,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     sonAranan.current = q
     if (q.trim().length < 2) { setAraniyor(false); setSonuclar([]); return }
     setAraniyor(true)
-    // Kayıtlar büyük harfli: "ismail" ve "altın" Türkçe büyütülmeden bulunmuyor
-    const aranan = telefonMu(q) ? q.replace(/\D/g, '').replace(/^(00)?90(?=\d{10}$)/, '0') : q.trim().toLocaleUpperCase('tr-TR')
-    const { data, error } = await sb.rpc('musteri_ara', { q: aranan })
+    const { data, error } = await sb.rpc('musteri_ara', { q: aramaMetni(q) })
     if (sira !== aramaSirasi.current) return // bu arada başka arama yapıldı ya da müşteri açıldı
     setAraniyor(false)
     if (error) { hataKaydet(error); return }

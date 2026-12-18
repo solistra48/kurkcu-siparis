@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
+import { aramaMetni, tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import type { Musteri, Adres, Sonuc } from '../lib/useSiparis'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { YeniMusteri } from './SiparisAl'
@@ -26,7 +26,7 @@ export default function Musteriler({ yonetici }: { yonetici: boolean }) {
 
   useEffect(() => {
     if (q.trim().length < 2) { setSonuc([]); return }
-    const t = setTimeout(() => sb.rpc('musteri_ara', { q: q.trim() }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 30))), 300)
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 30))), 300)
     return () => clearTimeout(t)
   }, [q])
   const ozelleriGoster = async () => {

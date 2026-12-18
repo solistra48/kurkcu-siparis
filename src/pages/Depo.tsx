@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { saat, hataMetni, tarih } from '../lib/format'
+import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import SayimOzeti from './SayimOzeti'
 
 type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
@@ -303,7 +303,7 @@ function HareketPencere({ gun, depo, depolar, urunler, kapat, bitti }: { gun: st
 
   useEffect(() => {
     if (tur !== 'emanet_iade' || musteriAra.trim().length < 3) { setMusteriler([]); return }
-    const t = setTimeout(() => sb.rpc('musteri_ara', { q: musteriAra.trim() }).then(({ data }) => setMusteriler((data ?? []).slice(0, 8))), 300)
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(musteriAra) }).then(({ data }) => setMusteriler((data ?? []).slice(0, 8))), 300)
     return () => clearTimeout(t)
   }, [musteriAra, tur])
 

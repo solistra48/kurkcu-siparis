@@ -35,3 +35,8 @@ export const sayiOku = (v: string) => {
   const n = Number(d)
   return Number.isFinite(n) ? n : null
 }
+
+// Yalnız rakam, boşluk ve telefon işaretleri yazıldıysa telefon, yoksa isim aranır
+export const telefonMu = (v: string) => /^[\d\s()+\-./]+$/.test(v.trim())
+// Kayıtlar büyük harfli: "ismail" ve "altın" Türkçe büyütülmeden bulunmuyor
+export const aramaMetni = (q: string) => telefonMu(q) ? q.replace(/\D/g, '').replace(/^(00)?90(?=\d{10}$)/, '0') : q.trim().toLocaleUpperCase('tr-TR')
