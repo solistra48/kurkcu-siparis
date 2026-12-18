@@ -44,7 +44,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
 
   useEffect(() => {
     sb.from('personel').select('user_id, ad').then(({ data }) => setKisiler(Object.fromEntries((data ?? []).map((x) => [x.user_id, x.ad]))))
-    sb.from('plasiyer').select('id, ad, depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler((data ?? []) as Plasiyer[]))
+    sb.from('plasiyer').select('id, ad, depo:kendi_depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler((data ?? []) as Plasiyer[]))
   }, [])
 
   const getir = useCallback(async () => {

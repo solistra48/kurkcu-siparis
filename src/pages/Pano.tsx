@@ -40,7 +40,7 @@ export default function Pano() {
   useEffect(() => {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
-    sb.from('plasiyer').select('id, ad, depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
+    sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
     const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setSaat((x) => x + 1), 30000)

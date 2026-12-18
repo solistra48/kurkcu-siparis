@@ -70,7 +70,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const aramaSirasi = useRef(0), sonAranan = useRef('')
 
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad, depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
+    sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
       .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
     sb.from('depo').select('id, ad, tur').in('tur', ['plasiyer', 'ana']).eq('aktif', true).order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setDepolar((data ?? []) as Depo[]) })
     sb.from('semt').select('id, ad, plasiyer_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })

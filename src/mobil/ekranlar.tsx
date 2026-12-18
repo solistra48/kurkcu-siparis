@@ -500,8 +500,8 @@ export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
   const yukle = useCallback(() => { talepleriGetir({ plasiyer, gun: 3 }).then(setListe, (e) => setMesaj({ t: 'kirmizi', m: hataMetni(e) })) }, [plasiyer])
   useEffect(() => {
     sb.from('urun').select('id, ad').eq('bos_doner', true).eq('aktif', true).order('sira').then(({ data }) => setUrunler(data ?? []))
-    sb.from('depo').select('id').eq('plasiyer_id', plasiyer).eq('aktif', true).order('id').limit(1).then(async ({ data }) => {
-      const d = data?.[0]?.id; if (!d) return
+    sb.from('plasiyer').select('depo_id').eq('id', plasiyer).maybeSingle().then(async ({ data }) => {
+      const d = data?.depo_id; if (!d) return
       const { data: dd } = await sb.rpc('depo_durum', { p_gun: gunIst(), p_depo: d })
       setMevcut(Object.fromEntries(((dd ?? []) as { urun_id: number; beklenen_dolu: number }[]).map((x) => [x.urun_id, x.beklenen_dolu])))
     })

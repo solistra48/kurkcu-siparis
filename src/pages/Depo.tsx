@@ -45,18 +45,20 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
 
   useEffect(() => {
     (async () => {
-      const [d, u, me] = await Promise.all([
-        sb.from('depo').select('id, ad, tur, plasiyer_id').order('id'),
+      const [d, u, me, k] = await Promise.all([
+        sb.from('depo').select('id, ad, tur').order('id'),
         sb.from('urun').select('id, ad, sira').eq('bos_doner', true).eq('aktif', true).order('sira'),
         sb.auth.getUser(),
+        sb.from('plasiyer').select('id, depo_id').eq('aktif', true),
       ])
-      const dl = (d.data ?? []) as Depo[]
+      const kullanan = (k.data ?? []) as { id: number; depo_id: number | null }[]
+      const dl = (d.data ?? []).map((x) => ({ ...x, plasiyer_id: kullanan.find((y) => y.depo_id === x.id)?.id ?? null })) as Depo[]
       setDepolar(dl); setUrunler((u.data ?? []) as Urun[])
       const uid = me.data.user?.id
       const p = uid ? (await sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle()).data : null
       const yon = p?.rol === 'yonetici'
       setYonetici(yon); setOfis(!!p && p.rol !== 'plasiyer')
-      const kendi = dl.find((x) => p?.plasiyer_id && x.plasiyer_id === p.plasiyer_id)
+      const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? (yon ? '' : dl[0]?.id ?? ''))
       if (yon && !kendi) setSekme((s) => (s === 'diger' ? s : 'ozet'))
     })()

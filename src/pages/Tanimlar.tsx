@@ -355,8 +355,8 @@ function BasitListe({ tablo, baslik, yonetici, aktifVar, aciklama }: { tablo: st
 }
 
 // ---------- Plasiyer ve depolar ----------
-type Pl = { id: number; ad: string; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean; talep_verir: boolean }
-type Dp = { id: number; ad: string; plasiyer_id: number | null; ana_depo: boolean; tur: string; aktif: boolean }
+type Pl = { id: number; ad: string; depo_id: number | null; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean; talep_verir: boolean }
+type Dp = { id: number; ad: string; ana_depo: boolean; tur: string; aktif: boolean }
 const PL_TUR: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', arac: 'Araç' }
 const DP_TUR: Record<string, string> = { plasiyer: 'Plasiyer deposu', ana: 'Ana depo', arac: 'Araç' }
 
@@ -379,11 +379,12 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerler</h2>
         <table className="liste">
-          <thead><tr><th>Ad</th><th>Tür</th><th>Telefon</th><th>Hesap verir</th><th>Talep fişi açar</th><th>Aktif</th></tr></thead>
+          <thead><tr><th>Ad</th><th>Tür</th><th>Deposu</th><th>Telefon</th><th>Hesap verir</th><th>Talep fişi açar</th><th>Aktif</th></tr></thead>
           <tbody>{pl.map((p) => (
             <tr key={p.id} style={{ opacity: p.aktif ? 1 : 0.55 }}>
               <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={p.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.ad && calis(sb.from('plasiyer').update({ ad: e.target.value.trim() }).eq('id', p.id))} /></td>
               <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.tur} onChange={(e) => calis(sb.from('plasiyer').update({ tur: e.target.value }).eq('id', p.id))}>{Object.entries(PL_TUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="giris-kutu" style={kucuk} disabled={d} aria-label={`${p.ad} deposu`} value={p.depo_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ depo_id: Number(e.target.value) || null }).eq('id', p.id))}><option value="">—</option>{dp.filter((x) => x.aktif || x.id === p.depo_id).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></td>
               <td><input className="giris-kutu" style={kucuk} disabled={d} inputMode="tel" defaultValue={p.telefon ?? ''} onBlur={(e) => e.target.value.trim() !== (p.telefon ?? '') && calis(sb.from('plasiyer').update({ telefon: e.target.value.trim() || null }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.hesap_verir} onChange={(e) => calis(sb.from('plasiyer').update({ hesap_verir: e.target.checked }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.talep_verir} onChange={(e) => calis(sb.from('plasiyer').update({ talep_verir: e.target.checked }).eq('id', p.id))} /></td>
@@ -397,7 +398,7 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
             const ad = yeniPl.trim(); setYeniPl('')
             const { data, error } = await sb.from('plasiyer').insert({ ad }).select('id').single()
             if (error) { calis(Promise.resolve({ error })); return }
-            calis(sb.from('depo').insert({ ad: ad.toLocaleUpperCase('tr-TR'), plasiyer_id: data.id, tur: 'plasiyer' }))
+            calis(depoAc(ad, data.id))
           }}>Ekle</button>
         </div>}
         <small className="soluk">Yeni plasiyer eklenince adına bir depo da açılır. Ayrılan plasiyeri silmeyin, pasife alın; eski kayıtları korunur. Hangi semte kimin gittiği 'Semt – kullanıcı – depo' sekmesinden seçilir.</small>
@@ -405,12 +406,12 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Depolar</h2>
         <table className="liste">
-          <thead><tr><th>Ad</th><th>Tür</th><th>Bağlı plasiyer</th><th>Aktif</th></tr></thead>
+          <thead><tr><th>Ad</th><th>Tür</th><th>Kullananlar</th><th>Aktif</th></tr></thead>
           <tbody>{dp.map((x) => (
             <tr key={x.id} style={{ opacity: x.aktif ? 1 : 0.55 }}>
               <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={x.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== x.ad && calis(sb.from('depo').update({ ad: e.target.value.trim() }).eq('id', x.id))} /></td>
               <td><select className="giris-kutu" style={kucuk} disabled={d} value={x.tur} onChange={(e) => calis(sb.from('depo').update({ tur: e.target.value, ana_depo: e.target.value !== 'plasiyer' }).eq('id', x.id))}>{Object.entries(DP_TUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-              <td><select className="giris-kutu" style={kucuk} disabled={d} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('depo').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}><option value="">—</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></td>
+              <td>{pl.filter((p) => p.depo_id === x.id && p.aktif).map((p) => p.ad).join(', ') || <span className="soluk">—</span>}</td>
               <td><input type="checkbox" disabled={d} checked={x.aktif} onChange={(e) => calis(sb.from('depo').update({ aktif: e.target.checked }).eq('id', x.id))} /></td>
             </tr>
           ))}</tbody>
@@ -425,6 +426,12 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
 }
 
 // ---------- Semt – kullanıcı – depo (MAVA: Semt Kullanıcı Tanımlama) ----------
+const depoAc = async (ad: string, plasiyer: number) => { // yeni kullanıcı adına depo açar
+  const { data, error } = await sb.from('depo').insert({ ad: ad.toLocaleUpperCase('tr-TR'), tur: 'plasiyer' }).select('id').single()
+  if (error) return { error }
+  return await sb.from('plasiyer').update({ depo_id: data.id }).eq('id', plasiyer)
+}
+
 function SemtKullanici({ yonetici }: { yonetici: boolean }) {
   const [semtler, setSemtler] = useState<{ id: number; ad: string; plasiyer_id: number | null }[]>([])
   const [pl, setPl] = useState<Pl[]>([])
@@ -438,33 +445,28 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
   }, [])
   useEffect(yukle, [yukle])
   const { mesaj, calis } = useKaydet(yukle)
-  const depolari = (id: number | null) => dp.filter((x) => id != null && x.plasiyer_id === id).sort((a, b) => a.id - b.id)
+  const depoAdi = (id: number | null | undefined) => dp.find((x) => x.id === id)?.ad
   const aktifler = pl.filter((p) => p.aktif)
   const kucuk = { padding: '4px 6px' }
-  // Bir depo tek kullanıcınındır: yeni depo verilince kullanıcının eski deposu boşa çıkar
-  const depoVer = async (p: { id: number; ad: string }, depoId: number | null) => {
-    if (depoId) { const r = await sb.from('depo').update({ plasiyer_id: p.id }).eq('id', depoId); if (r.error) return r }
-    const q = sb.from('depo').update({ plasiyer_id: null }).eq('plasiyer_id', p.id)
-    return await (depoId ? q.neq('id', depoId) : q)
+  const [bilgi, setBilgi] = useState('')
+  const semtVer = (semt: number, plasiyer: number | null) => {
+    setBilgi('')
+    calis(sb.rpc('semt_kullanici_ver', { p_semt: semt, p_plasiyer: plasiyer }).then((r) => { if (!r.error && r.data) setBilgi(r.data as string); return r }))
   }
   const depoSec = (p: Pl, depoId: number | null) => {
-    const sahip = pl.find((x) => x.id === dp.find((y) => y.id === depoId)?.plasiyer_id)
-    if (sahip && sahip.id !== p.id && !confirm(`Bu depo şu an ${sahip.ad} üzerinde. ${p.ad} kullanıcısına geçsin mi?\n\n${sahip.ad} deposuz kalır.`)) return
     if (!depoId && !confirm(`${p.ad} deposuz kalsın mı? Teslim ettiği ürünler ana depodan düşer.`)) return
-    calis(depoVer(p, depoId))
+    setBilgi(''); calis(sb.from('plasiyer').update({ depo_id: depoId }).eq('id', p.id))
   }
   const ekle = async () => {
-    const ad = yeni.trim()
-    const depo = Number(yeniDepo) || null
-    const sahip = pl.find((x) => x.id === dp.find((y) => y.id === depo)?.plasiyer_id)
-    if (sahip && !confirm(`Bu depo şu an ${sahip.ad} üzerinde. ${ad} kullanıcısına geçsin mi?`)) return
-    const { data, error } = await sb.from('plasiyer').insert({ ad }).select('id').single()
+    const ad = yeni.trim(), depo = Number(yeniDepo) || null
+    const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: depo }).select('id').single()
     if (error) { calis(Promise.resolve({ error })); return }
     setYeni(''); setYeniDepo('')
-    calis(depo ? depoVer({ id: data.id, ad }, depo) : sb.from('depo').insert({ ad: ad.toLocaleUpperCase('tr-TR'), plasiyer_id: data.id, tur: 'plasiyer' }))
+    if (depo) yukle(); else calis(depoAc(ad, data.id))
   }
   return (
     <>
+      {bilgi && <div className="uyari yesil">{bilgi}</div>}
       {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 16, alignItems: 'start' }}>
         <div className="kart">
@@ -476,27 +478,26 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
               return (
                 <tr key={x.id} style={!p?.aktif ? { background: '#FFF7ED' } : undefined}>
                   <td><b>{x.ad}</b></td>
-                  <td><select className="giris-kutu" style={kucuk} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}>
+                  <td><select className="giris-kutu" style={kucuk} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => semtVer(x.id, Number(e.target.value) || null)}>
                     <option value="">Seçilmedi (Dükkan Hesabı)</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.aktif ? '' : ' (pasif)'}</option>)}
                   </select></td>
-                  <td className="soluk">{depolari(x.plasiyer_id)[0]?.ad ?? (p ? 'deposu yok' : '')}</td>
+                  <td className="soluk">{depoAdi(p?.depo_id) ?? (p ? 'deposu yok' : '')}</td>
                 </tr>
               )
             })}</tbody>
           </table>
-          <small className="soluk">Sipariş alırken semte göre bu kullanıcı kendiliğinden gelir. Turuncu satırların siparişi Dükkan Hesabı'na yazılır. Değişiklik sonraki siparişlerde geçerlidir, verilmiş siparişler değişmez. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
+          <small className="soluk">Sipariş alırken semte göre bu kullanıcı kendiliğinden gelir. Turuncu satırların siparişi Dükkan Hesabı'na yazılır. Değişiklik sonraki siparişlerde geçerlidir, verilmiş siparişler değişmez. Kullanıcının deposu da o semtin deposu olur, örneğin Merkez'e yazdığınız kişi Merkez deposunu kullanır. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
         </div>
         <div className="kart">
           <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcının deposu hangisi?</h2>
           <table className="liste">
             <thead><tr><th>Kullanıcı</th><th>Depo</th></tr></thead>
             <tbody>{aktifler.map((p) => {
-              const d = depolari(p.id)
               return (
-                <tr key={p.id} style={!d.length ? { background: '#FFF7ED' } : undefined}>
+                <tr key={p.id} style={!p.depo_id ? { background: '#FFF7ED' } : undefined}>
                   <td><b>{p.ad}</b></td>
-                  <td><select className="giris-kutu" style={kucuk} aria-label={`${p.ad} deposu`} disabled={!yonetici} value={d[0]?.id ?? ''} onChange={(e) => depoSec(p, Number(e.target.value) || null)}>
-                    <option value="">Depo yok</option>{dp.filter((y) => y.aktif || y.id === d[0]?.id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.plasiyer_id && y.plasiyer_id !== p.id ? ` (${pl.find((z) => z.id === y.plasiyer_id)?.ad ?? 'dolu'})` : ''}</option>)}
+                  <td><select className="giris-kutu" style={kucuk} aria-label={`${p.ad} deposu`} disabled={!yonetici} value={p.depo_id ?? ''} onChange={(e) => depoSec(p, Number(e.target.value) || null)}>
+                    <option value="">Depo yok</option>{dp.filter((y) => y.aktif || y.id === p.depo_id).map((y) => <option key={y.id} value={y.id}>{y.ad}</option>)}
                   </select></td>
                 </tr>
               )
@@ -507,6 +508,7 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
             <select className="giris-kutu" aria-label="Yeni kullanıcının deposu" value={yeniDepo} onChange={(e) => setYeniDepo(e.target.value)}><option value="">Adına yeni depo aç</option>{dp.filter((y) => y.aktif).map((y) => <option key={y.id} value={y.id}>{y.ad}</option>)}</select>
             <button className="dugme ana" disabled={!yeni.trim()} onClick={ekle}>Ekle</button>
           </div>}
+          <small className="soluk">Aynı depoyu birden fazla kullanıcı kullanabilir. Tek bir sipariş için başka depo seçmek isterseniz Sipariş Al'daki DEPO kutusunu kullanın.</small>
           <small className="soluk">Telefon uygulamasına girecek kullanıcı adı ve şifre 'Personel ve kullanıcılar' sekmesinden açılır.</small>
         </div>
       </div>
