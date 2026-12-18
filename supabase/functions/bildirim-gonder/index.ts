@@ -1,4 +1,4 @@
-// Sipariş / arıza plasiyere düşünce o plasiyeri dinleyen telefonlara Firebase (FCM) bildirimi gönderir.
+// Sipariş / arıza plasiyere düşünce ya da müşteri tekrar arayınca (uyari_id) o plasiyeri dinleyen telefonlara Firebase (FCM) bildirimi gönderir.
 // Veritabanı tetikleyicisi çağırır; FCM_SERVICE_ACCOUNT gizli değeri Firebase hizmet hesabı JSON'udur.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { importPKCS8, SignJWT } from 'npm:jose@5'
@@ -27,23 +27,26 @@ Deno.serve(async (req) => {
     const ham = Deno.env.get('FCM_SERVICE_ACCOUNT')
     if (!ham) { await log('fcm_ayarsiz', {}); return Response.json({ tamam: false, sebep: 'FCM_SERVICE_ACCOUNT yok' }) }
     const sa = JSON.parse(ham)
-    const { siparis_id } = await req.json()
-    const { data: s } = await sb.from('siparis').select('id, tip, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
+    const { siparis_id, uyari_id } = await req.json()
+    const { data: s } = await sb.from('siparis').select('id, tip, durum, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
+    if (uyari_id && s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })
     if (!s?.plasiyer_id) return Response.json({ tamam: true, gonderilen: 0 })
     const { data: tokenlar } = await sb.from('cihaz_token').select('token').eq('plasiyer_id', s.plasiyer_id)
     if (!tokenlar?.length) { await log('fcm_cihaz_yok', { siparis_id, plasiyer: s.plasiyer_id }); return Response.json({ tamam: true, gonderilen: 0 }) }
     const m = s.musteri as { ad: string | null; soyad: string | null; unvan: string | null } | null
     const ad = [m?.ad, m?.soyad].filter(Boolean).join(' ') || m?.unvan || ''
     const urunler = ((s.satirlar ?? []) as { adet: number; urun: { ad: string } | null }[]).map((x) => `${Number(x.adet)} × ${x.urun?.ad ?? ''}`).join(', ')
-    const baslik = s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : `Yeni sipariş · ${ad}`
-    const metin = (s.tip === 'ariza' ? (s.notlar ?? '') : urunler || ad).slice(0, 200)
+    const dk = Math.max(0, Math.round((Date.now() - new Date(s.olusturuldu).getTime()) / 60000))
+    const baslik = uyari_id ? `📞 Müşteri tekrar aradı · ${ad}` : s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : `Yeni sipariş · ${ad}`
+    const icerik = s.tip === 'ariza' ? (s.notlar ?? '') : urunler || ad
+    const metin = (uyari_id ? `${dk < 1440 ? `${dk} dakikadır bekliyor · ` : ''}${icerik}` : icerik).slice(0, 200)
     const erisimToken = await googleToken(sa)
     let gonderilen = 0
     for (const { token } of tokenlar) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: 'POST', headers: { Authorization: `Bearer ${erisimToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token, notification: { title: baslik, body: metin }, data: { siparis_id: String(s.id), tip: s.tip },
-          android: { priority: 'HIGH', notification: { channel_id: 'siparis', sound: 'default', tag: `siparis-${s.id}`, default_vibrate_timings: true } } } }),
+        body: JSON.stringify({ message: { token, notification: { title: baslik, body: metin }, data: { siparis_id: String(s.id), tip: uyari_id ? 'tekrar' : s.tip },
+          android: { priority: 'HIGH', notification: { channel_id: 'siparis', sound: 'default', tag: uyari_id ? `tekrar-${uyari_id}` : `siparis-${s.id}`, default_vibrate_timings: true } } } }),
       })
       if (r.ok) gonderilen++
       else {
@@ -52,7 +55,7 @@ Deno.serve(async (req) => {
         await log('fcm_hata', { siparis_id, durum: r.status, hata: hata.slice(0, 300) })
       }
     }
-    await log('fcm_gonderildi', { siparis_id, gonderilen, cihaz: tokenlar.length })
+    await log('fcm_gonderildi', { siparis_id, ...(uyari_id ? { uyari_id } : {}), gonderilen, cihaz: tokenlar.length })
     return Response.json({ tamam: true, gonderilen })
   } catch (e) {
     await log('fcm_istisna', { hata: String(e) })

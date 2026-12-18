@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
+import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildirimle gelir, iki kez çıkmasın
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
 import { TeslimPencere, type S } from '../pages/Pano'
 import { TahsilatPencere } from '../pages/Kasa'
@@ -57,7 +58,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
   }, [])
-  const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste).filter((u) => !(PUSH_VAR && u.anahtar.startsWith('ara-'))) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
 
   return (
