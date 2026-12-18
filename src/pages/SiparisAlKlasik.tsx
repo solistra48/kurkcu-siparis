@@ -131,7 +131,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {musteri && !musteri.cari_verilir && <div className="k-uyari">Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</div>}
-          {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} klasik arayan={s.arayan} />}
           {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
         </section>
 
@@ -155,7 +154,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </table>
           </div>
 
-          <div className="k-sepet">
+          <div className={`k-sepet ${s.bekleyen.length ? 'panelli' : ''}`}>
             <table className="k-tablo sol">
               <thead><tr><th style={{ width: '46%' }}>ADI</th><th>MİKTARI</th><th>BİRİM FİYATI</th><th>TUTARI</th></tr></thead>
               <tbody>
@@ -169,6 +168,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
                 ))}
               </tbody>
             </table>
+            {/* Müşteri tekrar aradıysa bekleyen siparişi burada; ürün eklenince sepetin altına iner */}
+            {s.bekleyen.length > 0 && <BekleyenSiparisler key={musteri?.id} idler={s.bekleyen.map((b) => b.id)} arayan={s.arayan} />}
           </div>
           <div className="k-toplam"><span>Toplam:</span><b>{s.toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
         </section>

@@ -100,6 +100,8 @@
   .k-tam .k-sekmeler button { padding: clamp(5px, .9vh, 12px) 12px; font-size: 12.5px; }
   .k-tam .k-tablo-kutu { flex: 3 1 0; height: auto; min-height: 90px; }
   .k-tam .k-sepet { flex: 2 1 0; min-height: 80px; overflow: auto; margin-top: 8px; }
+  .k-tam .k-sepet.panelli { flex: 5 1 0; min-height: 205px; }
+  .k-tam .k-tablo-kutu:has(+ .panelli) { min-height: 56px; }
   .k-tam .k-sag .k-toplam { padding-block: 6px; flex-shrink: 0; }
   .k-tam > .k-mesaj { margin: 0 16px 6px; padding: 5px 12px; }
   .k-tam > .k-alt { padding: 0 16px 8px; gap: 16px; flex-wrap: nowrap; }

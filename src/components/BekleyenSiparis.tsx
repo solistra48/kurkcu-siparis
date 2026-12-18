@@ -3,37 +3,53 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, tarih, dakikaGecti, hataMetni, telefonGoster } from '../lib/format'
 
 type Detay = {
-  id: number; fis_no: number; durum: string; olusturuldu: string; ileri_tarih: string | null; notlar: string | null
-  urunler: string | null; tutar: number; odeme_durumu: string; plasiyer_id: number | null
+  id: number; fis_no: number; durum: string; olusturuldu: string; ileri_tarih: string | null; notlar: string | null; urunler: string | null; tutar: number
+  odeme_durumu: string; plasiyer_id: number | null; musteri: string; adres: string | null; semt: string | null; telefon: string | null; arayan_numara: string | null; tip: string
 }
 type Plasiyer = { ad: string; telefon: string | null }
+type Veri = { d: Detay; pl: Plasiyer | null; aramalar: string[]; bekleyen: number; sira: number; kontrol: Date }
 
-const durumAd = (d: string) => (d === 'yolda' ? 'Yolda' : 'Henüz çıkmadı')
+const TEKRAR_DK = 2 // aynı sipariş için bu süre içinde ikinci bildirim gitmez (siparis_tekrar_aradi)
 const odemeAd = (o: string) => (o === 'cari' ? 'Cari' : o === 'tahsil_edildi' ? 'Ödendi' : 'Tahsil edilecek')
+// İleri tarihli sipariş, zamanı gelince sıraya girer
+const baslangic = (d: { olusturuldu: string; ileri_tarih: string | null }) => (d.ileri_tarih && new Date(d.ileri_tarih) > new Date(d.olusturuldu) ? d.ileri_tarih : d.olusturuldu)
+const sure = (dk: number) => [dk >= 1440 && `${Math.floor(dk / 1440)} gün`, dk >= 60 && `${Math.floor((dk % 1440) / 60)} saat`, `${dk % 60} dk`].filter(Boolean).join(' ')
 
-// Arayan müşterinin bekleyen siparişlerinin ayrıntısı: ne zaman verildi, kim götürüyor, kaç kez tekrar aradı
-export function BekleyenSiparisler({ idler, klasik, arayan }: { idler: number[]; klasik?: boolean; arayan?: string | null }) {
-  return <>{idler.map((id) => <Panel key={id} id={id} klasik={klasik} arayan={arayan} />)}</>
+// Müşteri tekrar aradığında: bekleyen siparişi ne zaman alınmış, kim götürüyor, plasiyerin kaçıncı sırasında
+export function BekleyenSiparisler({ idler, arayan }: { idler: number[]; arayan?: string | null }) {
+  return <>{idler.map((id) => <Panel key={id} id={id} arayan={arayan} />)}</>
 }
 
-function Panel({ id, klasik, arayan }: { id: number; klasik?: boolean; arayan?: string | null }) {
-  const [d, setD] = useState<Detay | null>(null)
-  const [pl, setPl] = useState<Plasiyer | null>(null)
-  const [aramalar, setAramalar] = useState<string[]>([])
-  const [mesaj, setMesaj] = useState('')
+function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
+  const [v, setV] = useState<Veri | null>(null)
+  const [hata, setHata] = useState('')
+  const [bekle, setBekle] = useState(false)
+  const [bildirildi, setBildirildi] = useState<string | null>(null)
+  const [kapali, setKapali] = useState(false)
+  const [, setTik] = useState(0)
+  useEffect(() => { const t = setInterval(() => setTik((x) => x + 1), 30_000); return () => clearInterval(t) }, [])
 
   const yukle = useCallback(async () => {
     const [s, u] = await Promise.all([
-      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, plasiyer_id').eq('id', id).maybeSingle(),
+      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni', 'yolda']).maybeSingle(),
       sb.from('siparis_uyari').select('zaman').eq('siparis_id', id).order('zaman'),
     ])
-    if (s.error) { hataKaydet(s.error); return }
-    const det = s.data as Detay | null
-    setD(det); setAramalar((u.data ?? []).map((x) => x.zaman as string))
-    if (det?.plasiyer_id) {
-      const p = await sb.from('plasiyer').select('ad, telefon').eq('id', det.plasiyer_id).maybeSingle()
-      setPl(p.data as Plasiyer | null)
-    } else setPl(null)
+    if (s.error || u.error) { hataKaydet(s.error ?? u.error); setHata(hataMetni(s.error ?? u.error)); return }
+    const d = s.data as Detay | null
+    if (!d) { setV(null); return } // teslim ya da iptal edildi
+    let pl: Plasiyer | null = null, bekleyen = 0, sira = 0
+    if (d.plasiyer_id) {
+      const [p, l] = await Promise.all([
+        sb.from('plasiyer').select('ad, telefon').eq('id', d.plasiyer_id).maybeSingle(),
+        sb.from('plasiyer_siparisleri').select('id, olusturuldu, ileri_tarih').eq('plasiyer_id', d.plasiyer_id).in('durum', ['yeni', 'yolda']),
+      ])
+      if (p.error || l.error) { hataKaydet(p.error ?? l.error); setHata(hataMetni(p.error ?? l.error)); return }
+      pl = p.data as Plasiyer | null
+      const liste = (l.data ?? []) as { id: number; olusturuldu: string; ileri_tarih: string | null }[]
+      liste.sort((a, b) => +new Date(baslangic(a)) - +new Date(baslangic(b)) || a.id - b.id)
+      bekleyen = liste.length; sira = liste.findIndex((x) => x.id === id) + 1
+    }
+    setHata(''); setV({ d, pl, aramalar: (u.data ?? []).map((x) => x.zaman as string), bekleyen, sira, kontrol: new Date() })
   }, [id])
   useEffect(() => {
     yukle()
@@ -45,31 +61,50 @@ function Panel({ id, klasik, arayan }: { id: number; klasik?: boolean; arayan?: 
   }, [id, yukle])
 
   const tekrarAradi = async () => {
+    setBekle(true); setHata('')
     const { error } = await sb.rpc('siparis_tekrar_aradi', { p_siparis: id, p_arayan: arayan ?? null })
-    if (error) { hataKaydet(error); setMesaj(hataMetni(error)); return }
-    setMesaj('Plasiyere bildirildi.'); yukle()
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setBildirildi(new Date().toISOString()); yukle()
   }
 
-  if (!d) return null
-  const dk = dakikaGecti(d.ileri_tarih && new Date(d.ileri_tarih) > new Date(d.olusturuldu) ? d.ileri_tarih : d.olusturuldu)
+  if (kapali) return null
+  if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={yukle}>Tekrar dene</button></div> : null
+  const { d, pl, aramalar } = v
+  const dk = dakikaGecti(baslangic(d))
   const bugun = new Date(d.olusturuldu).toDateString() === new Date().toDateString()
+  // Bildirim az önce gittiyse (bu ekrandan ya da başka bilgisayardan) düğme iki dakika bekler
+  const son = [bildirildi, aramalar[aramalar.length - 1]].filter((x): x is string => !!x).sort().pop()
+  const yeniGitti = !!son && Date.now() - new Date(son).getTime() < TEKRAR_DK * 60_000
+  const numara = arayan ?? d.arayan_numara ?? d.telefon
   return (
-    <div className={klasik ? 'k-uyari turuncu bekleyen' : 'uyari turuncu bekleyen'}>
-      <div className="b-ust">
-        <b>Bekleyen sipariş · fiş {d.fis_no}</b>
-        <span className={`etiket ${dk >= 45 ? 'kirmizi' : ''}`}>{durumAd(d.durum)} · {dk} dk</span>
+    <section className="arayan-siparis" aria-label="Arayanın siparişi">
+      <div className="as-ust">
+        <div><b>{d.tip === 'ariza' ? 'Arayanın arıza kaydı' : 'Arayanın siparişi'}</b><small>Adres: {[d.adres, d.semt].filter(Boolean).join(' · ') || 'yazılmamış'}</small></div>
+        <span>{telefonGoster(numara)}</span>
+        <button className="as-kapat" onClick={() => setKapali(true)} aria-label="Paneli kapat" title="Paneli kapat">✕</button>
       </div>
-      <div className="b-satirlar">
-        <span>Sipariş:</span><b>{bugun ? '' : `${tarih(d.olusturuldu)} `}{saat(d.olusturuldu)}{d.ileri_tarih ? ` (ileri tarih: ${tarih(d.ileri_tarih)} ${saat(d.ileri_tarih)})` : ''}</b>
-        <span>Ürünler:</span><b>{d.urunler} · {tl(d.tutar)} · {odemeAd(d.odeme_durumu)}</b>
-        <span>Plasiyer:</span><b>{pl ? <>{pl.ad}{pl.telefon && <> · <a href={`tel:${pl.telefon}`}>{telefonGoster(pl.telefon)}</a></>}</> : 'Atanmamış'}</b>
-        {d.notlar && <><span>Not:</span><b>{d.notlar}</b></>}
-        <span>Aramalar:</span>
-        <b>{saat(d.olusturuldu)} sipariş{aramalar.map((z) => ` · ${saat(z)} tekrar aradı`).join('')}{aramalar.length > 1 ? ` (${aramalar.length} kez)` : ''}</b>
+      <div className="as-govde">
+        <div className="as-kim">
+          <b>{d.musteri}</b>
+          <span>Plasiyer: {pl ? pl.ad.toLocaleUpperCase('tr-TR') : 'ATANMAMIŞ'}{pl?.telefon && <> · <a href={`tel:${pl.telefon}`}>{telefonGoster(pl.telefon)}</a></>}</span>
+          <small>Fiş: {d.fis_no} · {tarih(d.olusturuldu)} {saat(d.olusturuldu)}{d.semt ? ` · ${d.semt}` : ''}</small>
+          {d.ileri_tarih && <small>İleri tarihli: {tarih(d.ileri_tarih)} {saat(d.ileri_tarih)}</small>}
+        </div>
+        <div className="as-durum">
+          <strong>{d.tip === 'ariza' ? 'Kayıt' : 'Sipariş'} {sure(dk)} önce alınmış{d.durum === 'yolda' ? ', yolda' : ''}</strong>
+          {pl && <div><span>Plasiyerin {v.bekleyen} bekleyen siparişi var.</span><b>Müşteri saat sırasına göre {v.sira}. sırada.</b></div>}
+          {d.tip !== 'ariza' && <span>{d.urunler} · {tl(d.tutar)} · {odemeAd(d.odeme_durumu)}</span>}
+          {d.notlar && <span>Not: {d.notlar}</span>}
+          {aramalar.length > 0 && <span>Tekrar aradı: {aramalar.map((z) => (bugun ? saat(z) : `${tarih(z)} ${saat(z)}`)).join(', ')}{aramalar.length > 1 ? ` (${aramalar.length} kez)` : ''}</span>}
+        </div>
       </div>
-      <div>
-        {mesaj ? <b>{mesaj}</b> : <button className={klasik ? 'k-btn kirmizi' : 'dugme'} style={{ padding: klasik ? '3px 10px' : '5px 10px', fontSize: 12 }} onClick={tekrarAradi}>Tekrar aradı, plasiyere bildir</button>}
+      {hata && <b>{hata}</b>}
+      <div className="as-dugmeler">
+        <button className="as-dugme" onClick={yukle}>Tekrar kontrol et</button>
+        <button className="as-dugme ana" disabled={bekle || yeniGitti || !pl} onClick={tekrarAradi}>{!pl ? 'Plasiyer atanmamış' : bekle ? 'Gönderiliyor…' : yeniGitti ? `✓ Plasiyere bildirildi · ${saat(son!)}` : '📞 Tekrar aradı, plasiyere bildir'}</button>
       </div>
-    </div>
+      <small>Sıra, alınma saatine göredir; teslimat rotası değişebilir. Son kontrol: {v.kontrol.toLocaleTimeString('tr-TR')}</small>
+    </section>
   )
 }
