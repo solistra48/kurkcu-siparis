@@ -59,3 +59,28 @@
 .k-tablo tfoot td { background: #2C3E50; color: #fff; font-weight: 700; padding: 8px 6px; text-align: right; }
 .k-tablo.sol tfoot td:first-child, .k-tablo.kasa tfoot td:first-child { text-align: left; }
 .k-hesap { display: flex; justify-content: space-between; align-items: baseline; }
+
+/* Sipariş Yönetimi */
+.k-yonetim { background: #F1F3F5; }
+.k-arac { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 20px 0; }
+.k-arac .k-kutu { width: auto; }
+.k-ara { margin-left: auto; font-weight: 700; font-size: 13px; }
+.k-yonetim > .k-mesaj { margin: 10px 20px 0; }
+.k-liste { margin: 10px 20px 0; background: #fff; border: 1px solid #D5DAE0; overflow: auto; flex: 1; max-height: calc(100vh - 260px); min-height: 240px; }
+.k-liste > .k-tablo { font-size: 13px; }
+.k-liste > .k-tablo > thead { position: sticky; top: 0; z-index: 2; }
+.k-liste thead th { white-space: nowrap; }
+.k-liste th button { background: none; border: none; color: inherit; font: inherit; padding: 0; cursor: pointer; white-space: nowrap; }
+.k-tablo .k-suz th { background: #E2E5E8; padding: 4px; }
+.k-suz .k-kutu { height: 26px; padding: 2px 6px; font-size: 12px; min-width: 64px; }
+.k-isaret { width: 34px; }
+.k-tablo tr.d-teslim td { background: #EDF8F1; }
+.k-tablo tr.d-iptal td { color: #8A929C; text-decoration: line-through; }
+.k-tablo tr.secili td { background: #D6E7FA; }
+.k-detay > td { background: #F8F9FB; text-align: left !important; }
+.k-yonetim > .k-toplam { margin: 0 20px 14px; justify-content: space-between; gap: 20px; }
+@media print {
+  .k-yonetim .k-arac, .k-yonetim .k-suz, .k-yonetim .k-isaret { display: none; }
+  .k-yonetim .k-liste { max-height: none; overflow: visible; border: none; margin: 0; }
+  .k-liste > .k-tablo { font-size: 10px; }
+}

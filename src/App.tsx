@@ -5,6 +5,7 @@ import { hataMetni } from './lib/format'
 import Giris from './pages/Giris'
 import SiparisAl from './pages/SiparisAl'
 import SiparisAlKlasik from './pages/SiparisAlKlasik'
+import SiparisYonetimi from './pages/SiparisYonetimi'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
 import BorcluListesi from './pages/Borclu'
@@ -27,12 +28,12 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-type Sayfa = 'siparis' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri' | 'talep' | 'alis'
+type Sayfa = 'siparis' | 'yonetim' | 'pano' | 'kasa' | 'depo' | 'plasiyer' | 'gunsonu' | 'borclu' | 'fis' | 'rapor' | 'tanim' | 'musteri' | 'talep' | 'alis'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
-  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : location.hash === '#talep' ? 'talep' : location.hash === '#alis' ? 'alis' : 'siparis'))
+  const [sayfa, setSayfa] = useState<Sayfa>(() => (location.hash === '#yonetim' ? 'yonetim' : location.hash === '#pano' ? 'pano' : location.hash === '#kasa' ? 'kasa' : location.hash === '#depo' ? 'depo' : location.hash === '#plasiyer' ? 'plasiyer' : location.hash === '#gunsonu' ? 'gunsonu' : location.hash === '#borclu' ? 'borclu' : location.hash === '#fis' ? 'fis' : location.hash === '#rapor' ? 'rapor' : location.hash === '#tanim' ? 'tanim' : location.hash === '#musteri' ? 'musteri' : location.hash === '#talep' ? 'talep' : location.hash === '#alis' ? 'alis' : 'siparis'))
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
   const [komutAcik, setKomutAcik] = useState(false)
@@ -89,6 +90,7 @@ export default function App() {
         <nav className="menu">
           {!sadecePlasiyer && <>
             <button className={sayfa === 'siparis' ? 'acik' : ''} onClick={() => setSayfa('siparis')}>Sipariş Al</button>
+            <button className={sayfa === 'yonetim' ? 'acik' : ''} onClick={() => setSayfa('yonetim')}>Sipariş Yönetimi</button>
             <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => setSayfa('pano')}>Pano</button>
             <button className={sayfa === 'musteri' ? 'acik' : ''} onClick={() => setSayfa('musteri')}>Müşteri Yönetimi</button>
             <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => setSayfa('kasa')}>Günlük Kasa</button>
@@ -115,7 +117,8 @@ export default function App() {
           <button onClick={() => sb.auth.signOut()}>Çıkış</button>
         </div>
       </header>
-      {sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
+      {sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
+        : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
