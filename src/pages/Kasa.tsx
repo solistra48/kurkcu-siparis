@@ -92,7 +92,7 @@ export default function Kasa() {
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen). Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
 
         {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} />}
-        {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} />}
+        {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
 
         <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, color: '#2C3E50', marginTop: 10 }}>STOK RAPORU</h2>
         <div style={{ background: '#fff', padding: 12, textAlign: 'center', fontSize: 13 }}>Depo stok hareketleri (devir, giren, transfer, zayi, satılan, kalan) bir sonraki adımda eklenecek.</div>
@@ -102,7 +102,16 @@ export default function Kasa() {
   )
 }
 
-function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void }) {
+function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; personel: Satir[]; poslar: string[] }) {
+  const [banka, setBanka] = useState('')
+  useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBanka(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan) : '')) }, [gun, hesap.kapandi])
+  const bankaTutar = Number(banka.replace(/\./g, '').replace(',', '.')) || 0
+  const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
+  const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
+  const bankaKaydet = async () => {
+    const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, bankaya_yatan: bankaTutar }, { onConflict: 'gun' })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) }
+  }
   const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
   const [m, setM] = useState({ kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit', plasiyer_id: '' })
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
@@ -114,7 +123,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
 
   const sayilan = useMemo(() => KUPURLER.reduce((x, k) => x + k * (kupur[String(k)] ?? 0), 0), [kupur])
   const kapali = !!hesap.kapandi
-  const fark = sayilan - Number(hesap.olmasi_gereken)
+  const nakitGiren = Number(hesap.olmasi_gereken) - Number(hesap.devir)
+  const fark = sayilan - nakitGiren
+  const kasaKalan = Number(hesap.devir) + sayilan - bankaTutar
 
   const masrafEkle = async () => {
     const tutar = Number(m.tutar.replace(/\./g, '').replace(',', '.'))
@@ -130,9 +141,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
     if (error) setHata(hataMetni(error)); else yenile()
   }
   const kapat = async () => {
-    if (!confirm(`Kasa ${sayi(sayilan)} ₺ sayılan tutarla kapatılsın mı? Bu tutar sonraki günün devri olur.${fark ? ` Fark: ${sayi(fark)} ₺` : ''}`)) return
+    if (!confirm(`Kasa kapatılsın mı? Ertesi güne devir: ${sayi(kasaKalan)} ₺${fark ? ` · Nakit farkı: ${sayi(fark)} ₺` : ''}`)) return
     const { data: u } = await sb.auth.getUser()
-    const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, sayilan, kupurler: kupur, kapatan: u.user?.id, kapandi: new Date().toISOString() })
+    const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, sayilan: kasaKalan, kupurler: kupur, bankaya_yatan: bankaTutar, kapatan: u.user?.id, kapandi: new Date().toISOString() })
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yenile()
   }
   const ac = async () => {
@@ -172,8 +183,10 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
             <tfoot><tr><td colSpan={4}>TOPLAM</td><td>{sayi(masraflar.reduce((x, y) => x + Number(y.tutar), 0))}</td><td></td></tr></tfoot>
           </table>
         </div>
+        <KalemOzeti kalemler={kalemler} masraflar={masraflar} />
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         <SatisDisi gun={gun} yenile={yenile} />
+        <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam })}>⬇ Excel (akşam hesap düzeni)</button>
       </section>
 
       <section style={{ flex: '1 1 320px', maxWidth: 400, background: '#fff', border: '2px solid #2C3E50', padding: 14, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#2C3E50' }}>
@@ -184,8 +197,13 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
         {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
         <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
         {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
-        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Kasada olması gereken</span><b style={{ fontSize: 18 }}>{sayi(hesap.olmasi_gereken)}</b></div>
-        <div style={{ fontWeight: 700, marginTop: 6 }}>Küpür sayımı</div>
+        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Bankaya yatması gereken</span><b style={{ fontSize: 16 }}>{sayi(hesap.olmasi_gereken)}</b></div>
+        <div className="k-hesap" style={{ color: '#991B1B', alignItems: 'center' }}><span>− Bankaya yatan</span>
+          <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" disabled={kapali} placeholder="0" value={banka} onChange={(e) => setBanka(e.target.value)} onBlur={bankaKaydet} aria-label="Bankaya yatan" /></div>
+        <div className="k-hesap"><span>Ertesi güne devir</span><b style={{ fontSize: 18 }}>{sayi(kapali ? Number(hesap.sayilan) : kalmasiGereken)}</b></div>
+        <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
+        <div style={{ fontWeight: 700, marginTop: 6 }}>Günün nakdi · küpür sayımı</div>
+        <div className="k-hesap"><span>Nakit kasaya giren (masraf düşülmüş)</span><b>{sayi(nakitGiren)}</b></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
           {KUPURLER.map((k) => (
             <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -199,7 +217,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile }: { gun: string; hesap: Kas
         <div className="k-hesap" style={{ padding: '6px 8px', background: fark === 0 ? '#E7F5EC' : '#FDE8E8', color: fark === 0 ? '#166534' : '#991B1B' }}>
           <span>Fark</span><b>{fark === 0 ? 'Tamam' : `${fark > 0 ? '+' : ''}${sayi(fark)}`}</b></div>
         {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ Günü kapat</button>}
-        <span style={{ fontSize: 12 }}>Devir, kapanan son günün sayılan tutarından gelir (pazar atlanır).</span>
+        <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
       </section>
     </div>
   )
@@ -434,4 +452,65 @@ function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
     </>
   )
+}
+
+function KalemOzeti({ kalemler, masraflar }: { kalemler: { id: number; ad: string }[]; masraflar: Masraf[] }) {
+  const toplam = (ad: string) => masraflar.filter((m) => m.kalem?.ad === ad).reduce((x, m) => x + Number(m.tutar), 0)
+  const adlar = Array.from(new Set([...kalemler.map((k) => k.ad), ...masraflar.map((m) => m.kalem?.ad ?? '')])).filter(Boolean)
+  return (
+    <div style={{ background: '#fff', padding: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '2px 18px', fontSize: 13, color: '#2C3E50' }}>
+      {adlar.map((ad) => { const t = toplam(ad); return <div key={ad} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #D5DAE0', opacity: t ? 1 : 0.55 }}><span>{ad}</span><b>{t ? sayi(t) : '–'}</b></div> })}
+    </div>
+  )
+}
+
+async function hesapExcel(a: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; kalemler: { id: number; ad: string }[]; personel: Satir[]; poslar: string[]; banka: number; kupur: Record<string, number>; sayilan: number; kartToplam: number }) {
+  const XLSX = await import('xlsx-js-style')
+  const kalin = { font: { bold: true } }
+  const para = (v: number) => ({ v, t: 'n', s: { numFmt: '#,##0.00' } })
+  const grid: unknown[][] = []
+  const yaz = (r: number, c: number, v: unknown) => { while (grid.length <= r) grid.push([]); grid[r][c] = v }
+  const tarihStr = new Date(a.gun).toLocaleDateString('tr-TR')
+  yaz(0, 7, { v: tarihStr, s: { font: { bold: true, sz: 13 } } })
+  ;['PERSONEL ADI', 'NAKİT', 'K.KART'].forEach((t, i) => yaz(1, i, { v: t, s: kalin }))
+  yaz(1, 4, { v: 'MASRAFLAR', s: kalin }); yaz(1, 7, { v: 'KASA ÖZETİ', s: kalin })
+  let r = 2
+  let nakitTop = 0, kartTop = 0
+  for (const p of a.personel) {
+    const kart = a.poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0)
+    nakitTop += Number(p.nakit); kartTop += kart
+    yaz(r, 0, p.personel.toLocaleUpperCase('tr-TR')); yaz(r, 1, para(Number(p.nakit))); yaz(r, 2, para(kart)); r++
+  }
+  yaz(r + 1, 0, { v: 'TOPLAMLAR', s: kalin }); yaz(r + 1, 1, para(nakitTop)); yaz(r + 1, 2, para(kartTop))
+  // masraflar kalem kalem
+  const adlar = Array.from(new Set([...a.kalemler.map((k) => k.ad), ...a.masraflar.map((m) => m.kalem?.ad ?? '')])).filter(Boolean)
+  let m = 2; let mTop = 0
+  for (const ad of adlar) {
+    const t = a.masraflar.filter((x) => x.kalem?.ad === ad).reduce((x, y) => x + Number(y.tutar), 0)
+    mTop += t; yaz(m, 4, ad); if (t) yaz(m, 5, para(t)); m++
+  }
+  yaz(m, 4, { v: 'TOPLAMLAR', s: kalin }); yaz(m, 5, para(mTop)); m++
+  for (const x of a.masraflar.filter((x) => x.aciklama)) { yaz(m, 4, x.aciklama); yaz(m, 5, para(Number(x.tutar))); m++ }
+  // kasa özeti
+  const h = a.hesap
+  const nakitGiren = Number(h.olmasi_gereken) - Number(h.devir)
+  const ozet: [string, number][] = [
+    ['KASA DEVRİ', Number(h.devir)], ['NAKİT KASAYA GİREN', nakitGiren], ['KREDİ K. KASAYA GİREN', a.kartToplam],
+    ['TOPLAM', Number(h.devir) + nakitGiren + a.kartToplam], ['', 0],
+    ['BANKAYA YATMASI GEREKEN', Number(h.olmasi_gereken)], ['BANKAYA YATAN', a.banka], ['', 0],
+    ['ERTESİ GÜNE DEVİR', Number(h.devir) + a.sayilan - a.banka], ['SAYILAN NAKİT', a.sayilan],
+  ]
+  ozet.forEach(([t, v], i) => { if (t) { yaz(2 + i, 7, t); yaz(2 + i, 8, para(v)) } })
+  // küpür
+  yaz(10, 14, { v: 'ADET', s: kalin }); yaz(10, 15, { v: 'TOPLAM', s: kalin })
+  ;[200, 100, 50, 20, 10, 5, 1, 0.5].forEach((k, i) => { const n = a.kupur[String(k)] ?? 0; yaz(11 + i, 13, k); yaz(11 + i, 14, n || ''); yaz(11 + i, 15, para(n * k)) })
+  yaz(19, 15, para(a.sayilan))
+  const satir = grid.map((g) => Array.from({ length: Math.max(16, g.length) }, (_, i) => g[i] ?? ''))
+  const ws = XLSX.utils.aoa_to_sheet(satir as never)
+  ws['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 3 }, { wch: 28 }, { wch: 12 }, { wch: 3 }, { wch: 26 }, { wch: 14 }]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, String(new Date(a.gun).getDate()))
+  const url = URL.createObjectURL(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  const l = document.createElement('a'); l.href = url; l.download = `${String(new Date(a.gun).getDate()).padStart(2, '0')}_Hesap.xlsx`; l.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
 }

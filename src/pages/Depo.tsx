@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { saat, hataMetni, tarih } from '../lib/format'
+import SayimOzeti from './SayimOzeti'
 
 type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
 type Urun = { id: number; ad: string; sira: number }
@@ -38,7 +39,7 @@ export default function DepoSayfa() {
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
   const [yonetici, setYonetici] = useState(false)
-  const [sekme, setSekme] = useState<'sayim' | 'tum'>('sayim')
+  const [sekme, setSekme] = useState<'sayim' | 'tum' | 'ozet'>('sayim')
 
   useEffect(() => {
     (async () => {
@@ -55,7 +56,7 @@ export default function DepoSayfa() {
       setYonetici(yon)
       const kendi = dl.find((x) => p?.plasiyer_id && x.plasiyer_id === p.plasiyer_id)
       setDepo(kendi?.id ?? (yon ? '' : dl[0]?.id ?? ''))
-      if (yon && !kendi) setSekme('tum')
+      if (yon && !kendi) setSekme('ozet')
     })()
   }, [])
 
@@ -79,12 +80,15 @@ export default function DepoSayfa() {
         </select>
       </div>
       {yonetici && (
-        <div className="secim" style={{ maxWidth: 360 }}>
+        <div className="secim" style={{ maxWidth: 520 }}>
+          <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>
           <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>
           <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>Seçili depo</button>
         </div>
       )}
-      {sekme === 'tum' && yonetici
+      {sekme === 'ozet' && yonetici
+        ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
+        : sekme === 'tum' && yonetici
         ? <TumDepolar gun={gun} depolar={depolar} ac={depoAc} />
         : depo ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={depolar.find((x) => x.id === depo)!} depolar={depolar} urunler={urunler} yonetici={yonetici} />
         : <p className="soluk">Sayım girmek için depo seçin.</p>}
