@@ -159,3 +159,29 @@
   .k-siparis.k-tam > .k-govde { flex: 0 1 auto; }
   .k-siparis .k-sag { contain: size; }
 }
+
+/* Depo Fişleri */
+.k-fis { background: #fff; }
+.k-fis-sekme { background: #E9ECEF; padding: 0 16px; border: none; }
+.k-fis .k-kutu { height: 28px; border-radius: 0; font-size: 13px; padding: 2px 6px; }
+.k-fis-govde { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+.k-fis-govde[hidden] { display: none; }
+.k-fis-ust { display: grid; grid-template-columns: max-content minmax(120px, 1.1fr) max-content minmax(110px, .7fr) max-content minmax(150px, 1.2fr) max-content minmax(150px, 1.5fr); gap: 8px 12px; align-items: center; border: 1px solid #2C3E50; margin: 8px 16px 0; padding: 10px 14px; flex-shrink: 0; }
+.k-fis-ust > label { font-weight: 700; font-size: 12.5px; text-align: right; }
+.k-fis-ara { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding-top: 8px; border-top: 2px solid #2C3E50; flex-shrink: 0; }
+.k-fis-ara .k-kutu { height: 32px; border-color: #2C3E50; }
+.k-stok { z-index: 6; top: 33px; background: #F1F3F5; }
+.k-stok button { background: none; padding: 4px 8px; gap: 6px; border: none; }
+.k-stok button b { color: #E00000; }
+.k-fis-tablo { font-size: 13px; }
+.k-fis-tablo .sol { text-align: left; }
+.k-fis-tablo th { border-left: 1px solid #43566B; }
+.k-fis-tablo td { padding: 3px 8px; }
+.k-fis-tablo .k-kutu { width: 92px; height: 25px; text-align: center; font-weight: 700; }
+.k-fis-tablo .k-kutu.asan { border-color: #B91C1C; color: #B91C1C; background: #FDE8E8; }
+.k-fis-tablo .k-btn { padding: 2px 10px; font-size: 12.5px; }
+.k-tablo .k-bolum td { background: #DCE3EA; color: #2C3E50; font-weight: 700; text-align: left; font-size: 12.5px; }
+.k-fis-toplam { margin: 0 16px 12px; align-items: center; gap: 24px; flex-shrink: 0; padding: 8px 14px; }
+.k-fis-toplam > span:first-child { margin-left: auto; }
+.k-fis-toplam .k-btn { min-height: 34px; padding: 4px 18px; font-size: 14.5px; }
+@media (max-width: 1099px) { .k-fis-ust { grid-template-columns: max-content 1fr; } .k-fis-toplam { flex-wrap: wrap; } }
