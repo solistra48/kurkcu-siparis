@@ -297,7 +297,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
 }
 
 // ---------- Kasa Raporu ----------
-type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; veresiye: number; cariden_tahsil: number; masraf: number; toplam_tahsilat: number }
+type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number; toplam_tahsilat: number }
 export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
   const [gun, setGun] = useState(gunIst())
   const [k, setK] = useState<KasaSatir | null>(null)
@@ -328,6 +328,7 @@ export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
           <div className="m-ksatir"><span>Teslim edilen</span><b>{adet.teslim} sipariş{adet.ort != null ? ` · ort. ${adet.ort} dk` : ''}</b></div>
           {satir('Ciro', Number(k?.ciro ?? 0))}
           {satir('Veresiye (cari)', Number(k?.veresiye ?? 0))}
+          {Number(k?.fazla) > 0 && satir('Fazla alınan', Number(k?.fazla))}
         </div>
         <div className="m-kbaslik">Tahsilatlar</div>
         <div className="m-kkutu">

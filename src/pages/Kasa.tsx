@@ -3,7 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import './klasik.css'
 
-type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number }
+type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number; fazla?: number }
 type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number; diger_giris: number; diger_cikis: number }
 type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null; plasiyer: { ad: string } | null }
 
@@ -68,28 +68,28 @@ export default function Kasa() {
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
               {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
-              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>
             </tr></thead>
             <tbody>
               {gorunen.map((s) => (
                 <tr key={s.plasiyer_id}>
                   <td>{s.personel.toLocaleUpperCase('tr-TR')}</td><td>{sayi(s.ciro)}</td><td>{sayi(s.nakit)}</td><td>{sayi(s.banka)}</td><td>{sayi(s.cek)}</td><td>{sayi(s.indirim)}</td>
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
-                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}</td>
+                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
                 </tr>
               ))}
-              {satirlar && gorunen.length === 0 && <tr><td colSpan={13 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
+              {satirlar && gorunen.length === 0 && <tr><td colSpan={14 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
             </tbody>
             {gorunen.length > 0 && <tfoot><tr>
               <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
               {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
-              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>
             </tr></tfoot>}
           </table>
         </div>
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Balans = toplam tahsilat − ciro (eksi: veresiyeye yazılan, artı: eski borçtan tahsil edilen). Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
 
         {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} />}
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
