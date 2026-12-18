@@ -216,7 +216,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn turuncu" onClick={() => setIleriAcik((x) => !x)}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
           <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
-          <button className="k-btn" style={{ background: '#128C4A' }} disabled={!musteri} onClick={() => setPencere('whatsapp')}>WhatsApp</button>
+          <button className="k-btn" style={{ background: '#128C4A' }} disabled={!musteri} onClick={() => setPencere('whatsapp')} title="Müşteriyle WhatsApp'ta konuş">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }}><path fillRule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5.5h10v-1.6H7zm0 4h7v-1.6H7z" /></svg>WhatsApp</button>
           <button className="k-btn turuncu" disabled={!musteri} onClick={() => setPencere('yeniAdres')}>+ Yeni Adres</button>
           <button className="k-btn mavi" disabled={!adres} onClick={() => setPencere('adresDuzenle')}>Adres Düzenle</button>
         </div>
