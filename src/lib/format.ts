@@ -27,6 +27,7 @@ export const hataMetni = (e: unknown) => {
   return m
 }
 
+// "1.750" → 1750, "1750,50" → 1750.5, "1750.5" → 1750.5
 export const sayiOku = (v: string) => {
   const t = v.trim().replace(/\s|₺/g, '')
   if (!t) return null

@@ -28,6 +28,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Sipariş Al', sayfa: 'siparis' },
     { ad: 'Müşteri Yönetimi', sayfa: 'musteri' },
     { ad: 'Sipariş Yönetimi', sayfa: 'yonetim' },
+    { ad: 'Tahsilat Yönetimi', sayfa: 'tahsilat' },
     { ad: 'Müşteri Grubu Tanımlama', sayfa: 'tanim', alt: 'mgrup' },
     { ad: 'Müşteri Grubu Fiyat Tanımlama', sayfa: 'tanim', alt: 'fiyat' },
     { ad: 'Müşteri Aramaları', sayfa: 'rapor', alt: 'arama' },

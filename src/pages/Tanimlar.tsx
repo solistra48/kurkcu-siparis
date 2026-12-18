@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl, tarih, saat } from '../lib/format'
+import { hataMetni, tl, tarih, saat, sayiOku } from '../lib/format'
 
 type Urun = {
   id: number; kod: string | null; ad: string; grup_id: number | null; normal_fiyat: number | null; alis_fiyati: number | null
@@ -14,14 +14,7 @@ type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'dige
 const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı – depo'], ['plasiyer', 'Plasiyer ve depolar'], ['diger', 'Masraf ve POS'], ['personel', 'Personel ve kullanıcılar']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
-// "1.750" → 1750, "1750,50" → 1750.5, "1750.5" → 1750.5
-const sayi = (v: string) => {
-  const t = v.trim().replace(/\s|₺/g, '')
-  if (!t) return null
-  const d = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d+\.\d{1,2}$/.test(t) ? t : t.replace(/\./g, '')
-  const n = Number(d)
-  return Number.isFinite(n) ? n : null
-}
+const sayi = sayiOku
 const kar = (u: { normal_fiyat: number | null; alis_fiyati: number | null }) =>
   u.normal_fiyat && u.alis_fiyati ? Math.round(((Number(u.normal_fiyat) - Number(u.alis_fiyati)) / Number(u.alis_fiyati)) * 1000) / 10 : null
 

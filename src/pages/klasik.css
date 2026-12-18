@@ -188,3 +188,11 @@
 .k-stok.k-sonuclar { max-height: min(560px, 62vh); }
 .k-stok button i { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #166534; }
 .k-stok-grup { position: sticky; top: 0; background: #2C3E50; color: #fff; font-weight: 700; font-size: 12px; padding: 4px 8px; }
+/* Tahsilat Yönetimi */
+.k-tah-toplam { flex-wrap: wrap; font-size: 14px; }
+.pencere.tah-pencere { width: min(860px, 96vw); max-width: none; max-height: 94vh; overflow: auto; }
+.tah-musteri { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; background: #EEF4FB; border: 1px solid #C7D9EE; border-radius: 10px; padding: 10px 12px; }
+.tah-musteri > b { font-size: 17px; flex: 1 1 200px; }
+.tah-alanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.tah-satirlar td { padding: 5px; }
+.tah-satirlar .k-kutu { width: 100%; }
