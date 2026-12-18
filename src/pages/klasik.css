@@ -100,7 +100,7 @@
   .k-tam .k-sekmeler button { padding: clamp(5px, .9vh, 12px) 12px; font-size: 12.5px; }
   /* Ürün listesi kendi boyu kadar; kalan bütün yer sepetin */
   .k-tam .k-tablo-kutu { flex: 0 1 auto; height: auto; min-height: 90px; }
-  .k-tam .k-sepet { flex: 1 0 34%; min-height: 80px; overflow: auto; margin-top: 8px; }
+  .k-tam .k-sepet { flex: 1 0 30%; min-height: 80px; overflow: auto; margin-top: 8px; }
   .k-tam .k-sepet.panelli { flex: 1 0 46%; min-height: 205px; }
   .k-tam .k-tablo-kutu:has(+ .panelli) { min-height: 56px; }
   .k-tam .k-sag .k-toplam { padding-block: 6px; flex-shrink: 0; }
@@ -125,8 +125,8 @@
 /* Alttaki düğmeler çubuğu doldurur */
 @media (min-width: 1100px) {
   .k-tam .k-cubuk { justify-content: stretch; }
-  .k-tam .k-cubuk .k-btn { flex: 1 1 auto; min-height: clamp(22px, 2.75vh, 27px); font-size: clamp(11.5px, .76vw, 14.5px); font-weight: 700; padding: 1px clamp(4px, .5vw, 12px); }
-  .k-tam .k-cubuk .k-kutu { flex: 1 1 80px; height: clamp(22px, 2.75vh, 27px); padding-block: 1px; }
+  .k-tam .k-cubuk .k-btn { flex: 1 1 auto; min-height: clamp(27px, 3.8vh, 38px); font-size: clamp(11.5px, .8vw, 15.5px); font-weight: 700; padding: 1px clamp(4px, .5vw, 12px); }
+  .k-tam .k-cubuk .k-kutu { flex: 1 1 80px; height: clamp(27px, 3.8vh, 38px); padding-block: 1px; }
   .k-magaza .k-cubuk .k-btn { min-height: clamp(38px, 5.4vh, 52px); font-size: 16px; }
 }
 
@@ -153,3 +153,9 @@
 .k-sekmeler button.k-urun-ara { background: #337AB7; color: #fff; }
 .k-sekmeler span.k-urun-ara { display: flex; align-items: center; padding: 2px 4px; }
 .k-sekmeler span.k-urun-ara .k-kutu { width: 190px; height: 28px; }
+
+/* Sipariş Al: sağ taraf soldaki form kadar uzar (alt kenarlar eşit), düğmeler hemen altında durur */
+@media (min-width: 1100px) and (min-height: 560px) {
+  .k-siparis.k-tam > .k-govde { flex: 0 1 auto; }
+  .k-siparis .k-sag { contain: size; }
+}

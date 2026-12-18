@@ -72,7 +72,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
 
   return (
-    <div className="klasik k-tam">
+    <div className="klasik k-tam k-siparis">
       <div className="k-baslik">Sipariş Al</div>
       {serit}
 
