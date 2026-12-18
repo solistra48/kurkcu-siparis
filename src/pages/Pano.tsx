@@ -7,7 +7,7 @@ import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDe
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
 export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
-type P = { id: number; ad: string; bolge: { ad: string } | null; depo?: { id: number }[] }
+type P = { id: number; ad: string; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
 const plasiyerDegis = (l: P[], id: number | null) => ({ plasiyer_id: id, depo_id: l.find((p) => p.id === id)?.depo?.map((d) => d.id).sort((a, b) => a - b)[0] ?? null })
 
@@ -37,7 +37,7 @@ export default function Pano() {
   useEffect(() => {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
-    sb.from('plasiyer').select('id, ad, bolge(ad), depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
+    sb.from('plasiyer').select('id, ad, depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
     const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setSaat((x) => x + 1), 30000)
@@ -100,7 +100,7 @@ export default function Pano() {
           <table className="liste">
             <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Ort. süre</th><th className="sag">En uzun</th><th className="sag">{GECIKME_DK} dk üstü</th><th className="sag">Tutar</th></tr></thead>
             <tbody>{ozet.map((x) => (
-              <tr key={x.p.id}><td><b>{x.p.ad}</b> <span className="soluk">· {x.p.bolge?.ad}</span></td>
+              <tr key={x.p.id}><td><b>{x.p.ad}</b> <span className="soluk">· {x.p.depo?.[0]?.ad}</span></td>
                 <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td>
                 <td className="sag">{perf[x.p.id]?.ort_dk != null ? `${perf[x.p.id].ort_dk} dk` : '—'}</td><td className="sag">{perf[x.p.id]?.en_uzun_dk != null ? `${perf[x.p.id].en_uzun_dk} dk` : '—'}</td>
                 <td className="sag" style={{ color: perf[x.p.id]?.gec_45 ? 'var(--kirmizi)' : undefined, fontWeight: 700 }}>{perf[x.p.id]?.gec_45 ?? 0}</td><td className="sag">{tl(x.tutar)}</td></tr>
@@ -117,12 +117,12 @@ export default function Pano() {
 
       {sekme !== 'teslim' && (
         <div className="pano-kolonlar">
-          {[...(atanmamis.length ? [{ id: 0, ad: 'Plasiyer atanmamış', bolge: null } as P] : []), ...plasiyerler].map((p) => {
+          {[...(atanmamis.length ? [{ id: 0, ad: 'Plasiyer atanmamış' } as P] : []), ...plasiyerler].map((p) => {
             const kartlar = bekleyen.filter((s) => (s.plasiyer_id ?? 0) === p.id)
             if (!kartlar.length && sekme === 'bekleyen') return null
             return (
               <div key={p.id} className="pano-kolon">
-                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.bolge?.ad}</span></div>
+                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.depo?.[0]?.ad}</span></div>
                 {kartlar.map((s) => <Kart key={s.id} s={s} plasiyerler={plasiyerler} guncelle={guncelle} teslim={() => setTeslimEdilen(s)} />)}
               </div>
             )

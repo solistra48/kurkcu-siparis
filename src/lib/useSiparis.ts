@@ -8,7 +8,7 @@ export type Semt = { id: number; ad: string; plasiyer_id: number | null }
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
 export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
-export type Plasiyer = { id: number; ad: string; bolge_id: number | null; bolge: { ad: string } | null; depo: { ad: string }[] }
+export type Plasiyer = { id: number; ad: string; depo: { ad: string }[] }
 export type GecmisSiparis = { id: number; fis_no: number; durum: string; olusturuldu: string; satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
 export type OdemeDurumu = 'tahsil_edilecek' | 'tahsil_edildi' | 'cari'
 export type Belge = 'belgesiz' | 'yazarkasa' | 'irsaliye' | 'fatura'
@@ -64,7 +64,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const aramaSirasi = useRef(0), sonAranan = useRef('')
 
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad), depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
+    sb.from('plasiyer').select('id, ad, depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
       .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
     sb.from('semt').select('id, ad, plasiyer_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))

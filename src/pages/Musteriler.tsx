@@ -76,7 +76,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
     const [k, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, vergi_dairesi, vergi_no, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(ad, bolge_id), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, vergi_dairesi, vergi_no, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(ad), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
     ])
     if (k.error) { hataKaydet(k.error); setHata(hataMetni(k.error)); return }

@@ -10,8 +10,8 @@ type Urun = {
 type Grup = { id: number; ad: string; sira: number }
 type MGrup = { id: number; ad: string }
 type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
-type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'bolge' | 'diger' | 'personel'
-const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı – depo'], ['plasiyer', 'Plasiyer ve depolar'], ['bolge', 'Bölge ve semtler'], ['diger', 'Masraf ve POS'], ['personel', 'Personel ve kullanıcılar']]
+type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'diger' | 'personel'
+const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı – depo'], ['plasiyer', 'Plasiyer ve depolar'], ['diger', 'Masraf ve POS'], ['personel', 'Personel ve kullanıcılar']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 // "1.750" → 1750, "1750,50" → 1750.5, "1750.5" → 1750.5
@@ -43,7 +43,6 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
         : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
         : sekme === 'semtpl' ? <SemtKullanici yonetici={yonetici} />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
-        : sekme === 'bolge' ? <Bolgeler yonetici={yonetici} />
         : sekme === 'personel' ? (yonetici ? <Personeller /> : <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>)
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
             <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
@@ -362,7 +361,7 @@ function BasitListe({ tablo, baslik, yonetici, aktifVar, aciklama }: { tablo: st
 }
 
 // ---------- Plasiyer ve depolar ----------
-type Pl = { id: number; ad: string; bolge_id: number | null; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean; talep_verir: boolean }
+type Pl = { id: number; ad: string; telefon: string | null; aktif: boolean; tur: string; hesap_verir: boolean; talep_verir: boolean }
 type Dp = { id: number; ad: string; plasiyer_id: number | null; ana_depo: boolean; tur: string; aktif: boolean }
 const PL_TUR: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', arac: 'Araç' }
 const DP_TUR: Record<string, string> = { plasiyer: 'Plasiyer deposu', ana: 'Ana depo', arac: 'Araç' }
@@ -370,13 +369,11 @@ const DP_TUR: Record<string, string> = { plasiyer: 'Plasiyer deposu', ana: 'Ana 
 function Plasiyerler({ yonetici }: { yonetici: boolean }) {
   const [pl, setPl] = useState<Pl[]>([])
   const [dp, setDp] = useState<Dp[]>([])
-  const [bolgeler, setBolgeler] = useState<Basit[]>([])
   const [yeniPl, setYeniPl] = useState('')
   const [yeniDp, setYeniDp] = useState('')
   const yukle = useCallback(() => {
     sb.from('plasiyer').select('*').order('id').then(({ data }) => setPl((data ?? []) as Pl[]))
     sb.from('depo').select('*').order('id').then(({ data }) => setDp((data ?? []) as Dp[]))
-    sb.from('bolge').select('id, ad').order('id').then(({ data }) => setBolgeler((data ?? []) as Basit[]))
   }, [])
   useEffect(yukle, [yukle])
   const { mesaj, calis } = useKaydet(yukle)
@@ -388,12 +385,11 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerler</h2>
         <table className="liste">
-          <thead><tr><th>Ad</th><th>Tür</th><th>Bölge</th><th>Telefon</th><th>Hesap verir</th><th>Talep fişi açar</th><th>Aktif</th></tr></thead>
+          <thead><tr><th>Ad</th><th>Tür</th><th>Telefon</th><th>Hesap verir</th><th>Talep fişi açar</th><th>Aktif</th></tr></thead>
           <tbody>{pl.map((p) => (
             <tr key={p.id} style={{ opacity: p.aktif ? 1 : 0.55 }}>
               <td><input className="giris-kutu" style={kucuk} disabled={d} defaultValue={p.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.ad && calis(sb.from('plasiyer').update({ ad: e.target.value.trim() }).eq('id', p.id))} /></td>
               <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.tur} onChange={(e) => calis(sb.from('plasiyer').update({ tur: e.target.value }).eq('id', p.id))}>{Object.entries(PL_TUR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-              <td><select className="giris-kutu" style={kucuk} disabled={d} value={p.bolge_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ bolge_id: Number(e.target.value) || null }).eq('id', p.id))}><option value="">—</option>{bolgeler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}</select></td>
               <td><input className="giris-kutu" style={kucuk} disabled={d} inputMode="tel" defaultValue={p.telefon ?? ''} onBlur={(e) => e.target.value.trim() !== (p.telefon ?? '') && calis(sb.from('plasiyer').update({ telefon: e.target.value.trim() || null }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.hesap_verir} onChange={(e) => calis(sb.from('plasiyer').update({ hesap_verir: e.target.checked }).eq('id', p.id))} /></td>
               <td><input type="checkbox" disabled={d} checked={p.talep_verir} onChange={(e) => calis(sb.from('plasiyer').update({ talep_verir: e.target.checked }).eq('id', p.id))} /></td>
@@ -494,7 +490,7 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
               )
             })}</tbody>
           </table>
-          <small className="soluk">Sipariş alırken semte göre bu kullanıcı kendiliğinden gelir. Turuncu satırların siparişi Dükkan Hesabı'na yazılır. Değişiklik sonraki siparişlerde geçerlidir, verilmiş siparişler değişmez.</small>
+          <small className="soluk">Sipariş alırken semte göre bu kullanıcı kendiliğinden gelir. Turuncu satırların siparişi Dükkan Hesabı'na yazılır. Değişiklik sonraki siparişlerde geçerlidir, verilmiş siparişler değişmez. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
         </div>
         <div className="kart">
           <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcının deposu hangisi?</h2>
@@ -521,39 +517,6 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
         </div>
       </div>
     </>
-  )
-}
-
-// ---------- Bölge ve semtler ----------
-function Bolgeler({ yonetici }: { yonetici: boolean }) {
-  const [semtler, setSemtler] = useState<{ id: number; ad: string; bolge_id: number | null }[]>([])
-  const [bolgeler, setBolgeler] = useState<Basit[]>([])
-  const yukle = useCallback(() => {
-    sb.from('semt').select('id, ad, bolge_id').order('ad').then(({ data }) => setSemtler(data ?? []))
-    sb.from('bolge').select('id, ad').order('id').then(({ data }) => setBolgeler((data ?? []) as Basit[]))
-  }, [])
-  useEffect(yukle, [yukle])
-  const { mesaj, calis } = useKaydet(yukle)
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, alignItems: 'start' }}>
-      <div className="kart">
-        <h2 style={{ fontSize: 16, margin: 0 }}>Semtler hangi bölgede?</h2>
-        {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
-        <table className="liste">
-          <thead><tr><th>Semt</th><th>Bölge</th></tr></thead>
-          <tbody>{semtler.map((x) => (
-            <tr key={x.id}>
-              <td><b>{x.ad}</b></td>
-              <td><select className="giris-kutu" style={{ padding: '4px 6px' }} disabled={!yonetici} value={x.bolge_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ bolge_id: Number(e.target.value) || null }).eq('id', x.id))}>
-                <option value="">Bölge seçin</option>{bolgeler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
-              </select></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        <small className="soluk">Bölge, borçlu listesi gibi raporlarda gruplamak içindir. Semte kimin gittiği 'Semt – kullanıcı – depo' sekmesinden seçilir.</small>
-      </div>
-      <BasitListe tablo="bolge" baslik="Bölgeler" yonetici={yonetici} aktifVar={false} aciklama="Plasiyerin bölgesi 'Plasiyer ve depolar' sekmesinden seçilir." />
-    </div>
   )
 }
 

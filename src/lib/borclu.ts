@@ -1,18 +1,20 @@
 import { sb } from './supabase'
 
-export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; bolge: string | null; plasiyer_id: number | null; son_odeme: string | null; son_satis?: string | null }
+export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; semt: string | null; plasiyer_id: number | null; son_odeme: string | null; son_satis?: string | null }
+// Sunucudaki sütunun adı eskiden kalma "bolge"; içinde semtin adı var
+const duzenle = (d: unknown) => ((d ?? []) as (Omit<Borclu, 'semt'> & { bolge: string | null })[]).map(({ bolge, ...x }): Borclu => ({ ...x, semt: bolge }))
 export type BakiyeTuru = 'borclu' | 'alacakli' | 'hepsi'
 
 export async function bakiyeGetir(tur: BakiyeTuru) {
   const { data, error } = await sb.rpc('musteri_bakiye_listesi', { p_tur: tur })
   if (error) throw error
-  return (data ?? []) as Borclu[]
+  return duzenle(data)
 }
 
 export async function borcluGetir(plasiyer: number | null = null) {
   const { data, error } = await sb.rpc('borclu_listesi', { p_plasiyer: plasiyer })
   if (error) throw error
-  return (data ?? []) as Borclu[]
+  return duzenle(data)
 }
 
 // Akşam hazırlanan liste ertesi günün tarihiyle adlanır: 11 Aralık akşamı → 1212
