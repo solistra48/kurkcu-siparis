@@ -31,13 +31,13 @@ export default function WhatsappPencere({ musteri, arayan, toplam, yonetici, kap
   const sorgu = `phone=90${numara.slice(1)}${metin.trim() ? `&text=${encodeURIComponent(metin.trim())}` : ''}`
 
   return (
-    <Pencere baslik={`WhatsApp · ${adSoyad(musteri)}`} kapat={kapat}>
+    <Pencere genis baslik={`WhatsApp · ${adSoyad(musteri)}`} kapat={kapat}>
       {!cepler.length ? <div className="uyari kirmizi">Bu müşterinin kayıtlı cep numarası yok. "Ek Telefon Ata"dan 05 ile başlayan bir numara ekleyin.</div>
         : duzenle ? <>
           {(mesajlar ?? []).map((m) => (
             <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <input className="giris-kutu" style={{ width: 150, flexShrink: 0 }} defaultValue={m.ad} aria-label="Düğme adı" onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== m.ad && kaydet(sb.from('whatsapp_mesaj').update({ ad: e.target.value.trim() }).eq('id', m.id))} />
-              <textarea className="giris-kutu" rows={4} defaultValue={m.metin} aria-label={`${m.ad} metni`} onBlur={(e) => e.target.value !== m.metin && kaydet(sb.from('whatsapp_mesaj').update({ metin: e.target.value }).eq('id', m.id))} />
+              <textarea className="giris-kutu" rows={7} defaultValue={m.metin} aria-label={`${m.ad} metni`} onBlur={(e) => e.target.value !== m.metin && kaydet(sb.from('whatsapp_mesaj').update({ metin: e.target.value }).eq('id', m.id))} />
               <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={() => confirm(`"${m.ad}" mesajı silinsin mi?`) && kaydet(sb.from('whatsapp_mesaj').delete().eq('id', m.id))}>Sil</button>
             </div>
           ))}
@@ -56,7 +56,7 @@ export default function WhatsappPencere({ musteri, arayan, toplam, yonetici, kap
             {(mesajlar ?? []).map((m) => <button key={m.id} className={`dugme ${secili === m.id ? 'koyu' : ''}`} onClick={() => sec(m)}>{m.ad}</button>)}
             {yonetici && <button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle(true)}>✎ Mesajları düzenle</button>}
           </div>
-          <label className="alan">Mesaj<textarea className="giris-kutu" rows={5} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Boş bırakırsanız sadece sohbet açılır" aria-label="Mesaj" /></label>
+          <label className="alan">Mesaj<textarea className="giris-kutu" rows={9} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Boş bırakırsanız sadece sohbet açılır" aria-label="Mesaj" /></label>
           {eksik && <div className="uyari kirmizi">Bu mesajda doldurulmamış yer var. "Mesajları düzenle"den IBAN ve hesap adını bir kez yazın.</div>}
           {hata && <div className="uyari kirmizi">{hata}</div>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
