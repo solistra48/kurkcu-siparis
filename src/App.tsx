@@ -5,6 +5,7 @@ import { hataMetni } from './lib/format'
 import Giris from './pages/Giris'
 import SiparisKutulari from './components/SiparisKutulari'
 import { useKutular } from './lib/kutular'
+import MagazaSatis from './pages/MagazaSatis'
 import SiparisYonetimi from './pages/SiparisYonetimi'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
@@ -29,7 +30,7 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-const SAYFALAR = ['siparis', 'yonetim', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis'] as const
+const SAYFALAR = ['siparis', 'yonetim', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
@@ -104,6 +105,7 @@ export default function App() {
           ['Çıkış', () => { sb.auth.signOut() }],
         ]} />
       {sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
+        : sayfa === 'magaza' && !sadecePlasiyer ? <MagazaSatis />
         : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />

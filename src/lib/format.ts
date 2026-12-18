@@ -26,3 +26,11 @@ export const hataMetni = (e: unknown) => {
   if (/Failed to fetch|NetworkError/i.test(m)) return 'İnternet bağlantısı yok ya da sunucuya ulaşılamıyor.'
   return m
 }
+
+export const sayiOku = (v: string) => {
+  const t = v.trim().replace(/\s|₺/g, '')
+  if (!t) return null
+  const d = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d+\.\d{1,2}$/.test(t) ? t : t.replace(/\./g, '')
+  const n = Number(d)
+  return Number.isFinite(n) ? n : null
+}

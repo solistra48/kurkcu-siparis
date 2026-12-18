@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { sayiOku } from '../lib/format'
+
+// Miktar: − ve + birer birer değiştirir, 1'den aşağı inince ürün sepetten çıkar. Yazarken boş kalması ürünü silmez.
+export function AdetKutusu({ ad, adet, yaz }: { ad: string; adet: number; yaz: (n: number) => void }) {
+  const [metin, setMetin] = useState<string | null>(null)
+  return (
+    <span className="adet-kutusu">
+      <button type="button" aria-label={`${ad} azalt`} title={adet <= 1 ? 'Ürünü çıkar' : 'Azalt'} onClick={() => yaz(adet - 1)}>−</button>
+      <input className="k-kutu" inputMode="numeric" aria-label={`${ad} miktarı`} value={metin ?? String(adet)} onFocus={(e) => e.target.select()}
+        onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setMetin(v); if (Number(v) > 0) yaz(Number(v)) }}
+        onBlur={() => { if (metin !== null && metin !== '' && Number(metin) === 0) yaz(0); setMetin(null) }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} />
+      <button type="button" aria-label={`${ad} artır`} onClick={() => yaz(adet + 1)}>+</button>
+    </span>
+  )
+}
+
+// Birim fiyat: yalnız bu sipariş için değişir; boş bırakılırsa liste fiyatına döner
+export function FiyatKutusu({ ad, fiyat, listeFiyati, elle, yaz }: { ad: string; fiyat: number; listeFiyati: number; elle: boolean; yaz: (n: number | null) => void }) {
+  const [metin, setMetin] = useState<string | null>(null)
+  const bitir = () => {
+    if (metin === null) return
+    const n = sayiOku(metin)
+    if (metin.trim() === '' || n === listeFiyati) yaz(null); else if (n !== null && n >= 0) yaz(n)
+    setMetin(null)
+  }
+  return (
+    <span className="fiyat-kutusu">
+      <input className={`k-kutu ${elle ? 'elle' : ''}`} inputMode="decimal" aria-label={`${ad} birim fiyatı`} title={elle ? `Liste fiyatı ${listeFiyati.toLocaleString('tr-TR')}` : 'Fiyatı değiştirmek için yazın'}
+        value={metin ?? fiyat.toLocaleString('tr-TR')} onFocus={(e) => e.target.select()} onChange={(e) => setMetin(e.target.value)} onBlur={bitir}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} />
+      {elle && <button type="button" onClick={() => yaz(null)} aria-label={`${ad} liste fiyatına dön`} title={`Liste fiyatına dön: ${listeFiyati.toLocaleString('tr-TR')}`}>↺</button>}
+    </span>
+  )
+}

@@ -1,3 +1,4 @@
+import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
@@ -13,7 +14,7 @@ import './klasik.css'
 export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode; iptal?: () => void; yeni: () => void }) {
   const { musteri, adres } = s
   const [aramaTuru, setAramaTuru] = useState('tel')
-  const [seciliSatir, setSeciliSatir] = useState<number | null>(null)
+  const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [ileriAcik, setIleriAcik] = useState(!!s.ileri)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
@@ -29,6 +30,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   }
 
   useEffect(() => {
+    sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => setGruplar(data ?? []))
     sb.auth.getUser().then(({ data }) => setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR')))
     sb.from('siparis').select('id', { count: 'exact', head: true }).gt('ileri_tarih', new Date().toISOString()).neq('durum', 'iptal')
       .then(({ count }) => setIleriSayisi(count ?? 0))
@@ -81,7 +83,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </div>
           </div>
           <div className="k-satir"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro('YENİ SİPARİŞ')}</div></div>
-          <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label>{ro(musteri?.grup?.ad ?? (musteri ? 'NORMAL' : ''))}</div></div>
+          <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
+              onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
+              {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
+            </select></div></div>
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} />{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
@@ -130,7 +135,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </select>}
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
-          {musteri && !musteri.cari_verilir && <div className="k-uyari">Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</div>}
           {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
         </section>
 
@@ -158,12 +162,12 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <table className="k-tablo sol">
               <thead><tr><th style={{ width: '46%' }}>ADI</th><th>MİKTARI</th><th>BİRİM FİYATI</th><th>TUTARI</th></tr></thead>
               <tbody>
-                {s.satirlar.map(({ f, adet }) => (
-                  <tr key={f.urun_id} className={seciliSatir === f.urun_id ? 'secili' : ''} onClick={() => setSeciliSatir(f.urun_id)}>
+                {s.satirlar.map(({ f, adet, listeFiyati, elle }) => (
+                  <tr key={f.urun_id}>
                     <td>{f.ad}</td>
-                    <td><input className="k-kutu adet" type="number" min={0.5} step={0.5} value={adet} onChange={(e) => s.adetYaz(f.urun_id, Number(e.target.value))} aria-label="Miktar" /></td>
-                    <td>{Number(f.fiyat).toLocaleString('tr-TR')}</td>
-                    <td>{(Number(f.fiyat) * adet).toLocaleString('tr-TR')}</td>
+                    <td><AdetKutusu ad={f.ad} adet={adet} yaz={(n) => s.adetYaz(f.urun_id, n)} /></td>
+                    <td><FiyatKutusu ad={f.ad} fiyat={Number(f.fiyat)} listeFiyati={listeFiyati} elle={elle} yaz={(n) => s.fiyatYaz(f.urun_id, n)} /></td>
+                    <td><b>{(Number(f.fiyat) * adet).toLocaleString('tr-TR')}</b></td>
                   </tr>
                 ))}
               </tbody>
@@ -192,7 +196,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
-          <button className="k-btn kirmizi" disabled={seciliSatir == null} onClick={() => { if (seciliSatir != null) { s.adetYaz(seciliSatir, 0); setSeciliSatir(null) } }}>✕ Satır Sil</button>
           <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>
             ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Sipariş Kaydet'}

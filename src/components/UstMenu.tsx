@@ -77,6 +77,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
             ))}</div>}
           </div>
         ))}
+        <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>

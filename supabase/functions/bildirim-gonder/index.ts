@@ -29,7 +29,8 @@ Deno.serve(async (req) => {
     const sa = JSON.parse(ham)
     const { siparis_id, uyari_id } = await req.json()
     const { data: s } = await sb.from('siparis').select('id, tip, durum, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
-    if (uyari_id && s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })
+    // Teslim ya da iptal edilmişse bildirim gitmez (Mağaza Satış siparişi aynı anda teslim edilir)
+    if (s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })
     if (!s?.plasiyer_id) return Response.json({ tamam: true, gonderilen: 0 })
     const { data: tokenlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', s.plasiyer_id)
     if (!tokenlar?.length) { await log('fcm_cihaz_yok', { siparis_id, plasiyer: s.plasiyer_id }); return Response.json({ tamam: true, gonderilen: 0 }) }

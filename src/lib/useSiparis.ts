@@ -6,7 +6,7 @@ export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; s
 export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; plasiyer_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
 export type Semt = { id: number; ad: string; plasiyer_id: number | null }
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
-export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
+export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
 export type Plasiyer = { id: number; ad: string; bolge_id: number | null; bolge: { ad: string } | null; depo: { ad: string }[] }
 export type GecmisSiparis = { id: number; fis_no: number; durum: string; olusturuldu: string; satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
@@ -20,7 +20,7 @@ export const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').rep
 // Yarım kalan siparişin saklanan hâli (müşteri adı ve fiyat saklanmaz, açılınca yeniden alınır)
 export type Taslak = {
   musteri: number | null; adres: number | null; yer: Yer | null; sepet: Record<number, number>; elPlasiyer: { yer: string; id: number | null } | null
-  odeme: OdemeDurumu; yontem: Yontem; pos: number | null; belge: Belge; ileri: string; dna: string; notlar: string; arama: string; gelen: string | null; arayan?: string | null
+  odeme: OdemeDurumu; yontem: Yontem; pos: number | null; belge: Belge; ileri: string; dna: string; notlar: string; arama: string; gelen: string | null; arayan?: string | null; elFiyat?: Record<number, number>
 }
 // Kutu içinde (web): no = arayan numara, taslak = saklanan sipariş, gonderildi = sipariş kaydedilince kutu kapanır. Telefon ekranı ikisini de vermez.
 export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; taslak?: Taslak; gonderildi?: (mesaj: string) => void } = {}) {
@@ -38,6 +38,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [bakiye, setBakiye] = useState<number | null>(null)
   const [sekme, setSekme] = useState<string>('')
   const [sepet, setSepet] = useState<Record<number, number>>(taslak?.sepet ?? {})
+  const [elFiyat, setElFiyat] = useState<Record<number, number>>(taslak?.elFiyat ?? {}) // bu siparişe özel birim fiyat
   const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [plasiyerId, setPlasiyerId] = useState<number | null>(null)
@@ -64,9 +65,9 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
 
   const musteriAc = useCallback(async (id: number, sepetiKoru = false) => {
     setSonuclar([])
-    if (!sepetiKoru) { setBekleyenMusteri(null); setElPlasiyer(null); setYeniYer(null); setKayit({ durum: 'bos' }); setSepet({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
+    if (!sepetiKoru) { setBekleyenMusteri(null); setElPlasiyer(null); setYeniYer(null); setKayit({ durum: 'bos' }); setSepet({}); setElFiyat({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
     const [m, f, g, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
@@ -120,11 +121,20 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
 
   const gruplar = useMemo(() => [...new Set(fiyatlar.map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
   const fiyatMap = useMemo(() => Object.fromEntries(fiyatlar.map((f) => [f.urun_id, f])), [fiyatlar])
-  const satirlar = Object.entries(sepet).map(([id, adet]) => ({ f: fiyatMap[Number(id)], adet })).filter((x) => x.f)
+  const satirlar = Object.entries(sepet).filter(([id]) => fiyatMap[Number(id)]).map(([id, adet]) => {
+    const f = fiyatMap[Number(id)], el = elFiyat[Number(id)]
+    return { f: { ...f, fiyat: el ?? Number(f.fiyat) }, adet, listeFiyati: Number(f.fiyat), elle: el != null }
+  })
   const toplam = satirlar.reduce((s, x) => s + Number(x.f.fiyat) * x.adet, 0)
   const bekleyen = gecmis.filter((g) => g.durum === 'yeni' || g.durum === 'yolda')
-  const ekle = (id: number, d = 1) => setSepet((s) => { const n = Math.round(((s[id] ?? 0) + d) * 2) / 2; const c = { ...s }; if (n <= 0) delete c[id]; else c[id] = n; return c })
-  const adetYaz = (id: number, n: number) => setSepet((s) => { const c = { ...s }; if (!(n > 0)) delete c[id]; else c[id] = Math.round(n * 2) / 2; return c })
+  // Miktar birer birer artar; sıfıra inen ürün sepetten (elle yazılan fiyatıyla birlikte) çıkar
+  const adetYaz = (id: number, n: number) => {
+    const adet = Math.round(n)
+    setSepet((s) => { const c = { ...s }; if (!(adet > 0)) delete c[id]; else c[id] = adet; return c })
+    if (!(adet > 0)) fiyatYaz(id, null)
+  }
+  const ekle = (id: number, d = 1) => adetYaz(id, (sepet[id] ?? 0) + d)
+  const fiyatYaz = (id: number, n: number | null) => setElFiyat((s) => { const c = { ...s }; if (n == null) delete c[id]; else c[id] = n; return c })
 
   const tekrarla = (g: GecmisSiparis) => {
     const yeni: Record<number, number> = {}
@@ -136,7 +146,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   }
 
   const sifirla = () => {
-    setArayan(null); setMusteri(null); setBekleyenMusteri(null); setElPlasiyer(null); setAdresId(null); setYeniYer(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
+    setArayan(null); setMusteri(null); setBekleyenMusteri(null); setElPlasiyer(null); setAdresId(null); setYeniYer(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({}); setElFiyat({})
     setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null); setBelge('belgesiz'); setIleri(''); setDna(''); setNotlar('')
     setArama(''); setGelenArama(null); setSonuclar([]); setKayit({ durum: 'bos' })
     history.replaceState(null, '', location.pathname + location.hash)
@@ -158,7 +168,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     const { data, error } = await sb.rpc('siparis_kaydet', { p: {
       musteri_id: musteri.id, adres_id: siparisAdresi, plasiyer_id: plasiyerId, odeme_durumu: odeme, odeme_yontemi: yontem, pos_id: yontem === 'kart' ? posId : null,
       arayan: arayan ?? '', belge_tipi: belge, dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '',
-      satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet })),
+      satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet, ...(x.elle ? { elle_fiyat: x.f.fiyat } : {}) })),
     } })
     if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return }
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
@@ -173,10 +183,10 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
 
   return {
     arama, setArama, sonuclar, araniyor, bulunamadi, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
-    fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, tekrarla,
+    fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId: (id: number | null) => { setElPlasiyer({ yer: yerAnahtari, id }); setPlasiyerId(id) }, poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri, arayan,
-    taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, odeme, yontem, pos: posId, belge, ileri, dna, notlar, arama, gelen: gelenArama, arayan } satisfies Taslak as Taslak,
+    taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, odeme, yontem, pos: posId, belge, ileri, dna, notlar, arama, gelen: gelenArama, arayan, elFiyat } satisfies Taslak as Taslak,
   }
 }
 export type SiparisDurumu = ReturnType<typeof useSiparis>

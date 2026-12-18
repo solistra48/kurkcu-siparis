@@ -1,0 +1,115 @@
+import { useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { hataMetni, tl } from '../lib/format'
+import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
+import type { Fiyat } from '../lib/useSiparis'
+import './klasik.css'
+
+// Dükkâna gelen müşteriye peşin satış: MAVA'daki MAĞAZA SATIŞ müşterisine yazılır, aynı anda teslim ve tahsil edilir
+const MAGAZA_KODU = '39903' // magaza_satis() ile aynı
+type Tup = 'bos' | 'depozitli' | 'emanet'
+type Satir = { adet: number; fiyat?: number; tup: Tup }
+const ODEME = [['nakit', 'Nakit'], ['kart', 'Kredi Kartı'], ['havale', 'Banka']] as const
+
+export default function MagazaSatis() {
+  const [fiyatlar, setFiyatlar] = useState<Fiyat[] | null>(null)
+  const [tupler, setTupler] = useState<Set<number>>(new Set())
+  const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
+  const [sekme, setSekme] = useState('')
+  const [sepet, setSepet] = useState<Record<number, Satir>>({})
+  const [odeme, setOdeme] = useState<string>('nakit')
+  const [pos, setPos] = useState('')
+  const [verilen, setVerilen] = useState('')
+  const [notu, setNotu] = useState('')
+  const [hata, setHata] = useState('')
+  const [mesaj, setMesaj] = useState('')
+  const [bekle, setBekle] = useState(false)
+
+  useEffect(() => {
+    void (async () => {
+      const m = await sb.from('musteri').select('id').eq('mava_kodu', MAGAZA_KODU).maybeSingle()
+      if (m.error || !m.data) { if (m.error) hataKaydet(m.error); setHata(m.error ? hataMetni(m.error) : 'MAĞAZA SATIŞ müşterisi bulunamadı.'); return }
+      const [f, u] = await Promise.all([sb.rpc('musteri_fiyatlari', { p_musteri: m.data.id }), sb.from('urun').select('id').eq('bos_doner', true)])
+      if (f.error || u.error) { hataKaydet(f.error ?? u.error); setHata(hataMetni(f.error ?? u.error)); return }
+      const l = (f.data ?? []) as Fiyat[]
+      setFiyatlar(l); setSekme(l[0]?.grup ?? 'Diğer'); setTupler(new Set((u.data ?? []).map((x) => x.id as number)))
+    })()
+    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
+  }, [])
+
+  const gruplar = useMemo(() => [...new Set((fiyatlar ?? []).map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
+  const satirlar = (fiyatlar ?? []).filter((f) => sepet[f.urun_id]).map((f) => ({ f, s: sepet[f.urun_id], fiyat: sepet[f.urun_id].fiyat ?? Number(f.fiyat) }))
+  const toplam = satirlar.reduce((t, x) => t + x.fiyat * x.s.adet, 0)
+  const yaz = (id: number, a: Partial<Satir>) => setSepet((s) => {
+    const y: Satir = { ...(s[id] ?? { adet: 0, tup: 'bos' as const }), ...a }
+    const c = { ...s }
+    if (y.adet > 0) c[id] = y; else delete c[id]
+    return c
+  })
+  const temizle = () => { setSepet({}); setOdeme('nakit'); setPos(''); setVerilen(''); setNotu(''); setHata('') }
+  const nakitVerilen = Number(verilen.replace(/\./g, '').replace(',', '.')) || 0
+
+  const tamamla = async () => {
+    if (!satirlar.length || bekle) return
+    if (odeme === 'kart' && !pos) { setHata('Kredi kartı için banka seçin.'); return }
+    setBekle(true); setHata(''); setMesaj('')
+    const { data, error } = await sb.rpc('magaza_satis', { p: {
+      yontem: odeme, pos_id: odeme === 'kart' ? pos : '', notlar: notu.trim(),
+      satirlar: satirlar.map(({ f, s }) => ({ urun_id: f.urun_id, adet: s.adet, ...(s.fiyat != null ? { elle_fiyat: s.fiyat } : {}), tup: s.tup })),
+    } })
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    temizle(); setMesaj(`Satış tamamlandı · fiş ${data} · ${tl(toplam)}`)
+  }
+
+  return (
+    <main className="klasik k-tam k-magaza">
+      <div className="k-baslik">Mağaza Satış</div>
+      {mesaj && <div className="k-mesaj tamam" role="status" onClick={() => setMesaj('')}>✓ {mesaj}</div>}
+      {hata && <div className="k-mesaj hata">{hata}</div>}
+      <div className="k-govde">
+        <section className="k-sag">
+          <div className="k-sekmeler">{gruplar.map((g) => <button key={g} className={sekme === g ? 'acik' : ''} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
+          <div className="k-magaza-urunler">
+            {!fiyatlar && !hata && <p>Yükleniyor…</p>}
+            {(fiyatlar ?? []).filter((f) => (f.grup ?? 'Diğer') === sekme).map((f) => (
+              <button key={f.urun_id} className={sepet[f.urun_id] ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: (sepet[f.urun_id]?.adet ?? 0) + 1 }) }}>
+                <span>{f.ad}</span><b>{tl(f.fiyat)}</b>{sepet[f.urun_id] && <i>{sepet[f.urun_id].adet}</i>}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="k-sag">
+          <div className="k-sepet">
+            <table className="k-tablo sol">
+              <thead><tr><th style={{ width: '36%' }}>ADI</th><th>MİKTARI</th><th>BİRİM FİYATI</th><th>TUTARI</th><th>TÜP</th></tr></thead>
+              <tbody>
+                {satirlar.map(({ f, s, fiyat }) => (
+                  <tr key={f.urun_id}>
+                    <td>{f.ad}</td>
+                    <td><AdetKutusu ad={f.ad} adet={s.adet} yaz={(n) => yaz(f.urun_id, { adet: n })} /></td>
+                    <td><FiyatKutusu ad={f.ad} fiyat={fiyat} listeFiyati={Number(f.fiyat)} elle={s.fiyat != null} yaz={(n) => yaz(f.urun_id, { fiyat: n ?? undefined })} /></td>
+                    <td><b>{(fiyat * s.adet).toLocaleString('tr-TR')}</b></td>
+                    <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => yaz(f.urun_id, { tup: e.target.value as Tup })}><option value="bos">Boş alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
+                  </tr>
+                ))}
+                {!satirlar.length && <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center' }}>Soldan ürüne dokunarak ekleyin.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="k-toplam"><span>Toplam:</span><b>{toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
+          <div className="k-magaza-odeme">
+            <div className="k-odeme-tipi">{ODEME.map(([k, v]) => <button key={k} className={odeme === k ? 'acik' : ''} aria-pressed={odeme === k} onClick={() => setOdeme(k)}>{v}</button>)}</div>
+            {odeme === 'kart' && <select className="k-kutu" aria-label="Banka" value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
+            {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl(nakitVerilen - toplam)}` : ''}</b></label>}
+            <input className="k-kutu" placeholder="Not (isteğe bağlı)" aria-label="Not" value={notu} onChange={(e) => setNotu(e.target.value)} />
+          </div>
+        </section>
+      </div>
+      <div className="k-alt"><div className="k-cubuk">
+        <button className="k-btn kirmizi" disabled={!satirlar.length} onClick={temizle}>Temizle</button>
+        <button className="k-btn yesil" disabled={!satirlar.length || bekle} onClick={tamamla}>✓ {bekle ? 'Kaydediliyor…' : `Satışı Tamamla${toplam ? ` · ${tl(toplam)}` : ''}`}</button>
+      </div></div>
+    </main>
+  )
+}

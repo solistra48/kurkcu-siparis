@@ -142,7 +142,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
                     <td>{urunKisa(f.ad)}<div className="soluk kucuk">{tl(f.fiyat)} / adet</div></td>
                     <td style={{ textAlign: 'center' }}><span className="adet">
                       <button aria-label="Azalt" onClick={() => ekle(f.urun_id, -1)}>−</button><b>{adet}</b><button aria-label="Artır" onClick={() => ekle(f.urun_id, 1)}>+</button>
-                    </span><div><button className="kucuk" style={{ border: 'none', background: 'none', color: 'var(--soluk)' }} onClick={() => ekle(f.urun_id, 0.5)}>+ yarım</button></div></td>
+                    </span></td>
                     <td className="sag"><b>{tl(Number(f.fiyat) * adet)}</b></td>
                   </tr>
                 ))}
