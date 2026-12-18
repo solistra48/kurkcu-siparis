@@ -163,8 +163,6 @@ table.liste .sag { text-align: right; }
 .kutu { display: inline-flex; align-items: center; flex: none; max-width: 130px; background: #fff; color: #2C3E50; border: 1px solid #94A3B8; border-radius: 4px; font-size: 11px; }
 .kutu > button, button.kutu { background: none; border: none; padding: 1px 5px; font-size: 11px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; font-size: 13px; }
-.kutu .kutu-kapat { padding: 1px 5px; color: inherit; opacity: .7; flex: none; }
-.kutu .kutu-kapat:hover { opacity: 1; }
 .kutu.acik { background: #2A3F54; color: #fff; border-color: #2A3F54; }
 .kutu.yeni, button.kutu.yeni { background: #F97316; color: #1A0B02; border-color: #C2410C; font-weight: 700; animation: kutu-yanson 1.4s ease-in-out infinite; }
 @keyframes kutu-yanson { 50% { background: #FDBA74; } }

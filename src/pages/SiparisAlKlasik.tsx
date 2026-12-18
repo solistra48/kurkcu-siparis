@@ -10,11 +10,11 @@ import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
 
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
-export default function SiparisAlKlasik({ s, aktif, serit }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode }) {
+export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode; iptal?: () => void; yeni: () => void }) {
   const { musteri, adres } = s
   const [aramaTuru, setAramaTuru] = useState('tel')
   const [seciliSatir, setSeciliSatir] = useState<number | null>(null)
-  const [ileriAcik, setIleriAcik] = useState(false)
+  const [ileriAcik, setIleriAcik] = useState(!!s.ileri)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
   const [ileriSayisi, setIleriSayisi] = useState(0)
@@ -38,7 +38,7 @@ export default function SiparisAlKlasik({ s, aktif, serit }: { s: SiparisDurumu;
     if (!aktif) return
     const tus = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) s.kaydet()
-      if (e.key === 'Escape' && !pencere && !yeniAcik) s.temizle()
+      if (e.key === 'Escape' && !pencere && !yeniAcik && !arizaAcik) iptal?.()
     }
     addEventListener('keydown', tus)
     return () => removeEventListener('keydown', tus)
@@ -187,7 +187,8 @@ export default function SiparisAlKlasik({ s, aktif, serit }: { s: SiparisDurumu;
         </div>
         <div className="k-cubuk">
           <button className="k-btn mavi" disabled={!musteri} onClick={() => setPencere('ekstre')}>Müşteri Ekstresi</button>
-          <button className="k-btn turuncu" onClick={() => { s.temizle(); setSeciliSatir(null); setIleriAcik(false) }}>+ Yeni Sipariş</button>
+          <button className="k-btn turuncu" onClick={yeni}>+ Yeni Sipariş</button>
+          <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
           <button className="k-btn kirmizi" disabled={seciliSatir == null} onClick={() => { if (seciliSatir != null) { s.adetYaz(seciliSatir, 0); setSeciliSatir(null) } }}>✕ Satır Sil</button>

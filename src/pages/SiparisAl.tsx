@@ -9,12 +9,12 @@ import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
 
-export default function SiparisAl({ s: siparis, aktif, serit }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode }) {
+export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode; iptal?: () => void }) {
   const {
     arama, setArama, sonuclar, araniyor, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
     semtler, yer, setYer, plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
-    notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
+    notlar, setNotlar, kayit, kaydet, aramaRef,
   } = siparis
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
@@ -25,7 +25,7 @@ export default function SiparisAl({ s: siparis, aktif, serit }: { s: SiparisDuru
     if (!aktif) return
     const tus = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) kaydet()
-      if (e.key === 'Escape') temizle()
+      if (e.key === 'Escape' && !yeniAcik && !ekstreAcik && !arizaAcik) iptal?.()
     }
     addEventListener('keydown', tus)
     return () => removeEventListener('keydown', tus)
@@ -62,7 +62,7 @@ export default function SiparisAl({ s: siparis, aktif, serit }: { s: SiparisDuru
             <div className="kart">
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <div><h1 style={{ fontSize: 22 }}>{adSoyad(musteri)}</h1><div className="soluk kucuk">MAVA kodu {musteri.mava_kodu ?? '—'}</div></div>
-                <button className="dugme" onClick={temizle} title="Esc">Kapat</button>
+                <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={iptal} title="Esc">Sipariş iptal</button>
               </div>
               <div className="etiketler">
                 <span className="etiket mavi">Grup: {musteri.grup?.ad ?? 'NORMAL'}</span>

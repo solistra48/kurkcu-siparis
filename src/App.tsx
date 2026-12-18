@@ -83,7 +83,7 @@ export default function App() {
 
   useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}${alt ? `/${alt}` : ''}`) }, [sayfa, alt])
 
-  const kutular = useKutular(!!oturum && !!ben && !sadecePlasiyer && !mobil, sayfa === 'siparis')
+  const kutular = useKutular(oturum && ben && !sadecePlasiyer && !mobil ? oturum.user.id : null, sayfa === 'siparis')
 
   if (oturum === undefined) return <div className="giris-sayfa" />
   if (!oturum) return <Giris />
