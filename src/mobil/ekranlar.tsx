@@ -49,7 +49,8 @@ function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
 // ---------- Gelen Siparişler ----------
 export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
   const { liste, hata, yukle } = usePlasiyerSiparisleri(plasiyer, false)
-  const [secili, setSecili] = useState<PS | null>(null)
+  const [seciliId, setSeciliId] = useState<number | null>(null)
+  const [detay, setDetay] = useState<PS | null>(null)
   const [teslimEt, setTeslimEt] = useState<PS | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [mesaj, setMesaj] = useState('')
@@ -60,6 +61,9 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
   }, [])
   const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste).filter((u) => !(PUSH_VAR && u.anahtar.startsWith('ara-'))) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
+  // Siparişe dokununca seçilir, alttaki üç tuş seçili siparişe uygulanır. Tek sipariş varsa kendiliğinden seçilidir.
+  const secili = liste?.find((s) => s.id === seciliId) ?? (liste?.length === 1 ? liste[0] : null)
+  const dokun = (s: PS) => (secili?.id === s.id && seciliId != null ? setDetay(s) : setSeciliId(s.id))
 
   return (
     <>
@@ -70,7 +74,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
         {liste?.map((s) => {
           const dk = dakikaGecti(s.olusturuldu)
           if (s.tip === 'ariza') return (
-            <button key={s.id} className="m-satir" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => setSecili(s)}>
+            <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => dokun(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
               <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
@@ -78,7 +82,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
             </button>
           )
           return (
-            <button key={s.id} className="m-satir" style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => setSecili(s)}>
+            <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => dokun(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
@@ -92,8 +96,16 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
           )
         })}
       </div>
-      {secili && secili.tip === 'ariza' && <ArizaDetay s={secili} kapat={() => setSecili(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
-      {secili && secili.tip !== 'ariza' && <SiparisDetay s={secili} kapat={() => setSecili(null)} teslim={() => { setTeslimEt(secili); setSecili(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
+      {!!liste?.length && (
+        <nav className="m-uc" aria-label="Seçili sipariş">
+          {!secili && <span className="m-uc-ipucu">Önce bir siparişe dokunun</span>}
+          <button disabled={!secili} onClick={() => setDetay(secili)}><span><Ikon ad="belge" /></span>Detay</button>
+          <button disabled={!secili} onClick={() => (secili!.tip === 'ariza' ? setDetay(secili) : setTeslimEt(secili))}><span><Ikon ad={secili?.tip === 'ariza' ? 'tik' : 'cuzdan'} /></span>{secili?.tip === 'ariza' ? 'Giderildi' : 'Ödeme · Teslim'}</button>
+          {secili?.telefon ? <a href={`tel:${secili.telefon}`}><span><Ikon ad="tel" /></span>Ara</a> : <button disabled><span><Ikon ad="tel" /></span>{secili ? 'Telefon yok' : 'Ara'}</button>}
+        </nav>
+      )}
+      {detay && detay.tip === 'ariza' && <ArizaDetay s={detay} kapat={() => setDetay(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
+      {detay && detay.tip !== 'ariza' && <SiparisDetay s={detay} kapat={() => setDetay(null)} teslim={() => { setTeslimEt(detay); setDetay(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
       {teslimEt && <TeslimPencere s={teslimEt as unknown as S} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
     </>
   )
@@ -112,7 +124,37 @@ function AdresKutusu({ s }: { s: PS }) {
   )
 }
 
+const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'Yazar kasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
+const ODEME_YONTEMI: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka' }
+type Ek = { belge_tipi: string; alan: string; satirlar: { id: number; adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
+
 function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; teslim: () => void; mesaj: (m: string) => void }) {
+  const [ek, setEk] = useState<Ek | null>(null)
+  const [bakiye, setBakiye] = useState<number | null>(null)
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    let iptal = false
+    void (async () => {
+      const { data, error } = await sb.from('siparis').select('belge_tipi, alan_kullanici, satirlar:siparis_satir(id, adet, birim_fiyat, urun:urun_id(ad))').eq('id', s.id).single()
+      if (iptal) return
+      if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+      const d = data as unknown as Omit<Ek, 'alan'> & { alan_kullanici: string | null }
+      const k = d.alan_kullanici ? await sb.from('personel').select('ad').eq('user_id', d.alan_kullanici).maybeSingle() : null
+      if (!iptal) setEk({ belge_tipi: d.belge_tipi, satirlar: d.satirlar, alan: k?.data?.ad ?? '' })
+    })()
+    sb.rpc('musteri_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!iptal && !error) setBakiye(Number(data)) })
+    return () => { iptal = true }
+  }, [s.id, s.musteri_id])
+  const bilgiler: [string, string][] = [
+    ['Durum', s.durum === 'yolda' ? 'Yolda' : 'Yeni sipariş'],
+    ['Tarih', `${tarih(s.olusturuldu)} ${saat(s.olusturuldu)}`],
+    ...(s.ileri_tarih ? [['İleri tarih', `${tarih(s.ileri_tarih)} ${saat(s.ileri_tarih)}`] as [string, string]] : []),
+    ['Ödeme durumu', odemeAd(s)],
+    ['Ödeme yöntemi', s.odeme_yontemi ? ODEME_YONTEMI[s.odeme_yontemi] ?? s.odeme_yontemi : 'Seçilmedi'],
+    ['Veresiye', s.cari_verilir ? 'Verilir' : 'Verilmez, peşin al'],
+    ...(ek ? [['Belge', BELGE[ek.belge_tipi] ?? ek.belge_tipi] as [string, string], ['Sipariş alan', ek.alan || '—'] as [string, string]] : []),
+    ...(bakiye != null ? [['Bakiye (bu sipariş dahil)', tl(bakiye)] as [string, string]] : []),
+  ]
   const konumKaydet = () => {
     if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
     if (s.enlem && !confirm('Kayıtlı konum var. Şu anki yerinizle değiştirilsin mi?')) return
@@ -127,14 +169,21 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
       <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sipariş">
         <div className="m-satir-ust"><b style={{ fontSize: 18 }}>{s.musteri}</b><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
         <AdresKutusu s={s} />
-        <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
-        <div className="m-soluk">Ödeme: {odemeAd(s)}</div>
+        {ek ? (
+          <table className="m-urun-tablo">
+            <thead><tr><th>Ürün</th><th>Adet</th><th>Fiyat</th><th>Tutar</th></tr></thead>
+            <tbody>{ek.satirlar.map((x) => <tr key={x.id}><td>{x.urun?.ad}</td><td>{Number(x.adet)}</td><td>{tl(x.birim_fiyat)}</td><td>{tl(Number(x.adet) * Number(x.birim_fiyat))}</td></tr>)}</tbody>
+            <tfoot><tr><td colSpan={3}>Toplam</td><td>{tl(s.tutar)}</td></tr></tfoot>
+          </table>
+        ) : <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>}
+        {hata && <div className="m-uyari kirmizi">{hata}</div>}
+        <dl className="m-bilgi">{bilgiler.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
         <div className="m-dugmeler">
           {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
           <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{s.enlem ? <small>kayıtlı konum</small> : null}</a>
         </div>
-        <button className="m-dugme-buyuk yesil" onClick={teslim}>Teslim et</button>
+        <button className="m-dugme-buyuk yesil" onClick={teslim}>Ödeme al · Teslim et</button>
         <div className="m-dugmeler">
           <button className="m-dugme-ince" onClick={konumKaydet}>Bu adresin konumunu kaydet</button>
           <button className="m-dugme-ince" onClick={kapat}>Kapat</button>

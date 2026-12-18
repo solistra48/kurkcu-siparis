@@ -117,3 +117,21 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-adres small { color: #1E3A8A; font-weight: 700; font-size: 13px; }
 .m-adres b { font-size: 18px; }
 .m-liste-adres { font-size: 15px; font-weight: 600; color: #1E3A8A; overflow-wrap: anywhere; }
+
+/* Gelen Siparişler: seçili sipariş ve alttaki üç tuş */
+.m-satir.secili { outline: 3px solid var(--m-mavi); background: #E3EFFC !important; }
+.m-uc { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(3, 1fr); background: #1F3F77; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 10px rgba(0,0,0,.25); }
+.m-uc button, .m-uc a { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 2px; touch-action: manipulation; }
+.m-uc button > span, .m-uc a > span { width: 50px; height: 50px; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; }
+.m-uc button:active > span, .m-uc a:active > span { background: rgba(255,255,255,.3); }
+.m-uc button:disabled { opacity: .4; }
+.m-uc-ipucu { grid-column: 1 / -1; text-align: center; color: #fff; font-size: 13px; padding-bottom: 6px; }
+.m-urun-tablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+.m-urun-tablo th { background: #3B5578; color: #fff; padding: 6px; font-size: 13px; text-align: right; }
+.m-urun-tablo td { padding: 7px 6px; border-bottom: 1px solid #E5E9EF; text-align: right; white-space: nowrap; }
+.m-urun-tablo th:first-child, .m-urun-tablo td:first-child { text-align: left; white-space: normal; }
+.m-urun-tablo tfoot td { font-weight: 800; font-size: 16px; border: none; }
+.m-bilgi { margin: 0; display: flex; flex-direction: column; background: #F6F8FB; border-radius: 10px; padding: 4px 12px; }
+.m-bilgi > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #E5E9EF; }
+.m-bilgi > div:last-child { border: none; }
+.m-bilgi dt { color: #5B6472; } .m-bilgi dd { margin: 0; font-weight: 700; text-align: right; }

@@ -185,7 +185,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
         <span className="soluk">{s.urunler}</span>
         <div className="toplam"><span>Tutar</span><b>{tl(s.tutar)}</b></div>
         <div className="secim">
-          {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}{sec('cari', 'Cari (veresiye)', !s.cari_verilir)}
+          {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}{sec('cari', 'Cari', !s.cari_verilir)}
           {onceOdendi && sec('odendi', 'Önceden ödendi')}
         </div>
         {!s.cari_verilir && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
