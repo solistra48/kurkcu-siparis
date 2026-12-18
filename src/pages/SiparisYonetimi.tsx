@@ -6,7 +6,7 @@ import './klasik.css'
 
 type Ham = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null
-  notlar: string | null; plasiyer_id: number | null; alan_kullanici: string | null; tip: string | null
+  satis_grubu?: { ad: string } | null; notlar: string | null; plasiyer_id: number | null; alan_kullanici: string | null; tip: string | null
   musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null
   plasiyer: { ad: string } | null; depo: { ad: string } | null
   satirlar: { id: number; adet: number; birim_fiyat: number; urun: { kod: string | null; ad: string } | null }[]
@@ -20,7 +20,7 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
 const tutar = (x: Ham) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const sure = (x: Ham) => (x.durum === 'teslim' && x.teslim_zamani ? Math.max(0, Math.round((+new Date(x.teslim_zamani) - +new Date(x.olusturuldu)) / 60000)) : null)
-const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, alan_kullanici, tip, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun:urun_id(kod, ad))'
+const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, alan_kullanici, tip, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun:urun_id(kod, ad))'
 const SAYFA = 1000
 type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
 
@@ -178,6 +178,7 @@ function Detay({ x }: { x: Ham }) {
       <thead><tr><th>Stok Kodu</th><th>Stok Adı</th><th>Miktar</th><th>KDV Dahil Birim Fiyat</th><th>Toplam Tutar</th></tr></thead>
       <tbody>{x.satirlar.map((s) => <tr key={s.id}><td>{s.urun?.kod}</td><td>{s.urun?.ad}</td><td>{Number(s.adet)}</td><td>{tl(s.birim_fiyat)}</td><td>{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}</tbody>
     </table>}
+    {x.satis_grubu && <p><b>Mağaza satış kategorisi:</b> {x.satis_grubu.ad}</p>}
     {x.notlar && <p><b>Not:</b> {x.notlar}</p>}
     {!x.satirlar.length && !x.notlar && 'Siparişte ürün yok.'}
   </>

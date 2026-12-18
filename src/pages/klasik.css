@@ -207,3 +207,11 @@
 .k-onay { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #2C3E50; background: #fff; border: 1px solid #C8CED5; border-radius: 3px; padding: 4px 10px; cursor: pointer; }
 .k-onay input { width: 17px; height: 17px; } .k-onay.kapali { background: #FFF4E5; border-color: #C2410C; color: #9A3412; }
 @media (max-width: 1450px) { .k-onay { font-size: 12px; padding: 2px 7px; } }
+
+/* Mağaza Satış: kategori (fiyat grubu) */
+.k-kategori { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #fff; border: 1px solid #D5DAE0; border-bottom: none; padding: 8px 10px; flex-shrink: 0; }
+.k-kategori b { font-size: 12.5px; margin-right: 4px; }
+.k-kategori button { min-height: 36px; padding: 4px 13px; border: 2px solid #C8CED5; border-radius: 18px; background: #fff; color: #2C3E50; font-size: 13.5px; font-weight: 700; }
+.k-kategori button.acik { background: #C2410C; border-color: #C2410C; color: #fff; } .k-kategori button.acik:nth-of-type(1) { background: #2A3F54; border-color: #2A3F54; }
+.k-magaza-urunler button s { margin-left: 8px; font-size: 13px; font-weight: 400; color: #5B6472; }
+.k-kategori-ad { margin-right: auto; background: #C2410C; border-radius: 12px; padding: 2px 12px; font-size: 15px; }
