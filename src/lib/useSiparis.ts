@@ -20,7 +20,7 @@ export const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').rep
 // Yarım kalan siparişin saklanan hâli (müşteri adı ve fiyat saklanmaz, açılınca yeniden alınır)
 export type Taslak = {
   musteri: number | null; adres: number | null; yer: Yer | null; sepet: Record<number, number>; elPlasiyer: { yer: string; id: number | null } | null
-  odeme: OdemeDurumu; yontem: Yontem; pos: number | null; belge: Belge; ileri: string; dna: string; notlar: string; arama: string; gelen: string | null
+  odeme: OdemeDurumu; yontem: Yontem; pos: number | null; belge: Belge; ileri: string; dna: string; notlar: string; arama: string; gelen: string | null; arayan?: string | null
 }
 // Kutu içinde (web): no = arayan numara, taslak = saklanan sipariş, gonderildi = sipariş kaydedilince kutu kapanır. Telefon ekranı ikisini de vermez.
 export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; taslak?: Taslak; gonderildi?: (mesaj: string) => void } = {}) {
@@ -28,6 +28,8 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [sonuclar, setSonuclar] = useState<Sonuc[]>([])
   const [araniyor, setAraniyor] = useState(false)
   const [gelenArama, setGelenArama] = useState<string | null>(taslak ? taslak.gelen : kutuNo ?? null)
+  // Dükkanı arayan numara: müşteri elle aransa da kutu boyunca durur, siparişle plasiyere gider
+  const [arayan, setArayan] = useState<string | null>(taslak ? taslak.arayan ?? taslak.gelen : kutuNo ?? null)
   const [bekleyenMusteri, setBekleyenMusteri] = useState(taslak?.musteri ?? null) // saklanan müşteri daha yüklenmedi
   const [musteri, setMusteri] = useState<Musteri | null>(null)
   const [adresId, setAdresId] = useState<number | null>(taslak?.adres ?? null)
@@ -134,7 +136,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   }
 
   const sifirla = () => {
-    setMusteri(null); setBekleyenMusteri(null); setElPlasiyer(null); setAdresId(null); setYeniYer(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
+    setArayan(null); setMusteri(null); setBekleyenMusteri(null); setElPlasiyer(null); setAdresId(null); setYeniYer(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
     setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null); setBelge('belgesiz'); setIleri(''); setDna(''); setNotlar('')
     setArama(''); setGelenArama(null); setSonuclar([]); setKayit({ durum: 'bos' })
     history.replaceState(null, '', location.pathname + location.hash)
@@ -155,7 +157,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     }
     const { data, error } = await sb.rpc('siparis_kaydet', { p: {
       musteri_id: musteri.id, adres_id: siparisAdresi, plasiyer_id: plasiyerId, odeme_durumu: odeme, odeme_yontemi: yontem, pos_id: yontem === 'kart' ? posId : null,
-      belge_tipi: belge, dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '',
+      arayan: arayan ?? '', belge_tipi: belge, dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '',
       satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet })),
     } })
     if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return }
@@ -173,8 +175,8 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     arama, setArama, sonuclar, araniyor, bulunamadi, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId: (id: number | null) => { setElPlasiyer({ yer: yerAnahtari, id }); setPlasiyerId(id) }, poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
-    belge, setBelge, ileri, setIleri, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri,
-    taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, odeme, yontem, pos: posId, belge, ileri, dna, notlar, arama, gelen: gelenArama } satisfies Taslak as Taslak,
+    belge, setBelge, ileri, setIleri, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri, arayan,
+    taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, odeme, yontem, pos: posId, belge, ileri, dna, notlar, arama, gelen: gelenArama, arayan } satisfies Taslak as Taslak,
   }
 }
 export type SiparisDurumu = ReturnType<typeof useSiparis>

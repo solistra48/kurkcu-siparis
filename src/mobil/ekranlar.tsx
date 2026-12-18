@@ -17,8 +17,10 @@ type PS = {
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
-  tip: string; cozum: string | null
+  tip: string; cozum: string | null; arayan_numara: string | null
 }
+// Müşteri dükkanı hangi numaradan aradıysa o; elle girilen siparişte kayıtlı numarası
+const aranacak = (s: PS) => s.arayan_numara ?? s.telefon
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
 const yolTarifi = (s: PS) => s.enlem && s.boylam
@@ -78,6 +80,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
               <div className="m-etiketler"><span className="m-etiket" style={{ background: ARIZA_RENK, color: '#fff' }}>⚠ ARIZA KAYDI</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
+              {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
               <div style={{ whiteSpace: 'pre-wrap' }}>{s.notlar}</div>
             </button>
           )
@@ -85,6 +88,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
             <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: bekleRengi(dk) }} onClick={() => dokun(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
+              {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
               {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
                 <div className="m-etiketler">
@@ -101,7 +105,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
           {!secili && <span className="m-uc-ipucu">Önce bir siparişe dokunun</span>}
           <button disabled={!secili} onClick={() => setDetay(secili)}><span><Ikon ad="belge" /></span>Detay</button>
           <button disabled={!secili} onClick={() => (secili!.tip === 'ariza' ? setDetay(secili) : setTeslimEt(secili))}><span><Ikon ad={secili?.tip === 'ariza' ? 'tik' : 'cuzdan'} /></span>{secili?.tip === 'ariza' ? 'Giderildi' : 'Ödeme · Teslim'}</button>
-          {secili?.telefon ? <a href={`tel:${secili.telefon}`}><span><Ikon ad="tel" /></span>Ara</a> : <button disabled><span><Ikon ad="tel" /></span>{secili ? 'Telefon yok' : 'Ara'}</button>}
+          {secili && aranacak(secili) ? <a href={`tel:${aranacak(secili)}`}><span><Ikon ad="tel" /></span>Ara<small>{telefonGoster(aranacak(secili))}</small></a> : <button disabled><span><Ikon ad="tel" /></span>{secili ? 'Telefon yok' : 'Ara'}</button>}
         </nav>
       )}
       {detay && detay.tip === 'ariza' && <ArizaDetay s={detay} kapat={() => setDetay(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
@@ -109,6 +113,14 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
       {teslimEt && <TeslimPencere s={teslimEt as unknown as S} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
     </>
   )
+}
+
+function AraDugmeleri({ s }: { s: PS }) {
+  const dugme = (no: string, ad: string) => <a className="m-dugme" href={`tel:${no}`}><Ikon ad="tel" />{ad}<small>{telefonGoster(no)}</small></a>
+  return <>
+    {s.arayan_numara && dugme(s.arayan_numara, 'Arayan numara')}
+    {s.telefon && s.telefon !== s.arayan_numara && dugme(s.telefon, s.arayan_numara ? 'Kayıtlı numara' : 'Ara')}
+  </>
 }
 
 function AdresKutusu({ s }: { s: PS }) {
@@ -180,7 +192,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
         <dl className="m-bilgi">{bilgiler.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
         <div className="m-dugmeler">
-          {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
+          <AraDugmeleri s={s} />
           <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{s.enlem ? <small>kayıtlı konum</small> : null}</a>
         </div>
         <button className="m-dugme-buyuk yesil" onClick={teslim}>Ödeme al · Teslim et</button>
@@ -212,7 +224,7 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
         <AdresKutusu s={s} />
         <div style={{ background: '#F5F0FF', borderRadius: 10, padding: 10, whiteSpace: 'pre-wrap', fontSize: 16 }}>{s.notlar}</div>
         <div className="m-dugmeler">
-          {s.telefon && <a className="m-dugme" href={`tel:${s.telefon}`}><Ikon ad="tel" />Ara<small>{telefonGoster(s.telefon)}</small></a>}
+          <AraDugmeleri s={s} />
           <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{s.enlem ? <small>kayıtlı konum</small> : null}</a>
         </div>
         <textarea className="m-secim" rows={3} value={cozum} onChange={(e) => setCozum(e.target.value)} placeholder="Ne yaptınız? Örn. dedantör değiştirildi, kaçak yok" />

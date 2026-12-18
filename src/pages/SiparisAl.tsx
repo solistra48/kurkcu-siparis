@@ -73,7 +73,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
                 <span className="soluk kucuk">Bakiye<b style={{ display: 'block', fontSize: 17, color: bakiye && bakiye > 0 ? 'var(--kirmizi)' : 'var(--yazi)' }}>{bakiye != null ? tl(bakiye) : '—'}</b></span>
                 <button className="dugme" onClick={() => setEkstreAcik(true)}>Ekstre</button>
               </div>
-              {bekleyen.length > 0 && <BekleyenSiparisler idler={bekleyen.map((b) => b.id)} />}
+              {bekleyen.length > 0 && <BekleyenSiparisler idler={bekleyen.map((b) => b.id)} arayan={siparis.arayan} />}
               {musteri.adresler.length > 1 && (
                 <select className="giris-kutu" value={adresId ?? ''} onChange={(e) => setAdresId(Number(e.target.value))} aria-label="Adres">
                   {musteri.adresler.map((a) => <option key={a.id} value={a.id}>{a.tip ?? 'Adres'} · {a.metin}</option>)}

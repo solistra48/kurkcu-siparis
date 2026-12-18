@@ -131,7 +131,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {musteri && !musteri.cari_verilir && <div className="k-uyari">Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</div>}
-          {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} klasik />}
+          {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} klasik arayan={s.arayan} />}
           {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
         </section>
 

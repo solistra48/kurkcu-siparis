@@ -12,11 +12,11 @@ const durumAd = (d: string) => (d === 'yolda' ? 'Yolda' : 'Henüz çıkmadı')
 const odemeAd = (o: string) => (o === 'cari' ? 'Cari' : o === 'tahsil_edildi' ? 'Ödendi' : 'Tahsil edilecek')
 
 // Arayan müşterinin bekleyen siparişlerinin ayrıntısı: ne zaman verildi, kim götürüyor, kaç kez tekrar aradı
-export function BekleyenSiparisler({ idler, klasik }: { idler: number[]; klasik?: boolean }) {
-  return <>{idler.map((id) => <Panel key={id} id={id} klasik={klasik} />)}</>
+export function BekleyenSiparisler({ idler, klasik, arayan }: { idler: number[]; klasik?: boolean; arayan?: string | null }) {
+  return <>{idler.map((id) => <Panel key={id} id={id} klasik={klasik} arayan={arayan} />)}</>
 }
 
-function Panel({ id, klasik }: { id: number; klasik?: boolean }) {
+function Panel({ id, klasik, arayan }: { id: number; klasik?: boolean; arayan?: string | null }) {
   const [d, setD] = useState<Detay | null>(null)
   const [pl, setPl] = useState<Plasiyer | null>(null)
   const [aramalar, setAramalar] = useState<string[]>([])
@@ -45,7 +45,7 @@ function Panel({ id, klasik }: { id: number; klasik?: boolean }) {
   }, [id, yukle])
 
   const tekrarAradi = async () => {
-    const { error } = await sb.rpc('siparis_tekrar_aradi', { p_siparis: id })
+    const { error } = await sb.rpc('siparis_tekrar_aradi', { p_siparis: id, p_arayan: arayan ?? null })
     if (error) { hataKaydet(error); setMesaj(hataMetni(error)); return }
     setMesaj('Plasiyere bildirildi.'); yukle()
   }
