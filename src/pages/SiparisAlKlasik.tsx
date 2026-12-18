@@ -3,7 +3,7 @@ import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, adSoyad } from '../lib/format'
-import { type SiparisDurumu, type Yontem } from '../lib/useSiparis'
+import { telefonMu, type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -13,7 +13,8 @@ import './klasik.css'
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
 export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode; iptal?: () => void; yeni: () => void }) {
   const { musteri, adres } = s
-  const [aramaTuru, setAramaTuru] = useState('tel')
+  const [vurgu, setVurgu] = useState(0) // ok tuşlarıyla gezilen müşteri
+  const [urunAra, setUrunAra] = useState<string | null>(null) // null = arama kapalı
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [ileriAcik, setIleriAcik] = useState(!!s.ileri)
   const [yeniAcik, setYeniAcik] = useState(false)
@@ -46,6 +47,25 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     return () => removeEventListener('keydown', tus)
   })
 
+  useEffect(() => setVurgu(0), [s.sonuclar])
+  useEffect(() => setUrunAra(null), [musteri?.id])
+  // Sepeti dolu kutuda başka müşteri açmak girilenleri sileceği için sorulur
+  const ac = (id: number) => { if (!musteri || !s.satirlar.length || confirm('Bu kutudaki sipariş silinip seçtiğiniz müşteri açılsın mı?')) void s.musteriAc(id) }
+  const aramaTusu = (e: React.KeyboardEvent) => {
+    const n = s.sonuclar.length
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (n) ac(s.sonuclar[vurgu]?.id ?? s.sonuclar[0].id); else if (!musteri || !s.satirlar.length) void s.hemenAra() }
+    else if (n && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setVurgu((v) => (v + (e.key === 'ArrowDown' ? 1 : n - 1)) % n) }
+    else if (n && e.key === 'Escape') { e.stopPropagation(); s.aramayiKapat() }
+  }
+  const buyuk = (v: string) => v.toLocaleUpperCase('tr-TR')
+  const urunler = urunAra?.trim()
+    ? s.fiyatlar.filter((f) => buyuk(urunAra).trim().split(/\s+/).every((k) => buyuk(f.ad).includes(k)))
+    : s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === s.sekme)
+  // Adres kutuları açık müşterinin üzerinden yazılarak düzeltilir; kaydedilmemiş alan turuncu durur
+  const adresKutu = (k: keyof AdresYazi, ad: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) =>
+    <input className={`k-kutu ${musteri ? '' : 'salt'} ${s.adresYazi?.[k] != null ? 'degisti' : ''}`} aria-label={ad} readOnly={!musteri} value={s.adresYazi?.[k] ?? adres?.[k] ?? ''} onChange={(e) => s.adresYaz(k, e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && s.adresDegisti) void s.adresKaydet(); if (e.key === 'Escape' && s.adresDegisti) { e.stopPropagation(); s.adresVazgec() } }} {...ek} />
+
   const plasiyer = s.plasiyerler.find((p) => p.id === s.plasiyerId)
   const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
@@ -60,21 +80,19 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         {/* SOL: form */}
         <section className="k-form">
           <div className="k-satir">
-            <label>TEL</label>
+            <label>MÜŞTERİ ARA</label>
             <div className="k-ic" style={{ position: 'relative' }}>
-              <input ref={s.aramaRef} autoFocus className="k-kutu" value={s.arama} onChange={(e) => { s.setGelenArama(null); s.setArama(e.target.value) }} aria-label="Ara" placeholder={aramaTuru === 'tel' ? 'Telefon numarası' : 'Aranacak metin'} />
-              <select className="k-kutu" style={{ maxWidth: 200 }} value={aramaTuru} onChange={(e) => setAramaTuru(e.target.value)} aria-label="Arama türü">
-                <option value="tel">Telefon ile</option><option value="isim">Müşteri İsmi ile</option><option value="soyisim">Müşteri Soyismi ile</option>
-                <option value="vergi">Vergi No ile</option><option value="apt">Apartman İsmi ile</option>
-              </select>
-              <button className="k-btn beyaz" onClick={() => { s.setGelenArama(null); s.setArama(s.arama.trim()) }}>BUL</button>
-              {s.sonuclar.length > 0 && !musteri && (
+              <input ref={s.aramaRef} autoFocus className="k-kutu" value={s.arama} onChange={(e) => { s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
+              {s.arama.trim() && <span className="k-tur">{telefonMu(s.arama) ? '📞 Telefon' : '👤 İsim'}</span>}
+              <button className="k-btn beyaz" onClick={() => { if (!musteri || !s.satirlar.length) void s.hemenAra(); s.aramaRef.current?.focus() }}>{s.araniyor ? '…' : 'BUL'}</button>
+              {s.sonuclar.length > 0 && (
                 <div className="k-sonuclar">
-                  {s.sonuclar.map((r) => (
-                    <button key={r.id} onClick={() => s.musteriAc(r.id)}>
+                  {s.sonuclar.map((r, i) => (
+                    <button key={r.id} className={i === vurgu ? 'vurgu' : ''} ref={(e) => { if (i === vurgu) e?.scrollIntoView({ block: 'nearest' }) }} onClick={() => ac(r.id)}>
                       <b>{adSoyad(r)}</b> <span>{r.telefon}</span> <span>{r.semt}</span> <span>{r.adres}</span>
                     </button>
                   ))}
+                  {s.sonuclar.length >= 30 && <p>İlk 30 müşteri gösteriliyor. Aradığınız yoksa soyadını da yazın.</p>}
                 </div>
               )}
               {!musteri && s.arama.trim().length >= 2 && !s.araniyor && s.sonuclar.length === 0 && (
@@ -90,16 +108,16 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl(s.bakiye) : ''} />{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
-            {musteri && musteri.adresler.length > 1
-              ? <select className="k-kutu" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a) => <option key={a.id} value={a.id}>{a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>
-              : ro(adres?.metin)}
+            {musteri && musteri.adresler.length > 1 && <select className="k-kutu" style={{ flex: '0 0 130px', width: 130 }} aria-label="Adres seç" title="Müşterinin adresleri" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a, i) => <option key={a.id} value={a.id}>{i + 1}. {a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>}
+            {adresKutu('metin', 'Adres')}
+            {s.adresDegisti && <><button className="k-btn yesil" disabled={s.adresBekle} onClick={s.adresKaydet}>{s.adresBekle ? '…' : '✓ Adresi Kaydet'}</button><button className="k-btn beyaz" onClick={s.adresVazgec}>Vazgeç</button></>}
           </div></div>
-          <div className="k-satir"><label>TARİF</label><div className="k-ic">{ro(adres?.tarif)}</div></div>
+          <div className="k-satir"><label>TARİF</label><div className="k-ic">{adresKutu('tarif', 'Tarif')}</div></div>
           <div className="k-satir"><label>SEMT</label><div className="k-ic"><YerSecimi semtler={s.semtler} yer={s.yer} sec={s.setYer} kapali={!musteri} sinif="k-kutu" etiket="ara" /></div></div>
           <div className="k-satir"><label>DIŞ KAPI</label><div className="k-ic">
-            <input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.dis_kapi ?? ''} placeholder="No:" />
-            <label className="ara">İÇ KAPI</label><input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.ic_kapi ?? ''} placeholder="No:" />
-            <label className="ara">APARTMAN</label>{ro(adres?.apartman)}
+            {adresKutu('dis_kapi', 'Dış kapı', { style: { maxWidth: 70 }, placeholder: 'No:' })}
+            <label className="ara">İÇ KAPI</label>{adresKutu('ic_kapi', 'İç kapı', { style: { maxWidth: 70 }, placeholder: 'No:' })}
+            <label className="ara">APARTMAN</label>{adresKutu('apartman', 'Apartman')}
           </div></div>
           <div className="k-satir"><label>BELGE TİPİ</label><div className="k-ic">
             <select className="k-kutu" value={s.belge} onChange={(e) => s.setBelge(e.target.value as typeof s.belge)}>
@@ -141,19 +159,25 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         {/* SAĞ: ürünler ve sepet */}
         <section className="k-sag">
           <div className="k-sekmeler">
-            {s.gruplar.map((g) => <button key={g} className={s.sekme === g ? 'acik' : ''} onClick={() => s.setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}
+            {s.gruplar.map((g) => <button key={g} className={s.sekme === g && !urunAra?.trim() ? 'acik' : ''} onClick={() => { setUrunAra(null); s.setSekme(g) }}>{g.toLocaleUpperCase('tr-TR')}</button>)}
+            {musteri && (urunAra === null
+              ? <button className="k-urun-ara" onClick={() => setUrunAra('')}>🔍 ÜRÜN ARA</button>
+              : <span className="k-urun-ara"><input autoFocus className="k-kutu" aria-label="Ürün ara" placeholder="Ürün adı yazın" value={urunAra} onChange={(e) => setUrunAra(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && urunAra.trim() && urunler.length) { s.ekle(urunler[0].urun_id); e.currentTarget.select() } if (e.key === 'Escape') { e.stopPropagation(); setUrunAra(null) } }} />
+                  <button onClick={() => setUrunAra(null)} aria-label="Ürün aramasını kapat">✕</button></span>)}
             {!musteri && <span className="k-bos">Müşteri seçince ürünler ve fiyatları gelir</span>}
           </div>
           <div className="k-tablo-kutu">
             <table className="k-tablo">
               <thead><tr><th>ADI</th><th>FİYATI</th></tr></thead>
               <tbody>
-                {s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === s.sekme).map((f) => (
+                {urunler.map((f) => (
                   <tr key={f.urun_id} className="tikla" onClick={() => s.ekle(f.urun_id)} title="Sepete eklemek için tıklayın">
                     <td>{f.ad}</td>
                     <td>{Number(f.fiyat).toLocaleString('tr-TR')}{f.kaynak !== 'normal' && <span className={`k-rozet ${f.kaynak}`}>{f.kaynak === 'ozel' ? 'özel' : 'grup'}</span>}</td>
                   </tr>
                 ))}
+                {musteri && urunAra?.trim() && !urunler.length && <tr><td colSpan={2}>Bu isimde ürün yok.</td></tr>}
               </tbody>
             </table>
           </div>

@@ -98,9 +98,10 @@
   .k-tam .k-sag { flex: 1 1 0; min-height: 0; }
   .k-tam .k-sekmeler { max-height: 30%; overflow: auto; flex-shrink: 0; }
   .k-tam .k-sekmeler button { padding: clamp(5px, .9vh, 12px) 12px; font-size: 12.5px; }
-  .k-tam .k-tablo-kutu { flex: 3 1 0; height: auto; min-height: 90px; }
-  .k-tam .k-sepet { flex: 2 1 0; min-height: 80px; overflow: auto; margin-top: 8px; }
-  .k-tam .k-sepet.panelli { flex: 5 1 0; min-height: 205px; }
+  /* Ürün listesi kendi boyu kadar; kalan bütün yer sepetin */
+  .k-tam .k-tablo-kutu { flex: 0 1 auto; height: auto; min-height: 90px; }
+  .k-tam .k-sepet { flex: 1 0 34%; min-height: 80px; overflow: auto; margin-top: 8px; }
+  .k-tam .k-sepet.panelli { flex: 1 0 46%; min-height: 205px; }
   .k-tam .k-tablo-kutu:has(+ .panelli) { min-height: 56px; }
   .k-tam .k-sag .k-toplam { padding-block: 6px; flex-shrink: 0; }
   .k-tam > .k-mesaj { margin: 0 16px 6px; padding: 5px 12px; }
@@ -121,11 +122,12 @@
 .fiyat-kutusu .k-kutu.elle { border-color: #C2410C; background: #FFF4E5; font-weight: 700; }
 .fiyat-kutusu button { background: none; border: none; color: #C2410C; font-size: 18px; padding: 0 4px; }
 
-/* Alttaki düğmeler: büyük, çubuğu doldurur */
+/* Alttaki düğmeler çubuğu doldurur */
 @media (min-width: 1100px) {
   .k-tam .k-cubuk { justify-content: stretch; }
-  .k-tam .k-cubuk .k-btn { flex: 1 1 auto; min-height: clamp(38px, 5.4vh, 52px); font-size: clamp(13px, .86vw, 16px); font-weight: 700; padding: 6px clamp(6px, .6vw, 14px); }
-  .k-tam .k-cubuk .k-kutu { flex: 1 1 100px; height: clamp(38px, 5.4vh, 52px); }
+  .k-tam .k-cubuk .k-btn { flex: 1 1 auto; min-height: clamp(22px, 2.75vh, 27px); font-size: clamp(11.5px, .76vw, 14.5px); font-weight: 700; padding: 1px clamp(4px, .5vw, 12px); }
+  .k-tam .k-cubuk .k-kutu { flex: 1 1 80px; height: clamp(22px, 2.75vh, 27px); padding-block: 1px; }
+  .k-magaza .k-cubuk .k-btn { min-height: clamp(38px, 5.4vh, 52px); font-size: 16px; }
 }
 
 /* Mağaza Satış */
@@ -141,3 +143,13 @@
 .k-odeme-tipi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .k-odeme-tipi button { min-height: 44px; border: 2px solid #C8CED5; border-radius: 6px; background: #fff; color: #2C3E50; font-size: 16px; font-weight: 700; }
 .k-odeme-tipi button.acik { background: #2A3F54; border-color: #2A3F54; color: #fff; }
+
+/* Müşteri ve ürün arama, yerinde adres düzeltme */
+.k-sonuclar button.vurgu { background: #D6E7FA; }
+.k-sonuclar p { margin: 0; padding: 7px 10px; font-size: 12.5px; color: #5B6472; }
+.k-tur { flex-shrink: 0; min-width: 84px; text-align: center; font-size: 12.5px; font-weight: 700; color: #1E3A8A; background: #E8EEFC; border-radius: 10px; padding: 3px 8px; }
+.k-kutu.degisti { border-color: #C2410C; background: #FFF4E5; }
+.k-sekmeler .k-urun-ara { margin-left: auto; }
+.k-sekmeler button.k-urun-ara { background: #337AB7; color: #fff; }
+.k-sekmeler span.k-urun-ara { display: flex; align-items: center; padding: 2px 4px; }
+.k-sekmeler span.k-urun-ara .k-kutu { width: 190px; height: 28px; }
