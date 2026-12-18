@@ -161,7 +161,6 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           <div className="alan" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>Ödeme
             <div className="secim">
               <button className={odeme === 'tahsil_edilecek' ? 'acik' : ''} onClick={() => setOdeme('tahsil_edilecek')}>Kapıda tahsil</button>
-              <button className={odeme === 'tahsil_edildi' ? 'acik' : ''} onClick={() => setOdeme('tahsil_edildi')}>Ödendi</button>
               <button className={odeme === 'cari' ? 'acik' : ''} disabled={!musteri?.cari_verilir} onClick={() => setOdeme('cari')}>Cari (veresiye)</button>
             </div>
             {musteri && !musteri.cari_verilir && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)', fontWeight: 400 }}>Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</span>}

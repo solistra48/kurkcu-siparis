@@ -135,7 +135,7 @@ export default function KomutSiparis({ kapat }: { kapat: () => void }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <label className="alan">Plasiyer<select className="giris-kutu" value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')}><option value="">Atanmadı</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
-            <label className="alan">Ödeme<select className="giris-kutu" value={odeme} onChange={(e) => setOdeme(e.target.value)}><option value="tahsil_edilecek">Teslimde alınacak</option><option value="cari">Veresiye (cari)</option><option value="tahsil_edildi">Ödendi</option></select></label>
+            <label className="alan">Ödeme<select className="giris-kutu" value={odeme} onChange={(e) => setOdeme(e.target.value)}><option value="tahsil_edilecek">Teslimde alınacak</option><option value="cari">Veresiye (cari)</option></select></label>
           </div>
           <label className="alan">Not<input className="giris-kutu" value={notlar} onChange={(e) => setNotlar(e.target.value)} /></label>
         </>}

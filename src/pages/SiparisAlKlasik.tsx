@@ -147,7 +147,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </select>
             <label className="ara">DURUMU</label>
             <select className="k-kutu" value={s.odeme} onChange={(e) => durumSec(e.target.value)}>
-              <option value="tahsil_edilecek">Tahsil Edilecek</option><option value="tahsil_edildi">Tahsil Edildi</option>
+              <option value="tahsil_edilecek">Tahsil Edilecek</option>
               <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
             </select>
           </div></div>

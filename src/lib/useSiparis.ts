@@ -10,7 +10,8 @@ export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
 export type Plasiyer = { id: number; ad: string; depo: { ad: string }[] }
 export type GecmisSiparis = { id: number; fis_no: number; durum: string; olusturuldu: string; satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[] }
-export type OdemeDurumu = 'tahsil_edilecek' | 'tahsil_edildi' | 'cari'
+// Para sipariş alınırken değil teslimde ya da Tahsilat'ta kasaya yazılır; "tahsil edildi" burada seçilemez
+export type OdemeDurumu = 'tahsil_edilecek' | 'cari'
 export type Belge = 'belgesiz' | 'yazarkasa' | 'irsaliye' | 'fatura'
 export type Yontem = '' | 'nakit' | 'kart' | 'havale'
 
@@ -45,7 +46,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [plasiyerId, setPlasiyerId] = useState<number | null>(null)
   const [elPlasiyer, setElPlasiyer] = useState(taslak?.elPlasiyer ?? null) // elle seçilen plasiyer, seçildiği müşteri/adres/semt için geçerli
-  const [odeme, setOdeme] = useState<OdemeDurumu>(taslak?.odeme ?? 'tahsil_edilecek')
+  const [odeme, setOdeme] = useState<OdemeDurumu>(taslak?.odeme === 'cari' ? 'cari' : 'tahsil_edilecek')
   const [yontem, setYontem] = useState<Yontem>(taslak?.yontem ?? '')
   const [posId, setPosId] = useState<number | null>(taslak?.pos ?? null)
   const [belge, setBelge] = useState<Belge>(taslak?.belge ?? 'belgesiz')
