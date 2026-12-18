@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { odemeDurumu } from '../lib/teslimKural'
-import { sayiOku, tl, saat, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
+import { sayiOku, tl, saat, beklemeBasi, dakikaGecti, bekleRengi, hataMetni } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
@@ -59,7 +59,7 @@ export default function Pano() {
   const bekleyen = aktif.filter((s) => s.durum !== 'teslim')
   const teslim = aktif.filter((s) => s.durum === 'teslim')
   const ortSure = useMemo(() => {
-    const t = teslim.filter((s) => s.teslim_zamani).map((s) => (new Date(s.teslim_zamani!).getTime() - new Date(s.olusturuldu).getTime()) / 60000)
+    const t = teslim.filter((s) => s.teslim_zamani).map((s) => (new Date(s.teslim_zamani!).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000)
     return t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null
   }, [teslim])
   const ozet = plasiyerler.map((p) => {
@@ -137,7 +137,7 @@ export default function Pano() {
           <table className="liste">
             <thead><tr><th>Teslim</th><th>Müşteri</th><th>Plasiyer</th><th>Ürünler</th><th className="sag">Tutar</th><th>Ödeme</th><th className="sag">Süre</th><th></th></tr></thead>
             <tbody>{teslim.map((s) => {
-              const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(s.olusturuldu).getTime()) / 60000) : null
+              const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000) : null
               const [et, renk] = odemeEtiket(s)
               return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
                 <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? `${dk} dk` : ''}</td>
@@ -268,7 +268,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
 }
 
 function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; guncelle: (id: number, a: Record<string, unknown>) => void; teslim: () => void }) {
-  const dk = dakikaGecti(s.olusturuldu)
+  const dk = dakikaGecti(beklemeBasi(s))
   const renk = bekleRengi(dk)
   const [et, er] = odemeEtiket(s)
   if (s.tip === 'ariza') return (
@@ -294,6 +294,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
   return (
     <div className="pano-kart" style={{ borderLeftColor: renk }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk }}>{dk} dk</b></div>
+      {s.ileri_tarih && <span className="etiket" style={{ alignSelf: 'flex-start', background: '#F0AD4E', color: '#3B2600' }}>İleri tarihli · {saat(s.ileri_tarih)}</span>}
       <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
       <span>{s.urunler}</span>
       {s.notlar && <span style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</span>}

@@ -1,4 +1,5 @@
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
+import IleriPencere from '../components/IleriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -17,12 +18,12 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [vurgu, setVurgu] = useState(0) // ok tuşlarıyla gezilen müşteri
   const [urunAra, setUrunAra] = useState<string | null>(null) // null = arama kapalı
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
-  const [ileriAcik, setIleriAcik] = useState(!!s.ileri)
+  const [ileriSurum, setIleriSurum] = useState(0)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
   const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
-  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp'>('')
+  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
   const [islemHata, setIslemHata] = useState('')
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
@@ -38,9 +39,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR'))
       if (data.user) sb.from('personel').select('rol').eq('user_id', data.user.id).maybeSingle().then((p) => setYonetici(p.data?.rol === 'yonetici'))
     })
-    sb.from('siparis').select('id', { count: 'exact', head: true }).gt('ileri_tarih', new Date().toISOString()).neq('durum', 'iptal')
+    sb.from('siparis').select('id', { count: 'exact', head: true }).eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda'])
       .then(({ count }) => setIleriSayisi(count ?? 0))
-  }, [s.kayit.durum])
+  }, [s.kayit.durum, ileriSurum])
 
   useEffect(() => {
     if (!aktif) return
@@ -159,7 +160,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </select>}
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
-          {ileriAcik && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu" type="datetime-local" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><button className="k-btn beyaz" onClick={() => { s.setIleri(''); setIleriAcik(false) }}>Kaldır</button></div></div>}
+          {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik gönder</option><option value="elle">Bana pencere aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}
         </section>
 
         {/* SAĞ: ürünler ve sepet */}
@@ -214,7 +215,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       <div className="k-alt">
         <div className="k-cubuk">
           <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
-          <button className="k-btn turuncu" onClick={() => setIleriAcik((x) => !x)}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
+          <button className="k-btn turuncu" onClick={() => setPencere('ileri')}>İleri Tarihli <span className="k-sayi">{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
           <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
           <button className="k-btn" style={{ background: '#128C4A' }} disabled={!musteri} onClick={() => setPencere('whatsapp')} title="Müşteriyle WhatsApp'ta konuş">
@@ -230,7 +231,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
           <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>
-            ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Sipariş Kaydet'}
+            ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : s.ileri ? 'İleri Tarihe Kaydet' : 'Sipariş Kaydet'}
           </button>
         </div>
       </div>
@@ -240,6 +241,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && pencere === 'ekstre' && <EkstrePencere musteri={musteri} kapat={() => setPencere('')} />}
+      {pencere === 'ileri' && <IleriPencere musteri={musteri ? adSoyad(musteri) : null} ileri={s.ileri} setIleri={s.setIleri} elle={s.ileriElle} setElle={s.setIleriElle} kapat={() => setPencere('')} degisti={() => setIleriSurum((x) => x + 1)} />}
       {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? adres : null} kapat={() => setPencere('')}

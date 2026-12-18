@@ -18,6 +18,7 @@ import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
 import UstMenu from './components/UstMenu'
+import SaatiGelen from './components/SaatiGelen'
 import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
@@ -121,6 +122,7 @@ export default function App() {
         : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa /> : <Kasa />}
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
+      <SaatiGelen />
       {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}
       {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}

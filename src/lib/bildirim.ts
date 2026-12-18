@@ -129,8 +129,9 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
     void bildirimLog('kanca', { plasiyer, surum: __SURUM__ })
     const kontrol = async () => {
       const { sb } = await import('./supabase')
+      const eski = new Date(Date.now() - 2 * 864e5).toISOString()
       let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').in('durum', ['yeni', 'yolda'])
-        .gte('olusturuldu', new Date(Date.now() - 2 * 864e5).toISOString())
+        .eq('ileri_bekliyor', false).or(`olusturuldu.gte."${eski}",ileri_tarih.gte."${eski}"`)
       if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
       const { data, error } = await q
       if (error) { void bildirimLog('sorgu_hatasi', { hata: error.message }); return }

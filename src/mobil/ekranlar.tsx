@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { aramaMetni, tl, saat, tarih, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
+import { aramaMetni, tl, saat, tarih, beklemeBasi, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
 import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildirimle gelir, iki kez çıkmasın
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
@@ -74,7 +74,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
       {liste && liste.length === 0 && <p className="m-bos">Bekleyen sipariş yok.</p>}
       <div className="m-liste">
         {liste?.map((s) => {
-          const dk = dakikaGecti(s.olusturuldu)
+          const dk = dakikaGecti(beklemeBasi(s))
           if (s.tip === 'ariza') return (
             <button key={s.id} className={`m-satir ${secili?.id === s.id ? 'secili' : ''}`} aria-pressed={secili?.id === s.id} style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }} onClick={() => dokun(s)}>
               <div className="m-satir-ust"><b>{s.musteri}</b><span style={{ color: bekleRengi(dk) }}>{dk} dk</span></div>

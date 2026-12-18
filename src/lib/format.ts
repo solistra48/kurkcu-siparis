@@ -7,6 +7,8 @@ export const saat = (t: string | null | undefined) =>
 export const tarih = (t: string | null | undefined) =>
   t ? new Date(t).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
 
+// İleri tarihli siparişte bekleme, seçilen saatten başlar
+export const beklemeBasi = (s: { olusturuldu: string; ileri_tarih?: string | null }) => (s.ileri_tarih && s.ileri_tarih > s.olusturuldu ? s.ileri_tarih : s.olusturuldu)
 export const dakikaGecti = (t: string) => Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000))
 
 export const telefonGoster = (n: string | null | undefined) => {
