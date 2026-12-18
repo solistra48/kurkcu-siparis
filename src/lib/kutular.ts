@@ -3,7 +3,7 @@ import { sb, hataKaydet } from './supabase'
 import { aramaDinle } from './arama'
 import { yenilemeyiDurdur } from './guncelleme'
 
-// Tek sekmede yan yana açık siparişler ("Sipariş 1", "Sipariş 2" …). Her gelen arama bir kutu açar.
+// Tek sekmede yan yana açık siparişler; kutuda müşteri adı yazar. Her gelen arama bir kutu açar.
 export type Kutu = {
   id: number
   no?: string // telefonla geldiyse arayan numara
