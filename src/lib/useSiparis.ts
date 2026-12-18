@@ -4,7 +4,9 @@ import { sb, hataKaydet } from './supabase'
 import { hataMetni } from './format'
 
 export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; grup: string | null; cari_verilir: boolean; telefon: string | null; adres: string | null; semt: string | null }
-export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { ad: string; bolge_id: number | null } | null; mahalle: { ad: string } | null; sokak: { ad: string } | null }
+export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; bolge_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
+export type Semt = { id: number; ad: string; bolge_id: number | null }
+export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
 export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; notlar: string | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
 export type Plasiyer = { id: number; ad: string; bolge_id: number | null; bolge: { ad: string } | null; depo: { ad: string }[] }
@@ -39,6 +41,8 @@ export function useSiparis({ bosalt = false } = {}) {
   const [ileri, setIleri] = useState('')
   const [dna, setDna] = useState('')
   const [notlar, setNotlar] = useState('')
+  const [semtler, setSemtler] = useState<Semt[]>([])
+  const [yeniYer, setYeniYer] = useState<Yer | null>(null) // siparişte değiştirilen semt/mahalle/sokak; sipariş kaydedilince adrese yazılır
   const [kayit, setKayit] = useState<{ durum: 'bos' | 'kaydediliyor' | 'tamam' | 'hata'; mesaj?: string }>({ durum: 'bos' })
   const aramaRef = useRef<HTMLInputElement>(null)
   const mesgul = useRef(false) // az önce arama alındı, ekran daha dolmadı
@@ -46,14 +50,15 @@ export function useSiparis({ bosalt = false } = {}) {
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, bolge_id, bolge(ad), depo(ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
       .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
+    sb.from('semt').select('id, ad, bolge_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
   }, [])
 
   const musteriAc = useCallback(async (id: number, sepetiKoru = false) => {
     setSonuclar([])
-    if (!sepetiKoru) { setKayit({ durum: 'bos' }); setSepet({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
+    if (!sepetiKoru) { setYeniYer(null); setKayit({ durum: 'bos' }); setSepet({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
     const [m, f, g, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(ad, bolge_id), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, bolge_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
@@ -110,11 +115,13 @@ export function useSiparis({ bosalt = false } = {}) {
   }, [bosalt, kayit.durum, musteri, arama])
 
   const adres = musteri?.adresler.find((a) => a.id === adresId) ?? null
+  const yer: Yer = yeniYer ?? { semt: adres?.semt?.id ?? null, mahalle: adres?.mahalle?.id ?? null, sokak: adres?.sokak?.id ?? null }
+  const bolge = yeniYer ? semtler.find((x) => x.id === yer.semt)?.bolge_id : adres?.semt?.bolge_id
+  // Semt değişince plasiyer (ve onun deposu) kendiliğinden değişir; sonradan elle seçilen plasiyer korunur
   useEffect(() => {
-    const bolge = adres?.semt?.bolge_id
-    const p = plasiyerler.find((x) => x.bolge_id === bolge) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
+    const p = plasiyerler.find((x) => bolge != null && x.bolge_id === bolge) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
     setPlasiyerId(p?.id ?? null)
-  }, [adres, plasiyerler])
+  }, [musteri?.id, adresId, yer.semt, bolge, plasiyerler])
 
   const gruplar = useMemo(() => [...new Set(fiyatlar.map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
   const fiyatMap = useMemo(() => Object.fromEntries(fiyatlar.map((f) => [f.urun_id, f])), [fiyatlar])
@@ -134,7 +141,7 @@ export function useSiparis({ bosalt = false } = {}) {
   }
 
   const sifirla = () => {
-    setMusteri(null); setAdresId(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
+    setMusteri(null); setAdresId(null); setYeniYer(null); setBakiye(null); setFiyatlar([]); setGecmis([]); setSekme(''); setSepet({})
     setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null); setBelge('belgesiz'); setIleri(''); setDna(''); setNotlar('')
     setArama(''); setGelenArama(null); setSonuclar([]); setKayit({ durum: 'bos' })
     history.replaceState(null, '', location.pathname + location.hash)
@@ -144,8 +151,17 @@ export function useSiparis({ bosalt = false } = {}) {
   const kaydet = async () => {
     if (!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor') return
     setKayit({ durum: 'kaydediliyor' })
+    let siparisAdresi = adresId
+    if (yeniYer) {
+      const alan = { semt_id: yeniYer.semt, mahalle_id: yeniYer.mahalle, sokak_id: yeniYer.sokak }
+      const a = adresId ? await sb.from('adres').update(alan).eq('id', adresId).select('id').single() : await sb.from('adres').insert({ ...alan, musteri_id: musteri.id, varsayilan: true }).select('id').single()
+      if (a.error) { hataKaydet(a.error); setKayit({ durum: 'hata', mesaj: `Semt kaydedilemedi: ${hataMetni(a.error)}` }); return }
+      siparisAdresi = a.data.id
+      // Sipariş kaydı hata verip tekrar denenirse ikinci adres açılmasın
+      if (!adresId) setAdresId(a.data.id)
+    }
     const { data, error } = await sb.rpc('siparis_kaydet', { p: {
-      musteri_id: musteri.id, adres_id: adresId, plasiyer_id: plasiyerId, odeme_durumu: odeme, odeme_yontemi: yontem, pos_id: yontem === 'kart' ? posId : null,
+      musteri_id: musteri.id, adres_id: siparisAdresi, plasiyer_id: plasiyerId, odeme_durumu: odeme, odeme_yontemi: yontem, pos_id: yontem === 'kart' ? posId : null,
       belge_tipi: belge, dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '',
       satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet })),
     } })
@@ -174,7 +190,7 @@ export function useSiparis({ bosalt = false } = {}) {
   useEffect(() => (bosalt ? aramaDinle(() => bosMu.current(), (no, k) => aramaAl.current(no, k)) : undefined), [bosalt])
 
   return {
-    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId, adres,
+    arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId, poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef,

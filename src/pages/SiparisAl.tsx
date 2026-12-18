@@ -1,3 +1,4 @@
+import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
@@ -12,7 +13,7 @@ export default function SiparisAl() {
   const {
     arama, setArama, sonuclar, araniyor, gelenArama, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
-    plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
+    semtler, yer, setYer, plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, temizle, aramaRef,
   } = useSiparis({ bosalt: true })
   const [yeniAcik, setYeniAcik] = useState(false)
@@ -87,7 +88,7 @@ export default function SiparisAl() {
                   <b>{adres.tip ? `${adres.tip} · ` : ''}</b>{adres.metin}
                   {(adres.apartman || adres.dis_kapi) && <div className="soluk">{[adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `D ${adres.ic_kapi}`].filter(Boolean).join(' · ')}</div>}
                   {adres.tarif && <div className="soluk">Tarif: {adres.tarif}</div>}
-                  <div className="soluk kucuk">{[adres.semt?.ad, adres.mahalle?.ad, adres.sokak?.ad].filter(Boolean).join(' / ')}</div>
+                  <div style={{ display: 'flex', gap: 4 }}><YerSecimi semtler={semtler} yer={yer} sec={setYer} kapali={false} sinif="giris-kutu" /></div>
                 </div>
               )}
               <div className="soluk kucuk">Telefon: {musteri.telefonlar.map((t) => telefonGoster(t.numara)).join(' · ') || '—'}</div>

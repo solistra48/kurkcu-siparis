@@ -1,3 +1,4 @@
+import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, adSoyad } from '../lib/format'
@@ -91,7 +92,7 @@ export default function SiparisAlKlasik() {
               : ro(adres?.metin)}
           </div></div>
           <div className="k-satir"><label>TARİF</label><div className="k-ic">{ro(adres?.tarif)}</div></div>
-          <div className="k-satir"><label>SEMT</label><div className="k-ic">{ro(adres?.semt?.ad)}<label className="ara">MAH.</label>{ro(adres?.mahalle?.ad)}<label className="ara">SOK.</label>{ro(adres?.sokak?.ad)}</div></div>
+          <div className="k-satir"><label>SEMT</label><div className="k-ic"><YerSecimi semtler={s.semtler} yer={s.yer} sec={s.setYer} kapali={!musteri} sinif="k-kutu" etiket="ara" /></div></div>
           <div className="k-satir"><label>DIŞ KAPI</label><div className="k-ic">
             <input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.dis_kapi ?? ''} placeholder="No:" />
             <label className="ara">İÇ KAPI</label><input className="k-kutu salt" style={{ maxWidth: 70 }} readOnly value={adres?.ic_kapi ?? ''} placeholder="No:" />
