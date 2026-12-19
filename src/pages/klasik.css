@@ -297,3 +297,5 @@
 .kh-durum { padding: 9px; text-align: center; font-weight: 700; font-size: 16px; background: #EEF2F6; }
 .kh-durum.iyi { background: #E7F5EC; color: #166534; } .kh-durum.acikvar { background: #FDE8E8; color: #991B1B; } .kh-durum.fazla { background: #FFF0D6; color: #92400E; }
 @media print { .kh { display: none; } }
+/* Sipariş Al: müşterinin telefonları */
+.k-teller { gap: 8px; min-height: clamp(24px, 3.7vh, 33px); overflow: hidden; } .k-tel { display: inline-flex; align-items: center; background: #fff; border: 1px solid #C8D3DD; border-radius: 4px; padding: 0 8px 0 12px; height: clamp(24px, 3.7vh, 33px); font-size: 15px; font-weight: 700; color: #111827; } .k-tel.arayan { background: #DCFCE7; border-color: #15803D; } .k-tel .tel { width: 22px; height: 22px; }
