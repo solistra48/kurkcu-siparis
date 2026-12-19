@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { bakiyeGetir, dosyaAdi, excelIndir, pdfIndir, type Borclu, type BakiyeTuru } from '../lib/borclu'
+import { bakiyeGetir, dosyaAdi, excelIndir, gsmYaz, pdfIndir, type Borclu, type BakiyeTuru } from '../lib/borclu'
 import { sb } from '../lib/supabase'
-import { hataMetni, tarih, telefonGoster, tl } from '../lib/format'
+import { hataMetni, tarih, tl } from '../lib/format'
 import { sozleriGetir, type Soz } from '../lib/soz'
 import SozPencere from '../components/SozPencere'
 
@@ -69,7 +69,7 @@ export default function BorcluListesi() {
               <tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td /><td /><td /><td /><td style={{ textAlign: 'right' }}>{tl(toplam)}</td><td /></tr>
               {gorunen.map((x) => (
                 <tr key={x.musteri_id}>
-                  <td>{x.ad}</td><td>{telefonGoster(x.gsm)}</td><td>{x.semt ?? ''}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
+                  <td>{x.ad}</td><td>{gsmYaz(x.gsm)}</td><td>{x.semt ?? ''}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600, color: Number(x.bakiye) < 0 ? 'var(--yesil)' : 'var(--kirmizi)' }}>{tl(x.bakiye)}</td>
                   <td style={{ paddingLeft: 14 }}>{soz(x)}</td>
                 </tr>

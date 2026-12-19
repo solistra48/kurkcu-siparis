@@ -43,5 +43,15 @@ export const sayiOku = (v: string) => {
 
 // Yalnız rakam, boşluk ve telefon işaretleri yazıldıysa telefon, yoksa isim aranır
 export const telefonMu = (v: string) => /^[\d\s()+\-./]+$/.test(v.trim())
+// Telefon tamamlanınca her zaman 0 ile başlayan 11 hane, bitişik: "532 123 45 67", "+90 532…", "0090…" → 05321234567. Yarım numara ve isim olduğu gibi kalır.
+export const telefonYaz = (v: string) => {
+  // Rehberden ve WhatsApp'tan kopyalanan numaralarda görünmeyen işaretler ve özel boşluk/tire gelebiliyor
+  const c = v.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015]/g, '-')
+  if (!telefonMu(c)) return c
+  const d = c.replace(/\D/g, '').replace(/^00/, ''), ulke = /^\D*(\+|00)/.test(c)
+  if (ulke ? d.length >= 12 : /^90\d{10}$/.test(d)) return `0${d.slice(-10)}`
+  if (/^[2-58]\d{9}$/.test(d)) return `0${d}`
+  return /^0\d{10}$/.test(d) ? d : c
+}
 // Kayıtlar büyük harfli: "ismail" ve "altın" Türkçe büyütülmeden bulunmuyor
-export const aramaMetni = (q: string) => telefonMu(q) ? q.replace(/\D/g, '').replace(/^(00)?90(?=\d{10}$)/, '0') : q.trim().toLocaleUpperCase('tr-TR')
+export const aramaMetni = (q: string) => { const t = telefonYaz(q); return telefonMu(t) ? t.replace(/\D/g, '') : t.trim().toLocaleUpperCase('tr-TR') }

@@ -24,9 +24,8 @@ export function dosyaAdi(simdi = new Date()) {
   return `${String(y.getDate()).padStart(2, '0')}${String(y.getMonth() + 1).padStart(2, '0')}`
 }
 
-const gsmYaz = (n: string | null) => {
-  const d = (n ?? '').replace(/\D/g, '')
-  return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : (n ?? '')
+export const gsmYaz = (n: string | null) => {
+  return (n ?? '').replace(/\D/g, '')
 }
 
 function indir(blob: Blob, ad: string) {

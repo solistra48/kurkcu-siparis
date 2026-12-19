@@ -1,7 +1,7 @@
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
-import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
+import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni, telefonMu, telefonYaz } from '../lib/format'
 import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -206,7 +206,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
 }
 
 export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
-  const rakam = ilk.replace(/\D/g, '')
+  const rakam = telefonMu(ilk) ? telefonYaz(ilk).replace(/\D/g, '') : ''
   const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', grup_id: '', metin: '', tarif: '' })
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
@@ -216,7 +216,7 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
     // Seçilmezse NORMAL: fiyatlar gruba göre geldiği için grupsuz müşteri kalmasın
     sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => { setGruplar(data ?? []); const n = data?.find((x) => x.ad === 'NORMAL') ?? data?.[0]; if (n) setF((x) => ({ ...x, grup_id: x.grup_id || String(n.id) })) })
   }, [])
-  const tel = f.telefon.replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^(?=[1-9]\d{9}$)/, '0'), telTam = /^0\d{10}$/.test(tel)
+  const tel = telefonYaz(f.telefon).replace(/\D/g, ''), telTam = /^0\d{10}$/.test(tel)
   // Numara başka müşterideyse yeni kayıt açılmaz, o müşteriye geçilir
   const [sahip, setSahip] = useState<{ tel: string; l: { id: number; ad: string; semt: string | null; aktif: boolean }[] }>({ tel: '', l: [] })
   useEffect(() => {
@@ -239,7 +239,7 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
     acildi(Number(data))
   }
   const alan = (k: keyof typeof f, etiket: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className="alan">{etiket}<input className="giris-kutu" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...ek} /></label>
+    <label className="alan">{etiket}<input className="giris-kutu" value={f[k]} onChange={(e) => setF({ ...f, [k]: k === 'telefon' ? telefonYaz(e.target.value) : e.target.value })} {...ek} /></label>
   )
   return (
     <div className="pencere-arka" onClick={kapat}>
