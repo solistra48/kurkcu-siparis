@@ -32,6 +32,11 @@ function Sayfa({ kutu, aktif, klasik, kutular }: { kutu: Kutu; aktif: boolean; k
   const iptal = () => { if (!bos && !mesgul && (!Object.keys(s.sepet).length || confirm(`${ad} siparişi iptal edilsin mi? Girilenler silinir.`))) kapat(id) }
   const { aramaRef } = s
   useEffect(() => { if (aktif && bos) aramaRef.current?.focus() }, [aktif]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // F2
+    if (!aktif) return
+    const f = () => { aramaRef.current?.focus(); aramaRef.current?.select() }
+    addEventListener('siparis-ara', f); return () => removeEventListener('siparis-ara', f)
+  }, [aktif, aramaRef])
   const serit = aktif ? <Serit kutular={kutular} /> : null
   return <div style={{ display: aktif ? 'contents' : 'none' }}>{klasik ? <SiparisAlKlasik s={s} aktif={aktif} serit={serit} iptal={bos ? undefined : iptal} yeni={kutular.ekle} /> : <SiparisAl s={s} aktif={aktif} serit={serit} iptal={bos ? undefined : iptal} />}</div>
 }

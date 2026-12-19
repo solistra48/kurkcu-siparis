@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
@@ -120,6 +121,17 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       .catch((e) => { hataKaydet(e); setHata(hataMetni(e)) })
   }
 
+  // Yukarı/aşağı ok satır gezer, Enter içeriğini açıp kapatır; arama kutusundayken de çalışır
+  const [gezilen, setGezilen] = useState<number | null>(null)
+  const serbest = (e: KeyboardEvent) => !pencereVar() && !(e.target as HTMLElement).closest('button, select, a, textarea, input[type=date], input[type=checkbox]')
+  const gez = (d: number) => (e: KeyboardEvent) => {
+    if (!serbest(e) || !gorunen.length) return
+    e.preventDefault()
+    const i = gorunen.findIndex((x) => x.id === gezilen), y = gorunen[i < 0 ? 0 : Math.max(0, Math.min(gorunen.length - 1, i + d))].id
+    setGezilen(y); document.querySelector(`tr[data-s="${y}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+  useTuslar(true, { ArrowDown: gez(1), ArrowUp: gez(-1), Enter: (e) => { if (serbest(e) && gorunen.some((x) => x.id === gezilen)) { e.preventDefault(); setAcik(acik === gezilen ? null : gezilen) } } })
+
   return (
     <main className="klasik k-tam k-yonetim">
       <div className="k-baslik">Sipariş Yönetimi</div>
@@ -141,6 +153,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="k-btn mavi" onClick={yenile}>Yenile</button>
+        <small style={{ color: '#5B6472' }}>↑ ↓ gez · Enter aç</small>
         <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
@@ -157,7 +170,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           <tbody>
             {gorunen.map((x) => (
               <Fragment key={x.id}>
-                <tr className={`tikla d-${x.durum} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => setAcik(acik === x.id ? null : x.id)} onDoubleClick={() => setDuzenle(x)}>
+                <tr data-s={x.id} className={`tikla d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }} onDoubleClick={() => setDuzenle(x)}>
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /></td>
                   {kolonlar.map((c) => <td key={c.k} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
                 </tr>

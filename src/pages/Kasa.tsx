@@ -4,6 +4,7 @@ import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/
 import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi, sil as sakliSil, yaz as sakliYaz } from '../lib/depoKuyruk'
 import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
+import { enterleIlerle } from '../lib/tus'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
@@ -182,7 +183,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
     <div>
       <section style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h3 style={{ color: '#2C3E50', fontSize: 16 }}>MASRAFLAR</h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }} onKeyDown={enterleIlerle}>
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
             <option value="">Kalem seçin</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
           </select>
@@ -218,7 +219,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
       {/* Sayfanın neresinde olunursa olunsun sağ altta durur, başlığına basınca açılır */}
       <section className={`kh ${durumRenk}`}>
         <button className="kh-bas" aria-expanded={acik} onClick={acKapa}><span><b>KASA HESABI</b>{kapali && <small> · kapandı {saat(hesap.kapandi)}</small>}<em>{durum}</em></span><i>{acik ? '▼' : '▲'}</i></button>
-        {acik && <div className="kh-ic">
+        {acik && <div className="kh-ic" onKeyDown={enterleIlerle}>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
@@ -551,7 +552,7 @@ function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }
             <tbody>{gunler.map((x) => <tr key={x.gun}><td>{new Date(x.gun).toLocaleDateString('tr-TR')}</td><td>{sayi(x.nakit)}</td><td>{x.masraf ? `−${sayi(x.masraf)}` : ''}</td><td>{x.teslim ? `−${sayi(x.teslim)}` : ''}</td><td>{x.kart ? sayi(x.kart) : ''}</td></tr>)}</tbody>
           </table>
         )}
-        <table className="ho-odeme">
+        <table className="ho-odeme" onKeyDown={enterleIlerle}>
           <thead><tr><th>Ödeme</th><th>Sistem</th><th>Sizin girdiğiniz</th><th>Fark</th><th>Uyarı</th></tr></thead>
           <tbody>
             <tr><td>Nakit</td><td><b>{sayi(olmasi)} TL</b></td><td>{kutu(tutar, (s) => { setTutar(s); taslakYaz({ tutar: s }) }, 'Alınan nakit', true)}</td><td>{farkH(tutar.trim() ? fark : null)}</td>

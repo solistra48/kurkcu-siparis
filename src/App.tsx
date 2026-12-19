@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { sb, sorunBildir } from './lib/supabase'
 import { hataMetni } from './lib/format'
+import { pencereVar, useTuslar } from './lib/tus'
 import Giris from './pages/Giris'
 import SiparisKutulari from './components/SiparisKutulari'
 import { useKutular } from './lib/kutular'
@@ -104,6 +105,9 @@ export default function App() {
   useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}${alt ? `/${alt}` : ''}`) }, [sayfa, alt])
 
   const kutular = useKutular(oturum && ben && !sadecePlasiyer && !mobil ? oturum.user.id : null, sayfa === 'siparis')
+
+  // F2 her sayfadan Sipariş Al'ı açar, imleç müşteri aramaya gelir
+  useTuslar(!!oturum && !!ben && !sadecePlasiyer && !mobil, { F2: () => { if (pencereVar()) return; setSayfa('siparis'); setTimeout(() => dispatchEvent(new Event('siparis-ara')), 60) } })
 
   if (oturum === undefined) return <div className="giris-sayfa" />
   if (!oturum) return <Giris />

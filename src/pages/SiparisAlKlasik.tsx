@@ -2,8 +2,9 @@ import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
+import { pencereVar, useTuslar, yaziyiBitir } from '../lib/tus'
 import AdresSecPencere from '../components/AdresSecPencere'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, adSoyad, telefonMu } from '../lib/format'
 import { type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
@@ -32,6 +33,15 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
   useEffect(() => setAdresAcik(s.adresSor), [s.adresSor, musteri?.id])
   const kaydet = () => { if (s.adresSor) setAdresAcik(true); else void s.kaydet() }
+  const kaydetSon = useRef(kaydet); kaydetSon.current = kaydet
+  const sonSiparis = s.gecmis.find((g) => g.tip !== 'ariza' && g.satirlar.length)
+  const tekrarla = () => { if (sonSiparis && (!s.satirlar.length || confirm('Sepettekiler silinip son sipariş yazılsın mı?'))) s.tekrarla(sonSiparis) }
+  const tus = (f: () => void) => () => { if (musteri && !pencereVar()) f() }
+  useTuslar(aktif, {
+    F4: tus(() => { setUrunAra(''); setTimeout(() => document.querySelector<HTMLInputElement>('span.k-urun-ara input')?.focus(), 30) }), F6: tus(tekrarla),
+    F7: tus(() => yontemSec('nakit')), F8: tus(() => yontemSec('kart')),
+    F9: tus(() => yaziyiBitir(() => kaydetSon.current())), F10: tus(() => setEkstreAcik((x) => !x)),
+  })
   const [islemHata, setIslemHata] = useState('')
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
@@ -54,7 +64,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   useEffect(() => {
     if (!aktif) return
     const tus = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) kaydet()
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !pencereVar()) yaziyiBitir(() => kaydetSon.current())
       if (e.key === 'Escape' && !adresAcik && !pencere && !yeniAcik && !arizaAcik) iptal?.()
     }
     addEventListener('keydown', tus)
@@ -71,9 +81,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     else if (n && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setVurgu((v) => (v + (e.key === 'ArrowDown' ? 1 : n - 1)) % n) }
     else if (n && e.key === 'Escape') { e.stopPropagation(); s.aramayiKapat() }
   }
-  const buyuk = (v: string) => v.toLocaleUpperCase('tr-TR')
+  // "kizilay", "sisman" gibi Türkçe harfsiz yazılan da bulunur
+  const sade = (v: string) => v.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
   const urunler = urunAra?.trim()
-    ? s.fiyatlar.filter((f) => buyuk(urunAra).trim().split(/\s+/).every((k) => buyuk(f.ad).includes(k)))
+    ? s.fiyatlar.filter((f) => sade(urunAra).trim().split(/\s+/).every((k) => sade(f.ad).includes(k)))
     : s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === s.sekme)
   // Adres kutuları açık müşterinin üzerinden yazılarak düzeltilir; kaydedilmemiş alan turuncu durur
   const adresKutu = (k: keyof AdresYazi, ad: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) =>
@@ -98,7 +109,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         {/* SOL: form */}
         <section className="k-form">
           <div className="k-satir">
-            <label>MÜŞTERİ ARA</label>
+            <label>MÜŞTERİ ARA <kbd>F2</kbd></label>
             <div className="k-ic" style={{ position: 'relative' }}>
               <input ref={s.aramaRef} autoFocus className="k-kutu" value={s.arama} onChange={(e) => { s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
               {s.arama.trim() && <span className="k-tur">{telefonMu(s.arama) ? '📞 Telefon' : '👤 İsim'}</span>}
@@ -166,8 +177,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
             </select>
           </div></div>
-          <div className="k-satir"><label>NAKİT</label><div className="k-ic">{ro(s.yontem === 'nakit' ? tl(s.toplam) : '')}</div></div>
-          <div className="k-satir"><label>KREDİ KARTI</label><div className="k-ic">
+          <div className="k-satir"><label>NAKİT <kbd>F7</kbd></label><div className="k-ic">{ro(s.yontem === 'nakit' ? tl(s.toplam) : '')}</div></div>
+          <div className="k-satir"><label>KREDİ KARTI <kbd>F8</kbd></label><div className="k-ic">
             {ro(s.yontem === 'kart' ? tl(s.toplam) : '')}
             {s.yontem === 'kart' && <select className="k-kutu" style={{ maxWidth: 180 }} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="POS">
               <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
@@ -182,7 +193,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <div className="k-sekmeler">
             {s.gruplar.map((g) => <button key={g} className={s.sekme === g && !urunAra?.trim() ? 'acik' : ''} onClick={() => { setUrunAra(null); s.setSekme(g) }}>{g.toLocaleUpperCase('tr-TR')}</button>)}
             {musteri && (urunAra === null
-              ? <button className="k-urun-ara" onClick={() => setUrunAra('')}>🔍 ÜRÜN ARA</button>
+              ? <button className="k-urun-ara" onClick={() => setUrunAra('')}>🔍 ÜRÜN ARA <kbd>F4</kbd></button>
               : <span className="k-urun-ara"><input autoFocus className="k-kutu" aria-label="Ürün ara" placeholder="Ürün adı yazın" value={urunAra} onChange={(e) => setUrunAra(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && urunAra.trim() && urunler.length) { s.ekle(urunler[0].urun_id); e.currentTarget.select() } if (e.key === 'Escape') { e.stopPropagation(); setUrunAra(null) } }} />
                   <button onClick={() => setUrunAra(null)} aria-label="Ürün aramasını kapat">✕</button></span>)}
@@ -220,7 +231,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {/* Müşteri tekrar aradıysa bekleyen siparişi burada; ürün eklenince sepetin altına iner */}
             {s.bekleyen.length > 0 && <BekleyenSiparisler key={musteri?.id} idler={s.bekleyen.map((b) => b.id)} arayan={s.arayan} />}
           </div>
-          <div className="k-toplam"><span>Toplam:</span><b>{s.toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
+          <div className="k-toplam">{sonSiparis && <button className="k-btn beyaz k-tekrar" onClick={tekrarla} title={sonSiparis.satirlar.map((x) => `${Number(x.adet)} × ${x.urun?.ad}`).join('\n')}>↻ Son siparişi tekrarla <kbd>F6</kbd></button>}<span>Toplam:</span><b>{s.toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
         </section>
       </div>
 
@@ -238,14 +249,14 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn mavi" disabled={!adres} onClick={() => setPencere('adresDuzenle')}>Adres Düzenle</button>
         </div>
         <div className="k-cubuk">
-          <button className="k-btn mavi" disabled={!musteri} onClick={() => setEkstreAcik((x) => !x)}>Müşteri Ekstresi</button>
+          <button className="k-btn mavi" disabled={!musteri} onClick={() => setEkstreAcik((x) => !x)}>Müşteri Ekstresi <kbd>F10</kbd></button>
           <button className="k-btn turuncu" onClick={yeni}>+ Yeni Sipariş</button>
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
           <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); if (s.adresSor) setAdresAcik(true); else setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={kaydet}>
-            ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : s.ileri ? 'İleri Tarihe Kaydet' : 'Sipariş Kaydet'}
+            ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : s.ileri ? 'İleri Tarihe Kaydet' : 'Sipariş Kaydet'} <kbd>F9</kbd>
           </button>
         </div>
       </div>

@@ -245,6 +245,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
   const kalan = bakiye == null ? null : bakiye + (t && t.durum !== 'silindi' ? Number(t.tutar) : 0) - toplam
 
   const kaydet = async () => {
+    if (bekle || kilitli) return
     if (!musteri) return setHata('Müşteri seçin.')
     for (const s of satirlar) {
       if (!((sayiOku(s.tutar) ?? 0) > 0)) return setHata('Her satıra sıfırdan büyük bir tutar yazın.')
@@ -271,7 +272,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
 
   return (
     <div className="pencere-arka">
-      <div className="pencere tah-pencere" role="dialog" aria-label="Tahsilat" onKeyDown={(e) => { if (e.key === 'Escape') kapat() }}>
+      <div className="pencere tah-pencere" role="dialog" aria-label="Tahsilat" onKeyDown={(e) => { if (e.key === 'Escape') kapat(); if (e.key === 'F9') { e.preventDefault(); if (!e.repeat) void kaydet() } }}>
         <h2 style={{ fontSize: 18 }}>{t ? 'Tahsilat Düzenle' : 'Tahsilat'}</h2>
         {kilitli && <div className="uyari turuncu">Bu tahsilat "{DURUM[t.durum]}". Değiştirmek için listede seçip önce <b>İşleme al</b> deyin.</div>}
         {t?.siparis_id && <div className="uyari">Bu ödeme fiş {t.siparis?.fis_no} teslim edilirken alınmış. Ödeme tipini değiştirirseniz siparişte de değişir.</div>}
@@ -315,7 +316,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Kapat</button>
-          {!kilitli && <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Kaydet'}</button>}
+          {!kilitli && <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : <>Kaydet <kbd>F9</kbd></>}</button>}
         </div>
       </div>
     </div>
