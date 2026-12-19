@@ -37,33 +37,23 @@ create or replace function public.gunluk_kasa(p_gun date, p_depo integer default
   from satir order by plasiyer_id = 0, personel;
 $function$;
 
--- 2) Kasa kapandıktan sonra o güne yazılan para (geç alınan hesap, unutulan masraf) ve kapatılmadan geçilen günün parası kaybolmaz, sonraki güne girer.
---    sonradan: önceki günlerden bu güne geçen net para; sonraya: bu günün kasası kapandıktan sonra yazıldığı için sonraki güne geçen net para
-create function public.kasa_durumu(p_gun date)
- returns table(devir numeric, devir_gunu date, nakit_giren numeric, nakit_masraf numeric, olmasi_gereken numeric, sayilan numeric, kupurler jsonb, kapandi timestamptz, dukkan_nakit numeric, plasiyer_hesap numeric, diger_giris numeric, diger_cikis numeric, sonradan numeric, sonraya numeric)
- language sql stable set search_path to 'public' as $function$
-  with onceki as (select k.gun, k.sayilan, k.kapandi from kasa_gunu k where k.gun < p_gun and k.kapandi is not null order by k.gun desc limit 1),
-  bu as (select * from kasa_gunu where gun = p_gun),
-  hareket as (
-    select (t.zaman at time zone 'Europe/Istanbul')::date gun, t.zaman, 'dukkan' tur, t.tutar, t.tutar net
-      from tahsilat t left join plasiyer p on p.id = t.plasiyer_id
-      where t.durum <> 'silindi' and t.yontem = 'nakit' and not coalesce(p.hesap_verir, false) and t.zaman >= gun_basi(coalesce((select gun from onceki), p_gun)) and t.zaman < gun_basi(p_gun + 1)
-    union all select h.gun, h.zaman, 'hesap', h.tutar, h.tutar from hesap_teslim h where h.gun <= p_gun
-    union all select m.gun, m.zaman, 'masraf', m.tutar, -m.tutar from masraf m where m.odeme = 'kasadan_nakit' and m.gun <= p_gun
-    union all select d.gun, d.zaman, d.yon, d.tutar, case when d.yon = 'giris' then d.tutar else -d.tutar end from kasa_diger d where d.gun <= p_gun
-  ), h as (
-    select x.*, coalesce(x.zaman > (select kapandi from bu), false) gec from hareket x
-    where x.gun = p_gun or (exists (select 1 from onceki) and (x.gun > (select gun from onceki) or x.zaman > (select kapandi from onceki)))
-  ), t as (
-    select coalesce((select sayilan from onceki), (select devir from bu), 0) devir,
-      coalesce(sum(tutar) filter (where gun = p_gun and not gec and tur = 'dukkan'), 0) dukkan, coalesce(sum(tutar) filter (where gun = p_gun and not gec and tur = 'hesap'), 0) plasiyerden,
-      coalesce(sum(tutar) filter (where gun = p_gun and not gec and tur = 'masraf'), 0) masraf, coalesce(sum(tutar) filter (where gun = p_gun and not gec and tur = 'giris'), 0) dg,
-      coalesce(sum(tutar) filter (where gun = p_gun and not gec and tur = 'cikis'), 0) dc, coalesce(sum(net) filter (where gun < p_gun and not gec), 0) sonradan, coalesce(sum(net) filter (where gec), 0) sonraya
-    from h
-  )
-  select t.devir, (select gun from onceki), t.dukkan + t.plasiyerden, t.masraf, t.devir + t.dukkan + t.plasiyerden + t.dg - t.masraf - t.dc + t.sonradan,
-    (select b.sayilan from bu b), (select b.kupurler from bu b), (select b.kapandi from bu b), t.dukkan, t.plasiyerden, t.dg, t.dc, t.sonradan, t.sonraya
-  from t
-$function$;
-revoke all on function public.kasa_durumu(date) from public, anon;
-grant execute on function public.kasa_durumu(date) to authenticated, service_role;
+-- 2) Kapanmış günün nakdi değişirse (hesap düzeltildi, masraf eklendi, dükkan satışı) kasa kendiliğinden yeniden açılır; kontrol edilip tekrar kapatılır. Para başka güne geçmez.
+alter table public.kasa_gunu add column degisti timestamptz; -- kapandıktan sonra değişiklik oldu, yeniden kapatılmayı bekliyor
+create function public.kasa_yeniden_ac() returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare k jsonb; v_gun date;
+begin
+  for k in select x from unnest(array[case when tg_op <> 'INSERT' then to_jsonb(old) end, case when tg_op <> 'DELETE' then to_jsonb(new) end]) x where x is not null loop
+    if tg_table_name = 'masraf' and k->>'odeme' <> 'kasadan_nakit' then continue; end if;
+    if tg_table_name = 'tahsilat' then
+      if k->>'yontem' <> 'nakit' or exists (select 1 from plasiyer p where p.id = (k->>'plasiyer_id')::int and p.hesap_verir) then continue; end if;
+      v_gun := ((k->>'zaman')::timestamptz at time zone 'Europe/Istanbul')::date;
+    else v_gun := (k->>'gun')::date; end if;
+    update kasa_gunu set kapandi = null, degisti = now() where gun = v_gun and kapandi is not null;
+  end loop;
+  return null;
+end $$;
+revoke all on function public.kasa_yeniden_ac() from public, anon, authenticated;
+create trigger kasa_yeniden_ac after insert or delete or update of tutar, gun, plasiyer_id on public.hesap_teslim for each row execute function public.kasa_yeniden_ac();
+create trigger kasa_yeniden_ac after insert or delete or update of tutar, gun, odeme on public.masraf for each row execute function public.kasa_yeniden_ac();
+create trigger kasa_yeniden_ac after insert or delete or update of tutar, gun, yon on public.kasa_diger for each row execute function public.kasa_yeniden_ac();
+create trigger kasa_yeniden_ac after insert or delete or update of tutar, zaman, yontem, durum, plasiyer_id on public.tahsilat for each row execute function public.kasa_yeniden_ac();
