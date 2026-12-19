@@ -39,6 +39,7 @@ const GRUPLAR: Grup[] = [
   ] },
   { ad: 'Raporlar', ikon: ciz('M4 20V10M10 20V4M16 20v-7M22 20H2'), maddeler: [
     { ad: 'Günlük Kasa', sayfa: 'kasa' },
+    { ad: 'Günlük Tüp Hesabı', sayfa: 'tup' },
     { ad: 'Tahsilat Raporları', sayfa: 'rapor', alt: 'tahsilat' },
     { ad: 'Yönetim Raporu', sayfa: 'rapor', alt: 'yonetim' },
     { ad: 'Stok Satış Raporu', sayfa: 'rapor', alt: 'satis' },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
-import SayimOzeti from './SayimOzeti'
+import TupHesabi from './TupHesabi'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
 import DepoKontrol, { type Kontrol } from '../components/DepoKontrol'
@@ -69,7 +69,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
             <button type="button" className={sekme === 'izle' ? 'acik' : undefined} onClick={() => setSekme('izle')}>Depo İzleme</button>
           </div>
           <div className="dy-ek">
-            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Sayım özeti</button>
+            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Günlük tüp hesabı</button>
             <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => setSekme('diger')}>Diğer ürünler</button>
           </div>
         </>}
@@ -86,7 +86,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
         )}
       </div>
       {ofis && sekme === 'diger' ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
-        : ofis && sekme === 'ozet' ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
+        : ofis && sekme === 'ozet' ? <TupHesabi gun={gun} />
         : ofis && sekme === 'izle' ? <DepoIzleme gun={gun} depolar={depolar} ac={depoAc} />
         : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={ofis} />
         : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}

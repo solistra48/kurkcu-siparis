@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
-import { tupSira } from '../pages/SayimOzeti'
+import { tupSira } from '../lib/tup'
 import DepoKontrol, { type Kontrol } from './DepoKontrol'
 import './depoRapor.css'
 

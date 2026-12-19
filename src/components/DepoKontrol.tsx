@@ -1,4 +1,4 @@
-import { boy, kisaAd, tupSira } from '../pages/SayimOzeti'
+import { boy, kisaAd, tupSira } from '../lib/tup'
 import { tarih } from '../lib/format'
 import './depoRapor.css'
 
@@ -27,6 +27,12 @@ function hesap(satirlar: Kontrol[]) {
     beyan: l.some((x) => x.beyan_dolu != null) && l.some((x) => x.beyan_bos != null) ? topla(l, (x) => (x.beyan_dolu ?? x.olmali_dolu!) + (x.beyan_bos ?? x.olmali_bos!)) : null,
   })).filter((x) => x.onceki || x.giren || x.cikan || x.olmali || x.beyan)
   return { dolu, toplam, gunler: [...new Set(l.map((x) => x.devir_gun!))].sort() }
+}
+
+// Hesap alma ekranı için kısa sonuç: tutmayan kalemler; sayım yoksa ya da ilk sayımsa null
+export function kontrolSonucu(satirlar: Kontrol[]) {
+  const { dolu, toplam } = hesap(satirlar), f = (l: { ad: string; olmali: number; beyan: number | null }[]) => l.filter((x) => x.beyan != null && x.beyan !== x.olmali).map((x) => `${x.ad}: ${Math.abs(x.beyan! - x.olmali)} ${x.beyan! < x.olmali ? 'eksik' : 'fazla'}`)
+  return [...dolu, ...toplam].some((x) => x.beyan != null) ? { dolu: f(dolu), toplam: f(toplam) } : null
 }
 
 const Fark = ({ o, b }: { o: number; b: number | null }) => {

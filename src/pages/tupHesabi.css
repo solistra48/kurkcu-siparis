@@ -1,0 +1,24 @@
+.th { display: flex; flex-direction: column; gap: 14px; color: #2C3E50; }
+.th-arac { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px 12px 0; flex-wrap: wrap; }
+.th-arac .k-kutu { width: 165px; }
+.th-bas { display: flex; align-items: center; gap: 8px; }
+.th-bas b { margin-right: auto; font-size: 17px; }
+.th-not { background: #FFF4E5; border: 1px solid #F5C892; color: #7A4A0B; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+.th-kay { overflow-x: auto; background: #fff; border: 1px solid #D5DDE5; }
+.th-tablo { width: 100%; border-collapse: collapse; font-size: 13px; }
+.th-tablo th { background: #2C3E50; color: #fff; font-size: 12px; font-weight: 700; padding: 7px 6px; text-align: right; white-space: nowrap; }
+.th-tablo td { padding: 6px; text-align: right; border-bottom: 1px solid #E7ECF1; white-space: nowrap; }
+.th-tablo th:first-child, .th-tablo td:first-child { text-align: left; position: sticky; left: 0; z-index: 1; }
+.th-tablo td:first-child { background: #fff; }
+.th-tablo small { color: #B45309; }
+.th-tablo .dam { border-left: 2px solid #C8D3DD; }
+.th-tablo td:last-child { border-left: 2px solid #C8D3DD; }
+.th-tablo tr.ara td { background: #F1F5F9; font-weight: 700; }
+.th-tablo tr.vurgu td { background: #DCEBFA; font-weight: 700; }
+.th-tablo tr.fark td { background: #FAFBFC; font-weight: 700; border-top: 2px solid #2C3E50; }
+.th-tablo.sol th, .th-tablo.sol td { text-align: left; border-left: 0; white-space: normal; }
+.th-eksik { color: #B91C1C; font-weight: 700; } .th-fazla { color: #B45309; font-weight: 700; } .th-tam { color: #15803D; font-weight: 700; }
+.th-diger { margin: 0; font-size: 13px; }
+.th-toplam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; background: #fff; border: 2px solid #2C3E50; border-radius: 8px; padding: 14px 18px; font-size: 18px; }
+.th-toplam small { width: 100%; font-size: 12px; color: #64748B; }
+@media print { .th-arac, .th-bas button { display: none; } .th-kay { overflow: visible; } .th-tablo { font-size: 10px; } .th-tablo th { font-size: 9px; } }
