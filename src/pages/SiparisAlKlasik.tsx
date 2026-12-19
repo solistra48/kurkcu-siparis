@@ -3,6 +3,7 @@ import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
 import YerSecimi from '../components/YerSecimi'
+import AdresSecPencere from '../components/AdresSecPencere'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, adSoyad, telefonMu } from '../lib/format'
@@ -27,6 +28,11 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
   const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
+  const [duzenlenen, setDuzenlenen] = useState<number | null>(null) // adres listesinden düzeltilen adres
+  const [adresAcik, setAdresAcik] = useState(false)
+  // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
+  useEffect(() => setAdresAcik(s.adresSor), [s.adresSor, musteri?.id])
+  const kaydet = () => { if (s.adresSor) setAdresAcik(true); else void s.kaydet() }
   const [islemHata, setIslemHata] = useState('')
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
@@ -49,8 +55,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   useEffect(() => {
     if (!aktif) return
     const tus = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) s.kaydet()
-      if (e.key === 'Escape' && !pencere && !yeniAcik && !arizaAcik) iptal?.()
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) kaydet()
+      if (e.key === 'Escape' && !adresAcik && !pencere && !yeniAcik && !arizaAcik) iptal?.()
     }
     addEventListener('keydown', tus)
     return () => removeEventListener('keydown', tus)
@@ -126,7 +132,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {musteri && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>+ Ekle</button>}
           </div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
-            {musteri && musteri.adresler.length > 1 && <select className="k-kutu" style={{ flex: '0 0 130px', width: 130 }} aria-label="Adres seç" title="Müşterinin adresleri" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a, i) => <option key={a.id} value={a.id}>{i + 1}. {a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>}
+            {musteri && musteri.adresler.length > 1 && <button className={`k-btn k-adres-sec ${s.adresSor ? 'sor' : ''}`} title="Müşterinin adresleri" onClick={() => setAdresAcik(true)}>{s.adresSor ? `${musteri.adresler.length} adresten seçin` : `${adres?.tip || 'Adres'} · ${musteri.adresler.length} adres`} ▾</button>}
             {adresKutu('metin', 'Adres')}
             {s.adresDegisti && <><button className="k-btn yesil" disabled={s.adresBekle} onClick={s.adresKaydet}>{s.adresBekle ? '…' : '✓ Adresi Kaydet'}</button><button className="k-btn beyaz" onClick={s.adresVazgec}>Vazgeç</button></>}
           </div></div>
@@ -240,8 +246,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
           <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
-          <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
-          <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={s.kaydet}>
+          <button className="k-btn" style={{ background: ARIZA_RENK, color: '#fff' }} disabled={!musteri} onClick={() => { setArizaMesaj(''); if (s.adresSor) setAdresAcik(true); else setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
+          <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={kaydet}>
             ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : s.ileri ? 'İleri Tarihe Kaydet' : 'Sipariş Kaydet'}
           </button>
         </div>
@@ -255,8 +261,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       {pencere === 'ileri' && <IleriPencere musteri={musteri ? adSoyad(musteri) : null} ileri={s.ileri} setIleri={s.setIleri} elle={s.ileriElle} setElle={s.setIleriElle} kapat={() => setPencere('')} degisti={() => setIleriSurum((x) => x + 1)} />}
       {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
-      {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? adres : null} kapat={() => setPencere('')}
-        kaydedildi={(id) => { setPencere(''); s.setAdresId(id); s.yenile() }} />}
+      {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? musteri.adresler.find((a) => a.id === duzenlenen) ?? adres : null} kapat={() => { setPencere(''); setDuzenlenen(null) }}
+        kaydedildi={(id) => { const listede = duzenlenen != null; setPencere(''); setDuzenlenen(null); if (!listede) { s.setAdresId(id); setAdresAcik(false) } s.yenile() }} />}
+      {musteri && adresAcik && !pencere && <AdresSecPencere key={musteri.id} s={s} aktif={aktif} numara={telefonlar[0]?.numara ?? null} sec={(id) => { s.setAdresId(id); setAdresAcik(false); s.aramaRef.current?.focus() }}
+        duzenle={(id) => { setDuzenlenen(id); setPencere('adresDuzenle') }} yeni={() => setPencere('yeniAdres')} kapat={() => setAdresAcik(false)} />}
       {yeniAcik && <YeniMusteri ilk={s.arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); s.musteriAc(id) }} />}
     </div>
   )
