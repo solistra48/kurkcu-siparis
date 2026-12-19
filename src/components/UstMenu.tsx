@@ -47,9 +47,9 @@ const GRUPLAR: Grup[] = [
 ]
 const ILK_SEKME: Partial<Record<Sayfa, string>> = { tanim: 'stok', rapor: 'yonetim' }
 
-export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acikSiparis, kullanici, komut, islemler }: {
+export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acikSiparis, kullanici, komut, mola, molada, islemler }: {
   sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; acikSiparis: number; kullanici: string
-  komut: () => void; islemler: (readonly [string, () => void])[]
+  komut: () => void; mola: () => void; molada: number; islemler: (readonly [string, () => void])[]
 }) {
   const [acik, setAcik] = useState('')
   const kok = useRef<HTMLElement>(null)
@@ -82,6 +82,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>
+        <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek molası{molada ? ` (${molada})` : ''}</span></button>
         <div className="menu-grup">
           {grupDugme('kullanici', <>{ciz('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6')}<span>{kullanici} ▾</span></>)}
           {acik === 'kullanici' && <div className="menu-liste saga">{islemler.map(([ad, yap]) => <button key={ad} onClick={() => { setAcik(''); yap() }}>{ad}</button>)}</div>}

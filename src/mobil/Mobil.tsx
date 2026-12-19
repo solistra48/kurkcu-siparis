@@ -68,7 +68,6 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
-        {plasiyerMi && plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <nav className="m-menu">
           {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
@@ -76,6 +75,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             </button>
           ))}
         </nav>
+        {plasiyerMi && plasiyer && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}

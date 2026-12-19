@@ -129,10 +129,11 @@ function YemekMolalari({ ay }: { ay: string }) {
   }, [ay])
   const sure = (m: MolaSatir) => Math.max(0, Math.round((Math.min(new Date(m.bitti ?? m.bitis).getTime(), Date.now()) - new Date(m.basladi).getTime()) / 60000))
   const suruyor = (m: MolaSatir) => !m.bitti && new Date(m.bitis).getTime() > Date.now()
+  const iptal = (m: MolaSatir) => !!m.bitti && sure(m) < 5 // yanlışlıkla açılıp hemen iptal edilen mola sayılmaz
   const adlar = [...new Set((liste ?? []).map((m) => m.plasiyer?.ad ?? ''))].sort((a, b) => a.localeCompare(b, 'tr'))
   const secili = kim && adlar.includes(kim) ? kim : ''
   const l = (liste ?? []).filter((m) => !secili || m.plasiyer?.ad === secili)
-  const ozet = adlar.filter((a) => !secili || a === secili).map((ad) => { const x = l.filter((m) => m.plasiyer?.ad === ad); return { ad, gun: new Set(x.map((m) => m.gun)).size, sayi: x.length, dk: x.reduce((t, m) => t + sure(m), 0) } })
+  const ozet = adlar.filter((a) => !secili || a === secili).map((ad) => { const x = l.filter((m) => m.plasiyer?.ad === ad && !iptal(m)); return { ad, gun: new Set(x.map((m) => m.gun)).size, sayi: x.length, dk: x.reduce((t, m) => t + sure(m), 0) } })
   const saatDk = (dk: number) => (dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa${dk % 60 ? ` ${dk % 60} dk` : ''}`)
   const sag = { textAlign: 'right' as const }
   return (
@@ -141,7 +142,7 @@ function YemekMolalari({ ay }: { ay: string }) {
         <h2 style={{ fontSize: 16, margin: 0 }}>🍽 Yemek molaları · {ayAdi(ay)}</h2>
         {adlar.length > 1 && <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Mola plasiyeri" value={secili} onChange={(e) => setKim(e.target.value)}><option value="">Tüm personel</option>{adlar.map((a) => <option key={a}>{a}</option>)}</select>}
         <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!l.length} onClick={() => tabloExcel(`yemek-molalari-${ay}`, `Yemek molaları · ${ayAdi(ay)}`, ['Tarih', 'Personel', 'Başladı', 'Bitti', 'Süre (dk)', 'Biriken sipariş'],
-          l.map((m) => [tarih(m.basladi), m.plasiyer?.ad ?? '', saat(m.basladi), suruyor(m) ? 'Sürüyor' : saat(m.bitti ?? m.bitis), sure(m), m.biriken ?? 0]))}>Excel</button>
+          l.map((m) => [tarih(m.basladi), m.plasiyer?.ad ?? '', saat(m.basladi), suruyor(m) ? 'Sürüyor' : iptal(m) ? 'İptal' : saat(m.bitti ?? m.bitis), sure(m), m.biriken ?? 0]))}>Excel</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {!liste ? <p>Yükleniyor…</p> : !l.length ? <p className="soluk">Bu ay yemek molası kaydı yok.</p> : (
@@ -153,7 +154,7 @@ function YemekMolalari({ ay }: { ay: string }) {
           <div style={{ maxHeight: 420, overflow: 'auto' }}>
             <table className="liste">
               <thead><tr><th>Tarih</th><th>Personel</th><th style={sag}>Başladı</th><th style={sag}>Bitti</th><th style={sag}>Süre</th><th style={sag}>Biriken sipariş</th></tr></thead>
-              <tbody>{l.map((m) => <tr key={m.id}><td>{tarih(m.basladi)}</td><td>{m.plasiyer?.ad}</td><td style={sag}>{saat(m.basladi)}</td><td style={sag}>{suruyor(m) ? <b style={{ color: '#B45309' }}>Sürüyor</b> : saat(m.bitti ?? m.bitis)}</td><td style={sag}>{saatDk(sure(m))}</td><td style={sag}>{m.biriken ?? ''}</td></tr>)}</tbody>
+              <tbody>{l.map((m) => <tr key={m.id}><td>{tarih(m.basladi)}</td><td>{m.plasiyer?.ad}</td><td style={sag}>{saat(m.basladi)}</td><td style={sag}>{suruyor(m) ? <b style={{ color: '#B45309' }}>Sürüyor</b> : iptal(m) ? <span className="soluk">İptal</span> : saat(m.bitti ?? m.bitis)}</td><td style={sag}>{saatDk(sure(m))}</td><td style={sag}>{m.biriken ?? ''}</td></tr>)}</tbody>
             </table>
           </div>
         </div>

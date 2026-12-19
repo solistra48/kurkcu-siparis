@@ -19,6 +19,8 @@ import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
 import UstMenu from './components/UstMenu'
 import SaatiGelen from './components/SaatiGelen'
+import MolaPencere from './components/MolaPencere'
+import { molada, useMolalar } from './lib/mola'
 import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import Plasiyer from './pages/Plasiyer'
@@ -48,6 +50,8 @@ export default function App() {
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
   const [komutAcik, setKomutAcik] = useState(false)
+  const [molaAcik, setMolaAcik] = useState(false)
+  const { liste: molalar } = useMolalar()
   const [bekleyenTalep, setBekleyenTalep] = useState(0)
   useEffect(() => {
     if (!oturum) return
@@ -99,7 +103,7 @@ export default function App() {
   return (
     <>
       <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
-        komut={() => setKomutAcik(true)} islemler={[
+        komut={() => setKomutAcik(true)} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon görünümü', () => mobilSec(true)],
           ...(ben.rol === 'yonetici' ? [['Yedekler', () => setYedekAcik(true)] as const] : []),
@@ -123,6 +127,7 @@ export default function App() {
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       <SaatiGelen />
+      {molaAcik && <MolaPencere kapat={() => setMolaAcik(false)} />}
       {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}
       {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
       {sorunAcik && <SorunPencere ekran={sayfa} kapat={() => setSorunAcik(false)} />}
