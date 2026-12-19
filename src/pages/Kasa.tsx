@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi, sil as sakliSil, yaz as sakliYaz } from '../lib/depoKuyruk'
+import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
@@ -258,11 +259,16 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
   const [hata, setHata] = useState('')
   useEffect(() => {
     sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
-    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
+    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => { if (data) sonHaliYaz('pos', data); setPoslar(data ?? sonHali('pos') ?? []) })
   }, [])
   useEffect(() => {
     if (musteri || q.trim().length < 2) { setSonuc([]); return }
-    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data }) => setSonuc(data ?? [])), 300)
+    const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data, error }) => {
+      // İnternet yoksa tahsilatçının telefonda kalan borçlu listesinden aranır
+      const k = aramaMetni(q), saklanan = error ? sonHali<{ musteri_id: number; ad: string; gsm: string | null; semt: string | null }[]>('borclular') ?? [] : []
+      setSonuc(data ?? saklanan.filter((x) => x.ad.includes(k) || (/^\d{4}/.test(k) && x.gsm?.includes(k))).slice(0, 20).map((x) => ({ id: x.musteri_id, ad: x.ad, soyad: null, telefon: x.gsm, semt: x.semt })))
+      setHata(error ? 'İnternet yok, müşteri aranamadı.' : '')
+    }), 300)
     return () => clearTimeout(t)
   }, [q, musteri])
   const sec = async (m: { id: number; ad: string | null; soyad: string | null }) => {
@@ -271,12 +277,22 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     const { data } = await sb.rpc(plasiyer ? 'plasiyer_bakiye' : 'musteri_bakiye', { p_musteri: m.id }); setBakiye(data == null ? null : Number(data))
   }
   useEffect(() => { const m = musteriBaslangic ?? tas?.musteri; if (m) sec(m) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [bekle, setBekle] = useState(false)
   const kaydet = async () => {
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
     if (['kart', 'havale'].includes(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
-    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: plasiyer ?? (Number(f.plasiyer) || null), aciklama: f.aciklama || 'Cariden tahsilat' })
+    setBekle(true)
+    if (plasiyer) { // plasiyerin telefonu: internet yoksa telefonda bekler, aynı tahsilat iki kez yazılmaz
+      const r = await gonder('tahsilat', { musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? f.pos : '', plasiyer_id: plasiyer, aciklama: f.aciklama }, `${adSoyad(musteri)} · tahsilat · ${tl(tutar)} ${{ nakit: 'nakit', kart: 'kart', havale: 'banka', cek: 'çek/senet', indirim: 'indirim' }[f.yontem] ?? ''}`)
+      setBekle(false)
+      if (r.durum === 'hata') return setHata(r.hata)
+      if (taslakAd) sakliSil(taslakAd)
+      return bitti()
+    }
+    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || 'Cariden tahsilat' })
+    setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }
   }
   return (
@@ -302,7 +318,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>{taslakAd && dolu && <button className="dugme" style={{ marginRight: 'auto' }} onClick={() => { setMusteri(null); setQ(''); setBakiye(null); setF({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' }) }}>Temizle</button>}<button className="dugme" onClick={kapat}>{taslakAd ? 'Kapat' : 'Vazgeç'}</button><button className="dugme ana" onClick={kaydet}>Kaydet</button></div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>{taslakAd && dolu && <button className="dugme" style={{ marginRight: 'auto' }} onClick={() => { setMusteri(null); setQ(''); setBakiye(null); setF({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' }) }}>Temizle</button>}<button className="dugme" onClick={kapat}>{taslakAd ? 'Kapat' : 'Vazgeç'}</button><button className="dugme ana" disabled={bekle} onClick={kaydet}>Kaydet</button></div>
       </div>
     </div>
   )

@@ -7,6 +7,7 @@ import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
 import OdemeEkrani, { BakiyeSatiri } from './OdemeEkrani'
 import { TahsilatPencere } from '../pages/Kasa'
 import { useTaslak } from '../lib/useTaslak'
+import { gonder, sonHali, sonHaliYaz, useIsler } from '../lib/gonder'
 import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
@@ -34,22 +35,26 @@ const yolTarifi = (s: PS) => s.enlem && s.boylam
 function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
   const [liste, setListe] = useState<PS[] | null>(null)
   const [hata, setHata] = useState('')
+  const { isler } = useIsler()
   const yukle = useCallback(async () => {
     let q = sb.from('plasiyer_siparisleri').select('*')
     q = teslim ? q.eq('durum', 'teslim').order('teslim_zamani', { ascending: false }) : q.in('durum', ['yeni', 'yolda']).order('olusturuldu')
     if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
     const { data, error } = await q
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    setHata(''); setListe((data ?? []) as PS[])
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); if (!teslim) setListe((l) => l ?? sonHali<PS[]>(`siparis:${plasiyer ?? 0}`)); return }
+    setHata(''); setListe((data ?? []) as PS[]); if (!teslim) sonHaliYaz(`siparis:${plasiyer ?? 0}`, data ?? [])
   }, [plasiyer, teslim])
   useEffect(() => {
     yukle()
     const k = sb.channel(`m-siparis-${teslim}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(yukle, 10_000)
-    return () => { sb.removeChannel(k); clearInterval(t) }
+    addEventListener('is-gitti', yukle)
+    return () => { sb.removeChannel(k); clearInterval(t); removeEventListener('is-gitti', yukle) }
   }, [yukle, teslim])
-  return { liste, hata, yukle }
+  // Teslimi telefonda bekleyen sipariş listede ikinci kez çıkmaz
+  const gidecek = new Set(isler.map((x) => Number(x.p.siparis_id)))
+  return { liste: teslim || !gidecek.size ? liste : liste?.filter((s) => !gidecek.has(s.id)) ?? null, hata, yukle }
 }
 
 // ---------- Gelen Siparişler ----------
@@ -62,7 +67,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
   const [mesaj, setMesaj] = useState('')
   const [tik, setTik] = useState(0)
   useEffect(() => {
-    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
+    sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => { if (data) sonHaliYaz('pos', data); setPoslar(data ?? sonHali('pos') ?? []) })
     const t = setInterval(() => setTik((x) => x + 1), 30000); return () => clearInterval(t)
   }, [])
   const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste).filter((u) => !(PUSH_VAR && u.anahtar.startsWith('ara-'))) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,7 +119,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
       )}
       {detay && detay.tip === 'ariza' && <ArizaDetay s={detay} kapat={() => setDetay(null)} mesaj={(m) => { setMesaj(m); yukle() }} />}
       {detay && detay.tip !== 'ariza' && <SiparisDetay s={detay} kapat={() => setDetay(null)} teslim={() => { setTeslimEt(detay); setDetay(null) }} mesaj={(m) => { setMesaj(m); yukle() }} />}
-      {teslimEt && <OdemeEkrani s={teslimEt} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={() => { setMesaj(`${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
+      {teslimEt && <OdemeEkrani s={teslimEt} poslar={poslar} kapat={() => setTeslimEt(null)} bitti={(b) => { setMesaj(b ? `${teslimEt.musteri} teslimi telefona kaydedildi, internet gelince gidecek.` : `${teslimEt.musteri} teslim edildi.`); setTeslimEt(null); yukle() }} />}
     </>
   )
 }
@@ -216,9 +221,9 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
   const giderildi = async () => {
     if (!cozum.trim()) { setHata('Ne yaptığınızı kısaca yazın.'); return }
     setBekle(true)
-    const { error } = await sb.rpc('ariza_kapat', { p_siparis: s.id, p_cozum: cozum })
+    const r = await gonder('ariza', { siparis_id: s.id, cozum }, `${s.musteri} · arıza giderildi · ${cozum}`)
     setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { kapat(); mesaj(`${s.musteri} arızası giderildi.`) }
+    if (r.durum === 'hata') setHata(r.hata); else { kapat(); mesaj(r.durum === 'bekliyor' ? `${s.musteri} arızası telefona kaydedildi, internet gelince gidecek.` : `${s.musteri} arızası giderildi.`) }
   }
   return (
     <div className="m-perde" onClick={kapat}>
@@ -280,7 +285,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
     const { data, error } = await q
     if (error) hataKaydet(error); else setListe((data ?? []) as unknown as Th[])
   }, [plasiyer])
-  useEffect(() => { yukle() }, [yukle])
+  useEffect(() => { yukle(); addEventListener('is-gitti', yukle); return () => removeEventListener('is-gitti', yukle) }, [yukle])
   const toplam = (liste ?? []).reduce((t, x) => t + Number(x.tutar), 0)
   return (
     <>

@@ -184,3 +184,7 @@ button.m-mola:disabled { background: #64748B; color: #E2E8F0; }
 .m-tl { align-items: center; gap: 12px; } .m-tl input { width: 24px; height: 24px; flex: none; accent-color: #15803D; } .m-tl > div:nth-child(2) { flex: 1; min-width: 0; } .m-tl small { display: block; }
 .m-tl.sec { background: #E3F5E9; } .m-tl.giden { background: #F1F5F9; } .m-dugme-ince.acik { background: #E8F0FB; border-color: var(--m-mavi); color: var(--m-mavi); font-weight: 700; }
 .m-tl-suz { display: flex; gap: 8px; } .m-tl-suz > * { flex: 1 1 0; width: 0; min-width: 0; }
+/* İnternet bekleyen kayıtlar */
+.m-bekleyenler { display: flex; flex-direction: column; gap: 8px; width: min(100%, 420px); margin: 0 auto; } .m-icerik .m-bekleyenler { width: 100%; }
+.m-bekleyen { background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 12px; padding: 10px 14px; text-align: left; font: inherit; color: #78350F; } .m-bekleyen b, .m-bekleyen small { display: block; } .m-bekleyen small { font-size: 13px; }
+.m-bekleyen-liste { background: #fff; border-radius: 12px; border: 1px solid #F59E0B; } .m-bekleyen-liste > div { padding: 9px 14px; border-bottom: 1px solid #E5E7EB; font-size: 15px; } .m-bekleyen-liste button { width: 100%; padding: 11px; border: 0; background: none; color: var(--m-mavi); font: inherit; font-weight: 700; }

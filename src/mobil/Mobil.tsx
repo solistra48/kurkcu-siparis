@@ -10,6 +10,8 @@ import DepoRapor from '../components/DepoRapor'
 import { eskiTaslaklariAt, kuyrukGonder } from '../lib/depoKuyruk'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
+import Bekleyenler from './Bekleyenler'
+import { useIsler } from '../lib/gonder'
 import TahsilatListesi from './TahsilatListesi'
 import './mobil.css'
 
@@ -65,6 +67,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const ac = (e: Ekran) => { history.pushState(null, '', `${location.pathname}#m-${e}`); setEkran(e) }
   const menuyeDon = () => { if (location.hash.startsWith('#m-')) history.back(); else setEkran('menu') }
 
+  const bekleyen = useIsler().isler.length
   const [sorunAcik, setSorunAcik] = useState(false)
   useYeniKayitUyarisi(plasiyer)
   usePushBildirim(plasiyer, () => ac('gelen'))
@@ -83,6 +86,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
+        <Bekleyenler />
         <nav className="m-menu">
           {MENU.filter((m) => (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'liste' || tahsilatci)).filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
@@ -95,7 +99,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
-          <button onClick={() => sb.auth.signOut()}>Çıkış</button>
+          <button onClick={() => (!bekleyen || confirm(`${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?`)) && sb.auth.signOut()}>Çıkış</button>
         </div>
         {sorunAcik && <MobilSorun kapat={() => setSorunAcik(false)} />}
       </div>
@@ -111,6 +115,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         <span className="m-ust-sag">{tekHesap ? '' : plAd ?? 'Tümü'}</span>
       </header>
       <div className="m-icerik">
+        <Bekleyenler />
         {plasiyerGerekli ? <p className="m-bos">Bu ekran için ana menüden bir plasiyer seçin.</p>
           : ekran === 'gelen' ? <GelenSiparisler plasiyer={plasiyer} />
           : ekran === 'teslim' ? <TeslimEdilenler plasiyer={plasiyer} />

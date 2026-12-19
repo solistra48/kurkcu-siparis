@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, sayiOku, tl } from '../lib/format'
+import { sb } from '../lib/supabase'
+import { gonder } from '../lib/gonder'
+import { sayiOku, tl } from '../lib/format'
 import { odemeDurumu } from '../lib/teslimKural'
 
 export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null }
@@ -30,7 +31,7 @@ export function BakiyeSatiri({ bakiye, tutar }: { bakiye: number; tutar: number 
 }
 
 // Plasiyerin teslim ekranı: ödemeler listeye eklenir (nakit + kart + banka), alttaki tik ile sipariş teslim edilir
-export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSiparisi; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: () => void }) {
+export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSiparisi; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: (bekliyor: boolean) => void }) {
   const onceOdendi = s.odeme_durumu === 'tahsil_edildi'
   const [odemeler, setOdemeler] = useState<Odeme[]>([])
   const [secili, setSecili] = useState<number | null>(null)
@@ -90,11 +91,10 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     }
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
-    const { error } = tur === 'para'
-      ? await sb.rpc('siparis_teslim_parcali', { p_siparis: s.id, p_satirlar, p_odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) })
-      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: tur, p_tutar: null, p_pos: null, p_satirlar })
+    const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(s.tutar)} ${tur === 'cari' ? 'cari' : 'önceden ödendi'}`}`
+    const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur }) }, ozet)
     setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
+    if (r.durum === 'hata') setHata(r.hata); else bitti(r.durum === 'bekliyor')
   }
   const cik = () => { if (!odemeler.length || confirm('Eklenen ödemeler kaydedilmeden çıkılsın mı?')) kapat() }
   const tus = (yol: keyof typeof YOL, ad: string, calis: () => void, kapali = false, sinif = '') => (

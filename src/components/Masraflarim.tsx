@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, hataMetni } from '../lib/format'
+import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 
 type Masraf = { id: number; tutar: number; aciklama: string | null; kalem: { ad: string } | null }
@@ -12,17 +13,26 @@ export default function Masraflarim({ plasiyer, gun, silebilir, degisti }: { sil
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [m, setM] = useTaslak(`gsmasraf:${plasiyer}:${gun}`, { kalem_id: '', tutar: '', aciklama: '' }) // eklenene kadar yazılan taslak kalır
   const [hata, setHata] = useState('')
-  useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setKalemler(data ?? [])) }, [])
+  useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => { if (data) sonHaliYaz('masrafKalemi', data); setKalemler(data ?? sonHali('masrafKalemi') ?? []) }) }, [])
   const yukle = useCallback(async () => {
     const { data, error } = await sb.from('masraf').select('id, tutar, aciklama, kalem:masraf_kalemi(ad)').eq('gun', gun).eq('plasiyer_id', plasiyer).eq('odeme', 'plasiyer_odedi').order('zaman')
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else setMasraflar((data ?? []) as unknown as Masraf[])
   }, [gun, plasiyer])
-  useEffect(() => { void yukle() }, [yukle])
+  useEffect(() => { void yukle(); const f = () => { void yukle(); degisti() }; addEventListener('is-gitti', f); return () => removeEventListener('is-gitti', f) }, [yukle]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [bekle, setBekle] = useState(false)
   const ekle = async () => {
     const tutar = sayiOku(m.tutar)
     if (!m.kalem_id || !tutar || tutar <= 0) return setHata('Masraf kalemi ve tutar girin.')
-    const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), tutar, aciklama: m.aciklama || null, odeme: 'plasiyer_odedi', plasiyer_id: plasiyer })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setBekle(true)
+    if (silebilir) {
+      const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), tutar, aciklama: m.aciklama || null, odeme: 'plasiyer_odedi', plasiyer_id: plasiyer })
+      setBekle(false)
+      if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    } else { // plasiyerin telefonu: internet yoksa telefonda bekler
+      const r = await gonder('masraf', { gun, kalem_id: m.kalem_id, tutar, aciklama: m.aciklama, plasiyer_id: plasiyer }, `Masraf · ${kalemler.find((k) => String(k.id) === String(m.kalem_id))?.ad ?? ''} · ${tl(tutar)}`)
+      setBekle(false)
+      if (r.durum === 'hata') { setHata(r.hata); return }
+    }
     setM({ kalem_id: m.kalem_id, tutar: '', aciklama: '' }); setHata(''); void yukle(); degisti()
   }
   const sil = async (id: number) => {
@@ -40,7 +50,7 @@ export default function Masraflarim({ plasiyer, gun, silebilir, degisti }: { sil
         </select>
         <input className="giris-kutu" style={{ flex: '1 1 90px' }} inputMode="decimal" placeholder="Tutar" value={m.tutar} onChange={(e) => setM({ ...m, tutar: e.target.value })} />
         <input className="giris-kutu" style={{ flex: '2 1 140px' }} placeholder="Açıklama" value={m.aciklama} onChange={(e) => setM({ ...m, aciklama: e.target.value })} />
-        <button className="dugme koyu" onClick={ekle}>Ekle</button>
+        <button className="dugme koyu" disabled={bekle} onClick={ekle}>Ekle</button>
       </div>
       {!silebilir && masraflar.length > 0 && <small className="soluk">Yanlış girdiyseniz merkezi arayın, merkez düzeltir.</small>}
       {hata && <div className="uyari kirmizi">{hata}</div>}

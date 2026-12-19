@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, telefonGoster, tarih, tl } from '../lib/format'
 import { bugunIst } from '../lib/depoKuyruk'
+import { sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 
 type M = { musteri_id: number; ad: string; gsm: string | null; semt: string | null; adres: string | null; bakiye: number | null; soz: string | null; secili: boolean; hazir: boolean }
@@ -18,7 +19,8 @@ export default function TahsilatListesi() {
   const [bekle, setBekle] = useState(false)
   const yukle = useCallback(async () => {
     const { data, error } = await sb.rpc('tahsilat_musterileri')
-    if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
+    if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); setL((e) => e ?? sonHali<M[]>('borclular')); return }
+    sonHaliYaz('borclular', data)
     const g = bugunIst(), once = (x: M) => (x.soz && x.soz <= g ? 0 : 1)
     setL(((data ?? []) as M[]).sort((a, b) => once(a) - once(b) || Number(b.bakiye ?? 0) - Number(a.bakiye ?? 0)))
   }, [])
