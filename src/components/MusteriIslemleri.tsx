@@ -25,51 +25,37 @@ export function Pencere({ baslik, kapat, genis, children }: { baslik: string; ka
 
 export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: Musteri; adres: Adres | null; kapat: () => void; kaydedildi: (id: number) => void }) {
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
-  const [mahalleler, setMahalleler] = useState<{ id: number; ad: string }[]>([])
-  const [sokaklar, setSokaklar] = useState<{ id: number; ad: string }[]>([])
-  const [f, setF] = useState({ tip: adres?.tip ?? '', metin: adres?.metin ?? '', tarif: adres?.tarif ?? '', apartman: adres?.apartman ?? '', dis_kapi: adres?.dis_kapi ?? '', ic_kapi: adres?.ic_kapi ?? '', semt_id: '', mahalle_id: '', sokak_id: '', varsayilan: adres?.varsayilan ?? musteri.adresler.length === 0 })
+  const [f, setF] = useState({ tip: adres?.tip ?? '', metin: adres?.metin ?? '', tarif: adres?.tarif ?? '', semt_id: String(adres?.semt?.id ?? ''), varsayilan: adres?.varsayilan ?? musteri.adresler.length === 0 })
+  const eskiBilgi = adres && !adres.metin?.trim() ? [adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `Daire ${adres.ic_kapi}`].filter(Boolean).join(' · ') : '' // adres satırı boş eski kayıt
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
 
   useEffect(() => {
     sb.from('semt').select('id, ad').order('ad').then(({ data }) => setSemtler(data ?? []))
-    if (adres) sb.from('adres').select('semt_id, mahalle_id, sokak_id').eq('id', adres.id).single()
-      .then(({ data }) => data && setF((x) => ({ ...x, semt_id: String(data.semt_id ?? ''), mahalle_id: String(data.mahalle_id ?? ''), sokak_id: String(data.sokak_id ?? '') })))
-  }, [adres])
-  useEffect(() => { if (f.semt_id) sb.from('mahalle').select('id, ad').eq('semt_id', Number(f.semt_id)).order('ad').then(({ data }) => setMahalleler(data ?? [])); else setMahalleler([]) }, [f.semt_id])
-  useEffect(() => { if (f.mahalle_id) sb.from('sokak').select('id, ad').eq('mahalle_id', Number(f.mahalle_id)).order('ad').then(({ data }) => setSokaklar(data ?? [])); else setSokaklar([]) }, [f.mahalle_id])
+  }, [])
 
   const kaydet = async () => {
     setBekle(true); setHata('')
+    const semt = Number(f.semt_id) || null
     const kayit = { musteri_id: musteri.id, tip: f.tip.trim().toLocaleUpperCase('tr-TR') || null, metin: f.metin.trim() || null, tarif: f.tarif.trim() || null,
-      apartman: f.apartman.trim() || null, dis_kapi: f.dis_kapi.trim() || null, ic_kapi: f.ic_kapi.trim() || null,
-      semt_id: Number(f.semt_id) || null, mahalle_id: Number(f.mahalle_id) || null, sokak_id: Number(f.sokak_id) || null, varsayilan: f.varsayilan }
+      semt_id: semt, ...(adres && adres.semt?.id !== semt ? { mahalle_id: null, sokak_id: null } : {}), varsayilan: f.varsayilan }
     if (f.varsayilan) await sb.from('adres').update({ varsayilan: false }).eq('musteri_id', musteri.id)
     const r = adres ? await sb.from('adres').update(kayit).eq('id', adres.id).select('id').single() : await sb.from('adres').insert(kayit).select('id').single()
     setBekle(false)
     if (r.error) { hataKaydet(r.error); setHata(hataMetni(r.error)); return }
     kaydedildi(r.data.id)
   }
-  const kutu = (k: 'tip' | 'metin' | 'tarif' | 'apartman' | 'dis_kapi' | 'ic_kapi', etiket: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) =>
+  const kutu = (k: 'tip' | 'metin' | 'tarif', etiket: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) =>
     <label className="alan" style={{ flex: 1 }}>{etiket}<input className="giris-kutu" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...ek} /></label>
-  const secim = (k: 'semt_id' | 'mahalle_id' | 'sokak_id', etiket: string, liste: { id: number; ad: string }[], sifirla: Partial<typeof f>) => (
-    <label className="alan" style={{ flex: 1 }}>{etiket}
-      <select className="giris-kutu" value={f[k]} onChange={(e) => setF({ ...f, ...sifirla, [k]: e.target.value })}>
-        <option value="">—</option>{liste.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
-      </select>
-    </label>
-  )
   return (
     <Pencere baslik={adres ? 'Adres düzenle' : 'Yeni adres'} kapat={kapat}>
       <div style={{ display: 'flex', gap: 8 }}>{kutu('tip', 'Adres tipi', { placeholder: 'EV, İŞ, LOJMAN…', autoFocus: true })}</div>
-      {kutu('metin', 'Adres')}
+      {kutu('metin', 'Adres', { placeholder: 'ÖRNEK MAH. 12. SOKAK NO:3/4' })}
+      {eskiBilgi && <div className="soluk">Eski kayıttaki bilgi: {eskiBilgi}</div>}
       {kutu('tarif', 'Tarif')}
-      <div style={{ display: 'flex', gap: 8 }}>
-        {secim('semt_id', 'Semt', semtler, { mahalle_id: '', sokak_id: '' })}
-        {secim('mahalle_id', 'Mahalle', mahalleler, { sokak_id: '' })}
-        {secim('sokak_id', 'Sokak', sokaklar, {})}
-      </div>
-      <div style={{ display: 'flex', gap: 8 }}>{kutu('apartman', 'Apartman')}{kutu('dis_kapi', 'Dış kapı')}{kutu('ic_kapi', 'İç kapı')}</div>
+      <label className="alan">Semt
+        <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}><option value="">—</option>{semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select>
+      </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={f.varsayilan} onChange={(e) => setF({ ...f, varsayilan: e.target.checked })} /> Varsayılan adres</label>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" disabled={bekle} onClick={kaydet}>Kaydet</button></div>
