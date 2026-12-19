@@ -20,7 +20,7 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'teslim', ad: 'Teslim Edilenler', ikon: 'tik' },
   { ekran: 'tahsilat', ad: 'Tahsilat', ikon: 'para' },
   { ekran: 'kasa', ad: 'Kasa Raporu', ikon: 'grafik' },
-  { ekran: 'gunsonu', ad: 'Gün Sonu (POS · Masraf)', ikon: 'fis' },
+  { ekran: 'gunsonu', ad: 'Gün Sonu · Masraf', ikon: 'fis' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
   { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },

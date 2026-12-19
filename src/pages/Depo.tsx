@@ -8,7 +8,7 @@ import type { Kontrol } from '../components/DepoKontrol'
 import DepoRapor from '../components/DepoRapor'
 import { hesapla } from '../lib/hesapla'
 
-type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
+type Depo = { id: number; ad: string; tur: string; ana_depo?: boolean; plasiyer_id: number | null }
 type Urun = { id: number; ad: string; sira: number }
 type Hareket = { id: number; grup: string; zaman: string; tur: string; durum: string; miktar: number; urun: string; karsi_depo: string | null; fis_no: number | null; musteri: string | null; aciklama: string | null }
 type Alan = 'dolu' | 'bos' | 'arizali'
@@ -31,7 +31,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   useEffect(() => {
     (async () => {
       const [d, u, me, k] = await Promise.all([
-        sb.from('depo').select('id, ad, tur').order('id'),
+        sb.from('depo').select('id, ad, tur, ana_depo').order('id'),
         sb.from('urun').select('id, ad, sira').eq('bos_doner', true).eq('aktif', true).order('sira'),
         sb.auth.getUser(),
         sb.from('plasiyer').select('id, depo_id').eq('aktif', true),
@@ -121,7 +121,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   return (
     <>
-      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
+      <DepoRapor ana={depo.ana_depo} depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
       <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

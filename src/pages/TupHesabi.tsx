@@ -8,14 +8,15 @@ import './klasik.css'
 import './tupHesabi.css'
 
 // Dolu-Boş Excel'indeki günlük düzen: devir, dolum, depolardaki dolular, satış, boşlar, genel kontrol; en altta toplam fark
-const TURLER = ['2', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', '2 Marin', 'DAM'] as const
-const TUR_AD: Record<string, string> = { 2: '2 KG', '2 Marin': '2 MARİN', Uzun: '12 UZUN', '12 İZO': '12 İZOMAX', 'Şiş.': '12 ŞİŞMAN', 24: '24 KG', '24 PRO': '24 PROMAX', 45: '45 SANAYİ', PR: '45 PROPAN', DAM: 'DAMACANA' }
-const BOYLAR = ['2', '12', '24', '45', 'DAM'] as const
-const BOY_AD: Record<string, string> = { 2: '2 KG', 12: '12 KG', 24: '24 KG', 45: '45 KG', DAM: 'DAMACANA' }
+export const TURLER = ['2', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', '2 Marin', 'DAM'] as const
+export const TUR_AD: Record<string, string> = { 2: '2 KG', '2 Marin': '2 MARİN', Uzun: '12 UZUN', '12 İZO': '12 İZOMAX', 'Şiş.': '12 ŞİŞMAN', 24: '24 KG', '24 PRO': '24 PROMAX', 45: '45 SANAYİ', PR: '45 PROPAN', DAM: 'DAMACANA' }
+export const BOYLAR = ['2', '12', '24', '45', 'DAM'] as const
+export const BOY_AD: Record<string, string> = { 2: '2 KG', 12: '12 KG', 24: '24 KG', 45: '45 KG', DAM: 'DAMACANA' }
 const bugunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 
 type Satir = Kontrol & { tur: string; boy: string; hesapta: boolean; devirD: number; devirB: number; netD: number; netB: number; dolu: number; bos: number; farkD: number; farkT: number }
-type Depo = { id: number; ad: string; tur: string }
+type Depo = { id: number; ad: string; tur: string; ana_depo: boolean }
+type Birim = { ad: string; ids: number[]; alt?: boolean } // ana depo ve araçları tek birim
 
 function cevir(k: Kontrol): Satir {
   const netD = k.giren_dolu - k.cikan_dolu + k.arizali, netB = k.giren_bos - k.cikan_bos
@@ -32,16 +33,17 @@ const FarkH = ({ n }: { n: number }) => <span className={n < 0 ? 'th-eksik' : n 
 const farkYaz = (n: number) => (n === 0 ? 'Tam' : `${Math.abs(n)} ${n < 0 ? 'eksik' : 'fazla'}`)
 
 type Hucre = (l: Satir[]) => number
-type Sira = { ad: string; f: Hucre; l?: Satir[]; tip?: 'ara' | 'fark' | 'vurgu' | 'isaret'; not?: string }
+type Sira = { ad: string; f: Hucre; l?: Satir[]; tip?: 'ara' | 'fark' | 'vurgu' | 'isaret'; not?: string; alt?: boolean }
 
 export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const [icGun, setIcGun] = useState(bugunIst())
   const gun = disGun ?? icGun
   const [veri, setVeri] = useState<{ l: Satir[]; diger: Kontrol[]; depolar: Depo[]; gonderen: Set<number>; beklenen: Set<number> } | null>(null)
   const [hata, setHata] = useState('')
+  const [anaAcik, setAnaAcik] = useState(false)
   const yukle = useCallback(async () => {
     const [k, d, g, p] = await Promise.all([
-      sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur').order('id'),
+      sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'),
       sb.from('depo_sayim_gonderim').select('depo_id').eq('gun', gun), sb.from('plasiyer').select('depo_id').eq('aktif', true),
     ])
     const e = k.error ?? d.error ?? g.error ?? p.error
@@ -51,7 +53,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     setVeri({
       l: ham.filter((x) => x.tup).map(cevir), diger: ham.filter((x) => !x.tup && x.satis),
       depolar: [...depolar].sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id), gonderen: new Set((g.data ?? []).map((x) => x.depo_id as number)),
-      beklenen: new Set([...depolar.filter((x) => x.tur === 'ana').map((x) => x.id), ...(p.data ?? []).flatMap((x) => (x.depo_id ? [x.depo_id as number] : []))]),
+      beklenen: new Set([...depolar.filter((x) => x.ana_depo).map((x) => x.id), ...(p.data ?? []).flatMap((x) => (x.depo_id ? [x.depo_id as number] : []))]),
     })
   }, [gun])
   useEffect(() => { setVeri(null); void yukle() }, [yukle])
@@ -73,7 +75,12 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
 
   const { l, depolar, gonderen } = veri, h = l.filter((x) => x.hesapta)
   const tup = (x: Satir) => x.boy !== 'DAM' // toplamlar damacanasız
-  const depoda = (s: Satir[]) => depolar.filter((d) => s.some((x) => x.depo_id === d.id))
+  const ana = depolar.filter((d) => d.ana_depo)
+  const depoda = (s: Satir[]): Birim[] => {
+    const var_ = depolar.filter((d) => s.some((x) => x.depo_id === d.id)), a = var_.filter((d) => d.ana_depo)
+    return [...(a.length ? [{ ad: 'ANA DEPO TOPLAMI', ids: a.map((d) => d.id) }, ...(anaAcik ? a.map((d) => ({ ad: d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad, ids: [d.id], alt: true })) : [])] : []), ...var_.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, ids: [d.id] }))]
+  }
+  const sayim = (b: Birim) => { const n = b.ids.filter((i) => gonderen.has(i)).length; return b.ids.length > 1 ? (n < ana.length ? `${n} / ${ana.length} sayıldı` : undefined) : n ? undefined : 'sayım yok' }
   const eksikSayim = depolar.filter((d) => veri.beklenen.has(d.id) && !gonderen.has(d.id))
   const ilkler = depolar.filter((d) => gonderen.has(d.id) && l.some((x) => x.depo_id === d.id && x.hesapta) && !l.some((x) => x.depo_id === d.id && x.devir_gun))
   const dun = new Date(+new Date(gun) - 864e5).toISOString().slice(0, 10)
@@ -83,18 +90,18 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     { ad: 'Devir dolu', f: (s) => topla(s, (x) => x.devirD) },
     { ad: '+ Dolum, iade ve arızalı alınan', f: (s) => topla(s, (x) => x.netD), tip: 'isaret' },
     { ad: 'Devir toplam', f: (s) => topla(s, (x) => x.devirD + x.netD), tip: 'ara' },
-    ...depoda(h).map((d): Sira => ({ ad: d.ad, l: h.filter((x) => x.depo_id === d.id), f: (s) => topla(s, (x) => x.dolu), not: gonderen.has(d.id) ? undefined : 'sayım yok' })),
+    ...depoda(h).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.dolu), not: sayim(d) })),
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu), tip: 'ara' },
     { ad: 'SATIŞ (sayıma göre)', f: (s) => topla(s, (x) => x.devirD + x.netD - x.dolu), tip: 'vurgu' },
     { ad: 'Satış (teslim edilen sipariş)', f: (s) => topla(s, (x) => x.satis) },
     { ad: 'DOLU FARKI', f: (s) => topla(s, (x) => x.farkD), tip: 'fark' },
   ]
   const satisSira: Sira[] = [
-    ...depoda(l.filter((x) => x.satis)).map((d): Sira => ({ ad: d.ad, l: l.filter((x) => x.depo_id === d.id), f: (s) => topla(s, (x) => x.satis) })),
+    ...depoda(l.filter((x) => x.satis)).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: l.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.satis) })),
     { ad: 'TOPLAM SATIŞ', l, f: (s) => topla(s, (x) => x.satis), tip: 'vurgu' },
   ]
   const toplamSira: Sira[] = [
-    ...depoda(h.filter((x) => x.bos)).map((d): Sira => ({ ad: `${d.ad} boş`, l: h.filter((x) => x.depo_id === d.id), f: (s) => topla(s, (x) => x.bos), not: gonderen.has(d.id) ? undefined : 'sayım yok' })),
+    ...depoda(h.filter((x) => x.bos)).map((d): Sira => ({ ad: `${d.ad} boş`, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'Mevcut boş', f: (s) => topla(s, (x) => x.bos), tip: 'ara' },
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu) },
     { ad: 'GENEL TOPLAM (dolu + boş)', f: (s) => topla(s, (x) => x.dolu + x.bos), tip: 'ara' },
@@ -110,13 +117,13 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       <thead><tr><th>{baslik}</th>{sutun.map((c) => <th key={c} className={c === 'DAM' ? 'dam' : undefined}>{ad[c]}</th>)}<th>TÜP TOPLAM</th></tr></thead>
       <tbody>{sira.map((r) => {
         const s = r.l ?? h, yaz = (n: number) => (r.tip === 'fark' ? <FarkH n={n} /> : r.tip === 'isaret' ? isaretli(n) : bosSifir(n))
-        return <tr key={r.ad} className={r.tip}><td>{r.ad}{r.not && <small> ({r.not})</small>}</td>{sutun.map((c) => <td key={c} className={c === 'DAM' ? 'dam' : undefined}>{yaz(r.f(s.filter((x) => x[alan] === c)))}</td>)}<td><b>{yaz(r.f(s.filter(tup)))}</b></td></tr>
+        return <tr key={r.ad} className={r.alt ? 'th-grup' : r.tip}><td>{r.ad}{r.not && <small> ({r.not})</small>}</td>{sutun.map((c) => <td key={c} className={c === 'DAM' ? 'dam' : undefined}>{yaz(r.f(s.filter((x) => x[alan] === c)))}</td>)}<td><b>{yaz(r.f(s.filter(tup)))}</b></td></tr>
       })}</tbody>
     </table></div>
   )
   // Depo depo tutmayan kalemler
   const depoFark = depoda(h).map((d) => {
-    const s = h.filter((x) => x.depo_id === d.id)
+    const s = h.filter((x) => d.ids.includes(x.depo_id))
     const kalem = (sutun: readonly string[], ad: Record<string, string>, alan: 'tur' | 'boy', f: (x: Satir) => number) => sutun.flatMap((c) => { const n = topla(s.filter((x) => x[alan] === c), f); return n ? [{ ad: ad[c].toLocaleLowerCase('tr-TR'), n }] : [] })
     return { d, dolu: kalem(TURLER, TUR_AD, 'tur', (x) => x.farkD), toplam: kalem(BOYLAR, BOY_AD, 'boy', (x) => x.farkT) }
   })
@@ -139,7 +146,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
 
   return kap(
     <>
-      <div className="th-bas"><b>{tarih(gun)}</b><button className="k-btn yesil" onClick={excel}>Excel</button><button className="k-btn beyaz" onClick={() => print()}>Yazdır</button></div>
+      <div className="th-bas"><b>{tarih(gun)}</b><button className="k-btn beyaz" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button><button className="k-btn yesil" onClick={excel}>Excel</button><button className="k-btn beyaz" onClick={() => print()}>Yazdır</button></div>
       {eksikSayim.length > 0 && <div className="th-not">Sayım göndermeyen: {eksikSayim.map((d) => d.ad).join(', ')}. Önceki sayımı olan depo, olması gereken adediyle hesaba katıldı.</div>}
       {ilkler.length > 0 && <div className="th-not">İlk sayımı yapılan: {ilkler.map((d) => d.ad).join(', ')}. Bu depolarda fark bir sonraki sayımda çıkar.</div>}
       {eskiler.length > 0 && <div className="th-not">Önceki sayımı dünden eski olan: {eskiler.join(', ')}. Bu depolarda satış ve hareketler o günden beri toplanır.</div>}
@@ -149,7 +156,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       {tablo('BOŞ VE GENEL KONTROL', BOYLAR, BOY_AD, 'boy', toplamSira)}
       {depoFark.length > 0 && <div className="th-kay"><table className="th-tablo sol">
         <thead><tr><th>DEPO FARKLARI</th><th>DOLU</th><th>DOLU + BOŞ</th></tr></thead>
-        <tbody>{depoFark.map((x) => <tr key={x.d.id}><td>{x.d.ad}</td><td>{kalemler(x.dolu)}</td><td>{kalemler(x.toplam)}</td></tr>)}</tbody>
+        <tbody>{depoFark.map((x) => <tr key={x.d.ad} className={x.d.alt ? 'th-grup' : undefined}><td>{x.d.ad}</td><td>{kalemler(x.dolu)}</td><td>{kalemler(x.toplam)}</td></tr>)}</tbody>
       </table></div>}
       <div className="th-toplam">
         <b>TOPLAM FARK</b>

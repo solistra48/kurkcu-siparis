@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, hataMetni } from '../lib/format'
+import { tl, hataMetni } from '../lib/format'
 import { useTaslak } from '../lib/useTaslak'
 
 type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number }
-type Kayit = { pos: Record<string, number>; nakit: number | null; kupurler: Record<string, number> | null; notu: string | null; zaman: string; revizyon: number }
 type Masraf = { id: number; tutar: number; aciklama: string | null; kalem: { ad: string } | null }
 
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
@@ -17,19 +16,11 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
   const [kasa, setKasa] = useState<KasaSatir | null>(null)
-  const [teslimEtmeli, setTeslimEtmeli] = useState(0)
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
-  const [kayit, setKayit] = useState<Kayit | null>(null)
   const [perf, setPerf] = useState<{ teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number } | null>(null)
-  // Gönderilene kadar yazılanlar telefonda taslak kalır
-  const [form, setForm] = useState<{ pos: Record<string, string>; notu: string }>({ pos: {}, notu: '' })
-  const [taslak, setTaslak, taslakSil] = useTaslak<{ pos: Record<string, string>; notu: string } | null>(`gunsonu:${secili ?? 0}:${gun}`, null)
-  const { pos: posGiris, notu } = taslak ?? form
-  const setPosGiris = (pos: Record<string, string>) => setTaslak({ pos, notu })
-  const setNotu = (n: string) => setTaslak({ pos: posGiris, notu: n })
+  // Eklenene kadar yazılanlar telefonda taslak kalır
   const [m, setM] = useTaslak(`gsmasraf:${secili ?? 0}:${gun}`, { kalem_id: '', tutar: '', aciklama: '' })
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
-  const [bekle, setBekle] = useState(false)
 
   useEffect(() => { if (secili) localStorage.setItem('plasiyer_ekrani', String(secili)) }, [secili])
   useEffect(() => {
@@ -38,36 +29,23 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     if (yonetici) sb.from('plasiyer').select('id, ad').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler(data ?? []))
   }, [yonetici])
 
-  const yukle = useCallback(async (formuDoldur = false) => {
+  const yukle = useCallback(async () => {
     if (!secili) return
-    const [k, h, ms, gs, pf] = await Promise.all([
+    const [k, ms, pf] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
-      sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
       sb.from('masraf').select('id, tutar, aciklama, kalem:masraf_kalemi(ad)').eq('gun', gun).eq('plasiyer_id', secili).eq('odeme', 'plasiyer_odedi').order('zaman'),
-      sb.from('plasiyer_gun_sonu').select('pos, nakit, kupurler, notu, zaman, revizyon').eq('gun', gun).eq('plasiyer_id', secili).maybeSingle(),
       sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }),
     ])
     setPerf(((pf.data ?? []) as { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }[]).find((x) => x.plasiyer_id === secili) ?? null)
-    const e = k.error ?? h.error ?? ms.error ?? gs.error
+    const e = k.error ?? ms.error
     if (e) { hataKaydet(e); setMesaj(['kirmizi', hataMetni(e)]); return }
     setKasa(((k.data ?? []) as KasaSatir[]).find((x) => x.plasiyer_id === secili) ?? null)
-    setTeslimEtmeli(Number(((h.data ?? []) as { plasiyer_id: number; teslim_etmeli: number }[]).find((x) => x.plasiyer_id === secili)?.teslim_etmeli ?? 0))
     setMasraflar((ms.data ?? []) as unknown as Masraf[])
-    const kk = gs.data as Kayit | null
-    setKayit(kk)
-    if (formuDoldur) {
-      setForm({ pos: Object.fromEntries(Object.entries(kk?.pos ?? {}).map(([a, b]) => [a, String(b).replace('.', ',')])), notu: kk?.notu ?? '' })
-    }
   }, [secili, gun])
-  useEffect(() => { yukle(true) }, [yukle])
+  useEffect(() => { yukle() }, [yukle])
 
   const posSistem = (p: { id: number; ad: string }) => Number(kasa?.pos?.[p.ad] ?? 0)
   const kartSistem = poslar.reduce((t, p) => t + posSistem(p), 0)
-  const kartGirilen = poslar.reduce((t, p) => t + (sayiOku(posGiris[p.id] ?? '') ?? 0), 0)
-  const kartGirildi = poslar.some((p) => (posGiris[p.id] ?? '').trim() !== '')
-  const kartFark = kartGirilen - kartSistem
-  // POS fişi sistemden azsa aradaki fark nakit alınmış demektir: nakit o kadar fazla olmalı (ve tersi)
-  const nakitBeklenen = teslimEtmeli - (kartGirildi ? kartFark : 0)
 
   const masrafEkle = async () => {
     const tutar = sayiOku(m.tutar)
@@ -81,16 +59,6 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     const { error } = await sb.from('masraf').delete().eq('id', id)
     if (error) setMesaj(['kirmizi', hataMetni(error)]); else yukle()
   }
-  const gonder = async () => {
-    if (poslar.some((p) => (posGiris[p.id] ?? '').trim() !== '' && sayiOku(posGiris[p.id]) == null)) return setMesaj(['kirmizi', 'POS tutarlarını kontrol edin.'])
-    setBekle(true)
-    const pos = Object.fromEntries(poslar.filter((p) => (posGiris[p.id] ?? '').trim() !== '').map((p) => [p.id, sayiOku(posGiris[p.id])]))
-    const { error } = await sb.rpc('plasiyer_gun_sonu_gonder', { p: { gun, plasiyer_id: secili, pos, nakit: null, kupurler: null, notu } })
-    setBekle(false)
-    if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
-    setForm({ pos: posGiris, notu }); taslakSil(); setMesaj(['yesil', 'Gün sonu gönderildi.']); yukle()
-  }
-
   const satir = (ad: string, deger: number, vurgu?: string) => <div className="gs-satir"><span>{ad}</span><b style={vurgu ? { color: vurgu } : undefined}>{tl(deger)}</b></div>
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
 
@@ -109,7 +77,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
       {!secili ? <p className="soluk">{yonetici ? 'Plasiyer seçin.' : 'Hesabınıza plasiyer atanmamış. Yöneticiye haber verin.'}</p> : (
         <>
           <div className="kart">
-            <div className="pl-ust"><b>Gün sonu kasa raporu</b><span className={`etiket ${kayit ? 'yesil' : 'turuncu'}`}>{kayit ? `Gönderildi ${saat(kayit.zaman)}` : 'Gönderilmedi'}</span></div>
+            <div className="pl-ust"><b>Gün sonu kasa raporu</b></div>
             <div className="pl-ozet" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
               <div><span>Teslim edilen</span><b>{perf?.teslim_sayisi ?? 0}</b></div>
               <div><span>Ortalama süre</span><b>{perf?.ort_dk != null ? `${perf.ort_dk} dk` : '—'}</b></div>
@@ -140,30 +108,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             </div>
           </div>
 
-          <div className="kart">
-            <b>POS gün sonu fişi</b>
-            <span className="soluk kucuk">Her POS'un gün sonu fişindeki toplamı yazın.</span>
-            {poslar.map((p) => (
-              <div key={p.id} className="gs-satir">
-                <span>{p.ad}<br /><span className="soluk kucuk">sistemde {tl(posSistem(p))}</span></span>
-                <input className="giris-kutu" style={{ width: 130, textAlign: 'right' }} inputMode="decimal" placeholder="0" value={posGiris[p.id] ?? ''} onChange={(e) => setPosGiris({ ...posGiris, [p.id]: e.target.value })} aria-label={`${p.ad} gün sonu`} />
-              </div>
-            ))}
-            {kartGirildi && (
-              Math.abs(kartFark) < 0.01 ? <div className="uyari yesil">Kart tutarları eşleşiyor.</div>
-                : <div className="uyari turuncu">{kartFark < 0
-                  ? `POS fişi sistemden ${tl(-kartFark)} az: bu tutar nakit alınmış sayılır, nakitte o kadar fazla olmalı.`
-                  : `POS fişi sistemden ${tl(kartFark)} fazla: bu tutar nakit yerine kartla alınmış, nakitte o kadar az olmalı.`}</div>
-            )}
-          </div>
-
-          <div className="kart">
-            {satir('Teslim edeceğin nakit', nakitBeklenen)}
-            <span className="soluk kucuk">Son hesaptan bu yana toplanan nakit − masraflar{kartGirildi && Math.abs(kartFark) >= 0.01 ? ' ± POS farkı' : ''}. Nakiti sayıp teslim edin, yönetim sayıp teyit edecek.</span>
-            <label className="alan">Not<input className="giris-kutu" value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Varsa açıklama" /></label>
-          </div>
           {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
-          <button className="dugme ana buyuk" disabled={bekle} onClick={gonder}>{kayit ? 'Gün sonunu güncelle' : 'Gün sonunu gönder'}</button>
         </>
       )}
     </main>

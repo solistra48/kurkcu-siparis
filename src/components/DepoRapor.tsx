@@ -18,10 +18,11 @@ const EK_GRUPLAR = ['BOZDOĞAN MADRAN SU', 'KIZILAY MADEN SUYU', 'DEDANTÖR+HORT
 export const HER_AKSAM = /PET SU|BARDAK SU|SODA/ // boşu olmayanlardan her akşam sayılanlar; diğerleri Ürünler'den eklenir
 export const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den eklenir
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
-const gecerli = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
+const gecerliSayi = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 
-export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi }: {
+export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana }: {
   depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
+  ana?: boolean // ana depo ve araçları: bütün tüpler açık, sular kapalı; boş bırakılan kutu 0 sayılır
 }) {
   const telefon = !secilenGun
   const gunu = () => secilenGun ?? bugunIst()
@@ -38,6 +39,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const [gecmisAcik, setGecmisAcik] = useState(false)
   const [, tazele] = useState(0)
   const soru = useRef<HTMLDialogElement>(null), urunPen = useRef<HTMLDialogElement>(null), gecmisPen = useRef<HTMLDialogElement>(null)
+  const gecerli = (v: string) => (ana && !v.trim() ? 0 : gecerliSayi(v))
   const taslakAd = telefon ? `depoTaslak:${uid}:${depo.id}` : sayimTaslagi(depo.id, secilenGun)
   const [taslakta, setTaslakta] = useState(false) // ofiste gönderilmemiş taslak açıldı
   const [surum, setSurum] = useState(0)
@@ -63,7 +65,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
         .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner }))
       const id = me.data.session?.user.id ?? ''
       const gon = g.data as Gonderim | null
-      const kapali = l.filter((x) => (x.bos ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad))).map((x) => x.id)
+      const kapali = l.filter((x) => (ana ? !x.bos : x.bos ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad))).map((x) => x.id)
       let tas = oku<Taslak>(telefon ? `depoTaslak:${id}:${depo.id}` : sayimTaslagi(depo.id, gun))
       let taslaktan = !telefon && !!tas
       if (gon && sayilan.length && (!tas || +new Date(gon.zaman) > tas.zaman)) {
@@ -79,7 +81,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       if (g.error) setSon(`Gönderim durumu alınamadı. ${hataMetni(g.error)}`); else sonDurum(gon)
     })()
     return () => { iptal = true }
-  }, [depo.id, secilenGun, telefon, sonDurum, surum])
+  }, [depo.id, secilenGun, telefon, sonDurum, surum, ana])
 
   // Bekleyen rapor arkadan gittiğinde ekran tazelenir
   useEffect(() => {
@@ -94,7 +96,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   if (!t) return <div className="ds"><div className="ds-kart"><p>{durum?.[0] ?? 'Yükleniyor…'}</p></div></div>
 
   const gorunen = (k: Tur) => urunler.filter((u) => (k === 'dolu' ? !t.kapaliDolu.includes(u.id) : u.bos && !t.kapaliBos.includes(u.id)))
-  const deger = (k: Tur, id: number) => t[k][id] ?? (k === 'bos' ? '0' : '')
+  const deger = (k: Tur, id: number) => t[k][id] ?? (k === 'bos' && !ana ? '0' : '')
   const bekleyen = uid ? kuyruk(uid).filter((r) => r.depo_id === depo.id) : []
   const reddedilen = bekleyen.filter((r) => r.hata)
 
@@ -150,7 +152,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     const v = deger(k, u.id), n = gecerli(v), bek = beklenen?.find((x) => x.urun_id === u.id)?.[`beklenen_${k}`]
     const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
     return (
-      <td><input id={`ds-${k}-${u.id}`} aria-label={`${u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder="Adet" autoComplete="off" value={v}
+      <td><input id={`ds-${k}-${u.id}`} aria-label={`${u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder={ana ? '0' : 'Adet'} autoComplete="off" value={v}
         className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined} onKeyDown={sonraki}
         onFocus={(e) => e.target.select()} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
         {bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</td>
@@ -191,7 +193,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       </div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
-        {!telefon ? <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{ikili()}</div> : <>
+        {!telefon ? <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div> : <>
         <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{liste('dolu')}</div>
         <div className="ds-kart bos"><h2>BOŞLAR</h2><p>Boş tüp ve damacana adetleri.</p>{liste('bos')}</div>
         </>}

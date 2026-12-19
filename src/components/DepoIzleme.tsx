@@ -5,7 +5,7 @@ import { tupSira } from '../lib/tup'
 import './depoRapor.css'
 
 // Eski "Depo Yönetim" uygulamasının izleme ekranı: günün raporları depo depo
-type Depo = { id: number; ad: string; tur: string }
+type Depo = { id: number; ad: string; tur: string; ana_depo?: boolean }
 type Gonderim = { depo_id: number; zaman: string; gonderen: string | null; islem_notu: string | null }
 type Satir = { depo_id: number; urun_id: number; dolu: number; bos: number; dolu_sayildi: boolean; bos_sayildi: boolean; urun: { ad: string } | null }
 
@@ -34,7 +34,8 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
 
   if (!v) return <p className="soluk">{hata || 'Yükleniyor…'}</p>
   const gon = (id: number) => v.g.find((x) => x.depo_id === id)
-  const liste = depolar.filter((d) => d.tur === 'ana' || v.kisi.some((k) => k.depo_id === d.id) || gon(d.id)).sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id)
+  // Ana depodaki araçlar Günlük Kasa → Ana Depo Kontrol'de
+  const liste = depolar.filter((d) => !d.ana_depo || d.tur === 'ana').filter((d) => d.tur === 'ana' || v.kisi.some((k) => k.depo_id === d.id) || gon(d.id)).sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id)
   return (
     <div className="ds dy">
       <div className="dy-ozet"><b>{liste.filter((d) => gon(d.id)).length} / {liste.length} depo gönderildi · {tarih(gun)}</b><button type="button" className="sessiz" disabled={bekle} onClick={() => void yukle()}>↻ Yenile</button></div>

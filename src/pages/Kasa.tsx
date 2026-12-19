@@ -17,7 +17,7 @@ const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleS
 const KUPURLER = [200, 100, 50, 20, 10, 5]
 const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
 
-export default function Kasa({ tupHesabi }: { tupHesabi: () => void }) {
+export default function Kasa({ tupHesabi, anaDepo }: { tupHesabi: () => void; anaDepo: (gun: string) => void }) {
   const [gun, setGun] = useState(bugun())
   const [depo, setDepo] = useState<number | ''>('')
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
@@ -67,7 +67,7 @@ export default function Kasa({ tupHesabi }: { tupHesabi: () => void }) {
           </select>
           <input className="k-kutu" style={{ width: 165 }} type="date" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" />
           <button className="k-btn kirmizi" style={{ height: 33 }} onClick={yukle}>Ara</button>
-          <button className="k-btn mavi" style={{ height: 33, marginLeft: 'auto' }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button>
+          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><button className="k-btn beyaz" style={{ height: 33 }} onClick={() => anaDepo(gun)}>Ana Depo Kontrol</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
         </div>
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
 
@@ -102,8 +102,7 @@ export default function Kasa({ tupHesabi }: { tupHesabi: () => void }) {
 
         {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setKutular} acId={acId} acildi={() => setAcId(null)} />}
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
-
-        <button className="k-btn mavi" style={{ alignSelf: 'center', padding: '10px 22px', marginBottom: 60 }} onClick={tupHesabi}>Günlük Tüp Hesabını aç</button>
+        <div style={{ height: 60 }} />
       </div>
       {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
@@ -320,7 +319,6 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
   const [liste, setListe] = useState<HesapDurum[]>([])
   const [bugunAlinan, setBugunAlinan] = useState<Teslim[]>([])
   const [secili, setSecili] = useState<HesapDurum | null>(null)
-  const [gunSonu, setGunSonu] = useState<Record<number, { zaman: string; notu: string | null; posFark: number | null }>>({})
   const [depo, setDepo] = useState<Record<number, DepoBilgi>>({})
   const [kart, setKart] = useState<Record<number, number>>({})
   const [kutu, setKutu] = useState<Record<number, Kutu>>({})
@@ -334,10 +332,8 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
     const e = d.error ?? t.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
     setListe((d.data ?? []) as HesapDurum[]); setBugunAlinan((t.data ?? []) as unknown as Teslim[])
-    const [gs, gk, ps, dk, dg, pl, kp] = await Promise.all([
-      sb.from('plasiyer_gun_sonu').select('plasiyer_id, pos, zaman, notu').eq('gun', gun),
+    const [gk, dk, dg, pl, kp] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
-      sb.from('pos').select('id, ad'),
       sb.rpc('depo_kontrol', { p_gun: gun }),
       sb.from('depo_sayim_gonderim').select('depo_id, zaman, islem_notu').eq('gun', gun),
       sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).order('id'),
@@ -365,15 +361,8 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
       }))
       setKutu(kt); bildir(kt)
     }
-    const posAd = Object.fromEntries((ps.data ?? []).map((p) => [String(p.id), p.ad as string]))
     const sistem = Object.fromEntries(((gk.data ?? []) as Satir[]).map((x) => [x.plasiyer_id, x.pos ?? {}]))
     setKart(Object.fromEntries(Object.entries(sistem).map(([id, x]) => [id, Object.values(x).reduce((a, b) => a + Number(b), 0)])))
-    setGunSonu(Object.fromEntries((gs.data ?? []).map((x) => {
-      const girilen = Object.entries((x.pos ?? {}) as Record<string, number>)
-      // POS fişi − sistemdeki kart (yalnız fişi girilen POS'lar için)
-      const posFark = girilen.length ? girilen.reduce((t, [id, v]) => t + Number(v) - Number(sistem[x.plasiyer_id]?.[posAd[id]] ?? 0), 0) : null
-      return [x.plasiyer_id, { zaman: x.zaman, notu: x.notu, posFark }]
-    })))
   }, [gun, bildir])
   // Akşam sayımlar geldikçe kutular kendiliğinden renklensin
   useEffect(() => { yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle])
@@ -396,7 +385,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
       <h3 style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
       <div style={{ overflowX: 'auto', background: '#fff' }}>
         <table className="k-tablo sol">
-          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM EDECEĞİ NAKİT</th><th>KREDİ KARTI</th><th>GÜN SONU</th><th>DEPO SAYIMI</th><th></th></tr></thead>
+          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM EDECEĞİ NAKİT</th><th>KREDİ KARTI</th><th>DEPO SAYIMI</th><th></th></tr></thead>
           <tbody>
             {gorunen.map((x) => (
               <tr key={x.plasiyer_id}>
@@ -405,12 +394,11 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
                 <td style={{ color: x.acik_gun >= 2 ? '#B91C1C' : undefined, fontWeight: x.acik_gun >= 2 ? 700 : undefined }}>{x.acik_gun ? `${x.acik_gun} gün (${gunAd(x.ilk_acik_gun!)}’den beri)` : '—'}</td>
                 <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
                 <td>{kart[x.plasiyer_id] ? sayi(kart[x.plasiyer_id]) : '—'}</td>
-                <td>{gunSonu[x.plasiyer_id] ? <>Gönderdi {saat(gunSonu[x.plasiyer_id].zaman)}{gunSonu[x.plasiyer_id].posFark != null && (Math.abs(gunSonu[x.plasiyer_id].posFark!) < 0.01 ? ' · POS tutuyor' : <b style={{ color: '#B45309' }}> · POS farkı {sayi(gunSonu[x.plasiyer_id].posFark)}</b>)}{gunSonu[x.plasiyer_id].notu ? <span style={{ fontSize: 11 }}> · {gunSonu[x.plasiyer_id].notu}</span> : ''}</> : '—'}</td>
                 <td>{depo[x.plasiyer_id] ? <button className="db-git" onClick={() => setSecili(x)}><DepoOzet d={depo[x.plasiyer_id]} /></button> : '—'}</td>
                 <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>Hesap al</button></td>
               </tr>
             ))}
-            {gorunen.length === 0 && <tr><td colSpan={8} style={{ textAlign: 'center' }}>Teslim edilecek plasiyer hesabı yok</td></tr>}
+            {gorunen.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center' }}>Teslim edilecek plasiyer hesabı yok</td></tr>}
           </tbody>
         </table>
       </div>

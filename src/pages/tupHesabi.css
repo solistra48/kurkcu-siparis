@@ -22,3 +22,11 @@
 .th-toplam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; background: #fff; border: 2px solid #2C3E50; border-radius: 8px; padding: 14px 18px; font-size: 18px; }
 .th-toplam small { width: 100%; font-size: 12px; color: #64748B; }
 @media print { .th-arac, .th-bas button { display: none; } .th-kay { overflow: visible; } .th-tablo { font-size: 10px; } .th-tablo th { font-size: 9px; } }
+/* Ana Depo Kontrol */
+.ad-tablo tbody tr { cursor: pointer; } .ad-tablo tbody tr:hover td { background: #EAF2FB; } .ad-tablo .ad-toplam { cursor: default; }
+.ad-tablo .hk-ad { font-weight: 700; }
+.th-tablo.ad-tablo .ad-durum { text-align: left; padding-left: 12px; white-space: normal; min-width: 170px; font-size: 12.5px; }
+.ad-tablo td.ad-durum { border-left: 2px solid #C8D3DD; } .ad-tablo td:nth-last-child(2) { border-left: 2px solid #C8D3DD; }
+.ad-bekle { color: #64748B; }
+.ad-toplam td { font-size: 15px; border-top: 2px solid #2C3E50; }
+.th-grup td { color: #475569; } .th-grup td:first-child { padding-left: 22px; }
