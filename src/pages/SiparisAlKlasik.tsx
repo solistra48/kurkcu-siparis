@@ -256,7 +256,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {pencere === 'ileri' && <IleriPencere musteri={musteri ? adSoyad(musteri) : null} ileri={s.ileri} setIleri={s.setIleri} elle={s.ileriElle} setElle={s.setIleriElle} kapat={() => setPencere('')} degisti={() => setIleriSurum((x) => x + 1)} />}
-      {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} />}
+      {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? musteri.adresler.find((a) => a.id === duzenlenen) ?? adres : null} kapat={() => { setPencere(''); setDuzenlenen(null) }}
         kaydedildi={(id) => { const listede = duzenlenen != null; setPencere(''); setDuzenlenen(null); if (!listede) { s.setAdresId(id); setAdresAcik(false) } s.yenile() }} />}
