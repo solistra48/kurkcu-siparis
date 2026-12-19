@@ -17,7 +17,7 @@ export default function BorcluListesi() {
   const ek = tur === 'borclu' ? '' : tur === 'alacakli' ? '-alacakli' : '-tum'
   const pdfBaslik = tur === 'borclu' ? 'BORÇLU CARİ LİSTESİ' : tur === 'alacakli' ? 'ALACAKLI CARİ LİSTESİ' : 'MÜŞTERİ BAKİYE LİSTESİ'
   const semtler = useMemo(() => [...new Set((liste ?? []).map((x) => x.semt ?? 'Semtsiz'))].sort((a, b) => a.localeCompare(b, 'tr')), [liste])
-  // Plasiyer, müşterinin semtine giden kişidir ('Semt – kullanıcı – depo' sayfasından)
+  // Plasiyer, müşterinin semtine giden kişidir ('Semt – kullanıcı' sayfasından)
   const plAd = (x: Borclu) => (x.plasiyer_id && plasiyerler[x.plasiyer_id]) || ''
   const plListe = [...new Set((liste ?? []).map(plAd).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'))
   const gorunen = (liste ?? []).filter((x) => !semt || (x.semt ?? 'Semtsiz') === semt).filter((x) => !plasiyer || plAd(x) === plasiyer)

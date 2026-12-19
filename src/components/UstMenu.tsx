@@ -10,7 +10,7 @@ const ciz = (d: string) => <svg viewBox="0 0 24 24" width="18" height="18" fill=
 const GRUPLAR: Grup[] = [
   { ad: 'Kuruluş', ikon: ciz('M4 21V5h10v16M14 10h6v11M2 21h20M8 9h2M8 13h2M8 17h2'), maddeler: [
     { ad: 'Kullanıcılar', sayfa: 'tanim', alt: 'personel', yonetici: true },
-    { ad: 'Semt Kullanıcı ve Depo Tanımlama', sayfa: 'tanim', alt: 'semtpl' },
+    { ad: 'Semt Kullanıcı Tanımlama', sayfa: 'tanim', alt: 'semtpl' },
     { ad: 'Plasiyer ve Depolar', sayfa: 'tanim', alt: 'plasiyer' },
     { ad: 'Masraf Kalemleri ve POS', sayfa: 'tanim', alt: 'diger' },
   ] },
