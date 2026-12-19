@@ -96,3 +96,20 @@
 .ds .dy-not { margin: 10px 0 0; white-space: pre-wrap; }
 .dy-depo { display: block; width: 100%; max-width: 650px; margin: 0 auto 16px; border: 1px solid #ccd6df; border-radius: 10px; padding: 12px; font: inherit; font-size: 16px; background: #fff; color: #233548; }
 .ds-kart th + th, .ds-kart td + td { width: 64px; }
+/* Sistem ile beyan karşılaştırması */
+.dk { margin-top: 12px; }
+.dk-sonuc { border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; background: #f0f3f6; font-size: 13px; line-height: 1.5; color: #44576a; }
+.dk-sonuc > b { display: block; font-size: 14px; color: #233548; }
+.dk-sonuc .dk-fark { display: block; font-weight: 700; }
+.dk-sonuc.iyi { background: #e7f2ec; } .dk-sonuc.iyi .dk-fark { color: #206348; }
+.dk-sonuc.kotu { background: #ffe8e6; } .dk-sonuc.kotu .dk-fark { color: #a93b32; }
+.dk summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #247b61; padding: 5px 2px; }
+.ds .dk p, .ds .dk-ilk { font-size: 12px; margin: 6px 0; }
+.dk-kay { overflow-x: auto; }
+.ds-kart .dk table { font-size: 12px; }
+.ds-kart .dk th { font-size: 11px; padding: 5px 3px; }
+.ds-kart .dk td { padding: 7px 3px; font-weight: 400; color: #233548; width: auto; }
+.ds-kart .dk th + th { width: auto; }
+.ds-kart .dk td:first-child { white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.dk b.eksik { color: #a93b32; } .dk b.fazla { color: #9a6200; } .dk b.tam { color: #247b61; }
+@media (max-width: 480px) { .ds-kart .dk th { font-size: 10px; padding: 5px 1px; } .ds-kart .dk td { padding: 7px 1px; } }

@@ -501,7 +501,7 @@ export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
     sb.from('plasiyer').select('depo_id').eq('id', plasiyer).maybeSingle().then(async ({ data }) => {
       const d = data?.depo_id; if (!d) return
       const { data: dd } = await sb.rpc('depo_durum', { p_gun: gunIst(), p_depo: d })
-      setMevcut(Object.fromEntries(((dd ?? []) as { urun_id: number; beklenen_dolu: number }[]).map((x) => [x.urun_id, x.beklenen_dolu])))
+      setMevcut(Object.fromEntries(((dd ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((x) => [x.urun_id, x.beklenen_dolu - x.beklenen_arizali])))
     })
     yukle()
     const k = sb.channel(`talep-${plasiyer}`).on('postgres_changes', { event: '*', schema: 'public', table: 'talep' }, () => yukle()).subscribe()

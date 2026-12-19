@@ -117,7 +117,7 @@ const depodakiler = async (gun: string, depo: number | '') => {
   const [{ data, error }, d] = await Promise.all([sb.rpc('depo_durum', { p_gun: gun, p_depo: depo }), sb.rpc('diger_stok', { p_gun: gun, p_depo: depo })])
   if (error || d.error) { hataKaydet(error ?? d.error); return null }
   const diger = Object.fromEntries(((d.data ?? []) as { urun_id: number; adet: number }[]).map((r) => [r.urun_id, { dolu: r.adet, arizali: 0 }]))
-  return Object.assign(diger, Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((r) => [r.urun_id, { dolu: r.beklenen_dolu, arizali: r.beklenen_arizali }]))) as Mevcut
+  return Object.assign(diger, Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((r) => [r.urun_id, { dolu: r.beklenen_dolu - r.beklenen_arizali, arizali: r.beklenen_arizali }]))) as Mevcut
 }
 type Mevcut = Record<number, { dolu: number; arizali: number }>
 

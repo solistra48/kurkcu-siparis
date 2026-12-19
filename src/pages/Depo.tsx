@@ -4,19 +4,12 @@ import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import SayimOzeti from './SayimOzeti'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
+import DepoKontrol, { type Kontrol } from '../components/DepoKontrol'
 import DepoRapor from '../components/DepoRapor'
 import { hesapla } from '../lib/hesapla'
 
 type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
 type Urun = { id: number; ad: string; sira: number }
-type Durum = {
-  depo_id: number; urun_id: number; devir_gun: string | null
-  devir_dolu: number; devir_bos: number; devir_arizali: number
-  teslim_dolu: number; teslim_bos: number; teslim_arizali: number
-  diger_dolu: number; diger_bos: number; diger_arizali: number
-  beklenen_dolu: number; beklenen_bos: number; beklenen_arizali: number
-  sayilan_dolu: number | null; sayilan_bos: number | null; sayilan_arizali: number | null
-}
 type Hareket = { id: number; grup: string; zaman: string; tur: string; durum: string; miktar: number; urun: string; karsi_depo: string | null; fis_no: number | null; musteri: string | null; aciklama: string | null }
 type Alan = 'dolu' | 'bos' | 'arizali'
 
@@ -102,7 +95,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
 }
 
 function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: Depo; depolar: Depo[]; urunler: Urun[]; yonetici: boolean }) {
-  const [durum, setDurum] = useState<Durum[]>([])
+  const [kontrol, setKontrol] = useState<Kontrol[]>([])
   const [hareketler, setHareketler] = useState<Hareket[]>([])
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
   const [hareketAcik, setHareketAcik] = useState(false)
@@ -110,12 +103,12 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   const yukle = useCallback(async () => {
     const [d, h] = await Promise.all([
-      sb.rpc('depo_durum', { p_gun: gun, p_depo: depo.id }),
+      sb.rpc('depo_kontrol', { p_gun: gun, p_depo: depo.id }),
       sb.from('stok_hareket_detay').select('id, grup, zaman, tur, durum, miktar, urun, karsi_depo, fis_no, musteri, aciklama').eq('gun', gun).eq('depo_id', depo.id).order('zaman'),
     ])
     const e = d.error ?? h.error
     if (e) { hataKaydet(e); setMesaj(['kirmizi', hataMetni(e)]); return }
-    setDurum((d.data ?? []) as Durum[]); setHareketler((h.data ?? []) as Hareket[])
+    setKontrol((d.data ?? []) as Kontrol[]); setHareketler((h.data ?? []) as Hareket[])
   }, [gun, depo.id])
   useEffect(() => { void yukle() }, [yukle])
   useEffect(() => { sb.from('plasiyer').select('ad').eq('aktif', true).eq('depo_id', depo.id).order('ad').then(({ data }) => setKisiler((data ?? []).map((x) => x.ad).join(', '))) }, [depo.id])
@@ -128,25 +121,9 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   return (
     <>
-      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? durum.filter((x) => x.devir_gun) : undefined} gonderildi={() => void yukle()} />
+      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
-      {yonetici && durum.length > 0 && (
-        <div className="kart">
-          <b>Hesap dökümü</b>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="sayim-tablo dokum">
-              <thead><tr><th>Ürün</th><th></th><th>Devir</th><th>Teslim</th><th>Diğer</th><th>Beklenen</th><th>Sayılan</th></tr></thead>
-              <tbody>{durum.map((r) => ALANLAR.map(([a, ad], i) => (
-                <tr key={`${r.urun_id}-${a}`} className={i === 0 ? 'ilk' : ''}>
-                  <td>{i === 0 ? urunler.find((u) => u.id === r.urun_id)?.ad : ''}</td><td className="soluk">{ad}</td>
-                  <td>{r[`devir_${a}`]}</td><td>{r[`teslim_${a}`] || ''}</td><td>{r[`diger_${a}`] || ''}</td><td><b>{r[`beklenen_${a}`]}</b></td><td>{r[`sayilan_${a}`] ?? '—'}</td>
-                </tr>
-              )))}</tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
+      {yonetici && kontrol.some((x) => x.devir_gun) && <div className="ds" style={{ maxWidth: 'none' }}><div className="ds-kart"><h2>Sistem ve beyan karşılaştırması</h2><DepoKontrol satirlar={kontrol} gonderildi={false} acik /></div></div>}
       <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b>Günün hareketleri</b>

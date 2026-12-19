@@ -88,14 +88,14 @@ export default function SayimOzeti({ gun, depolar, urunler }: { gun: string; dep
     return { u, devir, giren, devirTop, mevcut, satisSayim, satisProgram, fark: satisProgram - satisSayim }
   })
 
-  // Genel kontrol (boy bazında dolu + boş + arızalı)
+  // Genel kontrol (boy bazında dolu + boş; arızalı tüp dolunun içindedir)
   const kontrol = BOYLAR.map((b) => {
     const ids = urunler.filter((u) => boy(u.ad) === b).map((u) => u.id)
     const f = (g: (x: D) => number) => durum.filter((x) => ids.includes(x.urun_id)).reduce((t, x) => t + g(x), 0)
     const dolu = f((x) => say(x, 'dolu')), bos = f((x) => say(x, 'bos')), ariz = f((x) => say(x, 'arizali'))
-    const beklenen = f((x) => x.beklenen_dolu + x.beklenen_bos + x.beklenen_arizali)
-    const devir = f((x) => x.devir_dolu + x.devir_bos + x.devir_arizali)
-    return { b, dolu, bos, ariz, mevcut: dolu + bos + ariz, beklenen, devir, fark: dolu + bos + ariz - beklenen }
+    const beklenen = f((x) => x.beklenen_dolu + x.beklenen_bos)
+    const devir = f((x) => x.devir_dolu + x.devir_bos)
+    return { b, dolu, bos, ariz, mevcut: dolu + bos, beklenen, devir, fark: dolu + bos - beklenen }
   }).filter((k) => k.mevcut || k.beklenen)
 
   const excel = () => {
@@ -114,10 +114,10 @@ export default function SayimOzeti({ gun, depolar, urunler }: { gun: string; dep
       ...depoSatir.map((d) => [d.ad, ...hesap.map((h) => top((x) => say(x, 'dolu'), h.u.id, d.id))]),
       ['Toplam', ...hesap.map((h) => h.mevcut)],
       bos,
-      ['MEVCUT BOŞLAR', ...BOYLAR, 'Arızalı'],
+      ['MEVCUT BOŞLAR', ...BOYLAR, 'Dolunun içinde arızalı'],
       ...depoSatir.map((d) => [d.ad, ...BOYLAR.map((b) => top((x) => (boy(urunAd.get(x.urun_id) ?? '') === b ? say(x, 'bos') : 0), undefined, d.id)), top((x) => say(x, 'arizali'), undefined, d.id)]),
       bos,
-      ['GENEL KONTROL', 'Mevcut dolu', 'Mevcut boş', 'Arızalı', 'Genel toplam', 'Olması gereken', 'Fark'],
+      ['GENEL KONTROL', 'Mevcut dolu', 'Mevcut boş', 'Dolunun içinde arızalı', 'Genel toplam', 'Olması gereken', 'Fark'],
       ...kontrol.map((k) => [k.b, k.dolu, k.bos, k.ariz, k.mevcut, k.beklenen, k.fark]),
     ]
     tabloExcel(`tup-sayim-${gun}`, `Tüp sayım özeti · ${tarih(gun)}`, Array(12).fill(''), satirlar)
@@ -170,7 +170,7 @@ export default function SayimOzeti({ gun, depolar, urunler }: { gun: string; dep
           <h3 style={{ fontSize: 16 }}>Mevcut boşlar</h3>
           <div style={{ overflowX: 'auto' }}>
             <table className="sayim-tablo dokum">
-              <thead><tr><th>Depo</th>{BOYLAR.map((b) => <th key={b}>{b}</th>)}<th>Arızalı</th></tr></thead>
+              <thead><tr><th>Depo</th>{BOYLAR.map((b) => <th key={b}>{b}</th>)}<th>Dolunun içinde arızalı</th></tr></thead>
               <tbody>
                 {depoSatir.map((d) => <tr key={d.id}><td>{d.ad}</td>
                   {BOYLAR.map((b) => { const n = top((x) => (boy(urunAd.get(x.urun_id) ?? '') === b ? say(x, 'bos') : 0), undefined, d.id); return <td key={b}>{n || ''}</td> })}
@@ -190,7 +190,7 @@ export default function SayimOzeti({ gun, depolar, urunler }: { gun: string; dep
                 <tr><td>Olması gereken</td>{kontrol.map((k) => <td key={k.b}>{k.beklenen}</td>)}</tr>
                 <tr><td>Mevcut dolu</td>{kontrol.map((k) => <td key={k.b}>{k.dolu}</td>)}</tr>
                 <tr><td>Mevcut boş</td>{kontrol.map((k) => <td key={k.b}>{k.bos}</td>)}</tr>
-                {kontrol.some((k) => k.ariz) && <tr><td>Arızalı</td>{kontrol.map((k) => <td key={k.b}>{k.ariz}</td>)}</tr>}
+                {kontrol.some((k) => k.ariz) && <tr><td>(dolunun içinde arızalı)</td>{kontrol.map((k) => <td key={k.b}>{k.ariz}</td>)}</tr>}
                 <tr><td><b>Genel toplam</b></td>{kontrol.map((k) => <td key={k.b}><b>{k.mevcut}</b></td>)}</tr>
                 <tr><td><b>Durum</b></td>{kontrol.map((k) => <td key={k.b}><Fark n={k.fark} /></td>)}</tr>
               </tbody>

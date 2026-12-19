@@ -51,7 +51,7 @@ function TalepKarti({ t, depolar, bitti }: { t: Talep; depolar: Depo[]; bitti: (
   useEffect(() => {
     if (!kaynak) return
     sb.rpc('depo_durum', { p_gun: gunIst(), p_depo: kaynak }).then(({ data }) =>
-      setMevcut(Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number }[]).map((x) => [x.urun_id, x.beklenen_dolu]))))
+      setMevcut(Object.fromEntries(((data ?? []) as { urun_id: number; beklenen_dolu: number; beklenen_arizali: number }[]).map((x) => [x.urun_id, x.beklenen_dolu - x.beklenen_arizali]))))
   }, [kaynak])
   const karsila = async () => {
     if (!kaynak) { setHata('Hangi depodan gönderileceğini seçin.'); return }

@@ -138,7 +138,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     const l = gorunen(k)
     if (!l.length) return <p>Seçili ürün yok. Ürünler düğmesinden ekleyebilirsin.</p>
     return l.map((u) => {
-      const v = deger(k, u.id), n = gecerli(v), b = u.bos ? beklenen?.find((x) => x.urun_id === u.id) : undefined, bek = b?.[`beklenen_${k}`]
+      const v = deger(k, u.id), n = gecerli(v), b = beklenen?.find((x) => x.urun_id === u.id), bek = b?.[`beklenen_${k}`]
       const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
       return (
         <div key={u.id} className="ds-satir">
