@@ -47,7 +47,7 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
         <div className="m-perde" onClick={() => setSoru('')}>
           <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yemek molası">
             <b style={{ fontSize: 19 }}>{soru === 'basla' ? 'Yemeğe çıkmak istiyor musunuz?' : 'Yemek molası iptal edilsin mi?'}</b>
-            <span>{soru === 'basla' ? '1 saat boyunca size yeni sipariş gelmez.' : 'Bekleyen siparişler hemen gelmeye başlar.'}</span>
+            <span>{soru === 'basla' ? '1 saat boyunca size yeni sipariş gelmez.' : 'Bekleyen siparişler 1 dakika içinde gelmeye başlar.'}</span>
             <button className="m-dugme-buyuk" disabled={mesgul} onClick={() => yap(soru)}>{soru === 'basla' ? 'Evet, yemeğe çıkıyorum' : 'Evet, iptal et'}</button>
             <button className="m-dugme-ince" onClick={() => setSoru('')}>Vazgeç</button>
           </div>
