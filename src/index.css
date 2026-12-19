@@ -211,3 +211,4 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 /* Numaranın yanındaki ara işareti */
 .tel-no { white-space: nowrap; } .tel { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 5px; border-radius: 50%; background: #DCFCE7; color: #15803D; vertical-align: middle; } .tel:hover { background: #15803D; color: #fff; }
 .tel-bilgi { position: fixed; right: 16px; bottom: 16px; z-index: 9999; background: #1E293B; color: #fff; padding: 12px 16px; border-radius: 8px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.ana-duzen { padding-bottom: 80px; } .ana-duzen:not(:has(.ana-sag > *)) { grid-template-columns: minmax(0, 1fr); } .soz-kh .kh-bas em { font-size: 15px; } .soz-kh .soz-satir { background: #fff; }
