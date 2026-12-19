@@ -1,3 +1,4 @@
+import { benzerSor, istekBitti, istekNo } from '../lib/istek'
 import { bankali, yontemCoz } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -266,16 +267,20 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
     const ilkGun = t ? gunu(t.zaman) : bugun()
     if ((gun < bugun() || ilkGun < bugun()) && !confirm(`Bu kayıt ${tarih(gun)} gününün kasasını değiştirir. Devam edilsin mi?`)) return
     setBekle(true); setHata('')
+    if (!t && !(await benzerSor(musteri.id, gun, satirlar.map((s) => ({ tutar: sayiOku(s.tutar)!, yontem: yontemCoz(s.yontem).yontem }))))) { setBekle(false); return }
     let error
     if (t) {
       const s = satirlar[0]
       ;({ error } = await sb.rpc('tahsilat_duzenle', { p_id: t.id, p: { tutar: sayiOku(s.tutar), ...yontemCoz(s.yontem), pos_id: s.pos, plasiyer_id: yapan, aciklama: s.aciklama.trim(), makbuz_no: t.makbuz_no ?? '', vade: s.vade, gun } }))
     } else {
-      ;({ error } = await sb.from('tahsilat').insert(satirlar.map((s) => ({
+      const no = istekNo('tahsilat', [musteri.id, gun, yapan, satirlar.map((s) => ({ ...s, no: 0 }))])
+      ;({ error } = await sb.from('tahsilat').upsert(satirlar.map((s, i) => ({
+        istek: `${no}:${i}`,
         musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null, siparis_id: s.yontem === 'indirim' ? Number(indirimYeri(s)) || null : null,
         aciklama: s.aciklama.trim() || (s.yontem === 'avans' ? 'Avans' : s.yontem === 'indirim' ? 'İndirim' : 'Cariden tahsilat'), vade: s.yontem === 'cek' && s.vade ? s.vade : null,
         zaman: gun === bugun() ? new Date().toISOString() : `${gun}T12:00:00+03:00`,
-      }))))
+      })), { onConflict: 'istek', ignoreDuplicates: true }))
+      if (!error) istekBitti('tahsilat')
     }
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }

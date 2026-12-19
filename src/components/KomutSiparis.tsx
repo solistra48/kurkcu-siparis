@@ -1,3 +1,4 @@
+import { istekBitti, istekNo } from '../lib/istek'
 import { iadeMi } from '../lib/depozit'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -84,12 +85,14 @@ export default function KomutSiparis({ kapat }: { kapat: () => void }) {
     if (odeme === 'cari' && secili && !secili.cari_verilir) { setDurum({ t: 'kirmizi', m: 'Bu müşteriye veresiye verilmiyor.' }); return }
     setBekle(true)
     const { data: ad } = await sb.from('adres').select('id').eq('musteri_id', musteri).order('varsayilan', { ascending: false }).order('mava_sira').limit(1)
-    const { data, error } = await sb.rpc('siparis_kaydet', { p: {
+    const govde = {
       musteri_id: musteri, adres_id: ad?.[0]?.id ?? null, plasiyer_id: plasiyer || null, odeme_durumu: odeme, belge_tipi: 'belgesiz', notlar,
       satirlar: kalemler.map((k) => (k.fiyat.trim() ? { urun_id: k.urun_id, adet: k.adet, elle_fiyat: Number(k.fiyat.replace(/\./g, '').replace(',', '.')) } : { urun_id: k.urun_id, adet: k.adet })),
-    } })
+    }
+    const { data, error } = await sb.rpc('siparis_kaydet', { p: { ...govde, istek: istekNo('komut', govde) } })
     setBekle(false)
     if (error) { hataKaydet(error); setDurum({ t: 'kirmizi', m: hataMetni(error) }); return }
+    istekBitti('komut')
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     setDurum({ t: 'yesil', m: `Sipariş gönderildi · fiş ${fis} · ${plasiyerler.find((p) => p.id === plasiyer)?.ad ?? 'plasiyer atanmadı'}` })
     setMetin(''); setCozuldu(false); setAdaylar(null); setKalemler([]); setNotlar('')

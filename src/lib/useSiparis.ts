@@ -1,3 +1,4 @@
+import { istekBitti, istekNo } from './istek'
 import { molada, useMolalar } from './mola'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from './supabase'
@@ -204,12 +205,15 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     const siparisAdresi = a.id
     // Sipariş kaydı hata verip tekrar denenirse ikinci adres açılmasın
     if (!adresId && a.id) setAdresId(a.id)
-    const { data, error } = await sb.rpc('siparis_kaydet', { p: {
+    const govde = {
       musteri_id: musteri.id, adres_id: siparisAdresi, plasiyer_id: plasiyerId, depo_id: depoId !== kendiDepo ? depoId : null, odeme_durumu: odeme, odeme_yontemi: yontem, pos_id: yontem === 'kart' ? posId : null,
       arayan: arayan ?? '', belge_tipi: belge, dna_sifresi: dna, notlar, ileri_tarih: ileri ? new Date(ileri).toISOString() : '', ileri_otomatik: !ileriElle,
       satirlar: satirlar.map((x) => ({ urun_id: x.f.urun_id, adet: x.adet, ...(x.elle ? { elle_fiyat: x.f.fiyat } : {}) })),
-    } })
+    }
+    const yer = `siparis:${musteri.id}`
+    const { data, error } = await sb.rpc('siparis_kaydet', { p: { ...govde, istek: istekNo(yer, govde) } })
     if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return }
+    istekBitti(yer)
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     const p = plasiyerler.find((x) => x.id === plasiyerId)
     const mesaj = `${ileri ? `İleri tarihli sipariş kaydedildi (${new Date(ileri).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : 'Sipariş kaydedildi'} · fiş ${fis}${p ? ` · ${p.ad}` : ''}${!ileri && molaBitisi(plasiyerId) ? ` yemekte, ${molaBitisi(plasiyerId)} olunca gidecek` : ''}`

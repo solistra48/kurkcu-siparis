@@ -1,3 +1,4 @@
+import { istekBitti, istekNo } from '../lib/istek'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl } from '../lib/format'
@@ -68,12 +69,14 @@ export default function MagazaSatis() {
     if (toplam < 0 && !confirm(`Müşteriye ${tl(-toplam)} NAKİT verilecek ve kasadan düşülecek. Onaylıyor musunuz?`)) return
     if (odeme !== 'nakit' && !pos) { setHata('Hangi banka olduğunu seçin.'); return }
     setBekle(true); setHata(''); setMesaj('')
-    const { data, error } = await sb.rpc('magaza_satis', { p: {
+    const govde = {
       grup_id: kategori ?? '', yontem: odeme, pos_id: odeme !== 'nakit' ? pos : '', notlar: notu.trim(),
       satirlar: satirlar.map(({ f, s }) => ({ urun_id: f.urun_id, adet: s.adet, ...(s.fiyat != null ? { elle_fiyat: s.fiyat } : {}), tup: s.tup })),
-    } })
+    }
+    const { data, error } = await sb.rpc('magaza_satis', { p: { ...govde, istek: istekNo('magaza', govde) } })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    istekBitti('magaza')
     temizle(); setMesaj(`${toplam < 0 ? 'Depozito iadesi yapıldı' : 'Satış tamamlandı'} · fiş ${data} · ${kategoriAd ? `${kategoriAd} · ` : ''}${tl(toplam)}`)
   }
 

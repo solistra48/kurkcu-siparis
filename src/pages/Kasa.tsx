@@ -1,3 +1,4 @@
+import { benzerSor, istekBitti, istekNo } from '../lib/istek'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
@@ -161,8 +162,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
     const tutar = Number(m.tutar.replace(/\./g, '').replace(',', '.'))
     if (!m.kalem_id || !(tutar > 0)) return setHata('Kalem ve tutar girin.')
     if (m.odeme === 'plasiyer_odedi' && !m.plasiyer_id) return setHata('Masrafı hangi plasiyer ödedi? Plasiyer seçin.')
-    const { error } = await sb.from('masraf').insert({ gun, kalem_id: Number(m.kalem_id), aciklama: m.aciklama || null, tutar, odeme: m.odeme, plasiyer_id: m.odeme === 'plasiyer_odedi' ? Number(m.plasiyer_id) : null })
+    const { error } = await sb.from('masraf').upsert({ istek: istekNo('masraf', [gun, m]), gun, kalem_id: Number(m.kalem_id), aciklama: m.aciklama || null, tutar, odeme: m.odeme, plasiyer_id: m.odeme === 'plasiyer_odedi' ? Number(m.plasiyer_id) : null }, { onConflict: 'istek', ignoreDuplicates: true })
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    istekBitti('masraf')
     setHata(''); setM({ ...m, aciklama: '', tutar: '' }); yenile()
   }
   const masrafSil = async (id: number) => {
@@ -305,8 +307,10 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
       if (taslakAd) sakliSil(taslakAd)
       return bitti()
     }
-    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || (f.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat') })
+    if (!(await benzerSor(musteri.id, bugunIst(), [{ tutar, yontem: yontemCoz(f.yontem).yontem }]))) { setBekle(false); return }
+    const { error } = await sb.from('tahsilat').upsert({ istek: istekNo('kasa-tahsilat', [musteri.id, f]), musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || (f.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat') }, { onConflict: 'istek', ignoreDuplicates: true })
     setBekle(false)
+    if (!error) istekBitti('kasa-tahsilat')
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }
   }
   return (
@@ -324,7 +328,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         <div style={{ display: 'flex', gap: 8 }}>
           <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
           <label className="alan" style={{ flex: 1 }}>Şekli<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
-            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option><option value="cek">Çek / senet</option><option value="indirim">İndirim</option></select></label>
+            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option><option value="cek">Çek / senet</option>{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
@@ -596,8 +600,9 @@ function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!f.aciklama.trim()) return setHata('Açıklama yazın: kimden geldi, nereye gitti?')
     if (!(tutar > 0)) return setHata('Tutar girin.')
-    const { error } = await sb.from('kasa_diger').insert({ gun, yon: f.yon, tutar, aciklama: f.aciklama.trim() })
+    const { error } = await sb.from('kasa_diger').upsert({ istek: istekNo('kasa-diger', [gun, f]), gun, yon: f.yon, tutar, aciklama: f.aciklama.trim() }, { onConflict: 'istek', ignoreDuplicates: true })
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    istekBitti('kasa-diger')
     setHata(''); setF({ ...f, aciklama: '', tutar: '' }); yukle(); yenile()
   }
   const sil = async (id: number) => {
