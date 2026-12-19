@@ -355,7 +355,7 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
           {satir('Cebimden masraf', -Number(k?.masraf ?? 0))}
           {teslimEtmeli != null && <div className="m-ksatir toplam"><span>Teslim edeceğim nakit</span><b>{tl(teslimEtmeli)}</b></div>}
         </div>
-        <p className="m-soluk" style={{ padding: '0 4px' }}>Teslim edilecek nakit, son hesaptan bu yana birikmiş nakitten masrafların düşülmesiyle bulunur.</p>
+        <p className="m-soluk" style={{ padding: '0 4px' }}>Teslim edilecek nakit = bu gün topladığınız nakit − cebinizden ödediğiniz masraf.</p>
         {gun >= new Date(Date.now() + 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10) && <Masraflarim key={`${plasiyer}-${gun}`} plasiyer={plasiyer} gun={gun} silebilir={degistirir} degisti={yukle} />}
       </>}
     </>

@@ -20,7 +20,7 @@ export default function GunSeridi({ gun, tetik, depolara, hesaplara, siparislere
       sb.from('siparis').select('id, fis_no, olusturuldu, ileri_tarih, musteri:musteri_id(ad, soyad), plasiyer:plasiyer_id(ad)').in('durum', ['yeni']).lt('olusturuldu', bit).or(`ileri_tarih.is.null,ileri_tarih.lt.${bit}`).order('olusturuldu').limit(200),
       sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'), sb.from('plasiyer').select('id, depo_id').eq('aktif', true),
       sb.from('depo_sayim_gonderim').select('depo_id, zaman').eq('gun', gun), sb.rpc('depo_kontrol', { p_gun: gun }),
-      sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }), sb.from('hesap_teslim').select('plasiyer_id, tutar, nakit_fark, zaman').eq('gun', gun).order('zaman'), sb.rpc('gunluk_kasa', { p_gun: gun }),
+      sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }), sb.from('hesap_teslim').select('plasiyer_id, zaman').eq('gun', gun).order('zaman'), sb.rpc('gunluk_kasa', { p_gun: gun }),
     ])
     const e = [sp, d, pl, g, k, hd, ht, gk].find((x) => x.error)?.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
@@ -32,9 +32,10 @@ export default function GunSeridi({ gun, tetik, depolara, hesaplara, siparislere
     }
     const hesaplar = ((hd.data ?? []) as { plasiyer_id: number; plasiyer: string; acik_gun: number; teslim_etmeli: number }[]).flatMap((x): Kalem[] => {
       const t = (ht.data ?? []).filter((y) => y.plasiyer_id === x.plasiyer_id).pop()
-      if (t) return [Math.abs(Number(t.nakit_fark)) >= 0.01 ? { ad: x.plasiyer, durum: 'fark', yazi: `nakit farkı ${tl(t.nakit_fark)}` } : { ad: x.plasiyer, durum: 'tamam' }]
+      // Hesap alındıktan sonra satış girildiyse fark kendiliğinden görünür
+      if (t) return [Math.abs(Number(x.teslim_etmeli)) >= 0.01 ? { ad: x.plasiyer, durum: 'fark', yazi: `nakit farkı ${tl(-x.teslim_etmeli)}` } : { ad: x.plasiyer, durum: 'tamam' }]
       const r = ((gk.data ?? []) as { plasiyer_id: number; pos: Record<string, number> | null }[]).find((y) => y.plasiyer_id === x.plasiyer_id), kart = Object.values(r?.pos ?? {}).reduce((a, b) => a + Number(b), 0)
-      return x.acik_gun > 0 || kart > 0 ? [{ ad: x.plasiyer, durum: 'bekliyor', yazi: `${tl(x.teslim_etmeli)} nakit${kart ? `, ${tl(kart)} kart` : ''}` }] : []
+      return Number(x.teslim_etmeli) || kart > 0 ? [{ ad: x.plasiyer, durum: 'bekliyor', yazi: `${tl(x.teslim_etmeli)} nakit${kart ? `, ${tl(kart)} kart` : ''}` }] : []
     })
     const bekleyen = (sp.data ?? []) as unknown as { fis_no: number; musteri: { ad: string | null; soyad: string | null } | null; plasiyer: { ad: string } | null }[]
     setHata('')

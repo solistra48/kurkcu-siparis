@@ -99,7 +99,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
             <div><span>Nakit</span><b>{tl(ozet?.nakit ?? 0)}</b></div>
             <div><span>Kart</span><b>{tl(ozet?.kart ?? 0)}</b></div>
           </div>
-          {ozet?.teslim_etmeli != null && <div className="uyari turuncu">Teslim edilecek nakit (son hesaptan beri, masraflar düşülmüş): <b>{tl(ozet.teslim_etmeli)}</b></div>}
+          {ozet?.teslim_etmeli != null && <div className="uyari turuncu">Bugün teslim edilecek nakit (masraflar düşülmüş): <b>{tl(ozet.teslim_etmeli)}</b></div>}
           {mesaj && <div className={`uyari ${mesaj[0]}`} onClick={() => setMesaj(null)}>{mesaj[1]}</div>}
           {arayan.length > 0 && <div className="uyari kirmizi"><b>Müşteri tekrar aradı: {arayan.map((s) => s.musteri).join(', ')}</b></div>}
           {geciken > 0 && <div className="uyari kirmizi">{geciken} sipariş {GECIKME_DK} dakikayı geçti.</div>}
