@@ -189,12 +189,12 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
     const { data, error } = await sb.storage.from('yedek').createSignedUrl(ad, 60, { download: true })
     if (error) setHata(hataMetni(error)); else location.href = data.signedUrl
   }
-  const tarih = (ad: string) => ad.match(/(\d{4})-(\d{2})-(\d{2})/)?.slice(1).reverse().join('.') ?? ad
+  const tarih = (ad: string) => ad.includes('-mava-') ? 'MAVA hareketleri' : ad.match(/(\d{4})-(\d{2})-(\d{2})/)?.slice(1).reverse().join('.') ?? ad
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yedekler">
         <h2 style={{ fontSize: 18 }}>Gece yedekleri</h2>
-        <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda saklayın.</p>
+        <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda ya da USB bellekte saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!dosyalar ? !hata && <p>Yükleniyor…</p> : dosyalar.length === 0 ? <p>Henüz yedek yok.</p> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflow: 'auto' }}>
