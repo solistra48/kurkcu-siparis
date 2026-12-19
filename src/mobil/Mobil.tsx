@@ -111,7 +111,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
           : ekran === 'kasa' ? <KasaRaporu plasiyer={plasiyer!} />
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
-          : ekran === 'depo' ? (!plasiyer ? (tekHesap || !plasiyerler.length ? null : <DepoSayfa />) : !secili ? null : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
+          : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />

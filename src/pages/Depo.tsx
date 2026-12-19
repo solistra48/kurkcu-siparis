@@ -32,9 +32,8 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
-  const [yonetici, setYonetici] = useState(false)
   const [sekme, setSekme] = useState<'sayim' | 'tum' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
-  const [ofis, setOfis] = useState(false)
+  const [ofis, setOfis] = useState(false) // yönetici ve dükkan bütün depoları, plasiyer yalnız kendi deposunu görür
 
   useEffect(() => {
     (async () => {
@@ -49,11 +48,12 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       setDepolar(dl); setUrunler((u.data ?? []) as Urun[])
       const uid = me.data.user?.id
       const p = uid ? (await sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle()).data : null
-      const yon = p?.rol === 'yonetici'
-      setYonetici(yon); setOfis(!!p && p.rol !== 'plasiyer')
+      const of = !!p && p.rol !== 'plasiyer'
+      setOfis(of)
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
-      setDepo(kendi?.id ?? (yon ? '' : dl[0]?.id ?? ''))
-      if (yon && !kendi) setSekme((s) => (s === 'diger' ? s : 'ozet'))
+      setDepo(kendi?.id ?? '')
+      if (!of) setDepolar(kendi ? [kendi] : [])
+      if (of && !kendi) setSekme((s) => (s === 'diger' ? s : 'ozet'))
     })()
   }, [])
 
@@ -78,20 +78,20 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       </div>
       {ofis && (
         <div className="secim" style={{ maxWidth: 720 }}>
-          {yonetici && <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>}
-          {yonetici && <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>}
-          <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>{yonetici ? 'Seçili depo' : 'Tüp ve damacana sayımı'}</button>
+          <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>
+          <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>
+          <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>Seçili depo</button>
           <button className={sekme === 'diger' ? 'acik' : ''} onClick={() => setSekme('diger')}>Diğer ürünler</button>
         </div>
       )}
       {sekme === 'diger' && ofis
         ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
-        : sekme === 'ozet' && yonetici
+        : sekme === 'ozet' && ofis
         ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
-        : sekme === 'tum' && yonetici
+        : sekme === 'tum' && ofis
         ? <TumDepolar gun={gun} depolar={depolar} ac={depoAc} />
-        : depo ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={depolar.find((x) => x.id === depo)!} depolar={depolar} urunler={urunler} yonetici={yonetici} />
-        : <p className="soluk">Sayım girmek için depo seçin.</p>}
+        : depo ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={depolar.find((x) => x.id === depo)!} depolar={depolar} urunler={urunler} yonetici={ofis} />
+        : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
     </main>
   )
 }
