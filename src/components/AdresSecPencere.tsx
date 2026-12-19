@@ -38,8 +38,8 @@ export default function AdresSecPencere({ s, numara, aktif, sec, duzenle, yeni, 
               <tr key={a.id} className={k === i ? 'secili' : ''} ref={(e) => { if (k === i) e?.scrollIntoView({ block: 'nearest' }) }} onMouseEnter={() => setI(k)} onClick={() => sec(a.id)}>
                 <td><b className="as-no">{k + 1}</b></td>
                 <td><b>{a.tip || '—'}</b>{a.id === son?.adres_id && <small className="as-son">Son sipariş {tarih(son.olusturuldu)}</small>}{!s.adresSor && a.id === s.adresId && <small>Seçili</small>}</td>
-                <td>{a.metin || <span className="borc">Adres yazılmamış</span>}{a.tarif && <small>{a.tarif}</small>}</td>
-                <td>{a.semt?.ad ?? '—'}{(a.mahalle || a.sokak) && <small>{[a.mahalle?.ad !== a.semt?.ad && a.mahalle?.ad, a.sokak && `${a.sokak.ad} sok.`].filter(Boolean).join(' · ')}</small>}</td>
+                <td>{a.metin || [a.apartman, a.dis_kapi && `No ${a.dis_kapi}`, a.ic_kapi && `Daire ${a.ic_kapi}`].filter(Boolean).join(' · ') || <span className="borc">Adres yazılmamış</span>}{a.tarif && <small>{a.tarif}</small>}</td>
+                <td>{a.semt?.ad ?? '—'}</td>
                 <td>{s.plasiyerler.find((p) => p.id === a.semt?.plasiyer_id)?.ad ?? '—'}</td>
                 <td><button className="k-btn beyaz" onClick={(e) => { e.stopPropagation(); duzenle(a.id) }} aria-label={`${k + 1}. adresi düzelt`}>✎ Düzelt</button></td>
               </tr>

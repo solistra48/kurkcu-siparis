@@ -2,7 +2,6 @@ import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
-import YerSecimi from '../components/YerSecimi'
 import AdresSecPencere from '../components/AdresSecPencere'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
@@ -81,6 +80,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     <input className={`k-kutu ${musteri ? '' : 'salt'} ${s.adresYazi?.[k] != null ? 'degisti' : ''}`} aria-label={ad} readOnly={!musteri} value={s.adresYazi?.[k] ?? adres?.[k] ?? ''} onChange={(e) => s.adresYaz(k, e.target.value)}
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && s.adresDegisti) void s.adresKaydet(); if (e.key === 'Escape' && s.adresDegisti) { e.stopPropagation(); s.adresVazgec() } }} {...ek} />
 
+  const kapi = adres ? [adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `Daire ${adres.ic_kapi}`].filter(Boolean).join(' · ') : ''
   const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
   const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
@@ -137,12 +137,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {s.adresDegisti && <><button className="k-btn yesil" disabled={s.adresBekle} onClick={s.adresKaydet}>{s.adresBekle ? '…' : '✓ Adresi Kaydet'}</button><button className="k-btn beyaz" onClick={s.adresVazgec}>Vazgeç</button></>}
           </div></div>
           <div className="k-satir"><label>TARİF</label><div className="k-ic">{adresKutu('tarif', 'Tarif')}</div></div>
-          <div className="k-satir"><label>SEMT</label><div className="k-ic"><YerSecimi semtler={s.semtler} yer={s.yer} sec={s.setYer} kapali={!musteri} sinif="k-kutu" etiket="ara" /></div></div>
-          <div className="k-satir"><label>DIŞ KAPI</label><div className="k-ic">
-            {adresKutu('dis_kapi', 'Dış kapı', { style: { maxWidth: 70 }, placeholder: 'No:' })}
-            <label className="ara">İÇ KAPI</label>{adresKutu('ic_kapi', 'İç kapı', { style: { maxWidth: 70 }, placeholder: 'No:' })}
-            <label className="ara">APARTMAN</label>{adresKutu('apartman', 'Apartman')}
-          </div></div>
+          <div className="k-satir"><label>SEMT</label><div className="k-ic"><select className="k-kutu" aria-label="Semt" disabled={!musteri} value={s.yer.semt ?? ''} onChange={(e) => s.setYer({ semt: Number(e.target.value) || null, mahalle: null, sokak: null })}><option value=""></option>{s.semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></div></div>
+          {/* Adres satırı boş kalmış eski kayıtlar: bilgisi yalnız kapı/apartman alanlarında duruyor */}
+          {adres && !adres.metin?.trim() && kapi && <div className="k-satir"><label>KAPI / APT.</label><div className="k-ic">{ro(kapi)}</div></div>}
           <div className="k-satir"><label>BELGE TİPİ</label><div className="k-ic">
             <select className="k-kutu" value={s.belge} onChange={(e) => s.setBelge(e.target.value as typeof s.belge)}>
               <option value="belgesiz">Belgesiz</option><option value="yazarkasa">YazarKasa</option><option value="irsaliye">İrsaliye</option><option value="fatura">Fatura</option>
