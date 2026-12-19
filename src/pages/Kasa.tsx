@@ -12,7 +12,7 @@ import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
 import './klasik.css'
 
 type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number; fazla?: number }
-type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number; diger_giris: number; diger_cikis: number }
+type KasaHesap = { devir: number; devir_gunu: string | null; nakit_giren: number; nakit_masraf: number; olmasi_gereken: number; sayilan: number | null; kupurler: Record<string, number> | null; kapandi: string | null; dukkan_nakit: number; plasiyer_hesap: number; diger_giris: number; diger_cikis: number; sonradan: number; sonraya: number }
 type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: number; odeme: string; kalem: { ad: string } | null; plasiyer: { ad: string } | null }
 
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -40,7 +40,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     setHata('')
     const [r, k, m] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun, p_depo: depo || null }),
-      sb.rpc('kasa_hesabi', { p_gun: gun }),
+      sb.rpc('kasa_durumu', { p_gun: gun }),
       sb.from('masraf').select('id, zaman, aciklama, tutar, odeme, kalem:masraf_kalemi(ad), plasiyer:plasiyer_id(ad)').eq('gun', gun).order('zaman'),
     ])
     const e = r.error ?? k.error ?? m.error
@@ -214,6 +214,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        {!!Number(hesap.sonradan) && <div className="k-hesap" style={{ color: Number(hesap.sonradan) > 0 ? '#166534' : '#991B1B' }}><span>{Number(hesap.sonradan) > 0 ? '+' : '−'} Önceki kapanıştan sonra {Number(hesap.sonradan) > 0 ? 'giren' : 'çıkan'}</span><b>{sayi(Math.abs(Number(hesap.sonradan)))}</b></div>}
         {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
         <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
         {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
@@ -235,6 +236,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         </div>
         <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
         <div className={`kh-durum ${durumRenk}`}>{durum}</div>
+        {kapali && !!Number(hesap.sonraya) && <div className="kh-durum bekle">Kasa kapandıktan sonra {sayi(Math.abs(Number(hesap.sonraya)))} ₺ {Number(hesap.sonraya) > 0 ? 'girdi' : 'çıktı'}. Ertesi günün kasasına yazıldı.</div>}
         {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ Günü kapat</button>}
         <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
         </div>}
@@ -314,7 +316,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {['kart', 'havale'].includes(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
-          {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">—</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">Merkez / Ofis</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
