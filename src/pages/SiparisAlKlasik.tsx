@@ -122,7 +122,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <label>MÜŞTERİ ARA <kbd>F2</kbd></label>
             <div className="k-ic" style={{ position: 'relative' }}>
               <input ref={s.aramaRef} autoFocus className={`k-kutu ${telGoster ? 'k-ara-tel' : ''}`} value={telGoster ? telefonlar[0]?.numara ?? '' : s.arama} onFocus={(e) => e.target.select()} onMouseDown={(e) => { if (telGoster) { e.preventDefault(); e.currentTarget.focus(); e.currentTarget.select() } }} onBlur={(e) => { if (musteri && !e.target.value.trim()) setYaziyor(false) }} onChange={(e) => { setYaziyor(true); s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
-              {telGoster ? <b className="k-ara-ad">{adSoyad(musteri!)}</b> : s.araniyor && <span className="k-tur">Aranıyor…</span>}
+              {telGoster ? <b className="k-ara-ad" title={musteri!.mava_kodu ? `Müşteri no: ${musteri!.mava_kodu}` : undefined}>{adSoyad(musteri!)}</b> : s.araniyor && <span className="k-tur">Aranıyor…</span>}
               {s.sonuclar.length > 0 && (
                 <div className="k-sonuclar">
                   {s.sonuclar.map((r, i) => (
@@ -140,7 +140,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </div>
           </div>
           <div className="k-satir k-bolum"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro('YENİ SİPARİŞ')}</div></div>
-          <div className="k-satir"><label>MÜŞ.NO</label><div className="k-ic">{ro(musteri?.mava_kodu)}<label className="ara">GRUBU</label><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
+          <div className="k-satir"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
               onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
               {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
             </select></div></div>
