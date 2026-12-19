@@ -64,6 +64,7 @@ export default function MagazaSatis() {
 
   const tamamla = async () => {
     if (!satirlar.length || bekle) return
+    if (toplam <= 0) { setHata('Depozito iadesi satıştan fazla. Mağaza satışında toplam sıfırdan büyük olmalı.'); return }
     if (odeme !== 'nakit' && !pos) { setHata('Hangi banka olduğunu seçin.'); return }
     setBekle(true); setHata(''); setMesaj('')
     const { data, error } = await sb.rpc('magaza_satis', { p: {

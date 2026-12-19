@@ -99,6 +99,10 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     let tur: 'para' | 'cari' | 'odendi' = 'para'
     if (!odemeler.length) {
       if (onceOdendi) tur = 'odendi'
+      else if (tutar <= 0) { // iade, satış kadar ya da daha fazla: alınacak para yok
+        if (!confirm(tutar < 0 ? `Para alınmayacak. ${tl(-tutar)} müşterinin hesabına alacak yazılsın mı?` : 'Alınacak para yok. Teslim onaylansın mı?')) return
+        tur = 'odendi'
+      }
       else if (!s.cari_verilir) return setHata('Bu müşteriye cari verilmez. Önce + ile ödeme ekleyin.')
       else if (confirm(`Ödeme eklenmedi. ${tl(tutar)} müşterinin borcuna (cari) yazılsın mı?`)) tur = 'cari'
       else return
@@ -108,7 +112,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     }
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: bosu(x), depozitli: pay[x.id] ?? 0, emanet: x.emanet, arizali: x.arizali }))
-    const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(tutar)} ${tur === 'cari' ? 'cari' : 'önceden ödendi'}`}`
+    const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(tutar)} ${tur === 'cari' ? 'cari' : tutar <= 0 ? 'depozito iadesi' : 'önceden ödendi'}`}`
     const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(ekler.length ? { depozito: ekler.map((x) => ({ urun_id: x.urun_id, adet: ek[x.urun_id] })) } : {}), ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur }) }, ozet)
     setBekle(false)
     if (r.durum === 'hata') setHata(r.hata); else bitti(r.durum === 'bekliyor')
@@ -137,7 +141,8 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
       </table>
       <div className="m-odeme-govde">
         {onceOdendi && !odemeler.length && <div className="m-uyari yesil">Bu sipariş önceden ödenmiş. Teslim için alttaki tike basın.</div>}
-        {!onceOdendi && !odemeler.length && <p className="m-bos">Alttaki <b>+</b> ile ödeme ekleyin.{s.cari_verilir ? ' Cariye yazılacaksa doğrudan tike basın.' : ''}</p>}
+        {!onceOdendi && !odemeler.length && tutar <= 0 && <div className="m-uyari yesil">{tutar < 0 ? `Para alınmayacak, ${tl(-tutar)} müşterinin hesabına alacak yazılacak.` : 'Alınacak para yok.'} Teslim için alttaki tike basın.</div>}
+        {!onceOdendi && !odemeler.length && tutar > 0 && <p className="m-bos">Alttaki <b>+</b> ile ödeme ekleyin.{s.cari_verilir ? ' Cariye yazılacaksa doğrudan tike basın.' : ''}</p>}
         {odemeler.length > 0 && durum.engel && !hata && <div className="m-uyari kirmizi">{durum.engel}</div>}
         {odemeler.length > 0 && durum.uyari && <div className="m-uyari m-dikkat" role="alert">⚠ {durum.uyari}</div>}
         {odemeler.length > 0 && secili == null && <small style={{ textAlign: 'center', color: '#5B6472' }}>Silmek ya da düzeltmek için ödemeye dokunun.</small>}

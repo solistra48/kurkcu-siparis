@@ -203,9 +203,10 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
   const parcaEkle = () => { setTur('para'); setOdemeler((l) => [...l.map((o) => (l.length === 1 ? { ...o, elle: alinan < Number(s.tutar) } : o)), { yontem: l.some((o) => o.yontem === 'kart') ? (l.some((o) => o.yontem === 'nakit') ? 'havale' : 'nakit') : 'kart', tutar: kalan > 0 ? para(kalan) : '', pos: tekBanka, elle: false }]) }
   const parcaSil = (i: number) => setOdemeler((l) => { const y = l.filter((_, j) => j !== i); return y.length === 1 ? [{ ...y[0], tutar: para(Number(s.tutar)), elle: false }] : dagit(y, -1) })
 
+  const parasiz = Number(s.tutar) <= 0 // depozito iadesi satış kadar ya da daha fazla
   const onayla = async () => {
     setHata('')
-    if (tur === 'para') {
+    if (tur === 'para' && !parasiz) {
       if (odemeler.some((o) => !((sayiOku(o.tutar) ?? 0) > 0))) return setHata('Her ödemeye tutar yazın. Kullanmadığınız satırı ✕ ile silin.')
       if (odemeler.some((o) => o.yontem !== 'nakit' && !o.pos)) return setHata('Kart ve banka için hangi banka olduğunu seçin.')
       if (durum.engel) return setHata(durum.engel)
@@ -213,9 +214,9 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
     }
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
-    const { error } = tur === 'para'
+    const { error } = tur === 'para' && !parasiz
       ? await sb.rpc('siparis_teslim_parcali', { p_siparis: s.id, p_odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: sayiOku(o.tutar), pos_id: o.yontem === 'nakit' ? '' : o.pos })), p_satirlar })
-      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: tur, p_tutar: null, p_pos: null, p_satirlar })
+      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: parasiz ? 'odendi' : tur, p_tutar: null, p_pos: null, p_satirlar })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
   }
@@ -227,13 +228,14 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
         <h2 style={{ fontSize: 18 }}>Teslim · {s.musteri}</h2>
         <span className="soluk">{s.urunler}</span>
         <div className="toplam"><span>Tutar</span><b>{tl(s.tutar)}</b></div>
-        {tekli && <div className="secim">
+        {tekli && !parasiz && <div className="secim">
           {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}
           <button className={tur === 'cari' ? 'acik' : ''} disabled={!s.cari_verilir} onClick={() => setTur('cari')}>Cari</button>
           {onceOdendi && <button className={tur === 'odendi' ? 'acik' : ''} onClick={() => setTur('odendi')}>Önceden ödendi</button>}
         </div>}
-        {!s.cari_verilir && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
-        {tur === 'para' && <>
+        {parasiz && <div className="uyari yesil">{Number(s.tutar) < 0 ? `Para alınmayacak, ${tl(-Number(s.tutar))} müşterinin hesabına alacak yazılacak.` : 'Alınacak para yok.'}</div>}
+        {!s.cari_verilir && !parasiz && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
+        {tur === 'para' && !parasiz && <>
           {odemeler.map((o, i) => (
             <div key={i} className={tekli ? 'odeme-satir' : 'odeme-satir cok'}>
               {!tekli && <div className="secim">

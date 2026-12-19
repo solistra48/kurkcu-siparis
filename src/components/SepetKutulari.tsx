@@ -21,8 +21,8 @@ export function FiyatKutusu({ ad, fiyat, listeFiyati, elle, yaz }: { ad: string;
   const [metin, setMetin] = useState<string | null>(null)
   const bitir = () => {
     if (metin === null) return
-    const n = sayiOku(metin)
-    if (metin.trim() === '' || n === listeFiyati) yaz(null); else if (n !== null && n >= 0) yaz(n)
+    const ham = sayiOku(metin), n = ham !== null && listeFiyati < 0 ? -Math.abs(ham) : ham // iade ürününde eksi işareti yazılmasa da olur
+    if (metin.trim() === '' || n === listeFiyati) yaz(null); else if (n !== null && (n >= 0 || listeFiyati < 0)) yaz(n)
     setMetin(null)
   }
   return (

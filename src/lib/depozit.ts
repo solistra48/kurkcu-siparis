@@ -1,6 +1,7 @@
 // Depozito ürünü ile tüpün eşleşmesi; sunucudaki depozit_mi / tup_boyu / tup_cinsi ile aynı kural
 const duz = (ad: string) => ad.toUpperCase().replace(/[İıi]/g, 'I').normalize('NFD').replace(/\u0307/g, '')
 export const depozitMi = (ad: string) => /DEPOZIT|POLIKARBON DAMACANA/.test(duz(ad)) && !/IADE/.test(duz(ad))
+export const iadeMi = (ad: string) => /IADE/.test(duz(ad)) && /DEPOZIT|POLIKARBON DAMACANA/.test(duz(ad))
 export const tupBoyu = (ad: string) => (/DAMACANA/.test(duz(ad)) ? 'DAM' : /(\d+) *KG/.exec(duz(ad))?.[1] ?? '')
 export const tupCinsi = (ad: string) => /MARIN|IZOMAX/.exec(duz(ad))?.[0] ?? ''
 

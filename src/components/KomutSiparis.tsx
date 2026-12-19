@@ -1,3 +1,4 @@
+import { iadeMi } from '../lib/depozit'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, telefonGoster } from '../lib/format'
@@ -58,7 +59,7 @@ export default function KomutSiparis({ kapat }: { kapat: () => void }) {
   const [bekle, setBekle] = useState(false)
   const [cozuldu, setCozuldu] = useState(false)
   useEffect(() => {
-    sb.from('urun').select('id, ad, normal_fiyat').eq('aktif', true).order('sira').then(({ data }) => setUrunler((data ?? []) as Urun[]))
+    sb.from('urun').select('id, ad, normal_fiyat').eq('aktif', true).order('sira').then(({ data }) => setUrunler(((data ?? []) as Urun[]).filter((u) => !iadeMi(u.ad))))
     sb.from('plasiyer').select('id, ad').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler(data ?? []))
   }, [])
   const coz = async () => {
