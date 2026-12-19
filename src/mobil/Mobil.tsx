@@ -12,7 +12,7 @@ import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
@@ -65,7 +65,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   usePushBildirim(plasiyer, () => ac('gelen'))
   const { izin, iste } = useBildirimIzni()
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
-  const baslik = MENU.find((m) => m.ekran === ekran)?.ad ?? ''
+  const baslik = ekran === 'zrapor' ? 'Z Raporu' : MENU.find((m) => m.ekran === ekran)?.ad ?? ''
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
 
   if (ekran === 'menu') {
@@ -96,7 +96,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
     )
   }
 
-  const plasiyerGerekli = ['kasa', 'gunsonu'].includes(ekran) && !plasiyer
+  const plasiyerGerekli = ['kasa', 'zrapor', 'gunsonu'].includes(ekran) && !plasiyer
   return (
     <div className="m-sayfa">
       <header className="m-ust">
@@ -109,7 +109,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'gelen' ? <GelenSiparisler plasiyer={plasiyer} />
           : ekran === 'teslim' ? <TeslimEdilenler plasiyer={plasiyer} />
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
-          : ekran === 'kasa' ? <KasaRaporu plasiyer={plasiyer!} />
+          : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />

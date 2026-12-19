@@ -10,6 +10,7 @@ import { useTaslak } from '../lib/useTaslak'
 import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
+import ZRaporu from './ZRaporu'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { talepleriGetir, TALEP_DURUM, type Talep } from '../lib/talep'
 
@@ -300,7 +301,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
 
 // ---------- Kasa Raporu ----------
 type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number; toplam_tahsilat: number }
-export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
+export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: boolean; zAc: () => void; zKapat: () => void }) {
   const [gun, setGun] = useState(gunIst())
   const [k, setK] = useState<KasaSatir | null>(null)
   const [adet, setAdet] = useState<{ teslim: number; ort: number | null }>({ teslim: 0, ort: null })
@@ -324,7 +325,9 @@ export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
   return (
     <>
       <div className="m-tarih"><input type="date" value={gun} max={gunIst()} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" /></div>
-      {yuklendi && <>
+      {yuklendi && z && <><ZRaporu key={`${plasiyer}-${gun}`} plasiyer={plasiyer} gun={gun} nakit={Number(k?.nakit ?? 0)} /><button className="m-dugme-buyuk acik" onClick={zKapat}>Kasa raporuna dön</button></>}
+      {yuklendi && !z && <>
+        <button className="m-dugme-buyuk" onClick={zAc}>Z RAPORU</button>
         <div className="m-kbaslik">Satışlar</div>
         <div className="m-kkutu">
           <div className="m-ksatir"><span>Teslim edilen</span><b>{adet.teslim} sipariş{adet.ort != null ? ` · ort. ${adet.ort} dk` : ''}</b></div>
