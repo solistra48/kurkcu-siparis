@@ -5,6 +5,7 @@ import TupHesabi from './TupHesabi'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
 import type { Kontrol } from '../components/DepoKontrol'
+import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor from '../components/DepoRapor'
 import { hesapla } from '../lib/hesapla'
 
@@ -26,6 +27,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
   const [sekme, setSekme] = useState<'sayim' | 'izle' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
+  const [merkez, setMerkez] = useState(false)
   const [ofis, setOfis] = useState(false) // yönetici ve dükkan bütün depoları, plasiyer yalnız kendi deposunu görür
 
   useEffect(() => {
@@ -45,7 +47,8 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       setOfis(of)
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? '')
-      if (!of) setDepolar(kendi ? [kendi] : [])
+      if (!of) setDepolar(kendi && kendi.id !== MERKEZ_DEPO ? [kendi] : [])
+      setMerkez(kendi?.id === MERKEZ_DEPO)
       if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
     })()
   }, [])
@@ -89,7 +92,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
         : ofis && sekme === 'ozet' ? <TupHesabi gun={gun} />
         : ofis && sekme === 'izle' ? <DepoIzleme gun={gun} depolar={depolar} ac={depoAc} />
         : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={ofis} />
-        : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
+        : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : merkez ? 'Merkezdeki hesaplarda depo sayımı yok.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
     </main>
   )
 }
@@ -111,7 +114,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
     setKontrol((d.data ?? []) as Kontrol[]); setHareketler((h.data ?? []) as Hareket[])
   }, [gun, depo.id])
   useEffect(() => { void yukle() }, [yukle])
-  useEffect(() => { sb.from('plasiyer').select('ad').eq('aktif', true).eq('depo_id', depo.id).order('ad').then(({ data }) => setKisiler((data ?? []).map((x) => x.ad).join(', '))) }, [depo.id])
+  useEffect(() => { sb.from('plasiyer').select('ad').eq('aktif', true).eq('depo_id', depo.id).order('ad').then(({ data }) => setKisiler(depo.id === MERKEZ_DEPO ? '' : (data ?? []).map((x) => x.ad).join(', '))) }, [depo.id])
 
   const hareketSil = async (grup: string) => {
     if (!confirm('Bu hareket silinsin mi? Transferse karşı depodaki kaydı da silinir.')) return

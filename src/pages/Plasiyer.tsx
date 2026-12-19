@@ -4,6 +4,7 @@ import { tl, saat, dakikaGecti, bekleRengi, hataMetni, telefonGoster } from '../
 import { TeslimPencere, type S } from './Pano'
 import { TahsilatPencere } from './Kasa'
 import { siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli, GECIKME_DK } from '../lib/bildirim'
+import { MERKEZ_DEPO } from '../lib/merkez'
 
 type PS = {
   id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
@@ -32,6 +33,8 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
   const [tik, setTik] = useState(0)
   const izin = useBildirimIzni()
+  const [depoVar, setDepoVar] = useState(false) // merkezdeki plasiyerler sayım yapmaz
+  useEffect(() => { if (secili) sb.from('plasiyer').select('depo_id').eq('id', secili).maybeSingle().then(({ data }) => setDepoVar(!!data?.depo_id && data.depo_id !== MERKEZ_DEPO)) }, [secili])
 
   useEffect(() => { if (secili) localStorage.setItem('plasiyer_ekrani', String(secili)) }, [secili])
   useEffect(() => {
@@ -147,7 +150,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
           <div className="pl-dugmeler alt">
             <button className="dugme buyuk" onClick={() => setTahsilat(true)}>Tahsilat al</button>
             <button className="dugme buyuk koyu" onClick={gunSonuGit}>Gün sonu</button>
-            <button className="dugme buyuk koyu" onClick={sayimaGit}>Depo sayımı</button>
+            {depoVar && <button className="dugme buyuk koyu" onClick={sayimaGit}>Depo sayımı</button>}
           </div>
         </>
       )}

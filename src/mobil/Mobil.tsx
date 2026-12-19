@@ -6,6 +6,7 @@ import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstres
 import YemekMolasi from './YemekMolasi'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
+import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor from '../components/DepoRapor'
 import { eskiTaslaklariAt, kuyrukGonder } from '../lib/depoKuyruk'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
@@ -67,6 +68,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
   const baslik = ekran === 'zrapor' ? 'Z Raporu' : MENU.find((m) => m.ekran === ekran)?.ad ?? ''
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
+  const depoVar = !plasiyerMi || (!!secili && secili.depo?.[0]?.id !== MERKEZ_DEPO)
 
   if (ekran === 'menu') {
     return (
@@ -78,7 +80,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           </select>
         )}
         <nav className="m-menu">
-          {MENU.filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
+          {MENU.filter((m) => m.ekran !== 'depo' || depoVar).filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
               <span className="m-ikon"><Ikon ad={m.ikon} /></span>{m.ad}
             </button>
@@ -111,7 +113,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
-          : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
+          : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />

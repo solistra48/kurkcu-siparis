@@ -1,3 +1,4 @@
+import { MERKEZ_DEPO } from '../lib/merkez'
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
@@ -42,7 +43,7 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
       {hata && <div className="ds-durum hata">{hata}</div>}
       <div className="dy-kartlar">
         {liste.map((d) => {
-          const g = gon(d.id), kisiler = v.kisi.filter((k) => k.depo_id === d.id).map((k) => k.ad).join(', ')
+          const g = gon(d.id), kisiler = v.kisi.filter((k) => k.depo_id === d.id && d.id !== MERKEZ_DEPO).map((k) => k.ad).join(', ')
           const satir = v.s.filter((x) => x.depo_id === d.id).sort((a, b) => tupSira(a.urun?.ad ?? '') - tupSira(b.urun?.ad ?? '') || a.urun_id - b.urun_id)
           return (
             <section key={d.id} className={`ds-kart${g ? '' : ' yok'}`}>

@@ -5,6 +5,7 @@ import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi
 import { useTaslak } from '../lib/useTaslak'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
+import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
 import './klasik.css'
 
@@ -312,7 +313,7 @@ type Teslim = { id: number; zaman: string; tutar: number; kart: Record<string, n
 
 type Renk = 'gri' | 'sari' | 'kirmizi' | 'yesil'
 type Kutu = { renk: Renk; kapali: boolean; yazi: string }
-const KUTU_AD: Record<Renk, string> = { gri: 'Sayım bekleniyor', sari: 'Depo sayımını gönderdi', kirmizi: 'Depo ya da nakit tutmuyor', yesil: 'Hesap kapandı, her şey tutuyor' }
+const KUTU_AD: Record<Renk, string> = { gri: 'Sayım ya da hesap bekleniyor', sari: 'Depo sayımını gönderdi', kirmizi: 'Depo ya da nakit tutmuyor', yesil: 'Hesap kapandı, her şey tutuyor' }
 const HesapKutu = ({ k }: { k: Kutu }) => <i className={`hk-kutu ${k.renk}`} title={k.yazi || undefined}>{k.kapali ? '✓' : ''}</i>
 
 function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string; yenile: () => void; bildir: (k: Record<number, Kutu>) => void; acId: number | null; acildi: () => void }) {
@@ -343,13 +344,13 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
     if (dk.error ?? dg.error ?? pl.error ?? kp.error) hataKaydet(dk.error ?? dg.error ?? pl.error ?? kp.error)
     else {
       const db: Record<number, DepoBilgi> = Object.fromEntries(pd.flatMap((p) => {
-      const x = p.depo?.[0]; if (!x) return []
+      const x = p.depo?.[0]; if (!x || x.id === MERKEZ_DEPO) return []
       const g = (dg.data ?? []).find((y) => y.depo_id === x.id)
       return [[p.id, { id: x.id, ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, kisi: pd.filter((y) => y.depo?.[0]?.id === x.id).map((y) => y.ad).join(', '), ortak: pd.filter((y) => y.depo?.[0]?.id === x.id).length > 1, satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
       }))
       setDepo(db); setHerkes(pd)
       const verir = new Set(((d.data ?? []) as HesapDurum[]).map((x) => x.plasiyer_id))
-      const kt: Record<number, Kutu> = Object.fromEntries(pd.map((p) => {
+      const kt: Record<number, Kutu> = Object.fromEntries(pd.filter((p) => db[p.id] || verir.has(p.id)).map((p) => {
         // O gün alınan son hesap; alınmadıysa o günü de kapsayan sonraki hesap
         const l = (kp.data ?? []).filter((x) => x.plasiyer_id === p.id), kapanis = l.filter((x) => x.gun === gun).pop() ?? l[0]
         const b = db[p.id], s = b?.zaman ? kontrolSonucu(b.satirlar) : null, depoFark = !!s && (s.dolu.length > 0 || s.toplam.length > 0), nakitFark = Math.abs(Number(kapanis?.nakit_fark ?? 0)) >= 0.01
