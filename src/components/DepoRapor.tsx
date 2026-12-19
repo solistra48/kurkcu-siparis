@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { hataMetni, tarih, tl } from '../lib/format'
+import { urunKisa } from '../lib/useSiparis'
+import { hesapla } from '../lib/hesapla'
+import { bugunIst, kuyruk, kuyrugaEkle, kuyrukGonder, kuyruktanAl, oku, yaz } from '../lib/depoKuyruk'
+import './depoRapor.css'
+
+// DEPO (Plasiyer Hesap) uygulamasının gün sonu sayım ekranı. Telefonda girilenler saklanır, ertesi gün de dolu gelir; ofiste seçilen günün raporu açılır.
+type Urun = { id: number; ad: string; bos: boolean }
+type Tur = 'dolu' | 'bos'
+type Gonderim = { gun: string; zaman: string; revizyon: number; islem_notu: string | null; islem_var: boolean | null }
+type Sayilan = { gun: string; urun_id: number; dolu: number; bos: number; dolu_sayildi: boolean; bos_sayildi: boolean }
+type Taslak = { dolu: Record<number, string>; bos: Record<number, string>; kapaliDolu: number[]; kapaliBos: number[]; not: string; zaman: number }
+type Beklenen = { urun_id: number; beklenen_dolu: number; beklenen_bos: number }
+
+const EK_GRUPLAR = ['BOZDOĞAN MADRAN SU', 'KIZILAY MADEN SUYU', 'DEDANTÖR+HORTUM']
+const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den eklenir
+const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
+const gecerli = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
+
+export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi }: {
+  depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
+}) {
+  const telefon = !secilenGun
+  const gunu = () => secilenGun ?? bugunIst()
+  const [uid, setUid] = useState('')
+  const [urunler, setUrunler] = useState<Urun[]>([])
+  const [t, setT] = useState<Taslak | null>(null)
+  const [son, setSon] = useState('Gönderim durumu kontrol ediliyor…')
+  const [durum, setDurum] = useState<[string, boolean] | null>(null)
+  const [bekle, setBekle] = useState(false)
+  const [notAcik, setNotAcik] = useState(false)
+  const [soruHata, setSoruHata] = useState('')
+  const [yanlis, setYanlis] = useState('')
+  const [secim, setSecim] = useState<{ dolu: Set<number>; bos: Set<number> } | null>(null)
+  const [gecmisAcik, setGecmisAcik] = useState(false)
+  const [, tazele] = useState(0)
+  const soru = useRef<HTMLDialogElement>(null), urunPen = useRef<HTMLDialogElement>(null), gecmisPen = useRef<HTMLDialogElement>(null)
+  const taslakAd = `depoTaslak:${uid}:${depo.id}`
+
+  const sonDurum = useCallback((g: Gonderim | null) => setSon(g ? `Son gönderim · ${saatli(g.zaman)}` : telefon ? 'Bugün henüz gönderilmedi.' : 'Bu gün için gönderilmedi.'), [telefon])
+
+  useEffect(() => {
+    let iptal = false
+    ;(async () => {
+      const gun = secilenGun ?? bugunIst()
+      const [u, me, g, s] = await Promise.all([
+        sb.from('urun').select('id, ad, sira, bos_doner, grup:urun_grubu(ad, sira)').eq('aktif', true),
+        sb.auth.getSession(),
+        sb.from('depo_sayim_gonderim').select('gun, zaman, revizyon, islem_notu, islem_var').eq('depo_id', depo.id).eq('gun', gun).maybeSingle(),
+        sb.from('depo_sayim').select('gun, urun_id, dolu, bos, dolu_sayildi, bos_sayildi').eq('depo_id', depo.id).eq('gun', gun),
+      ])
+      if (iptal) return
+      if (u.error) { hataKaydet(u.error); setDurum([hataMetni(u.error), true]); return }
+      const ham = u.data as unknown as { id: number; ad: string; sira: number; bos_doner: boolean; grup: { ad: string; sira: number } | null }[]
+      const sayilan = (s.data ?? []) as Sayilan[]
+      const yer = (x: (typeof ham)[0]) => (x.bos_doner ? (x.ad.includes('DAMACANA') ? 1 : 0) : 2 + EK_GRUPLAR.indexOf(x.grup?.ad ?? ''))
+      const l = ham.filter((x) => x.bos_doner || EK_GRUPLAR.includes(x.grup?.ad ?? '')).sort((a, b) => yer(a) - yer(b) || a.sira - b.sira)
+        .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner }))
+      const id = me.data.session?.user.id ?? ''
+      const gon = g.data as Gonderim | null
+      const kapali = l.filter((x) => !x.bos || SECMELI.test(x.ad)).map((x) => x.id)
+      let tas = telefon ? oku<Taslak>(`depoTaslak:${id}:${depo.id}`) : null
+      if (gon && sayilan.length && (!tas || +new Date(gon.zaman) > tas.zaman)) {
+        const dolu = sayilan.filter((x) => x.dolu_sayildi), bos = sayilan.filter((x) => x.bos_sayildi)
+        tas = {
+          dolu: Object.fromEntries(dolu.map((x) => [x.urun_id, String(x.dolu)])), bos: Object.fromEntries(bos.map((x) => [x.urun_id, String(x.bos)])),
+          kapaliDolu: l.filter((x) => !dolu.some((y) => y.urun_id === x.id)).map((x) => x.id), kapaliBos: l.filter((x) => !bos.some((y) => y.urun_id === x.id)).map((x) => x.id),
+          not: gon.islem_notu ?? '', zaman: +new Date(gon.zaman),
+        }
+      }
+      setUid(id); setUrunler(l); setT(tas ?? { dolu: {}, bos: {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
+      if (g.error) setSon(`Gönderim durumu alınamadı. ${hataMetni(g.error)}`); else sonDurum(gon)
+    })()
+    return () => { iptal = true }
+  }, [depo.id, secilenGun, telefon, sonDurum])
+
+  // Bekleyen rapor arkadan gittiğinde ekran tazelenir
+  useEffect(() => {
+    const f = () => {
+      tazele((x) => x + 1)
+      sb.from('depo_sayim_gonderim').select('gun, zaman, revizyon, islem_notu, islem_var').eq('depo_id', depo.id).eq('gun', secilenGun ?? bugunIst()).maybeSingle().then(({ data, error }) => { if (!error) sonDurum(data as Gonderim | null) })
+    }
+    addEventListener('depo-kuyruk', f); return () => removeEventListener('depo-kuyruk', f)
+  }, [depo.id, secilenGun, sonDurum])
+
+  const sakla = (a: Partial<Taslak>) => setT((e) => { const y = { ...e!, ...a, zaman: Date.now() }; if (telefon && uid) yaz(taslakAd, y); return y })
+  if (!t) return <div className="ds"><div className="ds-kart"><p>{durum?.[0] ?? 'Yükleniyor…'}</p></div></div>
+
+  const gorunen = (k: Tur) => urunler.filter((u) => (k === 'dolu' ? !t.kapaliDolu.includes(u.id) : u.bos && !t.kapaliBos.includes(u.id)))
+  const deger = (k: Tur, id: number) => t[k][id] ?? (k === 'bos' ? '0' : '')
+  const bekleyen = uid ? kuyruk(uid).filter((r) => r.depo_id === depo.id) : []
+  const reddedilen = bekleyen.filter((r) => r.hata)
+
+  const sor = () => {
+    for (const k of ['dolu', 'bos'] as const) for (const u of gorunen(k)) if (gecerli(deger(k, u.id)) == null) {
+      setYanlis(`${k}-${u.id}`); setDurum([`${urunKisa(u.ad)}${k === 'bos' ? ' (Boş)' : ''}: adet girin; ürün yoksa 0 yazın.`, true])
+      document.getElementById(`ds-${k}-${u.id}`)?.focus(); return
+    }
+    if (!gorunen('dolu').length && !gorunen('bos').length) { setDurum(['En az bir ürün seçin.', true]); return }
+    setYanlis(''); setNotAcik(false); setSoruHata(''); soru.current?.showModal()
+  }
+  const gonder = async (islem: boolean) => {
+    const notu = islem ? t.not.trim() : null
+    if (islem && !notu) { setSoruHata('Yaptığınız işlemi açıklayan bir not girin.'); return }
+    const no = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const dolu = gorunen('dolu'), bos = gorunen('bos')
+    const satirlar = urunler.filter((u) => dolu.includes(u) || bos.includes(u)).map((u) => ({
+      urun_id: u.id, ...(dolu.includes(u) ? { dolu: gecerli(deger('dolu', u.id))! } : {}), ...(bos.includes(u) ? { bos: gecerli(deger('bos', u.id))! } : {}),
+    }))
+    setBekle(true); sakla(islem ? {} : { not: '' })
+    kuyrugaEkle(uid, { gun: gunu(), depo_id: depo.id, islem_var: islem, islem_notu: notu, satirlar, no }) // önce telefona yazılır
+    try {
+      const r = await kuyrukGonder(uid)
+      const red = kuyruk(uid).find((x) => x.no === no)?.hata
+      if (red) { kuyruktanAl(uid, no); setSoruHata(red); return }
+      soru.current?.close()
+      if (r.giden.includes(no)) { setDurum([r.giden.length > 1 ? `Rapor gönderildi. Bekleyen ${r.giden.length - 1} rapor da gönderildi.` : 'Rapor gönderildi.', false]); gonderildi?.() }
+      else setDurum([`Gönderilemedi. Rapor kaydedildi; bağlantı olunca otomatik gönderilecek. ${r.hata ?? ''}`, true])
+    } finally { setBekle(false) }
+  }
+  const yeniden = async () => {
+    setBekle(true)
+    const r = await kuyrukGonder(uid, true)
+    setBekle(false)
+    setDurum(r.giden.length ? ['Rapor gönderildi.', false] : [`Gönderilemedi: ${r.hata ?? kuyruk(uid).find((x) => x.hata)?.hata ?? ''}`, true])
+    if (r.giden.length) gonderildi?.()
+  }
+  const urunlerAc = () => { setSecim({ dolu: new Set(gorunen('dolu').map((u) => u.id)), bos: new Set(gorunen('bos').map((u) => u.id)) }); urunPen.current?.showModal() }
+  const isaretle = (k: Tur, id: number) => setSecim((s) => { const y = new Set(s![k]); if (!y.delete(id)) y.add(id); return { ...s!, [k]: y } })
+  const secimKaydet = () => {
+    sakla({ kapaliDolu: urunler.filter((u) => !secim!.dolu.has(u.id)).map((u) => u.id), kapaliBos: urunler.filter((u) => !secim!.bos.has(u.id)).map((u) => u.id) })
+    urunPen.current?.close()
+  }
+
+  const liste = (k: Tur) => {
+    const l = gorunen(k)
+    if (!l.length) return <p>Seçili ürün yok. Ürünler düğmesinden ekleyebilirsin.</p>
+    return l.map((u) => {
+      const v = deger(k, u.id), n = gecerli(v), b = u.bos ? beklenen?.find((x) => x.urun_id === u.id) : undefined, bek = b?.[`beklenen_${k}`]
+      const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
+      return (
+        <div key={u.id} className="ds-satir">
+          <label htmlFor={`ds-${k}-${u.id}`}>{urunKisa(u.ad)}{bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</label>
+          <input id={`ds-${k}-${u.id}`} type="text" inputMode="numeric" placeholder="Adet" autoComplete="off" value={v}
+            className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined}
+            onFocus={(e) => e.target.select()} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
+        </div>
+      )
+    })
+  }
+
+  return (
+    <div className="ds">
+      <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>DEPO</h2><p>Gün sonu depo sayımı</p></div></div>
+      <div className="ds-kart ds-kisi">
+        <div><h2>{kisi || depo.ad}</h2><p>{depo.ad}{!telefon && ` · ${tarih(secilenGun)}`}</p></div>
+        <div className="ds-dugmeler">
+          <button type="button" className="sessiz" onClick={() => { setGecmisAcik(true); gecmisPen.current?.showModal() }}>Rapor özeti</button>
+          <button type="button" className="sessiz" onClick={urunlerAc}>Ürünler</button>
+        </div>
+      </div>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
+        <div className="ds-kart"><p>{son}</p></div>
+        <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{liste('dolu')}</div>
+        <div className="ds-kart bos"><h2>BOŞLAR</h2><p>Boş tüp ve damacana adetleri.</p>{liste('bos')}</div>
+        <div className="ds-gonder">
+          <button disabled={bekle}>Depo raporunu gönder</button>
+          {bekleyen.length > 0 && <>
+            <button type="button" className="ikinci" disabled={bekle} onClick={yeniden}>Gönderimi yeniden dene</button>
+            <p>{bekleyen.length > reddedilen.length && `${bekleyen.length - reddedilen.length} rapor gönderilmeyi bekliyor; bağlantı olunca otomatik gönderilecek. `}{reddedilen.length > 0 && `${reddedilen.length} rapor kabul edilmedi: ${reddedilen[0].hata}`}</p>
+          </>}
+        </div>
+      </form>
+      {durum && <div className={`ds-durum${durum[1] ? ' hata' : ''}`} role="status">{durum[0]}</div>}
+      <footer>DEPO · Marmaris</footer>
+
+      <dialog ref={soru} onCancel={(e) => { if (bekle) e.preventDefault() }}>
+        <h2>Göndermeden önce</h2>
+        <p className="soru">{gunu() === bugunIst() ? 'Bugün' : 'Bu raporun günü için'} depozito iadesi, münferit satış, arızalı tüp veya patlak damacana değişimi yaptınız mı?</p>
+        <div className="ds-cevap">
+          <button type="button" disabled={bekle} onClick={() => gonder(false)}>Hayır, raporu gönder</button>
+          {!notAcik && <button type="button" className="ikinci" disabled={bekle} onClick={() => setNotAcik(true)}>Evet, not ekle</button>}
+        </div>
+        {notAcik && <>
+          <label className="notu">İşlem notu<textarea autoFocus rows={5} maxLength={2000} placeholder="Yapılan işlemi ve ürün/adet bilgisini yazın." value={t.not} onChange={(e) => { setSoruHata(''); sakla({ not: e.target.value }) }} /></label>
+          <button type="button" className="ds-gon" disabled={bekle} onClick={() => gonder(true)}>Notla raporu gönder</button>
+        </>}
+        <div style={{ marginTop: 16 }}><button type="button" className="sessiz" disabled={bekle} onClick={() => soru.current?.close()}>Vazgeç</button></div>
+        {soruHata && <p role="status" style={{ color: '#a93b32', margin: '12px 0 0' }}>{soruHata}</p>}
+      </dialog>
+
+      <dialog ref={urunPen}>
+        <div className="ds-bas"><h2>Ürünlerim</h2><button type="button" className="sessiz" aria-label="Ürünleri kapat" onClick={() => urunPen.current?.close()}>✕</button></div>
+        <p>Sende olmayan kalemleri kapat. Dolu ve boş ürünlerini ayrı seçebilirsin. Kaydedilmiş adetler saklanır.</p>
+        {secim && urunler.map((u) => (
+          <div key={u.id} className="ds-secim">
+            <span>{urunKisa(u.ad)}</span>
+            <label><input type="checkbox" checked={secim.dolu.has(u.id)} onChange={() => isaretle('dolu', u.id)} />Dolu</label>
+            {u.bos ? <label><input type="checkbox" checked={secim.bos.has(u.id)} onChange={() => isaretle('bos', u.id)} />Boş</label> : <span />}
+          </div>
+        ))}
+        <button type="button" className="ds-tam" onClick={secimKaydet}>Seçimi kaydet</button>
+      </dialog>
+
+      <dialog ref={gecmisPen} onClose={() => setGecmisAcik(false)}>
+        {gecmisAcik && <Gecmis depo={depo.id} plasiyer={plasiyer} urunler={urunler} bekleyenler={bekleyen.map((r) => r.gun)} kapat={() => gecmisPen.current?.close()} />}
+      </dialog>
+    </div>
+  )
+}
+
+// Son 7 günün raporları; kasası kapatılmış günlerde plasiyerin nakit ve kart toplamı da görünür
+function Gecmis({ depo, plasiyer, urunler, bekleyenler, kapat }: { depo: number; plasiyer: number | null; urunler: Urun[]; bekleyenler: string[]; kapat: () => void }) {
+  const gunler = Array.from({ length: 7 }, (_, i) => bugunIst(i)), ilk = gunler[6]
+  const [g, setG] = useState<Gonderim[] | null>(null)
+  const [s, setS] = useState<Sayilan[]>([])
+  const [kasa, setKasa] = useState<Record<string, string>>({})
+  const [hata, setHata] = useState('')
+  const yukle = useCallback(async () => {
+    setHata('')
+    const [a, b, k] = await Promise.all([
+      sb.from('depo_sayim_gonderim').select('gun, zaman, revizyon, islem_notu, islem_var').eq('depo_id', depo).gte('gun', ilk),
+      sb.from('depo_sayim').select('gun, urun_id, dolu, bos, dolu_sayildi, bos_sayildi').eq('depo_id', depo).gte('gun', ilk),
+      sb.from('kasa_gunu').select('gun').gte('gun', ilk).not('kapandi', 'is', null),
+    ])
+    const e = a.error ?? b.error
+    if (e) { setHata(`Geçmiş raporlar alınamadı. ${hataMetni(e)}`); return }
+    setG(a.data as Gonderim[]); setS(b.data as Sayilan[])
+    if (!plasiyer) return
+    const l = await Promise.all((k.data ?? []).map(async ({ gun }) => {
+      const { data } = await sb.rpc('gunluk_kasa', { p_gun: gun })
+      const r = ((data ?? []) as { plasiyer_id: number; nakit: number; pos: Record<string, number> | null }[]).find((x) => x.plasiyer_id === plasiyer)
+      return [gun, r ? `Nakit: ${tl(r.nakit)} · Kart satış: ${tl(Object.values(r.pos ?? {}).reduce((x, y) => x + Number(y), 0))}` : ''] as const
+    }))
+    setKasa(Object.fromEntries(l))
+  }, [depo, ilk, plasiyer])
+  useEffect(() => { void yukle() }, [yukle])
+  const ad = (id: number) => urunKisa(urunler.find((u) => u.id === id)?.ad ?? String(id))
+  const sira = (l: Sayilan[]) => urunler.flatMap((u) => l.filter((x) => x.urun_id === u.id))
+  return (
+    <>
+      <div className="ds-bas"><h2>Geçmiş raporlar</h2><div><button type="button" className="sessiz" onClick={() => void yukle()}>Yenile</button><button type="button" className="sessiz" aria-label="Rapor özetini kapat" onClick={kapat}>✕</button></div></div>
+      <p>{tarih(ilk)} – {tarih(gunler[0])} · Bugün dahil</p>
+      {hata ? <p>{hata}</p> : !g ? <p>Yükleniyor…</p> : gunler.map((gun) => {
+        const r = g.find((x) => x.gun === gun), bekliyor = bekleyenler.includes(gun), k = kasa[gun]
+        if (!r) return <div key={gun} className="ds-gecmis"><strong>{tarih(gun)}</strong> <span className="d yok">{bekliyor ? 'Gönderim bekliyor' : 'Rapor gönderilmedi'}{k && ` · ${k}`}</span></div>
+        const dolu = sira(s.filter((x) => x.gun === gun && x.dolu_sayildi)), bos = sira(s.filter((x) => x.gun === gun && x.bos_sayildi))
+        return (
+          <details key={gun} className="ds-gecmis">
+            <summary><span>{tarih(gun)}</span><span className="d">{dolu.length} ürün{r.islem_notu && ' · Not var'}{bekliyor && ' · Yeni gönderim bekliyor'}{k && ` · ${k}`}</span></summary>
+            <p>Gönderildi: {saatli(r.zaman)} · {r.revizyon}. sürüm</p>
+            {k && <p>{k} (kasa kapatıldı)</p>}
+            <div className="ds-stok">{dolu.map((x) => [<span key={x.urun_id}>{ad(x.urun_id)}</span>, <strong key={`n${x.urun_id}`}>{x.dolu} adet</strong>])}</div>
+            {bos.length > 0 && <><h3>BOŞLAR</h3><div className="ds-stok">{bos.map((x) => [<span key={x.urun_id}>{ad(x.urun_id)}</span>, <strong key={`n${x.urun_id}`}>{x.bos} adet</strong>])}</div></>}
+            <p>{r.islem_notu ? `İşlem notu: ${r.islem_notu}` : 'Depozito iadesi / münferit satış / ürün değişimi: Hayır.'}</p>
+          </details>
+        )
+      })}
+    </>
+  )
+}

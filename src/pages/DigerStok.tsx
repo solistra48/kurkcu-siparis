@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
-import { hesapla } from './Depo'
+import { hesapla } from '../lib/hesapla'
 
 type Urun = { id: number; ad: string; sira: number; kritik_stok: number | null; grup: { ad: string; sira: number } | null }
 type Stok = { depo_id: number; urun_id: number; adet: number }

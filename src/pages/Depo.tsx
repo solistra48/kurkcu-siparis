@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import SayimOzeti from './SayimOzeti'
 import DigerStok from './DigerStok'
+import DepoRapor from '../components/DepoRapor'
+import { hesapla } from '../lib/hesapla'
 
 type Depo = { id: number; ad: string; tur: string; plasiyer_id: number | null }
 type Urun = { id: number; ad: string; sira: number }
@@ -24,15 +26,6 @@ const DURUM_AD: Record<string, string> = { dolu: 'Dolu', bos: 'Boş', arizali: '
 
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 const GUN_ADI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
-
-// "14+6", "20-3" gibi basit hesapları kabul eder; geçersizse null
-export function hesapla(metin: string): number | null {
-  const s = metin.replace(/\s/g, '')
-  if (!s) return null
-  if (!/^\d+([+-]\d+)*$/.test(s)) return null
-  const n = s.split(/(?=[+-])/).reduce((t, p) => t + Number(p), 0)
-  return n >= 0 && n <= 100000 ? n : null
-}
 
 export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   const [gun, setGun] = useState(gunIst())
@@ -105,55 +98,22 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
 
 function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: Depo; depolar: Depo[]; urunler: Urun[]; yonetici: boolean }) {
   const [durum, setDurum] = useState<Durum[]>([])
-  const [gonderim, setGonderim] = useState<Gonderim | null>(null)
   const [hareketler, setHareketler] = useState<Hareket[]>([])
-  const [giris, setGiris] = useState<Record<string, string>>({})
-  const [not, setNot] = useState('')
-  const [hepsi, setHepsi] = useState(false)
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
-  const [bekle, setBekle] = useState(false)
   const [hareketAcik, setHareketAcik] = useState(false)
+  const [kisiler, setKisiler] = useState('')
 
   const yukle = useCallback(async () => {
-    const [d, g, h] = await Promise.all([
+    const [d, h] = await Promise.all([
       sb.rpc('depo_durum', { p_gun: gun, p_depo: depo.id }),
-      sb.from('depo_sayim_gonderim').select('*').eq('gun', gun).eq('depo_id', depo.id).maybeSingle(),
       sb.from('stok_hareket_detay').select('id, grup, zaman, tur, durum, miktar, urun, karsi_depo, fis_no, musteri, aciklama').eq('gun', gun).eq('depo_id', depo.id).order('zaman'),
     ])
-    const e = d.error ?? g.error ?? h.error
+    const e = d.error ?? h.error
     if (e) { hataKaydet(e); setMesaj(['kirmizi', hataMetni(e)]); return }
-    const dl = (d.data ?? []) as Durum[]
-    setDurum(dl); setGonderim(g.data as Gonderim | null); setHareketler((h.data ?? []) as Hareket[])
-    return dl
+    setDurum((d.data ?? []) as Durum[]); setHareketler((h.data ?? []) as Hareket[])
   }, [gun, depo.id])
-
-  useEffect(() => {
-    yukle().then((dl) => {
-      if (!dl) return
-      const ilk: Record<string, string> = {}
-      for (const r of dl) if (r.sayilan_dolu != null) for (const [a] of ALANLAR) ilk[`${r.urun_id}-${a}`] = String(r[`sayilan_${a}`] ?? 0)
-      setGiris(ilk)
-    })
-    sb.from('depo_sayim_gonderim').select('islem_notu').eq('gun', gun).eq('depo_id', depo.id).maybeSingle().then(({ data }) => setNot(data?.islem_notu ?? ''))
-  }, [yukle, gun, depo.id])
-
-  const durumMap = useMemo(() => new Map(durum.map((r) => [r.urun_id, r])), [durum])
-  const ilgili = (u: Urun) => { const r = durumMap.get(u.id); return !!r && (r.beklenen_dolu || r.beklenen_bos || r.beklenen_arizali || r.devir_gun || r.sayilan_dolu != null) }
-  const gorunen = urunler.filter((u) => hepsi || ilgili(u) || ALANLAR.some(([a]) => giris[`${u.id}-${a}`]))
-  const deger = (u: number, a: Alan) => hesapla(giris[`${u}-${a}`] ?? '')
-  const gecersiz = gorunen.some((u) => ALANLAR.some(([a]) => (giris[`${u.id}-${a}`] ?? '').trim() !== '' && deger(u.id, a) == null))
-  const toplamFark = gorunen.reduce((t, u) => { const r = durumMap.get(u.id); return t + ALANLAR.reduce((x, [a]) => x + Math.abs((deger(u.id, a) ?? 0) - (r ? r[`beklenen_${a}`] : 0)), 0) }, 0)
-
-  const gonder = async () => {
-    const satirlar = gorunen.filter((u) => ALANLAR.some(([a]) => (giris[`${u.id}-${a}`] ?? '').trim() !== ''))
-      .map((u) => ({ urun_id: u.id, dolu: deger(u.id, 'dolu') ?? 0, bos: deger(u.id, 'bos') ?? 0, arizali: deger(u.id, 'arizali') ?? 0 }))
-    if (!satirlar.length) { setMesaj(['kirmizi', 'En az bir ürün sayın. Ürün yoksa 0 yazın.']); return }
-    setBekle(true); setMesaj(null)
-    const { error } = await sb.rpc('depo_sayim_gonder', { p: { gun, depo_id: depo.id, islem_notu: not, satirlar } })
-    setBekle(false)
-    if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
-    setMesaj(['yesil', 'Sayım gönderildi.']); yukle()
-  }
+  useEffect(() => { void yukle() }, [yukle])
+  useEffect(() => { sb.from('plasiyer').select('ad').eq('aktif', true).eq('depo_id', depo.id).order('ad').then(({ data }) => setKisiler((data ?? []).map((x) => x.ad).join(', '))) }, [depo.id])
 
   const hareketSil = async (grup: string) => {
     if (!confirm('Bu hareket silinsin mi? Transferse karşı depodaki kaydı da silinir.')) return
@@ -161,53 +121,10 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
     if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]) } else yukle()
   }
 
-  const devirGun = durum.find((r) => r.devir_gun)?.devir_gun
   return (
     <>
-      <div className="kart">
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-          <div><b style={{ fontSize: 17 }}>{depo.ad}</b> <span className="soluk kucuk">· gün sonu sayımı</span></div>
-          <span className={`etiket ${gonderim ? 'yesil' : 'turuncu'}`}>{gonderim ? `Gönderildi ${saat(gonderim.zaman)}${gonderim.revizyon > 1 ? ` · ${gonderim.revizyon}. düzeltme` : ''}` : 'Henüz gönderilmedi'}</span>
-        </div>
-        {yonetici && <span className="soluk kucuk">Devir: {devirGun ? `${tarih(devirGun)} sayımı` : 'önceki sayım yok (sıfırdan başlar)'}. Beklenen = devir + bugüne kadarki hareketler.</span>}
-        <span className="soluk kucuk">Depoda kalanı sayıp yazın. Ürün yoksa 0 girin. "14+6" gibi toplama yazabilirsiniz.</span>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="sayim-tablo">
-            <thead><tr><th>Ürün</th>{ALANLAR.map(([a, ad]) => <th key={a}>{ad}</th>)}</tr></thead>
-            <tbody>{gorunen.map((u) => {
-              const r = durumMap.get(u.id)
-              return (
-                <tr key={u.id}>
-                  <td>{u.ad}</td>
-                  {ALANLAR.map(([a]) => {
-                    const k = `${u.id}-${a}`; const v = deger(u.id, a); const bek = r ? r[`beklenen_${a}`] : 0
-                    const fark = v == null ? null : v - bek
-                    return (
-                      <td key={a}>
-                        <input className="giris-kutu" inputMode="text" aria-label={`${u.ad} ${DURUM_AD[a]}`} value={giris[k] ?? ''} placeholder="—"
-                          style={(giris[k] ?? '').trim() && v == null ? { borderColor: 'var(--kirmizi)' } : undefined}
-                          onChange={(e) => setGiris((g) => ({ ...g, [k]: e.target.value }))} />
-                        {(giris[k] ?? '').includes('+') && v != null && <div className="kucuk soluk">= {v}</div>}
-                        {yonetici && <div className="kucuk soluk">beklenen {bek}{fark != null && fark !== 0 && <b style={{ color: fark < 0 ? 'var(--kirmizi)' : 'var(--yesil)' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</div>}
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}</tbody>
-          </table>
-        </div>
-        {!hepsi && gorunen.length < urunler.length && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={() => setHepsi(true)}>Diğer ürünleri göster ({urunler.length - gorunen.length})</button>}
-        <label className="alan">İşlem notu (depozito iadesi, değişim, olağan dışı bir şey varsa)
-          <textarea className="giris-kutu" rows={2} value={not} onChange={(e) => setNot(e.target.value)} placeholder="Yapılan işlemi ve ürün/adet bilgisini yazın." />
-        </label>
-        {yonetici && gorunen.some((u) => ALANLAR.some(([a]) => (giris[`${u.id}-${a}`] ?? '') !== '')) && (
-          <div className={`uyari ${toplamFark ? 'turuncu' : 'yesil'}`}>{toplamFark ? `Beklenenle toplam ${toplamFark} adet fark var.` : 'Sayım beklenenle tutuyor.'}</div>
-        )}
-        {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
-        <button className="dugme ana buyuk" disabled={bekle || gecersiz} onClick={gonder}>{gonderim ? 'Sayımı güncelle' : 'Sayımı gönder'}</button>
-      </div>
-
+      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? durum : undefined} gonderildi={() => void yukle()} />
+      {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
       {yonetici && durum.length > 0 && (
         <div className="kart">
           <b>Hesap dökümü</b>

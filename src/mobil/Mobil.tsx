@@ -6,6 +6,8 @@ import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstres
 import YemekMolasi from './YemekMolasi'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
+import DepoRapor from '../components/DepoRapor'
+import { kuyrukGonder } from '../lib/depoKuyruk'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
 import './mobil.css'
@@ -31,16 +33,23 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const tekHesap = plasiyerMi || (ben.rol !== 'yonetici' && !!ben.plasiyer_id)
   const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? (location.hash.slice(3) as Ekran) : 'menu'))
   const [plasiyer, setPlasiyer] = useState<number | null>(() => ben.plasiyer_id ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
-  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean }[]>([])
+  const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean; depo?: { id: number; ad: string }[] }[]>([])
   const [benimAdim, setBenimAdim] = useState('')
 
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad, talep_verir').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
-      setPlasiyerler(data ?? [])
+    sb.from('plasiyer').select('id, ad, talep_verir, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
+      setPlasiyerler((data ?? []) as unknown as typeof plasiyerler)
     })
     if (ben.plasiyer_id) sb.from('plasiyer').select('ad').eq('id', ben.plasiyer_id).maybeSingle().then(({ data }) => setBenimAdim(data?.ad ?? ''))
   }, [ben.plasiyer_id])
   useEffect(() => { if (plasiyer && !tekHesap) localStorage.setItem('plasiyer_ekrani', String(plasiyer)) }, [plasiyer, tekHesap])
+
+  // Bağlantı yokken bekleyen depo raporu, uygulama açıkken kendiliğinden gönderilir
+  useEffect(() => {
+    const f = () => void sb.auth.getSession().then(({ data }) => { if (data.session) return kuyrukGonder(data.session.user.id) })
+    f(); const t = setInterval(f, 60000); addEventListener('online', f)
+    return () => { clearInterval(t); removeEventListener('online', f) }
+  }, [])
 
   // Telefonun geri tuşu ana menüye döner
   useEffect(() => {
@@ -57,7 +66,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const { izin, iste } = useBildirimIzni()
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
   const baslik = MENU.find((m) => m.ekran === ekran)?.ad ?? ''
-  const plAd = plasiyerler.find((p) => p.id === plasiyer)?.ad
+  const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
 
   if (ekran === 'menu') {
     return (
@@ -102,7 +111,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
           : ekran === 'kasa' ? <KasaRaporu plasiyer={plasiyer!} />
           : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
-          : ekran === 'depo' ? <DepoSayfa />
+          : ekran === 'depo' ? (!plasiyer ? (tekHesap || !plasiyerler.length ? null : <DepoSayfa />) : !secili ? null : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
           : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />

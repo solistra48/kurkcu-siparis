@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih, tl } from '../lib/format'
-import { hesapla } from './Depo'
+import { hesapla } from '../lib/hesapla'
 import './klasik.css'
 
 type Depo = { id: number; ad: string; tur: string }
