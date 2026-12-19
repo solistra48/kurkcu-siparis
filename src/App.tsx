@@ -26,6 +26,7 @@ import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import TupHesabi from './pages/TupHesabi'
 import AnaDepo from './pages/AnaDepo'
+import Depolar from './pages/Depolar'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
 import Mobil from './mobil/Mobil'
@@ -37,7 +38,7 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo'] as const
+const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
@@ -122,6 +123,7 @@ export default function App() {
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'aktarim' && ben?.rol === 'yonetici' ? <CariAktarim />
+        : sayfa === 'depolar' && !sadecePlasiyer ? <Depolar />
         : sayfa === 'anadepo' && !sadecePlasiyer ? <AnaDepo key={alt} ilkGun={alt} kasayaGit={() => setSayfa('kasa')} />
         : sayfa === 'tup' && !sadecePlasiyer ? <TupHesabi />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />

@@ -30,3 +30,11 @@
 .ad-bekle { color: #64748B; }
 .ad-toplam td { font-size: 15px; border-top: 2px solid #2C3E50; }
 .th-grup td { color: #475569; } .th-grup td:first-child { padding-left: 22px; }
+/* Depolar */
+.dp-tablo { table-layout: fixed; min-width: 980px; } .dp-tablo .dp-ad { width: 250px; text-align: left; vertical-align: middle; }
+.th-tablo.dp-tablo th.dp-grup { text-align: center; border-left: 2px solid #C8D3DD; border-bottom: 1px solid #5B6F83; } .th-tablo.dp-tablo tr:nth-child(2) th:first-child { text-align: right; position: static; }
+.th-tablo.dp-tablo td:last-child { border-left: 0; } .dp-tablo td.dp-top { font-weight: 700; border-right: 2px solid #C8D3DD; }
+.dp-tablo td:first-child { font-weight: 600; white-space: normal; border-right: 2px solid #C8D3DD; } .dp-tablo small { font-weight: 400; color: #64748B; white-space: nowrap; }
+.dp-tablo label { display: flex; align-items: center; gap: 10px; cursor: pointer; } .dp-tablo input { width: 20px; height: 20px; accent-color: #15803D; flex: none; cursor: pointer; }
+.dp-tik-bos { display: inline-block; width: 30px; } .dp-tablo tr:has(input) { cursor: pointer; }
+.th-tablo.dp-tablo tr.dp-tikli td { background: #BBF0CB; border-bottom-color: #86D9A0; } .dp-tablo tr.dp-tikli small { color: #3F6B4F; }

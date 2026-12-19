@@ -21,6 +21,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Alış Faturaları', sayfa: 'alis' },
   ] },
   { ad: 'Depo', ikon: ciz('M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10'), maddeler: [
+    { ad: 'Depolar', sayfa: 'depolar' },
     { ad: 'Talepler', sayfa: 'talep' },
     { ad: 'Depo Fişleri', sayfa: 'fis' },
     { ad: 'Depo Sayımı', sayfa: 'depo' },
