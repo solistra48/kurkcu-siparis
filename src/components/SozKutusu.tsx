@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { hataMetni, tarih, telefonGoster, tl } from '../lib/format'
+import { hataMetni, tarih, tl } from '../lib/format'
+import Tel from './Tel'
 import { kalan, sozleriGetir, type Soz } from '../lib/soz'
 import { TahsilatPencere } from '../pages/Kasa'
 import SozPencere from './SozPencere'
@@ -16,7 +17,7 @@ export default function SozKutusu({ bakiyeyeGit }: { bakiyeyeGit: () => void }) 
   const satir = (x: Soz) => (
     <div key={x.musteri_id} className={`soz-satir ${x.durum}`}>
       <div className="soz-ust"><b>{x.ad}</b><b>{x.durum === 'odedi' ? '✓ Ödedi' : tl(kalan(x))}</b></div>
-      <div className="soz-alt"><span>{[x.durum === 'gecikti' && `${tarih(x.tarih)} günü ödeyecekti`, x.gsm && telefonGoster(x.gsm), x.durum !== 'odedi' && Number(x.odenen) > 0 && `${tl(x.odenen)} ödedi`, x.notu].filter(Boolean).join(' · ')}</span></div>
+      <div className="soz-alt"><span>{x.gsm && <><Tel no={x.gsm} />{' '}</>}{[x.durum === 'gecikti' && `${tarih(x.tarih)} günü ödeyecekti`, x.durum !== 'odedi' && Number(x.odenen) > 0 && `${tl(x.odenen)} ödedi`, x.notu].filter(Boolean).join(' · ')}</span></div>
       {x.durum !== 'odedi' && <div className="soz-dugme"><button className="dugme ana" onClick={() => setAl(x)}>Tahsilat al</button><button className="dugme" onClick={() => setDuzenle(x)}>Ertele</button></div>}
     </div>
   )

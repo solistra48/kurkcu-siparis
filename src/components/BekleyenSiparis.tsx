@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, tarih, dakikaGecti, hataMetni, telefonGoster } from '../lib/format'
+import { tl, saat, tarih, dakikaGecti, hataMetni } from '../lib/format'
+import Tel from './Tel'
 
 type Detay = {
   id: number; fis_no: number; durum: string; olusturuldu: string; ileri_tarih: string | null; notlar: string | null; urunler: string | null; tutar: number
@@ -81,13 +82,13 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
     <section className="arayan-siparis" aria-label="Arayanın siparişi">
       <div className="as-ust">
         <div><b>{d.tip === 'ariza' ? 'Arayanın arıza kaydı' : 'Arayanın siparişi'}</b><small>Adres: {[d.adres, d.semt].filter(Boolean).join(' · ') || 'yazılmamış'}</small></div>
-        <span>{telefonGoster(numara)}</span>
+        <span><Tel no={numara} /></span>
         <button className="as-kapat" onClick={() => setKapali(true)} aria-label="Paneli kapat" title="Paneli kapat">✕</button>
       </div>
       <div className="as-govde">
         <div className="as-kim">
           <b>{d.musteri}</b>
-          <span>Plasiyer: {pl ? pl.ad.toLocaleUpperCase('tr-TR') : 'ATANMAMIŞ'}{pl?.telefon && <> · <a href={`tel:${pl.telefon}`}>{telefonGoster(pl.telefon)}</a></>}</span>
+          <span>Plasiyer: {pl ? pl.ad.toLocaleUpperCase('tr-TR') : 'ATANMAMIŞ'}{pl?.telefon && <> · <Tel no={pl.telefon} /></>}</span>
           <small>Fiş: {d.fis_no} · {tarih(d.olusturuldu)} {saat(d.olusturuldu)}{d.semt ? ` · ${d.semt}` : ''}</small>
           {d.ileri_tarih && <small>İleri tarihli: {tarih(d.ileri_tarih)} {saat(d.ileri_tarih)}</small>}
         </div>

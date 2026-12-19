@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import Tel from './Tel'
 import { telefonGoster, telefonYaz, adSoyad, hataMetni } from '../lib/format'
 import type { Adres, Musteri } from '../lib/useSiparis'
 
@@ -90,7 +91,7 @@ export function TelefonPencere({ musteri, kapat, degisti }: { musteri: Musteri; 
     <Pencere baslik={`Telefonlar · ${adSoyad(musteri)}`} kapat={kapat}>
       <table className="liste"><tbody>
         {musteri.telefonlar.map((t) => (
-          <tr key={t.numara}><td><b>{telefonGoster(t.numara)}</b> {t.ana && <span className="etiket mavi">ana</span>}</td>
+          <tr key={t.numara}><td><b><Tel no={t.numara} /></b> {t.ana && <span className="etiket mavi">ana</span>}</td>
             <td className="sag" style={{ whiteSpace: 'nowrap' }}>
               {!t.ana && <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={async () => {
                 await sb.from('musteri_telefon').update({ ana: false }).eq('musteri_id', musteri.id)

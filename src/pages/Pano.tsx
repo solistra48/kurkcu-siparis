@@ -1,3 +1,4 @@
+import Tel from '../components/Tel'
 import { molada, useMolalar } from '../lib/mola'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -9,7 +10,7 @@ import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDe
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
 export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
-type P = { id: number; ad: string; depo?: { id: number; ad?: string }[] }
+type P = { id: number; ad: string; telefon?: string | null; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
 const plasiyerDegis = (l: P[], id: number | null) => ({ plasiyer_id: id, depo_id: l.find((p) => p.id === id)?.depo?.map((d) => d.id).sort((a, b) => a - b)[0] ?? null })
 
@@ -40,7 +41,7 @@ export default function Pano() {
   useEffect(() => {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
-    sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
+    sb.from('plasiyer').select('id, ad, telefon, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
     const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
     const t = setInterval(() => setSaat((x) => x + 1), 30000)
@@ -130,7 +131,7 @@ export default function Pano() {
             if (!kartlar.length && sekme === 'bekleyen') return null
             return (
               <div key={p.id} className="pano-kolon">
-                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.depo?.[0]?.ad}</span></div>
+                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.depo?.[0]?.ad}{p.telefon && <>{p.depo?.[0] ? ' · ' : ''}<Tel no={p.telefon} /></>}</span></div>
                 {kartlar.map((s) => <Kart key={s.id} s={s} plasiyerler={plasiyerler} guncelle={guncelle} teslim={() => setTeslimEdilen(s)} />)}
               </div>
             )

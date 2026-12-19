@@ -24,7 +24,7 @@ export function dosyaAdi(simdi = new Date()) {
   return `${String(y.getDate()).padStart(2, '0')}${String(y.getMonth() + 1).padStart(2, '0')}`
 }
 
-export const gsmYaz = (n: string | null) => {
+const gsmYaz = (n: string | null) => {
   return (n ?? '').replace(/\D/g, '')
 }
 

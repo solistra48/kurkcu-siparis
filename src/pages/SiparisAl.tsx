@@ -1,6 +1,7 @@
 import YerSecimi from '../components/YerSecimi'
 import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
+import Tel from '../components/Tel'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni, telefonMu, telefonYaz } from '../lib/format'
 import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
@@ -87,7 +88,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
                   <div style={{ display: 'flex', gap: 4 }}><YerSecimi semtler={semtler} yer={yer} sec={setYer} kapali={false} sinif="giris-kutu" /></div>
                 </div>
               )}
-              <div className="soluk kucuk">Telefon: {musteri.telefonlar.map((t) => telefonGoster(t.numara)).join(' · ') || '—'}</div>
+              <div className="soluk kucuk">Telefon: {musteri.telefonlar.length ? musteri.telefonlar.map((t, i) => <span key={t.numara}>{i > 0 && ' · '}<Tel no={t.numara} /></span>) : '—'}</div>
               {gecmis.length > 0 && (
                 <div style={{ fontSize: 13 }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>Son siparişler</div>

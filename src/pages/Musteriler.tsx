@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import Tel from '../components/Tel'
 import { aramaMetni, tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import type { Musteri, Adres, Sonuc } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
@@ -122,7 +123,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
             </table>
             <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={() => { setAdres(null); setPencere('adres') }}>+ Yeni adres</button>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <b>Telefonlar:</b>{m.telefonlar.map((t) => <span key={t.numara} className={`etiket ${t.ana ? 'mavi' : ''}`}>{telefonGoster(t.numara)}</span>)}
+              <b>Telefonlar:</b>{m.telefonlar.map((t) => <span key={t.numara} className={`etiket ${t.ana ? 'mavi' : ''}`}><Tel no={t.numara} /></span>)}
               <button className="dugme" onClick={() => setPencere('telefon')}>Telefonları düzenle</button>
             </div>
           </>
