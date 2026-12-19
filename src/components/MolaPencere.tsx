@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, sureYaz } from '../lib/format'
-import { molada, type Mola } from '../lib/mola'
+import { bugunTR, kalanDk, molada, molaSn, type Mola } from '../lib/mola'
 import { Pencere } from './MusteriIslemleri'
 
-const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const dkOnce = (t: string) => Math.max(0, Math.floor((Date.now() - new Date(t).getTime()) / 60000))
 
 // Ofisten yemeğe çıkarma: bütün plasiyerler, kim kaç dakika önce çıktı, kaç siparişi bekliyor
@@ -17,7 +16,7 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
   const [, setTik] = useState(0)
   const yukle = useCallback(async () => {
     const [m, b] = await Promise.all([
-      sb.from('yemek_molasi').select('id, plasiyer_id, basladi, bitis, bitti').or(`gun.eq.${bugun()},bitti.is.null`).order('basladi', { ascending: false }),
+      sb.from('yemek_molasi').select('id, plasiyer_id, basladi, bitis, bitti').or(`gun.eq.${bugunTR()},bitti.is.null`).order('basladi', { ascending: false }),
       sb.from('siparis').select('plasiyer_id').eq('mola_bekliyor', true).eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda'])])
     if (m.error) { setHata(hataMetni(m.error)); return }
     setMolalar((m.data ?? []) as Mola[])
@@ -48,23 +47,23 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
           <table className="liste">
             <thead><tr><th>Plasiyer</th><th>Durum</th><th>Bekleyen sipariş</th><th /></tr></thead>
             <tbody>{sirali.map((p) => {
-              const m = suren(p.id), once = molalar.filter((x) => x.plasiyer_id === p.id && !molada(x) && (new Date(x.bitti ?? x.bitis).getTime() - new Date(x.basladi).getTime()) >= 5 * 60_000)
+              const m = suren(p.id), hepsi = molalar.filter((x) => x.plasiyer_id === p.id), once = hepsi.filter((x) => !molada(x) && molaSn(x) >= 60).reverse(), kalan = kalanDk(hepsi)
               return (
                 <tr key={p.id} style={m ? { background: '#FFF4E5' } : undefined}>
                   <td><b>{p.ad}</b></td>
-                  <td>{m ? <><b style={{ color: '#B45309' }}>🍽 {dkOnce(m.basladi) < 1 ? 'Şimdi çıktı' : `${sureYaz(dkOnce(m.basladi))} önce çıktı`}</b><br /><small>{saat(m.basladi)} – {saat(m.bitis)}</small></>
-                    : once.length ? <span className="soluk">Bugün yemeğe çıktı: {once.map((x) => `${saat(x.basladi)}–${saat(x.bitti ?? x.bitis)}`).join(', ')}</span> : <span className="soluk">Çalışıyor</span>}</td>
+                  <td>{m ? <><b style={{ color: '#B45309' }}>🍽 {dkOnce(m.basladi) < 1 ? 'Şimdi çıktı' : `${sureYaz(dkOnce(m.basladi))} önce çıktı`}</b><br /><small>{saat(m.basladi)} – {saat(m.bitis)}</small></> : <span className="soluk">Çalışıyor</span>}
+                    {once.length > 0 && <div className="soluk kucuk">Bugün: {once.map((x) => `${saat(x.basladi)}–${saat(x.bitti ?? x.bitis)} (${Math.floor(molaSn(x) / 60)} dk)`).join(', ')}{m ? '' : kalan < 1 ? ' · 1 saati doldu' : ` · kalan ${kalan} dk`}</div>}</td>
                   <td>{bekleyen[p.id] ? <b>{bekleyen[p.id]}</b> : ''}</td>
                   <td style={{ textAlign: 'right' }}>{m
                     ? <button className="dugme" disabled={mesgul != null} onClick={() => yap(p.id, 'iptal')}>Molayı iptal et</button>
-                    : <button className="dugme ana" disabled={mesgul != null} onClick={() => yap(p.id, 'basla')}>Yemeğe çıkar</button>}</td>
+                    : <button className="dugme ana" disabled={mesgul != null} onClick={() => (kalan >= 1 || confirm(`${p.ad} bugünkü 1 saatlik molasını kullandı. Yine de 1 saat daha yemeğe çıksın mı?`)) && yap(p.id, 'basla')}>Yemeğe çıkar</button>}</td>
                 </tr>
               )
             })}</tbody>
           </table>
         </div>
       )}
-      <small className="soluk">Mola 1 saattir. Bu sürede attığınız siparişler bekler, süre dolunca ya da mola iptal edilince sırayla plasiyere düşer.</small>
+      <small className="soluk">Mola günde toplam 1 saattir; iptal edip yeniden çıkan kalan süresini kullanır. Bu sürede attığınız siparişler bekler, süre dolunca ya da mola iptal edilince sırayla plasiyere düşer.</small>
     </Pencere>
   )
 }

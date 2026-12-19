@@ -129,7 +129,7 @@ function YemekMolalari({ ay }: { ay: string }) {
   }, [ay])
   const sure = (m: MolaSatir) => Math.max(0, Math.round((Math.min(new Date(m.bitti ?? m.bitis).getTime(), Date.now()) - new Date(m.basladi).getTime()) / 60000))
   const suruyor = (m: MolaSatir) => !m.bitti && new Date(m.bitis).getTime() > Date.now()
-  const iptal = (m: MolaSatir) => !!m.bitti && sure(m) < 5 // yanlışlıkla açılıp hemen iptal edilen mola sayılmaz
+  const iptal = (m: MolaSatir) => !!m.bitti && sure(m) < 1 // yanlışlıkla açılıp hemen iptal edilen mola sayılmaz
   const adlar = [...new Set((liste ?? []).map((m) => m.plasiyer?.ad ?? ''))].sort((a, b) => a.localeCompare(b, 'tr'))
   const secili = kim && adlar.includes(kim) ? kim : ''
   const l = (liste ?? []).filter((m) => !secili || m.plasiyer?.ad === secili)

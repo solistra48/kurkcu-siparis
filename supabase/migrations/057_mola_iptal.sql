@@ -20,3 +20,23 @@ begin
 end $function$;
 revoke execute on function public.yemek_molasi_iptal(int) from public, anon;
 grant execute on function public.yemek_molasi_iptal(int) to authenticated;
+
+-- Günde toplam 1 saat: her mola ayrı kayıt, sonraki mola kalan süre kadar. Süre bitince plasiyer yeniden başlatamaz, ofis başlatabilir.
+create or replace function public.yemek_molasi_basla(p_plasiyer int) returns timestamptz
+language plpgsql security definer set search_path to 'public' as $function$
+declare v timestamptz; m bigint; v_rol text; v_kalan interval;
+begin
+  select rol into v_rol from personel where user_id = auth.uid() and aktif and (rol <> 'plasiyer' or plasiyer_id = p_plasiyer);
+  if v_rol is null then raise exception 'Bu işlem için yetkiniz yok'; end if;
+  perform 1 from plasiyer where id = p_plasiyer for update; -- aynı anda iki basış
+  for m in select id from yemek_molasi where plasiyer_id = p_plasiyer and bitti is null and bitis <= now() loop perform mola_kapat(m); end loop;
+  select bitis into v from yemek_molasi where plasiyer_id = p_plasiyer and bitti is null;
+  if v is not null then return v; end if; -- zaten molada, süre uzamaz
+  select interval '1 hour' - coalesce(sum(bitti - basladi), interval '0') into v_kalan from yemek_molasi where plasiyer_id = p_plasiyer and gun = bugun() and bitti is not null;
+  if v_kalan < interval '1 minute' then
+    if v_rol = 'plasiyer' then raise exception 'Bugünkü 1 saatlik yemek molası kullanıldı'; end if;
+    v_kalan := interval '1 hour';
+  end if;
+  insert into yemek_molasi (plasiyer_id, bitis) values (p_plasiyer, now() + v_kalan) returning bitis into v;
+  return v;
+end $function$;

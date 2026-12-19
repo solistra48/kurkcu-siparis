@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, saat } from '../lib/format'
-import { molada, useMolalar } from '../lib/mola'
+import { hataMetni, saat, sureYaz } from '../lib/format'
+import { bugunTR, kalanDk, molada, useMolalar, type Mola } from '../lib/mola'
 
-// Ana menüdeki yemek molası düğmesi: basınca 1 saat sipariş düşmez, sonra biriken siparişler sırayla gelir.
+// Ana menüdeki yemek molası düğmesi: günde toplam 1 saat. Moladayken sipariş düşmez, sonra biriken siparişler sırayla gelir.
 export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   const { liste, yukle } = useMolalar()
   const [soru, setSoru] = useState<'' | 'basla' | 'iptal'>('')
@@ -13,6 +13,10 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   const [, setTik] = useState(0)
   const m = liste?.find((x) => x.plasiyer_id === plasiyer)
   const acik = molada(m)
+  const [bugunku, setBugunku] = useState<Mola[]>([])
+  const bugunYukle = useCallback(() => sb.from('yemek_molasi').select('id, plasiyer_id, basladi, bitis, bitti').eq('gun', bugunTR()).eq('plasiyer_id', plasiyer).then(({ data }) => { if (data) setBugunku(data as Mola[]) }), [plasiyer])
+  useEffect(() => { void bugunYukle() }, [bugunYukle, acik, m?.id])
+  const kalan = kalanDk(bugunku)
   const bitis = m?.bitis
   const say = useCallback(async () => {
     if (!bitis) return
@@ -30,7 +34,7 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
     const { error } = await sb.rpc(`yemek_molasi_${is}`, { p_plasiyer: plasiyer })
     if (error) { hataKaydet(error); setHata(hataMetni(error)) }
     setSoru('')
-    await yukle(); setMesgul(false)
+    await Promise.all([yukle(), bugunYukle()]); setMesgul(false)
   }
   if (!liste) return null
   return (
@@ -42,12 +46,13 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
           {bekleyen > 0 && <span>Size gönderilecek {bekleyen} sipariş var.</span>}
           <button onClick={() => setSoru('iptal')}>Molayı iptal et</button>
         </div>
-      ) : <button className="m-mola" disabled={mesgul} onClick={() => setSoru('basla')}>🍽 Yemek molasındayım</button>}
+      ) : kalan < 1 ? <button className="m-mola" disabled>🍽 Yemek molası kullanıldı</button>
+        : <button className="m-mola" disabled={mesgul} onClick={() => setSoru('basla')}>🍽 Yemek molasındayım{kalan < 60 ? ` (kalan ${sureYaz(kalan)})` : ''}</button>}
       {soru && (
         <div className="m-perde" onClick={() => setSoru('')}>
           <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yemek molası">
             <b style={{ fontSize: 19 }}>{soru === 'basla' ? 'Yemeğe çıkmak istiyor musunuz?' : 'Yemek molası iptal edilsin mi?'}</b>
-            <span>{soru === 'basla' ? '1 saat boyunca size yeni sipariş gelmez.' : 'Bekleyen siparişler 1 dakika içinde gelmeye başlar.'}</span>
+            <span>{soru === 'basla' ? `${kalan >= 60 ? '1 saat' : `Kalan ${sureYaz(kalan)}`} boyunca size yeni sipariş gelmez.` : 'Bekleyen siparişler 1 dakika içinde gelmeye başlar.'}</span>
             <button className="m-dugme-buyuk" disabled={mesgul} onClick={() => yap(soru)}>{soru === 'basla' ? 'Evet, yemeğe çıkıyorum' : 'Evet, iptal et'}</button>
             <button className="m-dugme-ince" onClick={() => setSoru('')}>Vazgeç</button>
           </div>
