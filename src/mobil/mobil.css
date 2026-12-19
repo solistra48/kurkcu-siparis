@@ -178,4 +178,3 @@ button.m-mola { width: 100%; border: none; border-radius: 14px; padding: 13px 14
 .m-mola.acik b { font-size: 23px; }
 .m-mola.acik button { margin-top: 4px; border: none; border-radius: 10px; padding: 8px 18px; font-size: 15px; font-weight: 700; background: #fff; color: #166534; }
 button.m-mola:disabled { background: #64748B; color: #E2E8F0; }
-.m-icerik .depo-sekme { display: grid; grid-template-columns: 1fr 1fr; }

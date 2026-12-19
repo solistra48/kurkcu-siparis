@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tarih, tl } from '../lib/format'
-import { urunKisa } from '../lib/useSiparis'
+import { tupSira } from '../pages/SayimOzeti'
 import { hesapla } from '../lib/hesapla'
 import { bugunIst, kuyruk, kuyrugaEkle, kuyrukGonder, kuyruktanAl, oku, yaz } from '../lib/depoKuyruk'
 import './depoRapor.css'
@@ -55,7 +55,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       if (u.error) { hataKaydet(u.error); setDurum([hataMetni(u.error), true]); return }
       const ham = u.data as unknown as { id: number; ad: string; sira: number; bos_doner: boolean; grup: { ad: string; sira: number } | null }[]
       const sayilan = (s.data ?? []) as Sayilan[]
-      const yer = (x: (typeof ham)[0]) => (x.bos_doner ? (x.ad.includes('DAMACANA') ? 1 : 0) : 2 + EK_GRUPLAR.indexOf(x.grup?.ad ?? ''))
+      const yer = (x: (typeof ham)[0]) => (x.bos_doner ? tupSira(x.ad) : 100 + EK_GRUPLAR.indexOf(x.grup?.ad ?? ''))
       const l = ham.filter((x) => x.bos_doner || EK_GRUPLAR.includes(x.grup?.ad ?? '')).sort((a, b) => yer(a) - yer(b) || a.sira - b.sira)
         .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner }))
       const id = me.data.session?.user.id ?? ''
@@ -95,7 +95,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
 
   const sor = () => {
     for (const k of ['dolu', 'bos'] as const) for (const u of gorunen(k)) if (gecerli(deger(k, u.id)) == null) {
-      setYanlis(`${k}-${u.id}`); setDurum([`${urunKisa(u.ad)}${k === 'bos' ? ' (Boş)' : ''}: adet girin; ürün yoksa 0 yazın.`, true])
+      setYanlis(`${k}-${u.id}`); setDurum([`${u.ad}${k === 'bos' ? ' (Boş)' : ''}: adet girin; ürün yoksa 0 yazın.`, true])
       document.getElementById(`ds-${k}-${u.id}`)?.focus(); return
     }
     if (!gorunen('dolu').length && !gorunen('bos').length) { setDurum(['En az bir ürün seçin.', true]); return }
@@ -142,7 +142,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
       return (
         <div key={u.id} className="ds-satir">
-          <label htmlFor={`ds-${k}-${u.id}`}>{urunKisa(u.ad)}{bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</label>
+          <label htmlFor={`ds-${k}-${u.id}`}>{u.ad}{bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</label>
           <input id={`ds-${k}-${u.id}`} type="text" inputMode="numeric" placeholder="Adet" autoComplete="off" value={v}
             className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined}
             onFocus={(e) => e.target.select()} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
@@ -153,7 +153,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
 
   return (
     <div className="ds">
-      <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>DEPO</h2><p>Gün sonu depo sayımı</p></div></div>
+      {telefon && <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>DEPO</h2><p>Gün sonu depo sayımı</p></div></div>}
       <div className="ds-kart ds-kisi">
         <div><h2>{kisi || depo.ad}</h2><p>{depo.ad}{!telefon && ` · ${tarih(secilenGun)}`}</p></div>
         <div className="ds-dugmeler">
@@ -196,7 +196,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
         <p>Sende olmayan kalemleri kapat. Dolu ve boş ürünlerini ayrı seçebilirsin. Kaydedilmiş adetler saklanır.</p>
         {secim && urunler.map((u) => (
           <div key={u.id} className="ds-secim">
-            <span>{urunKisa(u.ad)}</span>
+            <span>{u.ad}</span>
             <label><input type="checkbox" checked={secim.dolu.has(u.id)} onChange={() => isaretle('dolu', u.id)} />Dolu</label>
             {u.bos ? <label><input type="checkbox" checked={secim.bos.has(u.id)} onChange={() => isaretle('bos', u.id)} />Boş</label> : <span />}
           </div>
@@ -237,7 +237,7 @@ function Gecmis({ depo, plasiyer, urunler, bekleyenler, kapat }: { depo: number;
     setKasa(Object.fromEntries(l))
   }, [depo, ilk, plasiyer])
   useEffect(() => { void yukle() }, [yukle])
-  const ad = (id: number) => urunKisa(urunler.find((u) => u.id === id)?.ad ?? String(id))
+  const ad = (id: number) => urunler.find((u) => u.id === id)?.ad ?? String(id)
   const sira = (l: Sayilan[]) => urunler.flatMap((u) => l.filter((x) => x.urun_id === u.id))
   return (
     <>

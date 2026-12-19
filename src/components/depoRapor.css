@@ -60,3 +60,39 @@
 @media (max-width: 370px) { .ds-kisi > div:first-child, .ds-dugmeler { flex-basis: 100%; } .ds-dugmeler button.sessiz { flex: 1; } }
 .ds-gon { width: 100%; }
 .ds-gecmis summary span:first-child { flex-shrink: 0; }
+/* Depo Yönetim: üst sekmeler, gün düğmeleri ve izleme kartları */
+.dy-ust { max-width: 1100px; width: 100%; margin: 0 auto; }
+.ds.dy { max-width: none; }
+.dy-sekme { display: flex; gap: 4px; background: #e4eaf0; border-radius: 14px; padding: 5px; max-width: 650px; margin: 0 auto 12px; }
+.ds .dy-sekme button { flex: 1; background: none; color: #44576a; padding: 12px; }
+.ds .dy-sekme button.acik { background: #fff; color: #247b61; box-shadow: 0 1px 4px #20304022; }
+.dy-ek { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.ds .dy-ek button.acik { background: #247b61; color: #fff; }
+.dy-gunler { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+.dy-gunler::-webkit-scrollbar { display: none; }
+.ds .dy-gunler button { flex: 0 0 auto; background: #fff; border: 1px solid #d5dde5; color: #44576a; padding: 9px 14px; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.ds .dy-gunler small { display: block; font-size: 12px; color: #8996a4; }
+.ds .dy-gunler button.acik { background: #247b61; border-color: #247b61; color: #fff; }
+.ds .dy-gunler button.acik small { color: #d9ece4; }
+.dy-ozet { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 4px 2px 12px; font-size: 15px; }
+.dy-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.dy-kartlar .ds-kart { margin: 0; }
+.ds-kart.yok { background: #fbfcfd; }
+.dy-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ds .dy-bas h2 { font-size: 19px; margin: 0; }
+.dy-bas .saat { color: #247b61; font-size: 14px; }
+.dy-bas .yok { color: #a93b32; font-size: 13px; }
+.dy-alt { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13px; color: #718096; text-transform: uppercase; }
+.dy-alt em { font-style: normal; text-transform: none; background: #fdf3dc; color: #80601f; border-radius: 6px; padding: 3px 7px; font-size: 12px; white-space: nowrap; }
+.ds .dy-alt button { margin-left: auto; padding: 7px 10px; flex-shrink: 0; }
+.ds-kart table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ds-kart th { font-size: 12px; font-weight: 500; color: #8996a4; text-align: right; padding: 6px 4px; border-bottom: 1px solid #dfe6ec; }
+.ds-kart td { padding: 10px 4px; border-bottom: 1px solid #eef2f5; text-align: right; font-weight: 650; white-space: nowrap; }
+.ds-kart th:first-child, .ds-kart td:first-child { text-align: left; font-weight: 400; white-space: normal; }
+.ds-kart td:last-child { color: #80601f; }
+.ds-kart tr:last-child td { border-bottom: 0; }
+.ds-kart td small { display: block; font-size: 11px; }
+.ds-kart small.eksik { color: #a93b32; } .ds-kart small.fazla { color: #247b61; }
+.ds .dy-not { margin: 10px 0 0; white-space: pre-wrap; }
+.dy-depo { display: block; width: 100%; max-width: 650px; margin: 0 auto 16px; border: 1px solid #ccd6df; border-radius: 10px; padding: 12px; font: inherit; font-size: 16px; background: #fff; color: #233548; }
+.ds-kart th + th, .ds-kart td + td { width: 64px; }

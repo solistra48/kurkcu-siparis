@@ -3,6 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import SayimOzeti from './SayimOzeti'
 import DigerStok from './DigerStok'
+import DepoIzleme from '../components/DepoIzleme'
 import DepoRapor from '../components/DepoRapor'
 import { hesapla } from '../lib/hesapla'
 
@@ -16,7 +17,6 @@ type Durum = {
   beklenen_dolu: number; beklenen_bos: number; beklenen_arizali: number
   sayilan_dolu: number | null; sayilan_bos: number | null; sayilan_arizali: number | null
 }
-type Gonderim = { gun: string; depo_id: number; islem_notu: string | null; zaman: string; revizyon: number }
 type Hareket = { id: number; grup: string; zaman: string; tur: string; durum: string; miktar: number; urun: string; karsi_depo: string | null; fis_no: number | null; musteri: string | null; aciklama: string | null }
 type Alan = 'dolu' | 'bos' | 'arizali'
 
@@ -32,7 +32,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
-  const [sekme, setSekme] = useState<'sayim' | 'tum' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
+  const [sekme, setSekme] = useState<'sayim' | 'izle' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
   const [ofis, setOfis] = useState(false) // yönetici ve dükkan bütün depoları, plasiyer yalnız kendi deposunu görür
 
   useEffect(() => {
@@ -53,44 +53,49 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? '')
       if (!of) setDepolar(kendi ? [kendi] : [])
-      if (of && !kendi) setSekme((s) => (s === 'diger' ? s : 'ozet'))
+      if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
     })()
   }, [])
 
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
-  const depoAc = (id: number) => { setDepo(id); setSekme('sayim') }
+  const depoAc = (id: number) => { setDepo(id); setSekme('sayim'); scrollTo(0, 0) }
 
+  const gunSec = (
+    <div className="dy-gunler" role="group" aria-label="Gün">
+      {gunler.map((g, i) => <button key={g} type="button" className={g === gun ? 'acik' : undefined} aria-pressed={g === gun} onClick={() => setGun(g)}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : GUN_ADI[new Date(g).getDay()]}<small>{tarih(g)}</small></button>)}
+    </div>
+  )
+  const secili = depolar.find((x) => x.id === depo)
   return (
     <main className="sayfa" style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-        <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Depo Sayımı</h1>
-        <select className="giris-kutu" style={{ width: 'auto' }} value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Gün">
-          {gunler.map((g, i) => <option key={g} value={g}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : GUN_ADI[new Date(g).getDay()]} · {tarih(g)}</option>)}
-        </select>
-        <select className="giris-kutu" style={{ width: 'auto' }} value={depo} onChange={(e) => { setDepo(Number(e.target.value) || ''); setSekme((s) => (s === 'diger' ? s : 'sayim')) }} aria-label="Depo">
-          <option value="">Depo seçin</option>
-          {(['plasiyer', 'ana', 'arac'] as const).map((t) => (
-            <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : t === 'ana' ? 'Ana depo' : 'Araçlar'}>
-              {depolar.filter((x) => x.tur === t).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
-            </optgroup>
-          ))}
-        </select>
+      <div className="ds dy">
+        <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>{ofis ? 'DEPO YÖNETİM' : 'DEPO'}</h2><p>{ofis ? 'Depo sayımı girişi ve izleme' : 'Gün sonu depo sayımı'}</p></div></div>
+        {ofis && <>
+          <div className="dy-sekme">
+            <button type="button" className={sekme === 'sayim' ? 'acik' : undefined} onClick={() => setSekme('sayim')}>Depo Girişi</button>
+            <button type="button" className={sekme === 'izle' ? 'acik' : undefined} onClick={() => setSekme('izle')}>Depo İzleme</button>
+          </div>
+          <div className="dy-ek">
+            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Sayım özeti</button>
+            <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => setSekme('diger')}>Diğer ürünler</button>
+          </div>
+        </>}
+        {sekme !== 'diger' && gunSec}
+        {ofis && sekme === 'sayim' && (
+          <select className="dy-depo" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
+            <option value="">Depo seçin</option>
+            {(['ana', 'plasiyer', 'arac'] as const).map((t) => (
+              <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : t === 'ana' ? 'Ana depo' : 'Araçlar'}>
+                {depolar.filter((x) => x.tur === t).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
       </div>
-      {ofis && (
-        <div className="secim depo-sekme" style={{ maxWidth: 720 }}>
-          <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>
-          <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>
-          <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>Seçili depo</button>
-          <button className={sekme === 'diger' ? 'acik' : ''} onClick={() => setSekme('diger')}>Diğer ürünler</button>
-        </div>
-      )}
-      {sekme === 'diger' && ofis
-        ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
-        : sekme === 'ozet' && ofis
-        ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
-        : sekme === 'tum' && ofis
-        ? <TumDepolar gun={gun} depolar={depolar} ac={depoAc} />
-        : depo ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={depolar.find((x) => x.id === depo)!} depolar={depolar} urunler={urunler} yonetici={ofis} />
+      {ofis && sekme === 'diger' ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
+        : ofis && sekme === 'ozet' ? <SayimOzeti gun={gun} depolar={depolar} urunler={urunler} />
+        : ofis && sekme === 'izle' ? <DepoIzleme gun={gun} depolar={depolar} ac={depoAc} />
+        : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={ofis} />
         : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
     </main>
   )
@@ -123,7 +128,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   return (
     <>
-      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? durum : undefined} gonderildi={() => void yukle()} />
+      <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? durum.filter((x) => x.devir_gun) : undefined} gonderildi={() => void yukle()} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
       {yonetici && durum.length > 0 && (
         <div className="kart">
@@ -170,47 +175,6 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
   )
 }
 
-function TumDepolar({ gun, depolar, ac }: { gun: string; depolar: Depo[]; ac: (id: number) => void }) {
-  const [durum, setDurum] = useState<Durum[]>([])
-  const [gonderimler, setGonderimler] = useState<Gonderim[]>([])
-  const [hata, setHata] = useState('')
-  useEffect(() => {
-    Promise.all([sb.rpc('depo_durum', { p_gun: gun }), sb.from('depo_sayim_gonderim').select('*').eq('gun', gun)]).then(([d, g]) => {
-      const e = d.error ?? g.error
-      if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
-      setDurum((d.data ?? []) as Durum[]); setGonderimler((g.data ?? []) as Gonderim[])
-    })
-  }, [gun])
-  const satirlar = depolar.map((d) => {
-    const r = durum.filter((x) => x.depo_id === d.id)
-    const g = gonderimler.find((x) => x.depo_id === d.id)
-    const fark = (a: Alan) => g ? r.reduce((t, x) => t + ((x[`sayilan_${a}`] ?? 0) - x[`beklenen_${a}`]), 0) : null
-    const bek = (a: Alan) => r.reduce((t, x) => t + x[`beklenen_${a}`], 0)
-    return { d, g, aktif: r.length > 0 || !!g, fark, bek }
-  }).filter((s) => s.aktif || s.d.tur === 'plasiyer')
-  const gondermeyen = satirlar.filter((s) => !s.g && s.d.tur === 'plasiyer' && s.d.plasiyer_id)
-  return (
-    <div className="kart">
-      {hata && <div className="uyari kirmizi">{hata}</div>}
-      {gondermeyen.length > 0 && <div className="uyari turuncu">Sayım göndermeyen: {gondermeyen.map((s) => s.d.ad).join(', ')}</div>}
-      <div style={{ overflowX: 'auto' }}>
-        <table className="sayim-tablo dokum">
-          <thead><tr><th>Depo</th><th>Gönderim</th><th>Beklenen dolu</th><th>Beklenen boş</th><th>Dolu farkı</th><th>Boş farkı</th><th>Arızalı farkı</th><th>Not</th></tr></thead>
-          <tbody>{satirlar.map(({ d, g, fark, bek }) => (
-            <tr key={d.id} className="tikla" onClick={() => ac(d.id)}>
-              <td><b>{d.ad}</b></td>
-              <td>{g ? saat(g.zaman) : <span className="soluk">göndermedi</span>}</td>
-              <td>{bek('dolu')}</td><td>{bek('bos')}</td>
-              {(['dolu', 'bos', 'arizali'] as Alan[]).map((a) => { const f = fark(a); return <td key={a}>{f == null ? '' : <b style={{ color: f < 0 ? 'var(--kirmizi)' : f > 0 ? 'var(--yesil)' : undefined }}>{f > 0 ? '+' : ''}{f}</b>}</td> })}
-              <td className="soluk kucuk">{g?.islem_notu ?? ''}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <span className="soluk kucuk">Satıra tıklayınca o deponun sayımı ve hareketleri açılır.</span>
-    </div>
-  )
-}
 
 type HSatir = { urun_id: number | ''; durum: Alan; miktar: string }
 function HareketPencere({ gun, depo, depolar, urunler, kapat, bitti }: { gun: string; depo: Depo; depolar: Depo[]; urunler: Urun[]; kapat: () => void; bitti: () => void }) {
