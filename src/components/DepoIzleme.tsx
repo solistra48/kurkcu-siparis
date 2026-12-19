@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
 import { tupSira } from '../lib/tup'
-import DepoKontrol, { type Kontrol } from './DepoKontrol'
 import './depoRapor.css'
 
 // Eski "Depo Yönetim" uygulamasının izleme ekranı: günün raporları depo depo
@@ -11,24 +10,23 @@ type Gonderim = { depo_id: number; zaman: string; gonderen: string | null; islem
 type Satir = { depo_id: number; urun_id: number; dolu: number; bos: number; dolu_sayildi: boolean; bos_sayildi: boolean; urun: { ad: string } | null }
 
 export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar: Depo[]; ac: (id: number) => void }) {
-  const [v, setV] = useState<{ g: Gonderim[]; s: Satir[]; d: Kontrol[]; ofis: Set<string>; kisi: { ad: string; depo_id: number | null }[] } | null>(null)
+  const [v, setV] = useState<{ g: Gonderim[]; s: Satir[]; ofis: Set<string>; kisi: { ad: string; depo_id: number | null }[] } | null>(null)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const yukle = useCallback(async () => {
     setBekle(true)
-    const [g, s, d, p, k] = await Promise.all([
+    const [g, s, p, k] = await Promise.all([
       sb.from('depo_sayim_gonderim').select('depo_id, zaman, gonderen, islem_notu').eq('gun', gun),
       sb.from('depo_sayim').select('depo_id, urun_id, dolu, bos, dolu_sayildi, bos_sayildi, urun(ad)').eq('gun', gun),
-      sb.rpc('depo_kontrol', { p_gun: gun }),
       sb.from('personel').select('user_id, rol'),
       sb.from('plasiyer').select('ad, depo_id').eq('aktif', true).order('id'),
     ])
     setBekle(false)
-    const e = g.error ?? s.error ?? d.error ?? p.error ?? k.error
+    const e = g.error ?? s.error ?? p.error ?? k.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
     setHata('')
     setV({
-      g: g.data as Gonderim[], s: s.data as unknown as Satir[], d: (d.data ?? []) as Kontrol[], kisi: k.data ?? [],
+      g: g.data as Gonderim[], s: s.data as unknown as Satir[], kisi: k.data ?? [],
       ofis: new Set((p.data ?? []).filter((x) => x.rol !== 'plasiyer').map((x) => x.user_id as string)),
     })
   }, [gun])
@@ -55,7 +53,6 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
                   <tr key={x.urun_id}><td>{x.urun?.ad}</td><td>{x.dolu_sayildi ? x.dolu : '—'}</td><td>{x.bos_sayildi ? x.bos : '—'}</td></tr>
                 ))}</tbody>
               </table>}
-              {g && <DepoKontrol satirlar={v.d.filter((x) => x.depo_id === d.id)} gonderildi />}
               {g?.islem_notu && <p className="dy-not">Not: {g.islem_notu}</p>}
             </section>
           )

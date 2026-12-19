@@ -15,8 +15,8 @@ type Taslak = { dolu: Record<number, string>; bos: Record<number, string>; kapal
 type Beklenen = { urun_id: number; beklenen_dolu: number; beklenen_bos: number }
 
 const EK_GRUPLAR = ['BOZDOĞAN MADRAN SU', 'KIZILAY MADEN SUYU', 'DEDANTÖR+HORTUM']
-const HER_AKSAM = /PET SU|BARDAK SU|SODA/ // boşu olmayanlardan her akşam sayılanlar; diğerleri Ürünler'den eklenir
-const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den eklenir
+export const HER_AKSAM = /PET SU|BARDAK SU|SODA/ // boşu olmayanlardan her akşam sayılanlar; diğerleri Ürünler'den eklenir
+export const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den eklenir
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
 const gecerli = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 

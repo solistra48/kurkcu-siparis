@@ -262,9 +262,9 @@
 .ho-kay { overflow-x: auto; border: 1px solid #C8D3DD; border-radius: 8px; }
 .ho-tablo { width: 100%; border-collapse: collapse; }
 .ho-tablo th { background: #22334A; color: #fff; font-size: 13px; padding: 11px 5px; text-align: right; white-space: nowrap; }
-.ho-tablo td { font-size: 17px; font-weight: 700; padding: 9px 5px; text-align: right; border-bottom: 1px solid #E1E7ED; }
+.ho-tablo td { font-size: 18px; font-weight: 700; padding: 12px 5px; text-align: right; border-bottom: 1px solid #E1E7ED; }
 .ho-tablo tr:nth-child(even) td { background: #F7F9FB; } .ho-tablo tr:last-child td { border-bottom: 0; }
-.ho-tablo th:first-child, .ho-tablo td:first-child { text-align: left; padding-left: 12px; } .ho-tablo td:first-child { font-size: 14px; }
+.ho-tablo th:first-child, .ho-tablo td:first-child { text-align: left; padding-left: 12px; } .ho-tablo td:first-child { font-size: 14.5px; }
 .ho-tablo th:last-child, .ho-tablo td:last-child { padding-right: 12px; }
 .ho-tablo .ok { color: #B4C0CC; font-weight: 400; text-align: center; padding: 0; }
 .ho-tablo .mavi { color: #2468A8; } .ho-tablo .yesil, .ho-tablo .koyu, .ho-tablo .tam { color: #1F7A5C; } .ho-tablo .turuncu { color: #C2410C; } .ho-tablo .sifir { color: #94A3B8; font-weight: 400; }

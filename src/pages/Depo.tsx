@@ -4,7 +4,7 @@ import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import TupHesabi from './TupHesabi'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
-import DepoKontrol, { type Kontrol } from '../components/DepoKontrol'
+import type { Kontrol } from '../components/DepoKontrol'
 import DepoRapor from '../components/DepoRapor'
 import { hesapla } from '../lib/hesapla'
 
@@ -21,8 +21,7 @@ const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).to
 const GUN_ADI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 
 export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
-  const [istenen, istenenGun] = ilk?.includes('@') ? [Number(ilk.split('@')[0]), ilk.split('@')[1]] : [0, ''] // #depo/4@2026-12-19: o deponun sayımı
-  const [gun, setGun] = useState(Array.from({ length: 7 }, (_, i) => gunIst(i)).includes(istenenGun) ? istenenGun : gunIst())
+  const [gun, setGun] = useState(gunIst())
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
@@ -47,10 +46,9 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? '')
       if (!of) setDepolar(kendi ? [kendi] : [])
-      if (of && istenen) setDepo(istenen)
-      else if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
+      if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
     })()
-  }, [istenen])
+  }, [])
 
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
   const depoAc = (id: number) => { setDepo(id); setSekme('sayim'); scrollTo(0, 0) }
@@ -125,7 +123,6 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
     <>
       <DepoRapor depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
-      {yonetici && kontrol.some((x) => x.devir_gun) && <div className="ds" style={{ maxWidth: 'none' }}><div className="ds-kart"><h2>Sistem ve beyan karşılaştırması</h2><DepoKontrol satirlar={kontrol} gonderildi={false} acik /></div></div>}
       <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b>Günün hareketleri</b>
