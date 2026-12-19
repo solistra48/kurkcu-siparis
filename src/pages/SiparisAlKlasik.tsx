@@ -176,22 +176,18 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </select>
             <label className="ara">DEPO</label><select className={`k-kutu ${s.baskaDepo ? 'degisti' : ''}`} aria-label="Depo" title="Ürünün alınacağı depo. Seçmezseniz plasiyerin kendi deposu." value={s.depoId ?? ''} onChange={(e) => s.setDepoId(Number(e.target.value))}><option value=""></option>{s.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
           </div></div>
-          <div className="k-satir k-bolum"><label>ÖDEME ŞEKLİ</label><div className="k-ic">
-            <select className="k-kutu" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
-              <option value=""></option><option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="havale">Banka</option>
+          <div className="k-satir k-bolum"><label>ÖDEME <kbd>F7</kbd> <kbd>F8</kbd></label><div className="k-ic">
+            <select className="k-kutu" aria-label="Ödeme şekli" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
+              <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option>
             </select>
+            {s.yontem === 'kart' && <select className={`k-kutu ${s.posId ? '' : 'degisti'}`} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="POS">
+              <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            </select>}
             <label className="ara">DURUMU</label>
             <select className="k-kutu" value={s.odeme} onChange={(e) => durumSec(e.target.value)}>
               <option value="tahsil_edilecek">Tahsil Edilecek</option>
               <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
             </select>
-          </div></div>
-          <div className="k-satir"><label>NAKİT <kbd>F7</kbd></label><div className="k-ic">{ro(s.yontem === 'nakit' ? tl2(s.toplam) : '')}</div></div>
-          <div className="k-satir"><label>KREDİ KARTI <kbd>F8</kbd></label><div className="k-ic">
-            {ro(s.yontem === 'kart' ? tl2(s.toplam) : '')}
-            {s.yontem === 'kart' && <select className="k-kutu" style={{ maxWidth: 180 }} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="POS">
-              <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
-            </select>}
           </div></div>
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik gönder</option><option value="elle">Bana pencere aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}

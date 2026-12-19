@@ -60,8 +60,9 @@
 @media (min-width: 1100px) and (min-height: 560px) {
   .k-siparis.k-tam > .k-govde, .k-siparis.k-tam > .k-alt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
   .k-siparis.k-tam > .k-govde { padding-block: 8px; }
-  .k-siparis.k-tam .k-form { gap: clamp(2px, calc(2.2vh - 11.5px), 9px); }
-  .k-siparis.k-tam .k-satir.k-bolum { padding-top: clamp(2px, calc(2.2vh - 11.5px), 9px); }
+  .k-siparis.k-tam .k-form { gap: clamp(2px, calc(2.6vh - 12.5px), 12px); }
+  .k-siparis.k-tam .k-satir.k-bolum { padding-top: clamp(2px, calc(2.6vh - 12.5px), 12px); }
+  .k-siparis.k-tam .k-form .k-kutu, .k-siparis .k-tel { height: clamp(24px, 4.2vh, 40px); } .k-siparis .k-teller { min-height: clamp(24px, 4.2vh, 40px); }
   .k-siparis.k-tam .k-cubuk { flex-wrap: nowrap; padding: 5px; }
   .k-siparis.k-tam .k-cubuk .k-btn { font-size: clamp(11px, .76vw, 15px); padding-inline: clamp(2px, .42vw, 12px); overflow: hidden; }
   .k-siparis.k-tam .k-cubuk .k-kutu { flex: 1 1 70px; font-size: 12px; padding-inline: 6px; }
