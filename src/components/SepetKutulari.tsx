@@ -28,8 +28,8 @@ export function FiyatKutusu({ ad, fiyat, listeFiyati, elle, yaz }: { ad: string;
   return (
     <span className="fiyat-kutusu">
       <input className={`k-kutu ${elle ? 'elle' : ''}`} inputMode="decimal" aria-label={`${ad} birim fiyatı`} title={elle ? `Liste fiyatı ${listeFiyati.toLocaleString('tr-TR')}` : 'Fiyatı değiştirmek için yazın'}
-        value={metin ?? fiyat.toLocaleString('tr-TR')} onFocus={(e) => e.target.select()} onChange={(e) => setMetin(e.target.value)} onBlur={bitir}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} />
+        value={metin ?? fiyat.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} onFocus={(e) => e.target.select()} onChange={(e) => setMetin(e.target.value)} onBlur={bitir}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} /> ₺
       {elle && <button type="button" onClick={() => yaz(null)} aria-label={`${ad} liste fiyatına dön`} title={`Liste fiyatına dön: ${listeFiyati.toLocaleString('tr-TR')}`}>↺</button>}
     </span>
   )

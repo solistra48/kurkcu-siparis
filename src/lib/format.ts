@@ -1,3 +1,5 @@
+// Aynı ekranda hizalı duran fiyatlar: hep iki kuruş haneli
+export const tl2 = (n: number | string | null | undefined) => `${Number(n ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
 export const tl = (n: number | string | null | undefined) =>
   `${Number(n ?? 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺`
 

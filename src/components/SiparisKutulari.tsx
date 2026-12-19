@@ -43,11 +43,13 @@ function Sayfa({ kutu, aktif, klasik, kutular }: { kutu: Kutu; aktif: boolean; k
 
 function Serit({ kutular }: { kutular: Kutular }) {
   const { liste, aktif, mesaj, sec, ekle } = kutular
+  // Aynı müşterinin birden çok siparişi açıksa hangisi olduğu yazar: 1. sipariş, 2. sipariş
+  const sira = (k: Kutu) => { const l = k.ad ? liste.filter((x) => x.ad === k.ad) : []; return l.length > 1 ? l.indexOf(k) + 1 : 0 }
   return (
     <div className="kutu-serit">
       {liste.map((k) => (
         <span key={k.id} className={`kutu ${k.id === aktif ? 'acik' : k.goruldu ? '' : 'yeni'}`}>
-          <button onClick={() => sec(k.id)} aria-current={k.id === aktif} title={`${k.ad || 'Boş sipariş'}${k.goruldu ? '' : ' · henüz bakılmadı'}`}>{k.ad || 'Boş'}</button>
+          <button onClick={() => sec(k.id)} aria-current={k.id === aktif} title={`${k.ad || 'Boş sipariş'}${k.goruldu ? '' : ' · henüz bakılmadı'}`}><span>{k.ad || 'Boş'}</span>{sira(k) > 0 && <i>{sira(k)}. sipariş</i>}</button>
         </span>
       ))}
       <button className="kutu-ekle" onClick={ekle} title="Boş sipariş aç" aria-label="Boş sipariş aç">+</button>
