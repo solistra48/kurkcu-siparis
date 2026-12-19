@@ -5,6 +5,7 @@ import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi
 import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 import { enterleIlerle } from '../lib/tus'
+import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/avans'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
@@ -130,6 +131,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
   const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
+  const [avans, setAvans] = useState(0)
+  useEffect(() => { let iptal = false; gunAvansi(gun).then((l) => { if (!iptal) setAvans(avansTopla(l)) }); return () => { iptal = true } }, [gun, kartToplam])
   const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
   const bankaKaydet = async () => {
     if (bankaTaslak == null) return
@@ -213,7 +216,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         <KalemOzeti kalemler={kalemler} masraflar={masraflar} />
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         <SatisDisi gun={gun} yenile={yenile} />
-        <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam })}>⬇ Excel (akşam hesap düzeni)</button>
+        <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam, avans })}>⬇ Excel (akşam hesap düzeni)</button>
       </section>
 
       {/* Sayfanın neresinde olunursa olunsun sağ altta durur, başlığına basınca açılır */}
@@ -231,6 +234,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
           <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" disabled={kapali} placeholder="0" value={banka} onChange={(e) => setBanka(e.target.value)} onBlur={bankaKaydet} aria-label="Bankaya yatan" /></div>
         <div className="k-hesap"><span>Ertesi güne devir</span><b style={{ fontSize: 18 }}>{sayi(kapali ? Number(hesap.sayilan) : kalmasiGereken)}</b></div>
         <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
+        {avans > 0 && <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>· bunun avansı</span><span>{sayi(avans)}</span></div>}
         <div style={{ fontWeight: 700, marginTop: 6 }}>Günün nakdi · küpür sayımı</div>
         <div className="k-hesap"><span>Nakit kasaya giren (masraf düşülmüş)</span><b>{sayi(nakitGiren)}</b></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
@@ -292,16 +296,16 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
-    if (['kart', 'havale'].includes(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
+    if (bankali(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
     setBekle(true)
     if (plasiyer) { // plasiyerin telefonu: internet yoksa telefonda bekler, aynı tahsilat iki kez yazılmaz
-      const r = await gonder('tahsilat', { musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? f.pos : '', plasiyer_id: plasiyer, aciklama: f.aciklama }, `${adSoyad(musteri)} · tahsilat · ${tl(tutar)} ${{ nakit: 'nakit', kart: 'kart', havale: 'banka', cek: 'çek/senet', indirim: 'indirim' }[f.yontem] ?? ''}`)
+      const r = await gonder('tahsilat', { musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? f.pos : '', plasiyer_id: plasiyer, aciklama: f.aciklama }, `${adSoyad(musteri)} · tahsilat · ${tl(tutar)} ${{ nakit: 'nakit', kart: 'kart', avans: 'avans (kart)', havale: 'banka', cek: 'çek/senet', indirim: 'indirim' }[f.yontem] ?? ''}`)
       setBekle(false)
       if (r.durum === 'hata') return setHata(r.hata)
       if (taslakAd) sakliSil(taslakAd)
       return bitti()
     }
-    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || 'Cariden tahsilat' })
+    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || (f.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat') })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }
   }
@@ -320,10 +324,10 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         <div style={{ display: 'flex', gap: 8 }}>
           <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
           <label className="alan" style={{ flex: 1 }}>Şekli<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
-            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="havale">Banka</option><option value="cek">Çek / senet</option><option value="indirim">İndirim</option></select></label>
+            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option><option value="cek">Çek / senet</option><option value="indirim">İndirim</option></select></label>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {['kart', 'havale'].includes(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">Merkez / Ofis</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
@@ -349,6 +353,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
   const [secili, setSecili] = useState<HesapDurum | null>(null)
   const [depo, setDepo] = useState<Record<number, DepoBilgi>>({})
   const [kart, setKart] = useState<Record<number, number>>({})
+  const [avanslar, setAvanslar] = useState<Avans[]>([])
   const [kutu, setKutu] = useState<Record<number, Kutu>>({})
   const [herkes, setHerkes] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
@@ -359,6 +364,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
     ])
     const e = d.error ?? t.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
+    void gunAvansi(gun).then(setAvanslar)
     setListe((d.data ?? []) as HesapDurum[]); setBugunAlinan((t.data ?? []) as unknown as Teslim[])
     const [gk, dk, dg, pl, kp] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
@@ -420,7 +426,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
                 <td>{x.son_hesap ? `${new Date(x.son_hesap).toLocaleDateString('tr-TR')} ${saat(x.son_hesap)} · ${sayi(x.son_tutar)}` : '—'}</td>
                 <td style={{ color: x.acik_gun >= 2 ? '#B91C1C' : undefined, fontWeight: x.acik_gun >= 2 ? 700 : undefined }}>{!x.acik_gun ? '—' : x.ilk_acik_gun! < gun ? <button className="db-git" title="O güne git" onClick={() => guneGit(x.ilk_acik_gun!)}>{x.acik_gun} gün · en eskisi <u>{gunAd(x.ilk_acik_gun!)}</u></button> : 'Bugün'}</td>
                 <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
-                <td>{kart[x.plasiyer_id] ? sayi(kart[x.plasiyer_id]) : '—'}</td>
+                <td>{kart[x.plasiyer_id] ? sayi(kart[x.plasiyer_id]) : '—'}{avanslar.some((a) => a.plasiyer_id === x.plasiyer_id) && <small className="avans">avans {sayi(avansTopla(avanslar.filter((a) => a.plasiyer_id === x.plasiyer_id)))}</small>}</td>
                 <td>{depo[x.plasiyer_id] ? <button className="db-git" onClick={() => setSecili(x)}><DepoOzet d={depo[x.plasiyer_id]} /></button> : '—'}</td>
                 <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>{bugunAlinan.some((t) => t.plasiyer_id === x.plasiyer_id) ? 'Hesabı düzelt' : 'Hesap al'}</button></td>
               </tr>
@@ -457,6 +463,8 @@ type PosKart = { id: number; ad: string; sistem: number }
 function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
   const [gunler, setGunler] = useState<(HesapGun & { kart: number })[] | null>(null)
   const [kartlar, setKartlar] = useState<PosKart[]>([])
+  const [avanslar, setAvanslar] = useState<Avans[]>([])
+  const avansYaz = (n: number) => n > 0 && <small className="avans">avans {sayi(n)} TL</small>
   const [kartAlindi, setKartAlindi] = useState(false) // aynı gün ikinci hesapta kart yeniden sorulmaz
   const [fis, setFis] = useState<Record<number, string>>({})
   // Yazılıp gönderilmeyen adet ve tutarlar pencere kapansa da kalır
@@ -502,6 +510,7 @@ function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }
     })()
     return () => { iptal = true }
   }, [d, gun, taslak]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let iptal = false; gunAvansi(gun, d.plasiyer_id).then((l) => { if (!iptal) setAvanslar(l) }); return () => { iptal = true } }, [gun, d])
   const taslakYaz = (a: { tutar?: string; aciklama?: string; fis?: Record<number, string> }) => { setTaslakVar(true); sakliYaz(hesapAd, { tutar, aciklama, fis: gunler ? fis : null, ...a }) }
   const oku = paraTopla
   const toplamli = (s: string) => /\d\s*[+-]/.test(s)
@@ -559,10 +568,10 @@ function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }
               <td>{!tutar.trim() ? 'Saydığınız nakdi yazın.' : Number.isNaN(fark) ? '' : Math.abs(fark) < 0.01 ? <span className="iyi">Tutarlar eşleşiyor.</span> : fark < 0 ? 'Eksik. Bu günün farkı olarak kalır, sonraki güne geçmez.' : 'Fazla. Bu günün farkı olarak kalır, sonraki güne geçmez.'}</td></tr>
             {kartAlindi ? <tr><td>Kredi kartı</td><td colSpan={4}>Bu günün kartı önceki hesapta alındı.</td></tr> : <>
               {kartlar.map((p) => { const v = oku(fis[p.id] ?? ''); return (
-                <tr key={p.id}><td>{p.ad}</td><td>{p.sistem ? `${sayi(p.sistem)} TL` : '—'}</td><td>{kutu(fis[p.id] ?? '', (s) => { const y = { ...fis, [p.id]: s }; setFis(y); taslakYaz({ fis: y }) }, `${p.ad} POS fişi`)}</td>
+                <tr key={p.id}><td>{p.ad}</td><td>{p.sistem ? `${sayi(p.sistem)} TL` : '—'}{avansYaz(avansTopla(avanslar.filter((a) => a.pos_id === p.id)))}</td><td>{kutu(fis[p.id] ?? '', (s) => { const y = { ...fis, [p.id]: s }; setFis(y); taslakYaz({ fis: y }) }, `${p.ad} POS fişi`)}</td>
                   <td>{farkH(v == null && !(yazili.length && p.sistem) ? null : (v ?? 0) - p.sistem)}</td><td>{v == null ? (yazili.length ? 'Boş · 0 sayıldı.' : '') : 'Toplama dahil edilir.'}</td></tr>
               ) })}
-              <tr className="ho-top"><td>Toplam kredi kartı</td><td>{sayi(kartSistem)} TL</td><td>{yazili.length ? `${sayi(kartYazilan)} TL` : '—'}</td><td>{farkH(posFark)}</td>
+              <tr className="ho-top"><td>Toplam kredi kartı</td><td>{sayi(kartSistem)} TL{avansYaz(avansTopla(avanslar))}</td><td>{yazili.length ? `${sayi(kartYazilan)} TL` : '—'}</td><td>{farkH(posFark)}</td>
                 <td>{posFark == null ? (kartSistem ? 'Kart tutarı yazılmadı, kontrol edilmiyor.' : '') : Number.isNaN(posFark) ? '' : Math.abs(posFark) < 0.01 ? <span className="iyi">Tutarlar eşleşiyor.</span> : posFark < 0 ? `Kart az: ${sayi(-posFark)} TL nakit alınmış sayıldı, olması gereken nakde eklendi.` : `Kart fazla: ${sayi(posFark)} TL olması gereken nakitten düşüldü.`}</td></tr>
             </>}
           </tbody>
@@ -632,7 +641,7 @@ function KalemOzeti({ kalemler, masraflar }: { kalemler: { id: number; ad: strin
   )
 }
 
-async function hesapExcel(a: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; kalemler: { id: number; ad: string }[]; personel: Satir[]; poslar: string[]; banka: number; kupur: Record<string, number>; sayilan: number; kartToplam: number }) {
+async function hesapExcel(a: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; kalemler: { id: number; ad: string }[]; personel: Satir[]; poslar: string[]; banka: number; kupur: Record<string, number>; sayilan: number; kartToplam: number; avans: number }) {
   const XLSX = await import('xlsx-js-style')
   const kalin = { font: { bold: true } }
   const para = (v: number) => ({ v, t: 'n', s: { numFmt: '#,##0.00' } })
@@ -663,7 +672,7 @@ async function hesapExcel(a: { gun: string; hesap: KasaHesap; masraflar: Masraf[
   const h = a.hesap
   const nakitGiren = Number(h.olmasi_gereken) - Number(h.devir)
   const ozet: [string, number][] = [
-    ['KASA DEVRİ', Number(h.devir)], ['NAKİT KASAYA GİREN', nakitGiren], ['KREDİ K. KASAYA GİREN', a.kartToplam],
+    ['KASA DEVRİ', Number(h.devir)], ['NAKİT KASAYA GİREN', nakitGiren], ['KREDİ K. KASAYA GİREN', a.kartToplam], ...(a.avans ? [['   BUNUN AVANSI', a.avans] as [string, number]] : []),
     ['TOPLAM', Number(h.devir) + nakitGiren + a.kartToplam], ['', 0],
     ['BANKAYA YATMASI GEREKEN', Number(h.olmasi_gereken)], ['BANKAYA YATAN', a.banka], ['', 0],
     ['ERTESİ GÜNE DEVİR', Number(h.devir) + a.sayilan - a.banka], ['SAYILAN NAKİT', a.sayilan],

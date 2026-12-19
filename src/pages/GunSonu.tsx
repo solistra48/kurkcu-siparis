@@ -1,3 +1,4 @@
+import { avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, hataMetni } from '../lib/format'
@@ -14,6 +15,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [kasa, setKasa] = useState<KasaSatir | null>(null)
   const [perf, setPerf] = useState<{ teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number } | null>(null)
+  const [avans, setAvans] = useState(0)
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
 
   useEffect(() => { if (secili) localStorage.setItem('plasiyer_ekrani', String(secili)) }, [secili])
@@ -24,6 +26,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
 
   const yukle = useCallback(async () => {
     if (!secili) return
+    void gunAvansi(gun, secili).then((l) => setAvans(avansTopla(l)))
     const [k, pf] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
       sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }),
@@ -65,6 +68,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {satir('Ciro (teslim edilen)', Number(kasa?.ciro ?? 0))}
             {satir('Nakit tahsilat', Number(kasa?.nakit ?? 0))}
             {satir('Kart (POS toplamı)', kartSistem)}
+            {avans > 0 && satir('· bunun avansı', avans)}
             {Number(kasa?.banka) > 0 && satir('Banka / havale', Number(kasa?.banka))}
             {Number(kasa?.cek) > 0 && satir('Çek / senet', Number(kasa?.cek))}
             {Number(kasa?.indirim) > 0 && satir('İndirim', Number(kasa?.indirim))}

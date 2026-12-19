@@ -1,3 +1,4 @@
+import { avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, tarih, beklemeBasi, sureYaz, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
@@ -274,14 +275,14 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
 }
 
 // ---------- Tahsilat ----------
-type Th = { id: number; zaman: string; tutar: number; yontem: string; aciklama: string | null; musteri: { ad: string | null; soyad: string | null } | null; pos: { ad: string } | null }
+type Th = { avans: boolean; id: number; zaman: string; tutar: number; yontem: string; aciklama: string | null; musteri: { ad: string | null; soyad: string | null } | null; pos: { ad: string } | null }
 const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek/Senet', indirim: 'İndirim' }
 export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
   const [liste, setListe] = useState<Th[] | null>(null)
   const [ekle, setEkle] = useState(false)
   const yukle = useCallback(async () => {
     const bas = new Date(`${gunIst()}T00:00:00+03:00`).toISOString()
-    let q = sb.from('tahsilat').select('id, zaman, tutar, yontem, aciklama, musteri(ad, soyad), pos(ad)').neq('durum', 'silindi').gte('zaman', bas).order('zaman', { ascending: false })
+    let q = sb.from('tahsilat').select('id, zaman, tutar, yontem, avans, aciklama, musteri(ad, soyad), pos(ad)').neq('durum', 'silindi').gte('zaman', bas).order('zaman', { ascending: false })
     if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
     const { data, error } = await q
     if (error) hataKaydet(error); else setListe((data ?? []) as unknown as Th[])
@@ -294,7 +295,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
       <div className="m-tablo">
         {liste?.map((x) => (
           <div key={x.id} className="m-tsatir">
-            <div><b>{x.musteri ? adSoyad(x.musteri) : '—'}</b><small>{saat(x.zaman)} · {YONTEM[x.yontem] ?? x.yontem}{x.pos ? ` · ${x.pos.ad}` : ''}</small></div>
+            <div><b>{x.musteri ? adSoyad(x.musteri) : '—'}</b><small>{saat(x.zaman)} · {x.avans ? 'Avans' : YONTEM[x.yontem] ?? x.yontem}{x.pos ? ` · ${x.pos.ad}` : ''}</small></div>
             <div className="sag"><b>{tl(x.tutar)}</b></div>
           </div>
         ))}
@@ -314,7 +315,9 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
   const [adet, setAdet] = useState<{ teslim: number; ort: number | null }>({ teslim: 0, ort: null })
   const [teslimEtmeli, setTeslimEtmeli] = useState<number | null>(null)
   const [yuklendi, setYuklendi] = useState(false)
+  const [avans, setAvans] = useState(0)
   const yukle = useCallback(async () => {
+    void gunAvansi(gun, plasiyer).then((l) => setAvans(avansTopla(l)))
     const [a, b, c] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }), sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }), sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
     ])
@@ -345,6 +348,7 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
         <div className="m-kkutu">
           {satir('Nakit', Number(k?.nakit ?? 0))}
           {satir('Kredi kartı', kart)}
+          {avans > 0 && satir('· bunun avansı', avans)}
           {Number(k?.banka) > 0 && satir('Banka', Number(k?.banka))}
           {Number(k?.cek) > 0 && satir('Çek / senet', Number(k?.cek))}
           {Number(k?.indirim) > 0 && satir('İndirim', Number(k?.indirim))}
