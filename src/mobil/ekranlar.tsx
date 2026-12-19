@@ -11,6 +11,7 @@ import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
 import ZRaporu from './ZRaporu'
+import Masraflarim from '../components/Masraflarim'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { talepleriGetir, TALEP_DURUM, type Talep } from '../lib/talep'
 
@@ -308,7 +309,6 @@ export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: 
   const [teslimEtmeli, setTeslimEtmeli] = useState<number | null>(null)
   const [yuklendi, setYuklendi] = useState(false)
   const yukle = useCallback(async () => {
-    setYuklendi(false)
     const [a, b, c] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }), sb.rpc('plasiyer_performans', { p_bas: gun, p_bit: gun }), sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }),
     ])
@@ -319,7 +319,7 @@ export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: 
     setTeslimEtmeli(h ? Number(h.teslim_etmeli) : null)
     setYuklendi(true)
   }, [gun, plasiyer])
-  useEffect(() => { yukle() }, [yukle])
+  useEffect(() => { setYuklendi(false); void yukle() }, [yukle])
   const kart = Object.values(k?.pos ?? {}).reduce((t, v) => t + Number(v), 0)
   const satir = (ad: string, v: number) => <div className="m-ksatir"><span>{ad}</span><b>{tl(v)}</b></div>
   return (
@@ -351,6 +351,7 @@ export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: 
           {teslimEtmeli != null && <div className="m-ksatir toplam"><span>Teslim edeceğim nakit</span><b>{tl(teslimEtmeli)}</b></div>}
         </div>
         <p className="m-soluk" style={{ padding: '0 4px' }}>Teslim edilecek nakit, son hesaptan bu yana birikmiş nakitten masrafların düşülmesiyle bulunur.</p>
+        {gun >= new Date(Date.now() + 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10) && <Masraflarim key={`${plasiyer}-${gun}`} plasiyer={plasiyer} gun={gun} degisti={yukle} />}
       </>}
     </>
   )

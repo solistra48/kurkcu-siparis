@@ -6,12 +6,14 @@ type Grup = { ad: string; ikon: ReactNode; maddeler: Madde[] }
 
 const ciz = (d: string) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
-// Gruplar ve sıraları MAVA'daki menüyle aynı; programda olmayan Muhasebe ve Fatura yok
+// Gruplar MAVA'daki menüyle aynı; her gün açılan Günlük Kasa ve Gün Kapanışı doğrudan menüde, tanımlar Kuruluş'ta
 const GRUPLAR: Grup[] = [
   { ad: 'Kuruluş', ikon: ciz('M4 21V5h10v16M14 10h6v11M2 21h20M8 9h2M8 13h2M8 17h2'), maddeler: [
     { ad: 'Kullanıcılar', sayfa: 'tanim', alt: 'personel', yonetici: true },
     { ad: 'Semt Kullanıcı Tanımlama', sayfa: 'tanim', alt: 'semtpl' },
     { ad: 'Plasiyer ve Depolar', sayfa: 'tanim', alt: 'plasiyer' },
+    { ad: 'Müşteri Grubu Tanımlama', sayfa: 'tanim', alt: 'mgrup' },
+    { ad: 'Müşteri Grubu Fiyat Tanımlama', sayfa: 'tanim', alt: 'fiyat' },
     { ad: 'Masraf Kalemleri ve POS', sayfa: 'tanim', alt: 'diger' },
     { ad: 'MAVA Cari Aktarımı', sayfa: 'aktarim', yonetici: true },
   ] },
@@ -21,7 +23,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Alış Faturaları', sayfa: 'alis' },
   ] },
   { ad: 'Depo', ikon: ciz('M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10'), maddeler: [
-    { ad: 'Depolar', sayfa: 'depolar' },
+    { ad: 'Depolar ve Ana Depo', sayfa: 'depolar' },
     { ad: 'Talepler', sayfa: 'talep' },
     { ad: 'Depo Fişleri', sayfa: 'fis' },
     { ad: 'Depo Sayımı', sayfa: 'depo' },
@@ -32,16 +34,11 @@ const GRUPLAR: Grup[] = [
     { ad: 'Müşteri Yönetimi', sayfa: 'musteri' },
     { ad: 'Sipariş Yönetimi', sayfa: 'yonetim' },
     { ad: 'Tahsilat Yönetimi', sayfa: 'tahsilat' },
-    { ad: 'Müşteri Grubu Tanımlama', sayfa: 'tanim', alt: 'mgrup' },
-    { ad: 'Müşteri Grubu Fiyat Tanımlama', sayfa: 'tanim', alt: 'fiyat' },
     { ad: 'Müşteri Aramaları', sayfa: 'rapor', alt: 'arama' },
     { ad: 'Plasiyer Siparişleri', sayfa: 'plasiyer' },
-    { ad: 'Plasiyer Gün Sonu', sayfa: 'gunsonu' },
   ] },
   { ad: 'Raporlar', ikon: ciz('M4 20V10M10 20V4M16 20v-7M22 20H2'), maddeler: [
-    { ad: 'Günlük Kasa', sayfa: 'kasa' },
     { ad: 'Günlük Tüp Hesabı', sayfa: 'tup' },
-    { ad: 'Ana Depo Kontrol', sayfa: 'anadepo' },
     { ad: 'Tahsilat Raporları', sayfa: 'rapor', alt: 'tahsilat' },
     { ad: 'Yönetim Raporu', sayfa: 'rapor', alt: 'yonetim' },
     { ad: 'Stok Satış Raporu', sayfa: 'rapor', alt: 'satis' },
@@ -83,6 +80,8 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
           </div>
         ))}
         <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>
+        <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => { git('kasa'); setAcik('') }}>{ciz('M3 7h18v12H3zM3 11h18M7 15h4')}<span>Günlük Kasa</span></button>
+        <button className={sayfa === 'kapanis' ? 'acik' : ''} onClick={() => { git('kapanis'); setAcik('') }}>{ciz('M4 12l5 5L20 6M4 20h16')}<span>Gün Kapanışı</span></button>
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>

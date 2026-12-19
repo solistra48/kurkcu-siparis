@@ -18,8 +18,8 @@ const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleS
 const KUPURLER = [200, 100, 50, 20, 10, 5]
 const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
 
-export default function Kasa({ tupHesabi, anaDepo }: { tupHesabi: () => void; anaDepo: (gun: string) => void }) {
-  const [gun, setGun] = useState(bugun())
+export default function Kasa({ ilkGun, tupHesabi, anaDepo }: { ilkGun?: string; tupHesabi: () => void; anaDepo: (gun: string) => void }) {
+  const [gun, setGun] = useState(/^\d{4}-\d\d-\d\d$/.test(ilkGun ?? '') ? ilkGun! : bugun())
   const [depo, setDepo] = useState<number | ''>('')
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<string[]>([])
