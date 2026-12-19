@@ -276,7 +276,7 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
 
 // ---------- Tahsilat ----------
 type Th = { avans: boolean; id: number; zaman: string; tutar: number; yontem: string; aciklama: string | null; musteri: { ad: string | null; soyad: string | null } | null; pos: { ad: string } | null }
-const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek/Senet', indirim: 'İndirim' }
+const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek/Senet', indirim: 'İndirim', iade: 'Depozito iadesi' }
 export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
   const [liste, setListe] = useState<Th[] | null>(null)
   const [ekle, setEkle] = useState(false)
@@ -368,7 +368,7 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
 }
 
 // ---------- Hesap Ekstresi ----------
-const ODEME_YAZ: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek / senet', indirim: 'İndirim' }
+const ODEME_YAZ: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek / senet', indirim: 'İndirim', iade: 'Nakit iade' }
 // Harekete dokununca açılan içerik: siparişin ürünleri, tahsilatın şekli
 function HareketIci({ s, kalan }: { s: ESatir; kalan: number | undefined }) {
   const bilgi = (ad: string, d: string | null | undefined | false) => (d ? <div className="m-ei"><span>{ad}</span><b>{d}</b></div> : null)

@@ -10,7 +10,7 @@ type Veri = {
   kisi: { kisi: string; tutar: number; cariden: number; adet: number; musteri: number }[]
   ozet: { toplam: number; satis: number; cariden: number; indirim: number; veresiye: number; veresiye_musteri: number; cariden_musteri: number; onaysiz: number }
 }
-const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka / havale', cek: 'Çek / senet', indirim: 'İndirim' }
+const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka / havale', cek: 'Çek / senet', indirim: 'İndirim', iade: 'Depozito iadesi' }
 const DURUM: Record<string, string> = { islemde: 'Onay bekliyor', onaylandi: 'Onaylandı', muhasebelesti: 'Muhasebeleşti' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const n = (x: unknown) => Number(x ?? 0)

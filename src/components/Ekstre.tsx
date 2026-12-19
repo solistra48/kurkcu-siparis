@@ -8,7 +8,7 @@ import './ekstre.css'
 
 const para = (n: number) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const gun = (s: ESatir) => gunu(s).split('-').reverse().join('.')
-const ODEME: Record<string, [string, string]> = { nakit: ['NAKİT', 'cash'], havale: ['BANKA', 'bank'], kart: ['KREDİ KARTI', 'card'], cek: ['ÇEK / SENET', 'other'], indirim: ['İNDİRİM', 'other'] }
+const ODEME: Record<string, [string, string]> = { nakit: ['NAKİT', 'cash'], havale: ['BANKA', 'bank'], kart: ['KREDİ KARTI', 'card'], cek: ['ÇEK / SENET', 'other'], indirim: ['İNDİRİM', 'other'], iade: ['NAKİT İADE', 'other'] }
 const RENK: Record<string, string> = { cash: '#5fa8e8', bank: '#f5a04a', card: '#b48ce6', other: '#9aa7b3' }
 const tur = (s: ESatir | undefined) => (s?.odeme ? ODEME[s.odeme]?.[1] ?? 'other' : 'other')
 const SERIT = 6, EN_COK_SERIT = 10
@@ -46,7 +46,7 @@ function Ayrinti({ s, ara }: { s: ESatir; ara: string[] }) {
   if (s.islem === 'Tahsilat') return (
     <table className="e-ic-tablo">
       <thead><tr>{['TAHSİLAT YAPAN', 'ÖDEME', 'BANKA / KART', 'AÇIKLAMA', 'TUTAR'].map((b) => <td key={b}>{b}</td>)}</tr></thead>
-      <tbody><tr><td>{s.kisi ?? '—'}</td><td>{s.odeme ? ODEME[s.odeme]?.[0] ?? s.odeme : '—'}</td><td>{s.banka ?? '—'}</td><td>{s.aciklama ?? '—'}</td><td>{para(s.alacak)}</td></tr></tbody>
+      <tbody><tr><td>{s.kisi ?? '—'}</td><td>{s.odeme ? ODEME[s.odeme]?.[0] ?? s.odeme : '—'}</td><td>{s.banka ?? '—'}</td><td>{s.aciklama ?? '—'}</td><td>{para(Number(s.alacak) || Number(s.borc))}</td></tr></tbody>
     </table>
   )
   return <div className="e-mesaj">{s.aciklama}</div>

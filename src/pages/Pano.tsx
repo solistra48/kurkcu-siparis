@@ -203,6 +203,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
   const parcaEkle = () => { setTur('para'); setOdemeler((l) => [...l.map((o) => (l.length === 1 ? { ...o, elle: alinan < Number(s.tutar) } : o)), { yontem: l.some((o) => o.yontem === 'kart') ? (l.some((o) => o.yontem === 'nakit') ? 'havale' : 'nakit') : 'kart', tutar: kalan > 0 ? para(kalan) : '', pos: tekBanka, elle: false }]) }
   const parcaSil = (i: number) => setOdemeler((l) => { const y = l.filter((_, j) => j !== i); return y.length === 1 ? [{ ...y[0], tutar: para(Number(s.tutar)), elle: false }] : dagit(y, -1) })
 
+  const [iadeCari, setIadeCari] = useState(s.odeme_durumu === 'cari' || s.odeme_durumu === 'tahsil_edildi')
   const parasiz = Number(s.tutar) <= 0 // depozito iadesi satış kadar ya da daha fazla
   const onayla = async () => {
     setHata('')
@@ -216,7 +217,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
     const { error } = tur === 'para' && !parasiz
       ? await sb.rpc('siparis_teslim_parcali', { p_siparis: s.id, p_odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: sayiOku(o.tutar), pos_id: o.yontem === 'nakit' ? '' : o.pos })), p_satirlar })
-      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: parasiz ? 'odendi' : tur, p_tutar: null, p_pos: null, p_satirlar })
+      : await sb.rpc('siparis_teslim', { p_siparis: s.id, p_yontem: !parasiz ? tur : Number(s.tutar) === 0 ? 'odendi' : iadeCari ? 'cari' : 'nakit', p_tutar: null, p_pos: null, p_satirlar })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
   }
@@ -233,7 +234,8 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
           <button className={tur === 'cari' ? 'acik' : ''} disabled={!s.cari_verilir} onClick={() => setTur('cari')}>Cari</button>
           {onceOdendi && <button className={tur === 'odendi' ? 'acik' : ''} onClick={() => setTur('odendi')}>Önceden ödendi</button>}
         </div>}
-        {parasiz && <div className="uyari yesil">{Number(s.tutar) < 0 ? `Para alınmayacak, ${tl(-Number(s.tutar))} müşterinin hesabına alacak yazılacak.` : 'Alınacak para yok.'}</div>}
+        {parasiz && Number(s.tutar) < 0 && <div className="secim"><button className={iadeCari ? '' : 'acik'} onClick={() => setIadeCari(false)}>Nakit verildi</button><button className={iadeCari ? 'acik' : ''} onClick={() => setIadeCari(true)}>Hesabına yaz</button></div>}
+        {parasiz && <div className="uyari yesil">{Number(s.tutar) === 0 ? 'Alınacak para yok.' : iadeCari ? `${tl(-Number(s.tutar))} müşterinin hesabına alacak yazılacak.` : `Müşteriye ${tl(-Number(s.tutar))} nakit verildi. DEPOZİT İADE masrafına yazılır, plasiyerin vereceği nakitten düşer.`}</div>}
         {!s.cari_verilir && !parasiz && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
         {tur === 'para' && !parasiz && <>
           {odemeler.map((o, i) => (

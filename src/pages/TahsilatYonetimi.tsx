@@ -14,7 +14,7 @@ type T = {
 type Ad = { id: number; ad: string }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: T) => string; sira?: (x: T) => number }
 
-const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans', havale: 'Banka', cek: 'Çek Senet', indirim: 'İndirim' }
+const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans', havale: 'Banka', cek: 'Çek Senet', indirim: 'İndirim', iade: 'Nakit İade' }
 const DURUM: Record<string, string> = { islemde: 'İşlemde', onaylandi: 'Onaylandı', muhasebelesti: 'Muhasebeleşti', silindi: 'Silindi' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunu = (z: string) => new Date(new Date(z).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -175,7 +175,7 @@ export default function TahsilatYonetimi() {
       </div>
       <div className="k-toplam k-tah-toplam">
         <span>{ozet && <b className="k-kategori-ad">{ozet}</b>} {gorunen.length} tahsilat</span>
-        {Object.entries(YONTEM).filter(([k]) => k !== 'avans').map(([k, v]) => <span key={k}>{v}: {tl(toplam(k))}{k === 'kart' && toplam('avans') > 0 && <small> (avans {tl(toplam('avans'))})</small>}</span>)}
+        {Object.entries(YONTEM).filter(([k]) => k !== 'avans' && (k !== 'iade' || toplam(k))).map(([k, v]) => <span key={k}>{v}: {tl(toplam(k))}{k === 'kart' && toplam('avans') > 0 && <small> (avans {tl(toplam('avans'))})</small>}</span>)}
         <span>Toplam (indirim hariç): {tl(toplam())}</span>
       </div>
       <OzetPencere sekiller={suzulen(['tip'])} tip={suz.tip ?? ''} yapan={suz.yapan ?? ''} sec={suzYaz} />
@@ -301,7 +301,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
           <thead><tr><th>ÖDEME ŞEKLİ</th><th>TUTAR</th><th>BANKA / VADE</th><th>AÇIKLAMA</th>{!t && <th />}</tr></thead>
           <tbody>{satirlar.map((s) => (
             <tr key={s.no}>
-              <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => !t?.siparis_id || ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => (k !== 'iade' || t?.yontem === 'iade') && (!t?.siparis_id || ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><input className="k-kutu" aria-label="Tutar" inputMode="decimal" disabled={kilitli} value={s.tutar} onChange={(e) => yaz(s.no, { tutar: e.target.value })} style={{ textAlign: 'right' }} /></td>
               <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
                 : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} /> : '—'}</td>

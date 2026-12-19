@@ -64,7 +64,8 @@ export default function MagazaSatis() {
 
   const tamamla = async () => {
     if (!satirlar.length || bekle) return
-    if (toplam <= 0) { setHata('Depozito iadesi satıştan fazla. Mağaza satışında toplam sıfırdan büyük olmalı.'); return }
+    if (toplam < 0 && odeme !== 'nakit') { setHata('Depozito iadesi nakit verilir. Ödemeyi Nakit seçin.'); return }
+    if (toplam < 0 && !confirm(`Müşteriye ${tl(-toplam)} NAKİT verilecek ve kasadan düşülecek. Onaylıyor musunuz?`)) return
     if (odeme !== 'nakit' && !pos) { setHata('Hangi banka olduğunu seçin.'); return }
     setBekle(true); setHata(''); setMesaj('')
     const { data, error } = await sb.rpc('magaza_satis', { p: {
@@ -73,7 +74,7 @@ export default function MagazaSatis() {
     } })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    temizle(); setMesaj(`Satış tamamlandı · fiş ${data} · ${kategoriAd ? `${kategoriAd} · ` : ''}${tl(toplam)}`)
+    temizle(); setMesaj(`${toplam < 0 ? 'Depozito iadesi yapıldı' : 'Satış tamamlandı'} · fiş ${data} · ${kategoriAd ? `${kategoriAd} · ` : ''}${tl(toplam)}`)
   }
 
   return (
