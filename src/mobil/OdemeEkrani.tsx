@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { gonder } from '../lib/gonder'
+import { depozitDagit, depozitMi, tupBoyu, tupCinsi } from '../lib/depozit'
 import { sayiOku, tl } from '../lib/format'
 import { odemeDurumu } from '../lib/teslimKural'
 
@@ -8,7 +9,8 @@ export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; t
 type Yontem = 'nakit' | 'kart' | 'havale'
 type Odeme = { yontem: Yontem; pos: string; vade: string; aciklama: string; tutar: number }
 type Form = { yontem: Yontem | ''; pos: string; vade: string; aciklama: string; tutar: string }
-type Tup = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
+type Tup = { id: number; ad: string; adet: number; emanet: number; arizali: number }
+type Depozit = { urun_id: number; ad: string; fiyat: number }
 const YONTEM: Record<Yontem, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka' }
 const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'Yazar Kasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -39,12 +41,25 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const [formHata, setFormHata] = useState('')
   const [belge, setBelge] = useState('')
   const [tupler, setTupler] = useState<Tup[]>([])
+  const [varolan, setVarolan] = useState<{ ad: string; adet: number }[]>([]) // siparişe merkezin yazdığı depozitolar
+  const [depozitler, setDepozitler] = useState<Depozit[]>([])
+  const [ek, setEk] = useState<Record<number, number>>({}) // plasiyerin eklediği depozito adedi
+  const [acikTur, setAcikTur] = useState<Record<string, boolean>>({})
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const [bakiye, setBakiye] = useState<number | null>(null)
   const alinan = yuvarla(odemeler.reduce((t, o) => t + o.tutar, 0))
-  const kalan = yuvarla(Number(s.tutar) - alinan)
-  const durum = odemeDurumu(Number(s.tutar), alinan, s.cari_verilir, s.musteri, bakiye)
+  const ekler = depozitler.filter((x) => ek[x.urun_id] > 0)
+  const ekTutar = yuvarla(ekler.reduce((t, x) => t + x.fiyat * ek[x.urun_id], 0)), tutar = yuvarla(Number(s.tutar) + ekTutar)
+  const kalan = yuvarla(tutar - alinan)
+  const durum = odemeDurumu(tutar, alinan, s.cari_verilir, s.musteri, bakiye == null ? null : yuvarla(bakiye + ekTutar))
+  const pay = depozitDagit(tupler, [...varolan, ...ekler.map((x) => ({ ad: x.ad, adet: ek[x.urun_id] }))])
+  const bosu = (x: Tup) => x.adet - (pay[x.id] ?? 0) - x.emanet - x.arizali
+  // Bu siparişteki tüplere uyan depozitolar: aynı boy, varsa aynı cins (izomax, marin)
+  const uygun = depozitler.filter((x) => tupler.some((t) => tupBoyu(t.ad) === tupBoyu(x.ad) && tupCinsi(x.ad) === (depozitler.some((y) => tupBoyu(y.ad) === tupBoyu(t.ad) && tupCinsi(y.ad) === tupCinsi(t.ad)) ? tupCinsi(t.ad) : '')))
+  const yerVar = (x: Depozit) => { const b = tupBoyu(x.ad); return tupler.filter((t) => tupBoyu(t.ad) === b).reduce((t, y) => t + y.adet, 0) - varolan.filter((y) => tupBoyu(y.ad) === b).reduce((t, y) => t + y.adet, 0) - ekler.filter((y) => tupBoyu(y.ad) === b).reduce((t, y) => t + ek[y.urun_id], 0) }
+  const turler = ([['tup', 'Tüp depozitosu ekle'], ['dam', 'Damacana depozitosu ekle']] as const).map(([k, ad]) => ({ k, ad, l: uygun.filter((x) => (tupBoyu(x.ad) === 'DAM') === (k === 'dam')) })).filter((x) => x.l.length)
+  const turAc = (k: string, l: Depozit[]) => { setAcikTur((a) => ({ ...a, [k]: true })); if (l.length === 1 && !ek[l[0].urun_id] && yerVar(l[0]) > 0) setEk((e) => ({ ...e, [l[0].urun_id]: 1 })) }
   const yaz = (n: number) => String(yuvarla(n)).replace('.', ',')
   const bankaAd = (id: string) => poslar.find((p) => String(p.id) === id)?.ad ?? ''
 
@@ -53,8 +68,10 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     sb.from('siparis').select('belge_tipi').eq('id', s.id).single().then(({ data }) => setBelge(data?.belge_tipi ?? 'belgesiz'))
     sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
       const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
-      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), depozitli: 0, emanet: 0, arizali: 0 })))
+      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), emanet: 0, arizali: 0 })))
+      setVarolan(r.filter((x) => x.urun && !x.urun.bos_doner && depozitMi(x.urun.ad)).map((x) => ({ ad: x.urun!.ad, adet: Number(x.adet) })))
     })
+    sb.rpc('musteri_fiyatlari', { p_musteri: s.musteri_id }).then(({ data }) => setDepozitler(((data ?? []) as { urun_id: number; ad: string; fiyat: number }[]).filter((x) => depozitMi(x.ad)).map((x) => ({ urun_id: x.urun_id, ad: x.ad, fiyat: Number(x.fiyat) }))))
   }, [s.id, s.musteri_id])
 
   const ekleAc = () => {
@@ -75,7 +92,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   }
   const sil = () => { if (secili == null) return; setOdemeler((l) => l.filter((_, i) => i !== secili)); setSecili(null) }
 
-  const tupHatali = tupler.some((t) => t.adet - t.depozitli - t.emanet - t.arizali < 0)
+  const tupHatali = tupler.some((t) => bosu(t) < 0)
   const tamamla = async () => {
     setHata('')
     if (tupHatali) return setHata('Depozitli, emanet ve arızalı toplamı sipariş adedini geçemez.')
@@ -83,16 +100,16 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     if (!odemeler.length) {
       if (onceOdendi) tur = 'odendi'
       else if (!s.cari_verilir) return setHata('Bu müşteriye cari verilmez. Önce + ile ödeme ekleyin.')
-      else if (confirm(`Ödeme eklenmedi. ${tl(s.tutar)} müşterinin borcuna (cari) yazılsın mı?`)) tur = 'cari'
+      else if (confirm(`Ödeme eklenmedi. ${tl(tutar)} müşterinin borcuna (cari) yazılsın mı?`)) tur = 'cari'
       else return
     } else {
       if (durum.engel) return setHata(durum.engel)
       if (durum.uyari && !confirm(`DİKKAT: ${durum.uyari}\n\nTeslim onaylansın mı?`)) return
     }
     setBekle(true)
-    const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: x.adet - x.depozitli - x.emanet - x.arizali, depozitli: x.depozitli, emanet: x.emanet, arizali: x.arizali }))
-    const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(s.tutar)} ${tur === 'cari' ? 'cari' : 'önceden ödendi'}`}`
-    const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur }) }, ozet)
+    const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: bosu(x), depozitli: pay[x.id] ?? 0, emanet: x.emanet, arizali: x.arizali }))
+    const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(tutar)} ${tur === 'cari' ? 'cari' : 'önceden ödendi'}`}`
+    const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(ekler.length ? { depozito: ekler.map((x) => ({ urun_id: x.urun_id, adet: ek[x.urun_id] })) } : {}), ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur }) }, ozet)
     setBekle(false)
     if (r.durum === 'hata') setHata(r.hata); else bitti(r.durum === 'bekliyor')
   }
@@ -104,9 +121,9 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
 
   return (
     <div className="m-odeme" role="dialog" aria-label="Ödeme ve teslim">
-      <header><b>{s.musteri}</b><span>Sipariş Tutarı: {tl(s.tutar)}</span></header>
+      <header><b>{s.musteri}</b><span>Sipariş Tutarı: {tl(tutar)}</span></header>
       <div className="m-odeme-bilgi"><span>{BELGE[belge] ?? belge}</span><span className={s.cari_verilir ? 'verilir' : 'verilmez'}>{s.cari_verilir ? 'Cari Verilir' : 'Cari Verilmez'}</span></div>
-      {bakiye != null && <BakiyeSatiri bakiye={bakiye} tutar={Number(s.tutar)} />}
+      {bakiye != null && <BakiyeSatiri bakiye={yuvarla(bakiye + ekTutar)} tutar={tutar} />}
       <table className="m-odeme-tablo">
         <thead><tr><th>Ödeme</th><th>Banka</th><th>Vade</th><th>Açıklama</th><th>Tutar</th></tr></thead>
         <tbody>
@@ -125,15 +142,22 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         {odemeler.length > 0 && durum.uyari && <div className="m-uyari m-dikkat" role="alert">⚠ {durum.uyari}</div>}
         {odemeler.length > 0 && secili == null && <small style={{ textAlign: 'center', color: '#5B6472' }}>Silmek ya da düzeltmek için ödemeye dokunun.</small>}
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
+        {turler.length > 0 && (onceOdendi ? <small style={{ color: '#5B6472' }}>Önceden ödenmiş siparişe depozitoyu merkez ekler.</small> : <div className="m-depozit">
+          {turler.map(({ k, ad, l }) => acikTur[k] ? l.map((x) => {
+            const n = ek[x.urun_id] ?? 0, yaz = (v: number) => setEk((e) => ({ ...e, [x.urun_id]: v }))
+            return <div key={x.urun_id} className="m-depozit-satir"><span><b>{x.ad}</b><small>{tl(x.fiyat)}{n > 1 && ` × ${n} = ${tl(x.fiyat * n)}`}</small></span>
+              <button disabled={!n || bekle} aria-label={`${x.ad} azalt`} onClick={() => yaz(n - 1)}>−</button><b className="adet">{n}</b><button disabled={yerVar(x) <= 0 || bekle} aria-label={`${x.ad} artır`} onClick={() => yaz(n + 1)}>+</button></div>
+          }) : <button key={k} className="m-depozit-ekle" disabled={bekle || l.every((x) => yerVar(x) <= 0)} onClick={() => turAc(k, l)}>+ {ad}</button>)}
+        </div>)}
         {tupler.length > 0 && (
           <div className="m-odeme-tup">
             <b>Müşteriden ne alındı?</b>
             <table>
               <thead><tr><th>Ürün</th><th>Boş</th><th>Depozitli</th><th>Emanet</th><th>Arızalı</th></tr></thead>
               <tbody>{tupler.map((x, i) => {
-                const bos = x.adet - x.depozitli - x.emanet - x.arizali
+                const bos = bosu(x)
                 return <tr key={x.id}><td>{x.adet} × {x.ad}</td><td><b style={{ color: bos < 0 ? '#B91C1C' : undefined }}>{bos}</b></td>
-                  {(['depozitli', 'emanet', 'arizali'] as const).map((k) => <td key={k}><input inputMode="numeric" aria-label={`${x.ad} ${k}`} value={x[k] || ''} placeholder="0" onChange={(e) => { const v = Math.max(0, parseInt(e.target.value) || 0); setTupler((l) => l.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }} /></td>)}</tr>
+                  <td><b>{pay[x.id] ?? 0}</b></td>{(['emanet', 'arizali'] as const).map((k) => <td key={k}><input inputMode="numeric" aria-label={`${x.ad} ${k}`} value={x[k] || ''} placeholder="0" onChange={(e) => { const v = Math.max(0, parseInt(e.target.value) || 0); setTupler((l) => l.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }} /></td>)}</tr>
               })}</tbody>
             </table>
             <small>Hepsi boş alındıysa dokunmayın.</small>

@@ -2,6 +2,7 @@ import Tel from '../components/Tel'
 import { molada, useMolalar } from '../lib/mola'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import { depozitDagit, depozitMi } from '../lib/depozit'
 import { odemeDurumu } from '../lib/teslimKural'
 import { sayiOku, tl, saat, beklemeBasi, bugunMu, dakikaGecti, sureYaz, tarih, bekleRengi, hataMetni } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
@@ -181,7 +182,9 @@ export function TeslimPencere({ s, poslar, kapat, bitti }: { s: S; poslar: { id:
   useEffect(() => {
     sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
       const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
-      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), depozitli: 0, emanet: 0, arizali: 0 })))
+      const t = r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet) }))
+      const pay = depozitDagit(t, r.filter((x) => x.urun && !x.urun.bos_doner && depozitMi(x.urun.ad)).map((x) => ({ ad: x.urun!.ad, adet: Number(x.adet) })))
+      setTupler(t.map((x) => ({ ...x, depozitli: pay[x.id] ?? 0, emanet: 0, arizali: 0 })))
     })
   }, [s.id])
   const tupHatali = tupler.some((t) => t.adet - t.depozitli - t.emanet - t.arizali < 0)

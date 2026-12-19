@@ -75,9 +75,18 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   useEffect(() => setUrunAra(null), [musteri?.id])
   // Sepeti dolu kutuda başka müşteri açmak girilenleri sileceği için sorulur
   const ac = (id: number) => { if (!musteri || !s.satirlar.length || confirm('Bu kutudaki sipariş silinip seçtiğiniz müşteri açılsın mı?')) void s.musteriAc(id) }
+  const [yaziyor, setYaziyor] = useState(false)
+  const aktifSon = useRef(aktif); aktifSon.current = aktif
+  useEffect(() => setYaziyor(false), [musteri])
+  // Müşteri açıkken arama satırında numarası ve adı durur; yazmaya başlayınca yeni arama olur
+  const telGoster = !!musteri && !yaziyor
+  useEffect(() => { // açılan müşterinin numarası seçili durur, yeni numara yazınca üstüne yazılır
+    const k = s.aramaRef.current
+    if (telGoster && k && aktifSon.current && (k === document.activeElement || document.activeElement === document.body)) { k.focus(); k.select() }
+  }, [musteri, telGoster, s.aramaRef])
   const aramaTusu = (e: React.KeyboardEvent) => {
     const n = s.sonuclar.length
-    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (n) ac(s.sonuclar[vurgu]?.id ?? s.sonuclar[0].id); else if (!musteri || !s.satirlar.length) void s.hemenAra() }
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (n) ac(s.sonuclar[vurgu]?.id ?? s.sonuclar[0].id); else if (!musteri || (yaziyor && !s.satirlar.length)) void s.hemenAra() }
     else if (n && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setVurgu((v) => (v + (e.key === 'ArrowDown' ? 1 : n - 1)) % n) }
     else if (n && e.key === 'Escape') { e.stopPropagation(); s.aramayiKapat() }
   }
@@ -111,9 +120,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <div className="k-satir">
             <label>MÜŞTERİ ARA <kbd>F2</kbd></label>
             <div className="k-ic" style={{ position: 'relative' }}>
-              <input ref={s.aramaRef} autoFocus className="k-kutu" value={s.arama} onChange={(e) => { s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
-              {s.arama.trim() && <span className="k-tur">{telefonMu(s.arama) ? '📞 Telefon' : '👤 İsim'}</span>}
-              <button className="k-btn beyaz" onClick={() => { if (!musteri || !s.satirlar.length) void s.hemenAra(); s.aramaRef.current?.focus() }}>{s.araniyor ? '…' : 'BUL'}</button>
+              <input ref={s.aramaRef} autoFocus className={`k-kutu ${telGoster ? 'k-ara-tel' : ''}`} value={telGoster ? telefonlar[0]?.numara ?? '' : s.arama} onFocus={(e) => e.target.select()} onMouseDown={(e) => { if (telGoster) { e.preventDefault(); e.currentTarget.focus(); e.currentTarget.select() } }} onBlur={(e) => { if (musteri && !e.target.value.trim()) setYaziyor(false) }} onChange={(e) => { setYaziyor(true); s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
+              {telGoster ? <b className="k-ara-ad">{adSoyad(musteri!)}</b> : s.araniyor && <span className="k-tur">Aranıyor…</span>}
               {s.sonuclar.length > 0 && (
                 <div className="k-sonuclar">
                   {s.sonuclar.map((r, i) => (

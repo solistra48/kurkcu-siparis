@@ -312,3 +312,4 @@ kbd { display: inline-block; font: 700 10px/1 Arial, sans-serif; padding: 2px 3p
 @media (min-width: 1100px) and (max-width: 1320px) { .k-cubuk kbd { border: 0; padding: 0; font-size: 9px; } }
 .k-toplam { align-items: center; }
 small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309; }
+.k-ic .k-ara-tel { flex: 0 0 165px; width: 165px; font-weight: 700; } .k-ara-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; background: #E8F5EC; color: #14532D; border-radius: 5px; padding: 4px 12px; }
