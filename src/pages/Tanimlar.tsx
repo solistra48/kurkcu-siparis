@@ -547,11 +547,69 @@ function TopluKullanici({ pl, alinmis, bitti }: { pl: Pl[]; alinmis: string[]; b
 }
 const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
 
+// Plasiyer yetkisiyle açılan kişinin plasiyer kaydı da kendiliğinden açılır; adı listede varsa o kayda bağlanır
+function YeniKullanici({ pl, liste, bitti }: { pl: Pl[]; liste: Kisi[]; bitti: (t: 'yesil' | 'kirmizi', m: string) => void }) {
+  const BOS = { ad: '', kullanici: '', sifre: '', rol: 'plasiyer', depo: '' as number | '' }
+  const [y, setY] = useState(BOS)
+  const [elle, setElle] = useState(false) // kullanıcı adını kendisi yazdı
+  const [depolar, setDepolar] = useState<Dp[]>([])
+  const [hata, setHata] = useState('')
+  const [mesgul, setMesgul] = useState(false)
+  useEffect(() => { sb.from('depo').select('*').eq('aktif', true).neq('tur', 'arac').order('ad').then(({ data }) => setDepolar((data ?? []) as Dp[])) }, [])
+  const sade = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR')
+  const ad = y.ad.trim().replace(/\s+/g, ' ')
+  const bos = pl.filter((p) => !liste.some((k) => k.plasiyer_id === p.id)) // girişi olmayan plasiyerler
+  const ayni = pl.find((p) => sade(p.ad) === sade(ad))
+  const benzer = y.rol === 'plasiyer' && !ayni && ad.length > 2 ? bos.find((p) => sade(p.ad).split(' ')[0] === sade(ad).split(' ')[0]) : undefined
+  const adYaz = (v: string) => { setHata(''); const p = pl.find((x) => sade(x.ad) === sade(v)); setY((o) => ({ ...o, ad: v, kullanici: elle ? o.kullanici : v.trim() ? sadeAd(v) : '', depo: p?.depo_id ?? o.depo })) }
+  const olustur = async () => {
+    setHata('')
+    if (ad.length < 2) return setHata('Ad soyad yazın.')
+    if (y.kullanici.length < 2) return setHata('Kullanıcı adı yazın.')
+    if (liste.some((k) => k.kullanici === y.kullanici)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var, değiştirin.`)
+    if (y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
+    const plasiyer = y.rol === 'plasiyer'
+    if (plasiyer && !y.depo) return setHata('Hangi depodan ürün alacağını seçin.')
+    if (plasiyer && ayni && !bos.includes(ayni)) return setHata(`${ayni.ad} için zaten kullanıcı var.`)
+    setMesgul(true)
+    let id = plasiyer ? ayni?.id ?? null : null, yeniAcildi = false
+    try {
+      if (plasiyer && !id) {
+        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: y.depo }).select('id').single()
+        if (error) throw error
+        id = data.id; yeniAcildi = true
+      }
+      await personelIslem({ islem: 'ekle', ad, kullanici: y.kullanici, sifre: y.sifre, rol: y.rol, plasiyer_id: id })
+      if (ayni && plasiyer && ayni.depo_id !== y.depo) { const { error } = await sb.from('plasiyer').update({ depo_id: y.depo }).eq('id', ayni.id); if (error) throw error }
+      setY(BOS); setElle(false)
+      bitti('yesil', `${ad} eklendi. Giriş adı: ${y.kullanici}`)
+    } catch (e) {
+      if (yeniAcildi) await sb.from('plasiyer').delete().eq('id', id!) // kullanıcı açılamadıysa yarım kayıt kalmasın
+      setHata(hataMetni(e))
+    }
+    setMesgul(false)
+  }
+  return (
+    <div className="kart" style={{ maxWidth: 640 }}>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Yeni kullanıcı</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <label className="alan">Ad soyad<input className="giris-kutu" value={y.ad} onChange={(e) => adYaz(e.target.value)} /></label>
+        <label className="alan">Kullanıcı adı (girişte yazılacak)<input className="giris-kutu" value={y.kullanici} onChange={(e) => { setElle(true); setY({ ...y, kullanici: sadeKullanici(e.target.value) }) }} placeholder="örn. hasan" /></label>
+        <label className="alan">Şifre<input className="giris-kutu" type="text" autoComplete="off" value={y.sifre} onChange={(e) => setY({ ...y, sifre: e.target.value })} placeholder="en az 6 karakter" /></label>
+        <label className="alan">Yetki<select className="giris-kutu" value={y.rol} onChange={(e) => setY({ ...y, rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
+        {y.rol === 'plasiyer' && <label className="alan">Deposu<select className="giris-kutu" value={y.depo} onChange={(e) => { setHata(''); setY({ ...y, depo: Number(e.target.value) || '' }) }}><option value="">Seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
+      </div>
+      {benzer && <div className="uyari">Plasiyer listesinde <b>{benzer.ad}</b> var ve girişi yok. Aynı kişiyse <button className="dugme" style={{ padding: '3px 10px' }} onClick={() => adYaz(benzer.ad)}>{benzer.ad} olarak aç</button> Değilse devam edin.</div>}
+      {hata && <div className="uyari kirmizi">{hata}</div>}
+      <button className="dugme ana" style={{ alignSelf: 'flex-start' }} disabled={mesgul} onClick={olustur}>{mesgul ? 'Oluşturuluyor…' : 'Kullanıcıyı oluştur'}</button>
+    </div>
+  )
+}
+
 function Personeller() {
   const [liste, setListe] = useState<Kisi[] | null>(null)
   const [pl, setPl] = useState<Pl[]>([])
   const [mesaj, setMesaj] = useState<{ t: 'yesil' | 'kirmizi'; m: string } | null>(null)
-  const [yeni, setYeni] = useState({ ad: '', kullanici: '', sifre: '', rol: 'plasiyer', plasiyer_id: '' as number | '' })
   const yukle = useCallback(() => {
     personelIslem({ islem: 'liste' }).then((d) => setListe(d as Kisi[]), (e) => { setMesaj({ t: 'kirmizi', m: hataMetni(e) }); setListe([]) })
     sb.from('plasiyer').select('*').eq('aktif', true).order('ad').then(({ data }) => setPl((data ?? []) as Pl[]))
@@ -584,21 +642,9 @@ function Personeller() {
         )}
         <small className="soluk">Ayrılan kişiyi "Aktif" kutusunu kaldırarak kapatın; kayıtları silinmez, sadece giriş yapamaz. Plasiyer yetkisindeki kullanıcı sadece telefon ekranlarını ve kendi siparişlerini görür.</small>
       </div>
-      <DepoSecimi />
+      <DepoSecimi key={pl.map((p) => `${p.id}-${p.depo_id}`).join()} />
       {liste && <TopluKullanici pl={pl.filter((p) => p.tur !== 'arac' && !liste.some((k) => k.plasiyer_id === p.id))} alinmis={liste.map((k) => k.kullanici)} bitti={(t, m) => { setMesaj({ t, m }); yukle() }} />}
-      <div className="kart" style={{ maxWidth: 640 }}>
-        <h2 style={{ fontSize: 16, margin: 0 }}>Yeni kullanıcı</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <label className="alan">Ad soyad<input className="giris-kutu" value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} /></label>
-          <label className="alan">Kullanıcı adı (girişte yazılacak)<input className="giris-kutu" value={yeni.kullanici} onChange={(e) => setYeni({ ...yeni, kullanici: e.target.value })} placeholder="örn. hasan" /></label>
-          <label className="alan">Şifre<input className="giris-kutu" type="text" value={yeni.sifre} onChange={(e) => setYeni({ ...yeni, sifre: e.target.value })} placeholder="en az 6 karakter" /></label>
-          <label className="alan">Yetki<select className="giris-kutu" value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
-          {yeni.rol === 'plasiyer' && <label className="alan">Hangi plasiyer?<select className="giris-kutu" value={yeni.plasiyer_id} onChange={(e) => setYeni({ ...yeni, plasiyer_id: Number(e.target.value) || '' })}><option value="">Seçin</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
-        </div>
-        <button className="dugme ana" style={{ alignSelf: 'flex-start' }} onClick={async () => {
-          if (await yap({ islem: 'ekle', ...yeni }, `${yeni.ad} eklendi. Kullanıcı adı: ${yeni.kullanici}`)) setYeni({ ad: '', kullanici: '', sifre: '', rol: 'plasiyer', plasiyer_id: '' })
-        }}>Kullanıcıyı oluştur</button>
-      </div>
+      {liste && <YeniKullanici pl={pl} liste={liste} bitti={(t, m) => { setMesaj({ t, m }); yukle(); scrollTo({ top: 0, behavior: 'smooth' }) }} />}
     </>
   )
 }
