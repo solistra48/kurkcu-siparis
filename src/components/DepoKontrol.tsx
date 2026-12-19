@@ -35,7 +35,7 @@ export function kontrolSonucu(satirlar: Kontrol[]) {
 }
 
 // Hesap al penceresi: MAVA eklentisindeki oklu düzen, ürünler alt alta; boşu dönen tüplerin dolu + boş toplamı ayrı tabloda
-const KASA_SIRA = ['Şiş.', 'Uzun', '2', '24', '45', 'PR', '12 İZO', '24 PRO', '2 Marin', 'DAM']
+const KASA_SIRA = ['Şiş.', 'Uzun', '2', '24', '45', 'PR', '12 İZO', '24 PRO', 'DAM']
 const Say = ({ n, renk }: { n: number | null; renk?: string }) => <td className={n ? renk : 'sifir'}>{n ?? '—'}</td>
 const Ok = () => <td className="ok" aria-hidden="true">⟶</td>
 const FarkN = ({ o, b }: { o: number | null; b: number | null }) => { const f = b == null || o == null ? null : b - o; return <td className={`fark ${f == null ? 'sifir' : !f ? 'tam' : f < 0 ? 'eksik' : 'fazla'}`}>{f == null ? '—' : f > 0 ? `+${f}` : f < 0 ? `−${-f}` : 0}</td> }
@@ -43,7 +43,7 @@ export type OkluUrun = { id: number; ad: string; tup: boolean }
 // Sayım gelmeden de sistemdeki rakamlar görünür; her akşam sayılan ürünler (standart) hareketi olmasa da listelenir
 export function DepoOklu({ satirlar, standart, kisi, gun, geldi }: { satirlar: Kontrol[]; standart: OkluUrun[]; kisi: string; gun: string; geldi: boolean }) {
   const bos = (u: OkluUrun): Kontrol => ({ depo_id: 0, urun_id: u.id, urun: u.ad, tup: u.tup, devir_gun: null, onceki_dolu: null, onceki_bos: null, giren_dolu: 0, cikan_dolu: 0, giren_bos: 0, cikan_bos: 0, satis: 0, bos_alinan: 0, depozitli: 0, emanet: 0, emanet_iade: 0, arizali: 0, olmali_dolu: null, olmali_bos: null, beyan_dolu: null, beyan_bos: null })
-  const yer = (x: Kontrol) => { const i = x.tup ? KASA_SIRA.indexOf(kisaAd(x.urun)) : 50; return i < 0 ? 40 : i }
+  const yer = (x: Kontrol) => { if (!x.tup) return 50; const i = KASA_SIRA.indexOf(kisaAd(x.urun)); return i < 0 ? 60 : i }
   const hareketli = (x: Kontrol) => !!(x.onceki_dolu || x.giren_dolu || x.cikan_dolu || x.satis || x.arizali || x.olmali_dolu)
   const hepsi = [...satirlar, ...standart.filter((u) => !satirlar.some((x) => x.urun_id === u.id)).map(bos)].sort((a, b) => yer(a) - yer(b) || a.urun_id - b.urun_id)
   const l = geldi ? hepsi.filter((x) => x.beyan_dolu != null) : hepsi.filter((x) => hareketli(x) || standart.some((u) => u.id === x.urun_id))

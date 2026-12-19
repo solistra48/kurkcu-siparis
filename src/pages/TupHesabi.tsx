@@ -8,7 +8,7 @@ import './klasik.css'
 import './tupHesabi.css'
 
 // Dolu-Boş Excel'indeki günlük düzen: devir, dolum, depolardaki dolular, satış, boşlar, genel kontrol; en altta toplam fark
-const TURLER = ['2', '2 Marin', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', 'DAM'] as const
+const TURLER = ['2', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', '2 Marin', 'DAM'] as const
 const TUR_AD: Record<string, string> = { 2: '2 KG', '2 Marin': '2 MARİN', Uzun: '12 UZUN', '12 İZO': '12 İZOMAX', 'Şiş.': '12 ŞİŞMAN', 24: '24 KG', '24 PRO': '24 PROMAX', 45: '45 SANAYİ', PR: '45 PROPAN', DAM: 'DAMACANA' }
 const BOYLAR = ['2', '12', '24', '45', 'DAM'] as const
 const BOY_AD: Record<string, string> = { 2: '2 KG', 12: '12 KG', 24: '24 KG', 45: '45 KG', DAM: 'DAMACANA' }

@@ -21,5 +21,5 @@ export function boy(ad: string) {
   return m ? m[1] : 'Diğer'
 }
 const SIRA = ['2', '2 Marin', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', 'DAM']
-// Depo uygulamasındaki ürün sırası; diğer ürünler sonda
-export const tupSira = (ad: string) => { const i = SIRA.indexOf(kisaAd(ad)); return i < 0 ? 99 : i }
+// Depo uygulamasındaki ürün sırası; sonra diğer ürünler, en altta marin tüp
+export const tupSira = (ad: string) => { const k = kisaAd(ad), i = SIRA.indexOf(k); return k === '2 Marin' ? 999 : i < 0 ? 99 : i }

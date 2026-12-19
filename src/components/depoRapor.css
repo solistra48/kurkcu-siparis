@@ -96,3 +96,11 @@
 .ds .dy-not { margin: 10px 0 0; white-space: pre-wrap; }
 .dy-depo { display: block; width: 100%; max-width: 650px; margin: 0 auto 16px; border: 1px solid #ccd6df; border-radius: 10px; padding: 12px; font: inherit; font-size: 16px; background: #fff; color: #233548; }
 .ds-kart th + th, .ds-kart td + td { width: 64px; }
+/* Ofiste dolu ve boş yan yana */
+.ds .ds-ikili th, .ds .ds-ikili td { width: 110px; text-align: center; vertical-align: top; }
+.ds .ds-ikili th:first-child, .ds .ds-ikili td:first-child { width: auto; text-align: left; font-size: 14px; font-weight: 600; vertical-align: middle; color: #233548; }
+.ds .ds-ikili th { font-size: 14px; font-weight: 700; color: #233548; }
+.ds .ds-ikili td:last-child { color: #233548; }
+.ds .ds-ikili input[type=text] { width: 95px; margin: 0 auto; padding: 9px; text-align: center; }
+.ds-ikili input.kayitli { background: #edf6f1; } .ds-ikili input.yanlis { border-color: #a93b32; background: #ffe8e6; }
+.ds .ds-ikili .yok { color: #94a3b8; vertical-align: middle; } .ds-ikili small { font-weight: 400; color: #718096; padding-top: 3px; }
