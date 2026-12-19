@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         bildirimKanallari();
+        registerPlugin(CepAramaPlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15 sayfayı durum çubuğunun altına kadar uzatıyor; geri tuşu saat/bildirim
         // simgelerinin altında kalıp dokunuşu kaçırıyordu. Sayfayı çubukların arasına sığdır.

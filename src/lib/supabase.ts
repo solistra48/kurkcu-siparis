@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 
 // Herkese açık (publishable) anahtar: veriler giriş ve satır güvenliği (RLS) ile korunur.
 export const SUPABASE_URL = 'https://cmxqrhcakbifevavgtff.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_S7hj2Kn-cWeyszRfVOB5jQ_Ddtzr3bb'
+export const SUPABASE_KEY = 'sb_publishable_S7hj2Kn-cWeyszRfVOB5jQ_Ddtzr3bb'
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true },

@@ -1,0 +1,50 @@
+import { useCallback, useEffect, useState } from 'react'
+import { CepArama, hattiBagla, type HatDurumu } from '../lib/cepHat'
+import { hataMetni } from '../lib/format'
+import { hataKaydet } from '../lib/supabase'
+
+const SONUC: Record<string, string> = { tamam: 'programa gönderildi', tekrar: 'programa gönderildi', 'internet-yok': 'gönderilemedi, internet yoktu', taninmadi: 'gönderilemedi, kapatıp yeniden açın' }
+
+// Bu telefona gelen arama bilgisayardaki programda müşteriyi açar
+export default function GelenAramaPencere({ kapat }: { kapat: () => void }) {
+  const [d, setD] = useState<HatDurumu | null>(null)
+  const [bekle, setBekle] = useState(false)
+  const [hata, setHata] = useState('')
+  const yenile = useCallback(() => { CepArama.durum().then(setD).catch((e) => { hataKaydet(e); setHata(hataMetni(e)) }) }, [])
+  useEffect(() => { // izin ya da pil penceresinden dönünce durum yenilenir
+    yenile()
+    const f = () => { if (document.visibilityState === 'visible') yenile() }
+    document.addEventListener('visibilitychange', f); addEventListener('focus', f)
+    return () => { document.removeEventListener('visibilitychange', f); removeEventListener('focus', f) }
+  }, [yenile])
+  const yap = async (is: () => Promise<HatDurumu | null>) => {
+    setBekle(true); setHata('')
+    try { const y = await is(); if (y) setD(y) } catch (e) { hataKaydet(e); setHata(hataMetni(e)) }
+    setBekle(false)
+  }
+  const ac = () => yap(async () => {
+    const i = await CepArama.izinIste()
+    if (!i.izin) { setHata('Telefon ve arama kaydı izni verilmedi. "Ayarları aç"a basın, İzinler bölümünden ikisine de izin verin.'); return i }
+    const y = await hattiBagla(i.telefon)
+    if (!y.pil) await CepArama.pilIste()
+    return y
+  })
+  const [zaman, sonuc] = d?.son ? d.son.split('|') : []
+  return (
+    <div className="m-perde" onClick={kapat}>
+      <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Gelen arama">
+        <b style={{ fontSize: 18 }}>Gelen arama</b>
+        <div>Bu telefon çalınca arayan müşteri bilgisayardaki programda açılır. Yalnız sipariş alınan telefonda açın: bu telefonu arayan <b>her numara</b> programa düşer.</div>
+        {d?.acik && d.izin && <div className="m-uyari yesil">Açık{zaman ? ` · son arama ${new Date(Number(zaman)).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, ${SONUC[sonuc] ?? `gönderilemedi (${sonuc})`}` : ' · henüz arama gelmedi'}</div>}
+        {d?.acik && !d.izin && <div className="m-uyari kirmizi">Telefon izni kapatılmış, aramalar programa gitmiyor.</div>}
+        {d?.acik && !d.pil && <div className="m-uyari kirmizi">Pil tasarrufu uygulamayı uyutabilir, aramalar gelmeyebilir.</div>}
+        {hata && <div className="m-uyari kirmizi">{hata}</div>}
+        {d && (!d.acik || !d.izin) && <button className="m-dugme-buyuk" disabled={bekle} onClick={ac}>{bekle ? 'Bekleyin…' : 'Bu telefonda aç'}</button>}
+        {d?.acik && !d.pil && <button className="m-dugme-buyuk" disabled={bekle} onClick={() => yap(() => CepArama.pilIste())}>Pil tasarrufundan çıkar</button>}
+        {d && !d.izin && hata && <button className="m-dugme-ince" onClick={() => void CepArama.ayarlariAc()}>Ayarları aç</button>}
+        {d?.acik && <button className="m-dugme-ince" disabled={bekle} onClick={() => yap(() => CepArama.kapat())}>Bu telefonda kapat</button>}
+        <button className="m-dugme-ince" onClick={kapat}>Geri</button>
+      </div>
+    </div>
+  )
+}

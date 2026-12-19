@@ -1,0 +1,76 @@
+package com.kurkcu.ticaret;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+@CapacitorPlugin(
+    name = "CepArama",
+    permissions = { @Permission(alias = "arama", strings = { Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG }) }
+)
+public class CepAramaPlugin extends Plugin {
+    private boolean pilSerbest() {
+        PowerManager p = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        return p.isIgnoringBatteryOptimizations(getContext().getPackageName());
+    }
+
+    private JSObject bilgi() {
+        JSObject o = new JSObject();
+        o.put("acik", CepHat.ayar(getContext()) != null);
+        o.put("izin", getPermissionState("arama") == PermissionState.GRANTED);
+        o.put("pil", pilSerbest());
+        o.put("son", CepHat.son(getContext()));
+        o.put("telefon", CepHat.telefonAdi());
+        return o;
+    }
+
+    @PluginMethod
+    public void durum(PluginCall c) { c.resolve(bilgi()); }
+
+    @PluginMethod
+    public void izinIste(PluginCall c) {
+        if (getPermissionState("arama") == PermissionState.GRANTED) c.resolve(bilgi());
+        else requestPermissionForAlias("arama", c, "izinSonuc");
+    }
+
+    @PermissionCallback
+    private void izinSonuc(PluginCall c) { c.resolve(bilgi()); }
+
+    @PluginMethod
+    public void ac(PluginCall c) {
+        String adres = c.getString("adres"), acik = c.getString("acik"), anahtar = c.getString("anahtar");
+        if (adres == null || !adres.startsWith("https://") || acik == null || anahtar == null) { c.reject("Eksik bilgi"); return; }
+        try { CepHat.kaydet(getContext(), adres, acik, anahtar); c.resolve(bilgi()); } catch (Exception e) { c.reject("Telefona kaydedilemedi"); }
+    }
+
+    @PluginMethod
+    public void kapat(PluginCall c) { CepHat.sil(getContext()); c.resolve(bilgi()); }
+
+    // Pil tasarrufu uygulamayı uyutmasın: Android'in kendi onay penceresi açılır
+    @SuppressLint("BatteryLife")
+    @PluginMethod
+    public void pilIste(PluginCall c) {
+        try {
+            if (!pilSerbest()) getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName())));
+            c.resolve(bilgi());
+        } catch (Exception e) { c.reject("Pil ayarı açılamadı"); }
+    }
+
+    @PluginMethod
+    public void ayarlariAc(PluginCall c) {
+        getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName())));
+        c.resolve();
+    }
+}

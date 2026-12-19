@@ -13,6 +13,8 @@ import { usePushBildirim } from '../lib/push'
 import Bekleyenler from './Bekleyenler'
 import { useIsler } from '../lib/gonder'
 import TahsilatListesi from './TahsilatListesi'
+import GelenAramaPencere from './GelenArama'
+import { aramaEklentisiVar } from '../lib/cepHat'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
@@ -69,6 +71,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
 
   const bekleyen = useIsler().isler.length
   const [sorunAcik, setSorunAcik] = useState(false)
+  const [aramaAcik, setAramaAcik] = useState(false)
   useYeniKayitUyarisi(plasiyer)
   usePushBildirim(plasiyer, () => ac('gelen'))
   const { izin, iste } = useBildirimIzni()
@@ -98,9 +101,11 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
+          {!plasiyerMi && aramaEklentisiVar() && <button onClick={() => setAramaAcik(true)}>Gelen arama</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <button onClick={() => (!bekleyen || confirm(`${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?`)) && sb.auth.signOut()}>Çıkış</button>
         </div>
+        {aramaAcik && <GelenAramaPencere kapat={() => setAramaAcik(false)} />}
         {sorunAcik && <MobilSorun kapat={() => setSorunAcik(false)} />}
       </div>
     )

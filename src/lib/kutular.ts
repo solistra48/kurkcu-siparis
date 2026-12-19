@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb, hataKaydet } from './supabase'
 import { aramaDinle } from './arama'
+import { cepHatDinle } from './cepHat'
 import { yenilemeyiDurdur } from './guncelleme'
 import type { Taslak } from './useSiparis'
 
@@ -35,8 +36,9 @@ export function useKutular(uid: string | null, ekranda: boolean) {
   const ekrandaRef = useRef(ekranda)
   useEffect(() => { ekrandaRef.current = ekranda }, [ekranda])
 
-  const aramaGeldi = useCallback((no: string, kaynak: string) => {
-    aramayiYaz(no, kaynak)
+  // yaz=false: aramayı telefondaki uygulama zaten kaydetti
+  const aramaGeldi = useCallback((no: string, kaynak: string, yaz = true) => {
+    if (yaz) aramayiYaz(no, kaynak)
     setDurum((d) => {
       // Aynı müşteri kutusu dururken tekrar aradı: yeni kutu açma, kutuyu yeniden dikkat çekici yap
       const var_ = d.liste.find((k) => ayniNo(k.no, no))
@@ -108,6 +110,9 @@ export function useKutular(uid: string | null, ekranda: boolean) {
     }
     return aramaDinle(aramaGeldi)
   }, [uid, aramaGeldi])
+
+  // Cebe gelen arama: telefondaki uygulama kaydeder, burada kutu açılır. Birden çok sekmede yalnız kutuları yöneten sekme açar.
+  useEffect(() => (uid && sahip ? cepHatDinle((no) => aramaGeldi(no, 'cep', false)) : undefined), [uid, sahip, aramaGeldi])
 
   // Sayfaya girilince ekrandaki kutu görülmüş sayılır
   useEffect(() => { if (ekranda) setDurum((d) => (d.liste.some((k) => k.id === d.aktif && !k.goruldu) ? { ...d, liste: d.liste.map((k) => (k.id === d.aktif ? { ...k, goruldu: true } : k)) } : d)) }, [ekranda, aktif])

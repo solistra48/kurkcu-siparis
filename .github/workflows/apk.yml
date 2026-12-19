@@ -30,6 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: KurkcuTicaret-apk, path: KurkcuTicaret.apk }
       - name: İndirme bağlantısına koy
+        if: github.ref == 'refs/heads/main' # taslakta yalnız derlenir
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk

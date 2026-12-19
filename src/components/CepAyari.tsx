@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { hataMetni, telefonYaz } from '../lib/format'
 import { hataKaydet } from '../lib/supabase'
 import { YEREL, cepAdresi, cepAdresiGetir, cepAdresiKaydet, cepPenceresi, ceptenAra } from '../lib/cep'
+import CepHatlari from './CepHatlari'
 
 export default function CepAyari() {
   const [adres, setAdres] = useState(cepAdresi)
@@ -16,9 +17,10 @@ export default function CepAyari() {
   }
   const sonuc = (acildi: boolean, sonra: string) => setMesaj(acildi ? ['', sonra] : ['kirmizi', 'Tarayıcı küçük pencereyi engelledi. Adres çubuğunun altındaki uyarıdan bu siteye izin verin.'])
   const tel = telefonYaz(no).replace(/\D/g, '')
-  return (
+  return (<>
+    <CepHatlari />
     <div className="kart" style={{ maxWidth: 620 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Cep telefonu ayarı</h2>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Programdan cep ile aramak</h2>
       <p className="soluk" style={{ margin: 0 }}>Numaraların yanındaki telefon işaretine basınca bu telefon arar. Telefonda "Arayan Numara" uygulaması açık olmalı, bilgisayarla aynı Wi-Fi'de olmalı.</p>
       <label className="alan">Telefonun adresi (uygulamanın ekranında yazar)
         <span style={{ display: 'flex', gap: 8 }}><input className="giris-kutu" style={{ flex: 1 }} placeholder="192.168.1.50" value={adres} onChange={(e) => { setAdres(e.target.value); setMesaj(null) }} onKeyDown={(e) => e.key === 'Enter' && void kaydet()} />
@@ -32,5 +34,5 @@ export default function CepAyari() {
       {kayitli && <p className="soluk kucuk" style={{ margin: 0 }}>Küçük pencerede yazan: <b>tanimsiz-bilgisayar</b> telefon bu bilgisayarı tanımadı, bir daha deneyin · <b>kapali</b> uygulamada "Bilgisayardan arama" açılmalı · <b>izin-yok</b> uygulamada "İzinleri ver"e basılmalı · <b>servis-yok</b> uygulamayı açın</p>}
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
     </div>
-  )
+  </>)
 }
