@@ -205,7 +205,8 @@ function OzetPencere({ sekiller, tip, yapan, sec }: { sekiller: T[]; tip: string
   )
 }
 
-type Satir = { no: number; yontem: string; tutar: string; pos: string; vade: string; aciklama: string }
+type Satir = { no: number; yontem: string; tutar: string; pos: string; vade: string; aciklama: string; siparis?: string }
+type Acik = { id: number; kalan: number; teslim_zamani: string; fis_no?: number }
 let satirNo = 0
 const bosSatir = (): Satir => ({ no: ++satirNo, yontem: 'nakit', tutar: '', pos: '', vade: '', aciklama: '' })
 type Bulunan = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }
@@ -216,6 +217,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
   const [sonuc, setSonuc] = useState<Bulunan[] | null>(null)
   const [musteri, setMusteri] = useState<{ id: number; ad: string } | null>(t?.musteri_id ? { id: t.musteri_id, ad: adSoyad(t.musteri ?? {}) } : null)
   const [bakiye, setBakiye] = useState<number | null>(null)
+  const [acikSiparis, setAcikSiparis] = useState<Acik[]>([]) // indirim yapılabilecek, parası tam alınmamış son siparişler
   const [gun, setGun] = useState(t ? gunu(t.zaman) : bugun())
   const [yapan, setYapan] = useState(String(t?.plasiyer_id ?? ''))
   const [satirlar, setSatirlar] = useState<Satir[]>(() => [t ? { no: ++satirNo, yontem: t.yontem, tutar: String(Number(t.tutar)).replace('.', ','), pos: String(t.pos_id ?? ''), vade: t.vade ?? '', aciklama: t.aciklama ?? '' } : bosSatir()])
@@ -234,12 +236,19 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
   }, [q, musteri])
   const musteriId = musteri?.id
   useEffect(() => {
-    setBakiye(null)
+    setBakiye(null); setAcikSiparis([])
     if (!musteriId) return
     let iptal = false
+    sb.from('siparis_veresiye').select('id, kalan, teslim_zamani').eq('musteri_id', musteriId).order('teslim_zamani', { ascending: false }).limit(8).then(async ({ data }) => {
+      if (!data?.length) return
+      const { data: f } = await sb.from('siparis').select('id, fis_no').in('id', data.map((x) => x.id))
+      if (!iptal) setAcikSiparis((data as Acik[]).map((x) => ({ ...x, fis_no: f?.find((y) => y.id === x.id)?.fis_no })))
+    })
     sb.rpc('musteri_bakiye', { p_musteri: musteriId }).then(({ data, error }) => { if (!iptal && !error) setBakiye(Number(data)) })
     return () => { iptal = true }
   }, [musteriId])
+  // İndirim, bugün teslim edilmiş siparişe yazılırsa Günlük Kasa'da veresiye görünmez
+  const indirimYeri = (s: Satir) => s.siparis ?? String(acikSiparis.find((x) => gunu(x.teslim_zamani) === gun)?.id ?? '')
   const yaz = (no: number, a: Partial<Satir>) => setSatirlar((l) => l.map((x) => (x.no === no ? { ...x, ...a } : x)))
   const toplam = satirlar.reduce((x, s) => x + (sayiOku(s.tutar) ?? 0), 0)
   // Düzenlemede bakiye eski tutarı zaten düşmüş durumda
@@ -250,6 +259,8 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
     if (!musteri) return setHata('Müşteri seçin.')
     for (const s of satirlar) {
       if (!((sayiOku(s.tutar) ?? 0) > 0)) return setHata('Her satıra sıfırdan büyük bir tutar yazın.')
+      const yer = !t && s.yontem === 'indirim' ? acikSiparis.find((x) => String(x.id) === indirimYeri(s)) : undefined
+      if (yer && (sayiOku(s.tutar) ?? 0) > Number(yer.kalan) + 0.009) return setHata(`Fiş ${yer.fis_no} için en çok ${tl(yer.kalan)} indirim yapılabilir.`)
       if (bankali(s.yontem) && !s.pos) return setHata('Kredi kartı ve banka satırında hangi banka olduğunu seçin.')
     }
     const ilkGun = t ? gunu(t.zaman) : bugun()
@@ -261,8 +272,8 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
       ;({ error } = await sb.rpc('tahsilat_duzenle', { p_id: t.id, p: { tutar: sayiOku(s.tutar), ...yontemCoz(s.yontem), pos_id: s.pos, plasiyer_id: yapan, aciklama: s.aciklama.trim(), makbuz_no: t.makbuz_no ?? '', vade: s.vade, gun } }))
     } else {
       ;({ error } = await sb.from('tahsilat').insert(satirlar.map((s) => ({
-        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null,
-        aciklama: s.aciklama.trim() || (s.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat'), vade: s.yontem === 'cek' && s.vade ? s.vade : null,
+        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null, siparis_id: s.yontem === 'indirim' ? Number(indirimYeri(s)) || null : null,
+        aciklama: s.aciklama.trim() || (s.yontem === 'avans' ? 'Avans' : s.yontem === 'indirim' ? 'İndirim' : 'Cariden tahsilat'), vade: s.yontem === 'cek' && s.vade ? s.vade : null,
         zaman: gun === bugun() ? new Date().toISOString() : `${gun}T12:00:00+03:00`,
       }))))
     }
@@ -276,7 +287,8 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
       <div className="pencere tah-pencere" role="dialog" aria-label="Tahsilat" onKeyDown={(e) => { if (e.key === 'Escape') kapat(); if (e.key === 'F9') { e.preventDefault(); if (!e.repeat) void kaydet() } }}>
         <h2 style={{ fontSize: 18 }}>{t ? 'Tahsilat Düzenle' : 'Tahsilat'}</h2>
         {kilitli && <div className="uyari turuncu">Bu tahsilat "{DURUM[t.durum]}". Değiştirmek için listede seçip önce <b>İşleme al</b> deyin.</div>}
-        {t?.siparis_id && <div className="uyari">Bu ödeme fiş {t.siparis?.fis_no} teslim edilirken alınmış. Ödeme tipini değiştirirseniz siparişte de değişir.</div>}
+        {t?.siparis_id && t.yontem === 'indirim' && <div className="uyari">Bu indirim fiş {t.siparis?.fis_no} için yapılmış.</div>}
+        {t?.siparis_id && t.yontem !== 'indirim' && <div className="uyari">Bu ödeme fiş {t.siparis?.fis_no} teslim edilirken alınmış. Ödeme tipini değiştirirseniz siparişte de değişir.</div>}
         {!musteri ? (
           <div>
             <input className="giris-kutu" autoFocus placeholder="Müşteri ara: telefon, isim ya da müşteri no" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Müşteri ara" />
@@ -298,13 +310,14 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
           <label className="alan">Tahsilat yapan<select className="giris-kutu" disabled={kilitli} value={yapan} onChange={(e) => setYapan(e.target.value)}><option value="">{MERKEZ}</option>{t?.plasiyer_id && !plasiyerler.some((p) => p.id === t.plasiyer_id) && <option value={t.plasiyer_id}>{t.plasiyer?.ad}</option>}{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
         </div>
         <table className="k-tablo tah-satirlar">
-          <thead><tr><th>ÖDEME ŞEKLİ</th><th>TUTAR</th><th>BANKA / VADE</th><th>AÇIKLAMA</th>{!t && <th />}</tr></thead>
+          <thead><tr><th>ÖDEME ŞEKLİ</th><th>TUTAR</th><th>BANKA / VADE / FİŞ</th><th>AÇIKLAMA</th>{!t && <th />}</tr></thead>
           <tbody>{satirlar.map((s) => (
             <tr key={s.no}>
-              <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => (k !== 'iade' || t?.yontem === 'iade') && (!t?.siparis_id || ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+              <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => (k !== 'iade' || t?.yontem === 'iade') && (!t?.siparis_id || (t.yontem === 'indirim' ? k === 'indirim' : ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem))).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><input className="k-kutu" aria-label="Tutar" inputMode="decimal" disabled={kilitli} value={s.tutar} onChange={(e) => yaz(s.no, { tutar: e.target.value })} style={{ textAlign: 'right' }} /></td>
               <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
-                : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} /> : '—'}</td>
+                : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} />
+                : s.yontem === 'indirim' && !t && acikSiparis.length ? <select className="k-kutu" aria-label="İndirim yapılan sipariş" value={indirimYeri(s)} onChange={(e) => yaz(s.no, { siparis: e.target.value })}>{acikSiparis.map((x) => <option key={x.id} value={x.id}>Fiş {x.fis_no} · {tarih(x.teslim_zamani)} · kalan {tl(x.kalan)}</option>)}<option value="">Eski borçtan</option></select> : '—'}</td>
               <td><input className="k-kutu" aria-label="Açıklama" disabled={kilitli} value={s.aciklama} onChange={(e) => yaz(s.no, { aciklama: e.target.value })} /></td>
               {!t && <td><button className="dugme" aria-label="Satırı sil" disabled={satirlar.length === 1} onClick={() => setSatirlar((l) => l.filter((x) => x.no !== s.no))}>✕</button></td>}
             </tr>
