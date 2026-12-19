@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tarih } from '../lib/format'
+import StokAra from '../components/StokAra'
 
 type Tedarikci = { id: number; ad: string }
 type Urun = { id: number; kod: string | null; ad: string; kdv: number; alis_fiyati: number | null; bos_doner: boolean }
@@ -99,15 +100,23 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   useEffect(() => {
-    sb.from('urun').select('id, kod, ad, kdv, alis_fiyati, bos_doner').eq('aktif', true).order('ad').then(({ data }) => setUrunler((data ?? []) as Urun[]))
+    sb.from('urun').select('id, kod, ad, kdv, alis_fiyati, bos_doner').eq('aktif', true).order('ad').then(({ data }) => {
+      // MAVA sırası: önce tüpler, sonra stok koduna göre
+      const tup = (u: Urun) => (/TÜP$/.test(u.ad) ? 0 : 1)
+      setUrunler(((data ?? []) as Urun[]).sort((a, b) => tup(a) - tup(b) || (a.kod ?? '~').localeCompare(b.kod ?? '~')))
+    })
     sb.from('depo').select('id, ad, tur').eq('aktif', true).order('id').then(({ data }) => {
       const d = (data ?? []) as Depo[]; setDepolar(d); setDepo(d.find((x) => x.tur === 'ana')?.id ?? '')
     })
   }, [])
+  // Enter: ürün → adet → fiyat → alt satırın ürünü
+  const kutular = useRef<Record<string, HTMLInputElement | null>>({})
+  const git = (k: string) => { const e = kutular.current[k]; e?.focus(); e?.select() }
+  const enter = (k: string) => (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); git(k) } }
   const urun = (id: number | '') => urunler.find((u) => u.id === id)
   const yaz = (i: number, a: Partial<Satir>) => setSatirlar((l) => {
     const y = l.map((s, j) => (j === i ? { ...s, ...a } : s))
-    if (a.urun_id) { const u = urun(a.urun_id); y[i] = { ...y[i], kdv: String(Number(u?.kdv ?? 20)), fiyat: y[i].fiyat || (u?.alis_fiyati != null ? String(u.alis_fiyati) : '') } }
+    if (a.urun_id) { const u = urun(a.urun_id), ayni = l[i].urun_id === a.urun_id; y[i] = { ...y[i], kdv: String(Number(u?.kdv ?? 20)), fiyat: (ayni && y[i].fiyat) || (u?.alis_fiyati != null ? String(u.alis_fiyati) : '') } }
     if (i === y.length - 1 && y[i].urun_id) y.push({ urun_id: '', adet: '', fiyat: '', kdv: '' })
     return y
   })
@@ -166,12 +175,11 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
               const u = urun(s.urun_id), t = (sayi(s.adet) ?? 0) * (sayi(s.fiyat) ?? 0)
               return (
                 <tr key={i}>
-                  <td><select className="giris-kutu" style={{ padding: '5px 6px' }} value={s.urun_id} onChange={(e) => yaz(i, { urun_id: Number(e.target.value) || '' })}>
-                    <option value="">Ürün seçin</option>{urunler.map((x) => <option key={x.id} value={x.id}>{x.ad}{x.kod ? ` (${x.kod})` : ''}</option>)}</select>
+                  <td><StokAra urunler={urunler} secili={s.urun_id} sec={(id) => yaz(i, { urun_id: id })} kutuRef={(e) => { kutular.current[`u${i}`] = e }} sonra={() => git(`a${i}`)} />
                     {u?.alis_fiyati != null && <small className="soluk">son alış: {tl(u.alis_fiyati)}</small>}</td>
-                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" value={s.adet} onChange={(e) => yaz(i, { adet: e.target.value })} /></td>
-                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" value={s.fiyat} onChange={(e) => yaz(i, { fiyat: e.target.value })} /></td>
-                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" value={s.kdv} onChange={(e) => yaz(i, { kdv: e.target.value })} /></td>
+                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" aria-label="Adet" ref={(e) => { kutular.current[`a${i}`] = e }} onKeyDown={enter(`f${i}`)} value={s.adet} onChange={(e) => yaz(i, { adet: e.target.value })} /></td>
+                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" aria-label="Birim fiyat" ref={(e) => { kutular.current[`f${i}`] = e }} onKeyDown={enter(`u${i + 1}`)} value={s.fiyat} onChange={(e) => yaz(i, { fiyat: e.target.value })} /></td>
+                  <td><input className="giris-kutu" style={{ padding: '5px 6px', textAlign: 'right' }} inputMode="decimal" aria-label="KDV" onKeyDown={enter(`u${i + 1}`)} value={s.kdv} onChange={(e) => yaz(i, { kdv: e.target.value })} /></td>
                   <td style={{ ...sag, fontWeight: 600 }}>{t ? tl(t) : ''}</td>
                   <td>{s.urun_id && satirlar.length > 1 && <button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setSatirlar((l) => l.filter((_, j) => j !== i))}>×</button>}</td>
                 </tr>

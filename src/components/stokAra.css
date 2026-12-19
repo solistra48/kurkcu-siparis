@@ -1,0 +1,6 @@
+.giris-kutu.sa-kutu { padding: 5px 8px; min-width: 220px; }
+.sa-liste { position: fixed; z-index: 1000; overflow-y: auto; background: #F1F2F4; border: 1px solid #94A3B8; border-radius: 4px; box-shadow: 0 6px 18px rgb(15 23 42 / .25); padding: 2px 0; }
+.sa-liste button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 10px; font: inherit; font-size: 14px; line-height: 1.35; color: #1F3350; cursor: pointer; }
+.sa-liste button:hover { background: #E2E8F0; } .sa-liste button.vurgu { background: #337AB7; color: #fff; }
+.sa-liste p { padding: 8px 10px; margin: 0; color: #475569; }
+@media (max-width: 720px) { .sa-liste button { padding: 10px 12px; font-size: 15px; } }
