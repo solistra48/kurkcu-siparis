@@ -6,7 +6,7 @@ type Grup = { ad: string; ikon: ReactNode; maddeler: Madde[] }
 
 const ciz = (d: string) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
-// Gruplar MAVA'daki menüyle aynı; her gün açılan Günlük Kasa ve Gün Kapanışı doğrudan menüde, tanımlar Kuruluş'ta
+// Gruplar MAVA'daki menüyle aynı; her gün açılan Günlük Kasa doğrudan menüde, tanımlar Kuruluş'ta
 const GRUPLAR: Grup[] = [
   { ad: 'Kuruluş', ikon: ciz('M4 21V5h10v16M14 10h6v11M2 21h20M8 9h2M8 13h2M8 17h2'), maddeler: [
     { ad: 'Kullanıcılar', sayfa: 'tanim', alt: 'personel', yonetici: true },
@@ -81,7 +81,6 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
         ))}
         <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>
         <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => { git('kasa'); setAcik('') }}>{ciz('M3 7h18v12H3zM3 11h18M7 15h4')}<span>Günlük Kasa</span></button>
-        <button className={sayfa === 'kapanis' ? 'acik' : ''} onClick={() => { git('kapanis'); setAcik('') }}>{ciz('M4 12l5 5L20 6M4 20h16')}<span>Gün Kapanışı</span></button>
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>
