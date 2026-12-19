@@ -89,8 +89,6 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   }, [satirlar])
   // Son 300 hareketten hesaplanır; "daha eski hareketleri göster" puanı değiştirmez
   const puan = useMemo(() => odemePuani(satirlar.slice(0, 300), bugunIst()), [satirlar])
-  const [puanAcik, setPuanAcik] = useState(false)
-  useEffect(() => setPuanAcik(false), [musteri.id])
   const kelime = useMemo(() => sade(ara).split(' ').filter(Boolean), [ara])
   const bulunan = useMemo(() => (kelime.length ? satirlar.flatMap((s, i) => {
     const metin = [(s.satirlar ?? []).map((u) => u.ad), s.not, s.aciklama].flat().map((x) => sade(x ?? ''))
@@ -114,12 +112,8 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
         <div className="e-kim"><span className="e-baslik">MÜŞTERİ EKSTRESİ</span><span className="e-ad">{adSoyad(musteri)}{telefon ? ` · ${telefon}` : ''}</span>
           {v && <span className="e-rozet">{v.toplam.toLocaleString('tr-TR')} hareket · Son işlem üstte</span>}</div>
         {satirlar.length > 0 && <div className="e-puan">
-          {puan ? <button aria-expanded={puanAcik} title="Puanın nasıl hesaplandığını göster" onClick={() => setPuanAcik((a) => !a)}><span>ÖDEME PUANI</span><b style={{ background: puan.renk }}>{puan.puan}</b><strong>{puan.harf} · {puan.ad}</strong>{puan.ozet && <small>{puan.ozet}</small>}</button>
+          {puan ? <div className="e-puan-ic" title={puan.ozet || undefined}><span>ÖDEME PUANI</span><b style={{ background: puan.renk }}>{puan.puan}</b><strong>{puan.ad}</strong></div>
             : <span className="e-puan-yok">ÖDEME PUANI: yeterli hareket yok</span>}
-          {puan && puanAcik && <div className="e-puan-kutu" role="dialog" aria-label="Ödeme puanı ayrıntısı">
-            {puan.satirlar.map((x) => <div key={x.ad}><b>{x.ad}</b><span>{x.yazi}</span><i>{x.puan}{x.en ? ` / ${x.en}` : ''}</i></div>)}
-            <div className="e-puan-top"><b>Ödeme puanı</b><span>{puan.harf} · {puan.ad}</span><i>{puan.puan} / 100</i></div>
-          </div>}
         </div>}
         <div className="e-ara">
           <input value={ara} placeholder="Ürün ara…" aria-label="Ekstrede ara" className={kelime.length && !bulunan.length ? 'yok' : ''} title="Enter: sonraki · Shift+Enter: önceki · Esc: temizle" onChange={(e) => setAra(e.target.value)}

@@ -3,12 +3,12 @@ import { gunu, type ESatir } from './ekstre'
 // Müşterinin ödeme puanı (100 üzerinden). CariAnaliz programıyla aynı kurallar:
 // zamanında ödeme 30, ortalama gecikme 25, vadesi geçen borç 20, düzen 15, gidişat 10; karşılıksız çek, protesto, icra -10.
 export const VADE = 30
-export type Puan = { puan: number; harf: string; ad: string; renk: string; ozet: string; satirlar: { ad: string; puan: number; en: number; yazi: string }[] }
+export type Puan = { puan: number; ad: string; renk: string; ozet: string }
 const GUN = 864e5
 const kurus = (n: number) => Math.round(Number(n) * 100)
 const fark = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / GUN)
 const tl = (k: number) => `${(k / 100).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} ₺`
-const sinif = (p: number): [string, string, string] => p >= 85 ? ['A', 'Çok iyi', '#16A34A'] : p >= 70 ? ['B', 'İyi', '#65A30D'] : p >= 55 ? ['C', 'Takip edin', '#D97706'] : p >= 40 ? ['D', 'Riskli', '#EA580C'] : ['E', 'Çok riskli', '#DC2626']
+const sinif = (p: number): [string, string] => p >= 85 ? ['Çok iyi', '#16A34A'] : p >= 70 ? ['İyi', '#65A30D'] : p >= 55 ? ['Takip edin', '#D97706'] : p >= 40 ? ['Riskli', '#EA580C'] : ['Çok riskli', '#DC2626']
 
 // l: en yeni üstte. Yeterli hareket yoksa null
 export function odemePuani(l: ESatir[], bugun: string, vade = VADE): Puan | null {
@@ -70,15 +70,7 @@ export function odemePuani(l: ESatir[], bugun: string, vade = VADE): Puan | null
   const gidis = Math.max(0, Math.min(1, 1 - Math.max(0, artis) / 20))
 
   const kotu = l.filter((x) => /karşılıksız|protesto|icra/i.test(x.aciklama ?? '')).length
-  const satirlar = [
-    { ad: 'Zamanında ödeme', puan: 30 * oran, en: 30, yazi: `Tutarın %${Math.round(oran * 100)} kadarı ${vade} gün içinde ödenmiş` },
-    { ad: 'Ortalama gecikme', puan: 25 * (1 - Math.min(1, ortGec / 60)), en: 25, yazi: ortGun == null ? 'Ödeme yok' : ortGun < 1 ? 'Peşin ödüyor' : `Ortalama ${Math.round(ortGun)} günde ödüyor` },
-    { ad: 'Vadesi geçen borç', puan: 20 * (1 - agir), en: 20, yazi: gecen ? `${tl(gecen)}, en eskisi ${enEski} gün` : 'Yok' },
-    { ad: 'Ödeme düzeni', puan: 15 * duzen, en: 15, yazi: borclu ? `Borçlu olduğu ${borclu} ayın ${odeyen} tanesinde ödemiş` : 'Borç biriktirmiyor' },
-    { ad: 'Son 3 ayın gidişi', puan: 10 * gidis, en: 10, yazi: artis > 5 ? 'Ödemeler yavaşlıyor' : artis < -5 ? 'Ödemeler hızlanıyor' : 'Aynı' },
-    ...(kotu ? [{ ad: 'Karşılıksız çek, protesto, icra', puan: -10 * kotu, en: 0, yazi: `${kotu} kayıt` }] : []),
-  ].map((x) => ({ ...x, puan: Math.round(x.puan) }))
-  const puan = Math.max(0, Math.min(100, satirlar.reduce((t, x) => t + x.puan, 0))), [harf, ad, renk] = sinif(puan)
+  const puan = Math.max(0, Math.min(100, [30 * oran, 25 * (1 - Math.min(1, ortGec / 60)), 20 * (1 - agir), 15 * duzen, 10 * gidis, -10 * kotu].reduce((t, x) => t + Math.round(x), 0))), [ad, renk] = sinif(puan)
   const ozet = gecen ? `${tl(gecen)} vadesi geçti` : ortGun != null && ortGun < 1 ? 'peşin ödüyor' : ortGun != null ? `ort. ${Math.round(ortGun)} günde ödüyor` : ''
-  return { puan, harf, ad, renk, ozet, satirlar }
+  return { puan, ad, renk, ozet }
 }
