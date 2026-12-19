@@ -75,7 +75,7 @@
 .ds .dy-gunler button.acik { background: #247b61; border-color: #247b61; color: #fff; }
 .ds .dy-gunler button.acik small { color: #d9ece4; }
 .dy-ozet { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 4px 2px 12px; font-size: 15px; }
-.dy-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.dy-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 16px; align-items: start; }
 .dy-kartlar .ds-kart { margin: 0; }
 .ds-kart.yok { background: #fbfcfd; }
 .dy-bas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -112,4 +112,5 @@
 .ds-kart .dk th + th { width: auto; }
 .ds-kart .dk td:first-child { white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 .dk b.eksik { color: #a93b32; } .dk b.fazla { color: #9a6200; } .dk b.tam { color: #247b61; }
+.dy-kartlar .ds-kart .dk th { font-size: 10px; padding: 5px 1px; letter-spacing: -.1px; } .dy-kartlar .ds-kart .dk td { padding: 7px 1px; }
 @media (max-width: 480px) { .ds-kart .dk th { font-size: 10px; padding: 5px 1px; } .ds-kart .dk td { padding: 7px 1px; } }

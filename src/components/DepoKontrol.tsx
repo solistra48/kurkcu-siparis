@@ -18,7 +18,7 @@ function hesap(satirlar: Kontrol[]) {
   const dolu: Dolu[] = l.map((x) => ({ ad: x.tup ? AD[kisaAd(x.urun)] ?? x.urun : x.urun, onceki: x.onceki_dolu!, giren: x.giren_dolu, cikan: x.cikan_dolu, satis: x.satis, arizali: x.arizali, olmali: x.olmali_dolu!, beyan: x.beyan_dolu }))
     .filter((x) => x.onceki || x.giren || x.cikan || x.satis || x.beyan)
   // Boşlar 12'lik uzun, şişman ve izomaxta ortak olduğu için toplam tüp boyuna göre bakılır; boşu hiç sayılmayan boy karşılaştırılmaz
-  const boylar = ['2', '12', '24', '45', 'DAM', 'Diğer'].map((b) => ({ b, l: l.filter((x) => x.tup && boy(x.urun) === b) })).filter((x) => x.l.length)
+  const boylar = ['2', '12', '24', '45', 'DAM', 'Diğer'].map((b) => ({ b, l: l.filter((x) => x.tup && boy(x.urun) === b) })).filter((x) => x.l.length && !(x.l.some((y) => y.beyan_dolu != null) && x.l.every((y) => y.beyan_bos == null)))
   const toplam: Toplam[] = boylar.map(({ b, l }) => ({
     ad: b === 'DAM' ? 'Damacana' : b === 'Diğer' ? b : `${b} kg`,
     onceki: topla(l, (x) => x.onceki_dolu! + x.onceki_bos!), giren: topla(l, (x) => x.giren_dolu + x.giren_bos), cikan: topla(l, (x) => x.cikan_dolu + x.cikan_bos),
