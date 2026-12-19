@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
+import { telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import type { Adres, Musteri } from '../lib/useSiparis'
 
 export function Pencere({ baslik, kapat, genis, children }: { baslik: string; kapat: () => void; genis?: boolean; children: React.ReactNode }) {
@@ -21,37 +21,6 @@ export function Pencere({ baslik, kapat, genis, children }: { baslik: string; ka
   )
 }
 
-type Hareket = { zaman: string; islem: string; aciklama: string | null; borc: number; alacak: number; bakiye: number; belge: string | null }
-
-export function EkstrePencere({ musteri, kapat }: { musteri: Musteri; kapat: () => void }) {
-  const [satirlar, setSatirlar] = useState<Hareket[] | null>(null)
-  const [hata, setHata] = useState('')
-  useEffect(() => {
-    sb.rpc('musteri_ekstre', { p_musteri: musteri.id }).then(({ data, error }) => {
-      if (error) { hataKaydet(error); setHata(hataMetni(error)) } else setSatirlar((data ?? []) as Hareket[])
-    })
-  }, [musteri.id])
-  const son = satirlar?.[satirlar.length - 1]
-  return (
-    <Pencere baslik={`Hesap ekstresi · ${adSoyad(musteri)}`} kapat={kapat} genis>
-      {hata && <div className="uyari kirmizi">{hata}</div>}
-      {!satirlar ? <span className="soluk">Yükleniyor…</span> : satirlar.length === 0 ? <span className="soluk">Bu müşterinin yeni sistemde hareketi yok. MAVA'daki eski hareketler henüz aktarılmadı.</span> : (
-        <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
-          <table className="liste">
-            <thead><tr><th>Tarih</th><th>İşlem</th><th>Açıklama</th><th>Belge</th><th className="sag">Borç</th><th className="sag">Alacak</th><th className="sag">Bakiye</th></tr></thead>
-            <tbody>{satirlar.map((h, i) => (
-              <tr key={i}><td style={{ whiteSpace: 'nowrap' }}>{tarih(h.zaman)} {saat(h.zaman)}</td><td>{h.islem}</td><td>{h.aciklama}</td><td>{h.belge}</td>
-                <td className="sag">{Number(h.borc) ? tl(h.borc) : ''}</td><td className="sag" style={{ color: 'var(--yesil)' }}>{Number(h.alacak) ? tl(h.alacak) : ''}</td>
-                <td className="sag" style={{ fontWeight: 700 }}>{tl(h.bakiye)}</td></tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
-      {son && <div className="toplam"><span>Güncel bakiye</span><b style={{ color: Number(son.bakiye) > 0 ? 'var(--kirmizi)' : 'var(--yesil)' }}>{tl(son.bakiye)}</b></div>}
-      <span className="soluk kucuk">Satışlar borç, tahsilatlar alacak olarak yazılır. Artı bakiye müşterinin borcudur.</span>
-    </Pencere>
-  )
-}
 
 export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: Musteri; adres: Adres | null; kapat: () => void; kaydedildi: (id: number) => void }) {
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])

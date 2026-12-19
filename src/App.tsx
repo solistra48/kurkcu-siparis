@@ -18,6 +18,7 @@ import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
 import UstMenu from './components/UstMenu'
+import CariAktarim from './pages/CariAktarim'
 import SaatiGelen from './components/SaatiGelen'
 import MolaPencere from './components/MolaPencere'
 import { molada, useMolalar } from './lib/mola'
@@ -34,7 +35,7 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis'] as const
+const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
@@ -118,6 +119,7 @@ export default function App() {
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
+        : sayfa === 'aktarim' && ben?.rol === 'yonetici' ? <CariAktarim />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />

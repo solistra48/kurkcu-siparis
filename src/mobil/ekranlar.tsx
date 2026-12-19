@@ -352,7 +352,7 @@ export function KasaRaporu({ plasiyer }: { plasiyer: number }) {
 }
 
 // ---------- Hesap Ekstresi ----------
-type Hareket = { zaman: string; islem: string; aciklama: string | null; borc: number; alacak: number; bakiye: number }
+type Hareket = { tarih: string; islem: string; aciklama: string | null; borc: number; alacak: number; bakiye: number }
 export function HesapEkstresi() {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<Sonuc[]>([])
@@ -368,7 +368,7 @@ export function HesapEkstresi() {
     if (!m) return
     setSatirlar(null); setGizli(false)
     sb.from('musteri').select('bakiye_goster').eq('id', m.id).single().then(({ data }) => setGizli(data?.bakiye_goster === false))
-    sb.rpc('musteri_ekstre', { p_musteri: m.id }).then(({ data, error }) => { if (error) hataKaydet(error); setSatirlar((data ?? []) as Hareket[]) })
+    sb.rpc('musteri_ekstre_ayrinti', { p_musteri: m.id, p_adet: 200 }).then(({ data, error }) => { if (error) hataKaydet(error); setSatirlar([...(((data as { satirlar?: Hareket[] } | null)?.satirlar) ?? [])].reverse()) })
   }, [m])
   const son = satirlar?.[satirlar.length - 1]
   if (m && gizli) return (
@@ -395,12 +395,12 @@ export function HesapEkstresi() {
     <>
       <div className="m-musteri-bar"><b>{adSoyad(m)}</b><button onClick={() => { setM(null); setSatirlar(null) }}>Değiştir</button></div>
       {son && <div className="m-bakiye"><span>Güncel bakiye</span><b style={{ color: Number(son.bakiye) > 0 ? '#B91C1C' : '#15803D' }}>{tl(son.bakiye)}</b><small>{Number(son.bakiye) > 0 ? 'Müşterinin borcu var' : Number(son.bakiye) < 0 ? 'Müşteri alacaklı' : 'Borcu yok'}</small></div>}
-      {satirlar && satirlar.length === 0 && <p className="m-bos">Bu müşterinin yeni sistemde hareketi yok.</p>}
+      {satirlar && satirlar.length === 0 && <p className="m-bos">Bu müşterinin hareketi yok.</p>}
       {satirlar && satirlar.length > 0 && (
         <table className="m-ekstre">
           <thead><tr><th>Tarih</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr></thead>
           <tbody>{[...satirlar].reverse().map((h, i) => (
-            <tr key={i}><td>{tarih(h.zaman)}</td><td>{Number(h.borc) ? tl(h.borc) : ''}</td><td>{Number(h.alacak) ? tl(h.alacak) : ''}</td><td><b>{tl(h.bakiye)}</b></td></tr>
+            <tr key={i}><td>{tarih(h.tarih)}</td><td>{Number(h.borc) ? tl(h.borc) : ''}</td><td>{Number(h.alacak) ? tl(h.alacak) : ''}</td><td><b>{tl(h.bakiye)}</b></td></tr>
           ))}</tbody>
         </table>
       )}

@@ -7,7 +7,8 @@ import { sb } from '../lib/supabase'
 import { tl, adSoyad, telefonMu } from '../lib/format'
 import { type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
-import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
+import Ekstre from '../components/Ekstre'
+import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
@@ -18,12 +19,13 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [vurgu, setVurgu] = useState(0) // ok tuşlarıyla gezilen müşteri
   const [urunAra, setUrunAra] = useState<string | null>(null) // null = arama kapalı
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
+  const [ekstreAcik, setEkstreAcik] = useState(false)
   const [ileriSurum, setIleriSurum] = useState(0)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [kullanici, setKullanici] = useState('')
   const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
-  const [pencere, setPencere] = useState<'' | 'ekstre' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
+  const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
   const [islemHata, setIslemHata] = useState('')
   const [arizaAcik, setArizaAcik] = useState(false)
   const [arizaMesaj, setArizaMesaj] = useState('')
@@ -224,7 +226,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn mavi" disabled={!adres} onClick={() => setPencere('adresDuzenle')}>Adres Düzenle</button>
         </div>
         <div className="k-cubuk">
-          <button className="k-btn mavi" disabled={!musteri} onClick={() => setPencere('ekstre')}>Müşteri Ekstresi</button>
+          <button className="k-btn mavi" disabled={!musteri} onClick={() => setEkstreAcik((x) => !x)}>Müşteri Ekstresi</button>
           <button className="k-btn turuncu" onClick={yeni}>+ Yeni Sipariş</button>
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
@@ -240,7 +242,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       {arizaMesaj && <div className="k-mesaj" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
-      {musteri && pencere === 'ekstre' && <EkstrePencere musteri={musteri} kapat={() => setPencere('')} />}
+      {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {pencere === 'ileri' && <IleriPencere musteri={musteri ? adSoyad(musteri) : null} ileri={s.ileri} setIleri={s.setIleri} elle={s.ileriElle} setElle={s.setIleriElle} kapat={() => setPencere('')} degisti={() => setIleriSurum((x) => x + 1)} />}
       {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}

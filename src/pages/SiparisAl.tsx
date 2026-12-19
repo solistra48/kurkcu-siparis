@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
-import { EkstrePencere } from '../components/MusteriIslemleri'
+import Ekstre from '../components/Ekstre'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
@@ -198,7 +198,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
 
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={adresId} plasiyerId={plasiyerId} plasiyerler={plasiyerler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
-      {musteri && ekstreAcik && <EkstrePencere musteri={musteri} kapat={() => setEkstreAcik(false)} />}
+      {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {yeniAcik && <YeniMusteri ilk={arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); musteriAc(id) }} />}
     </main>
   )

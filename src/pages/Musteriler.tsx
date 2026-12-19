@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '../lib/format'
 import type { Musteri, Adres, Sonuc } from '../lib/useSiparis'
-import { EkstrePencere, AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
+import Ekstre from '../components/Ekstre'
+import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { YeniMusteri } from './SiparisAl'
 
 type Kart = Musteri & { vergi_dairesi: string | null; vergi_no: string | null; grup_id: number | null }
@@ -126,7 +127,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
             </div>
           </>
         ) : <Gecmis id={m.id} />}
-      {pencere === 'ekstre' && <EkstrePencere musteri={m} kapat={() => setPencere('')} />}
+      {pencere === 'ekstre' && <Ekstre musteri={m} kapat={() => setPencere('')} />}
       {pencere === 'telefon' && <TelefonPencere musteri={m} kapat={() => setPencere('')} degisti={yukle} />}
       {pencere === 'adres' && <AdresPencere musteri={m} adres={adres} kapat={() => setPencere('')} kaydedildi={() => { setPencere(''); yukle() }} />}
     </section>
