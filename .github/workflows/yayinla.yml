@@ -1,16 +1,20 @@
 name: Yayınla
-# Siteyi derleyip Firebase Hosting'e koyar: https://kurkcu-ticaret.web.app
+# Taşıma süresince iki yere birden koyar:
+#   GitHub Pages  https://solistra48.github.io/kurkcu-siparis/  (eski adres)
+#   Firebase      https://kurkcu-ticaret.web.app                (anahtar eklenince)
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+  pages: write
+  id-token: write
 concurrency:
   group: yayin
   cancel-in-progress: false
 jobs:
-  yayinla:
+  derle:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +24,34 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Firebase'e koy
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          FIREBASE_SITE: kurkcu-ticaret
-        run: node .github/araclar/firebase-yayinla.mjs
+          SITE_YOLU: /kurkcu-siparis/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  github:
+    needs: derle
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  firebase:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_SITE: kurkcu-ticaret
+    steps:
+      - if: env.FIREBASE_SERVICE_ACCOUNT == ''
+        run: echo "::notice::Firebase anahtarı henüz eklenmemiş, bu adım atlandı."
+      - if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        uses: actions/checkout@v4
+      - if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: npm ci && npm run build && node .github/araclar/firebase-yayinla.mjs

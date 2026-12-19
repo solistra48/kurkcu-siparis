@@ -8,9 +8,10 @@ const surumDosyasi = (): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'surum.json', source: JSON.stringify({ surum: SURUM }) }) },
 })
 
-// Adres: https://kurkcu-ticaret.web.app
+// Firebase'de kök adreste, GitHub Pages'te /kurkcu-siparis/ altında durur (yayinla.yml SITE_YOLU verir)
+const yol = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.SITE_YOLU || '/'
 export default defineConfig({
-  base: '/',
+  base: yol,
   define: { __SURUM__: JSON.stringify(SURUM) },
   plugins: [react(), surumDosyasi()],
 })
