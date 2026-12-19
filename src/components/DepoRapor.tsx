@@ -3,7 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tarih, tl } from '../lib/format'
 import { tupSira } from '../lib/tup'
 import { hesapla } from '../lib/hesapla'
-import { bugunIst, kuyruk, kuyrugaEkle, kuyrukGonder, kuyruktanAl, oku, yaz } from '../lib/depoKuyruk'
+import { bugunIst, kuyruk, kuyrugaEkle, kuyrukGonder, kuyruktanAl, oku, sayimTaslagi, sil, yaz } from '../lib/depoKuyruk'
 import './depoRapor.css'
 
 // DEPO (Plasiyer Hesap) uygulamasının gün sonu sayım ekranı. Telefonda girilenler saklanır, ertesi gün de dolu gelir; ofiste seçilen günün raporu açılır.
@@ -38,7 +38,9 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const [gecmisAcik, setGecmisAcik] = useState(false)
   const [, tazele] = useState(0)
   const soru = useRef<HTMLDialogElement>(null), urunPen = useRef<HTMLDialogElement>(null), gecmisPen = useRef<HTMLDialogElement>(null)
-  const taslakAd = `depoTaslak:${uid}:${depo.id}`
+  const taslakAd = telefon ? `depoTaslak:${uid}:${depo.id}` : sayimTaslagi(depo.id, secilenGun)
+  const [taslakta, setTaslakta] = useState(false) // ofiste gönderilmemiş taslak açıldı
+  const [surum, setSurum] = useState(0)
 
   const sonDurum = useCallback((g: Gonderim | null) => setSon(g ? `Son gönderim · ${saatli(g.zaman)}` : telefon ? 'Bugün henüz gönderilmedi.' : 'Bu gün için gönderilmedi.'), [telefon])
 
@@ -62,8 +64,10 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       const id = me.data.session?.user.id ?? ''
       const gon = g.data as Gonderim | null
       const kapali = l.filter((x) => (x.bos ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad))).map((x) => x.id)
-      let tas = telefon ? oku<Taslak>(`depoTaslak:${id}:${depo.id}`) : null
+      let tas = oku<Taslak>(telefon ? `depoTaslak:${id}:${depo.id}` : sayimTaslagi(depo.id, gun))
+      let taslaktan = !telefon && !!tas
       if (gon && sayilan.length && (!tas || +new Date(gon.zaman) > tas.zaman)) {
+        taslaktan = false
         const dolu = sayilan.filter((x) => x.dolu_sayildi), bos = sayilan.filter((x) => x.bos_sayildi)
         tas = {
           dolu: Object.fromEntries(dolu.map((x) => [x.urun_id, String(x.dolu)])), bos: Object.fromEntries(bos.map((x) => [x.urun_id, String(x.bos)])),
@@ -71,11 +75,11 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           not: gon.islem_notu ?? '', zaman: +new Date(gon.zaman),
         }
       }
-      setUid(id); setUrunler(l); setT(tas ?? { dolu: {}, bos: {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
+      setTaslakta(taslaktan); setUid(id); setUrunler(l); setT(tas ?? { dolu: {}, bos: {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
       if (g.error) setSon(`Gönderim durumu alınamadı. ${hataMetni(g.error)}`); else sonDurum(gon)
     })()
     return () => { iptal = true }
-  }, [depo.id, secilenGun, telefon, sonDurum])
+  }, [depo.id, secilenGun, telefon, sonDurum, surum])
 
   // Bekleyen rapor arkadan gittiğinde ekran tazelenir
   useEffect(() => {
@@ -86,7 +90,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     addEventListener('depo-kuyruk', f); return () => removeEventListener('depo-kuyruk', f)
   }, [depo.id, secilenGun, sonDurum])
 
-  const sakla = (a: Partial<Taslak>) => setT((e) => { const y = { ...e!, ...a, zaman: Date.now() }; if (telefon && uid) yaz(taslakAd, y); return y })
+  const sakla = (a: Partial<Taslak>) => setT((e) => { const y = { ...e!, ...a, zaman: Date.now() }; if (!telefon || uid) yaz(taslakAd, y); return y })
   if (!t) return <div className="ds"><div className="ds-kart"><p>{durum?.[0] ?? 'Yükleniyor…'}</p></div></div>
 
   const gorunen = (k: Tur) => urunler.filter((u) => (k === 'dolu' ? !t.kapaliDolu.includes(u.id) : u.bos && !t.kapaliBos.includes(u.id)))
@@ -117,7 +121,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       const red = kuyruk(uid).find((x) => x.no === no)?.hata
       if (red) { kuyruktanAl(uid, no); setSoruHata(red); return }
       soru.current?.close()
-      if (r.giden.includes(no)) { setDurum([r.giden.length > 1 ? `Rapor gönderildi. Bekleyen ${r.giden.length - 1} rapor da gönderildi.` : 'Rapor gönderildi.', false]); gonderildi?.() }
+      if (r.giden.includes(no)) { if (!telefon) { sil(taslakAd); setTaslakta(false) } setDurum([r.giden.length > 1 ? `Rapor gönderildi. Bekleyen ${r.giden.length - 1} rapor da gönderildi.` : 'Rapor gönderildi.', false]); gonderildi?.() }
       else setDurum([`Gönderilemedi. Rapor kaydedildi; bağlantı olunca otomatik gönderilecek. ${r.hata ?? ''}`, true])
     } finally { setBekle(false) }
   }
@@ -186,7 +190,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
         </div>
       </div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
-        <div className="ds-kart"><p>{son}</p></div>
+        <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
         {!telefon ? <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{ikili()}</div> : <>
         <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{liste('dolu')}</div>
         <div className="ds-kart bos"><h2>BOŞLAR</h2><p>Boş tüp ve damacana adetleri.</p>{liste('bos')}</div>

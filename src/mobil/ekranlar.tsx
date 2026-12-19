@@ -6,6 +6,8 @@ import { PUSH_VAR } from '../lib/push' // "tekrar aradı" telefonda anlık bildi
 import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
 import OdemeEkrani, { BakiyeSatiri } from './OdemeEkrani'
 import { TahsilatPencere } from '../pages/Kasa'
+import { useTaslak } from '../lib/useTaslak'
+import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
 import { ARIZA_RENK } from '../components/ArizaPencere'
@@ -291,7 +293,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
       </div>
       {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({liste.length})</span><b>{tl(toplam)}</b></div>}
       <div className="m-alt-bar"><button className="m-dugme-buyuk" onClick={() => setEkle(true)}>+ Tahsilat ekle</button></div>
-      {ekle && <TahsilatPencere plasiyer={plasiyer ?? undefined} kapat={() => setEkle(false)} bitti={() => { setEkle(false); yukle() }} />}
+      {ekle && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat${plasiyer ?? 0}:${gunIst()}`} plasiyer={plasiyer ?? undefined} kapat={() => setEkle(false)} bitti={() => { setEkle(false); yukle() }} />}
     </>
   )
 }
@@ -410,7 +412,12 @@ export function HesapEkstresi() {
 
 // ---------- Sipariş Al ----------
 export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; bitti: () => void }) {
-  const s = useSiparis()
+  // Ürün eklenmiş ama gönderilmemiş sipariş, ekran kapansa da kalır
+  const ad = `ofisTaslak:siparis${plasiyer ?? 0}:${gunIst()}`
+  const [tas] = useState(() => oku<ReturnType<typeof useSiparis>['taslak']>(ad) ?? undefined)
+  const s = useSiparis({ taslak: tas })
+  const yazi = s.kayit.durum !== 'tamam' && s.taslak.musteri && Object.keys(s.taslak.sepet).length ? JSON.stringify(s.taslak) : ''
+  useEffect(() => { if (yazi) yaz(ad, JSON.parse(yazi)); else sil(ad) }, [ad, yazi])
   // Telefondan alınan sipariş, seçili plasiyere yazılır
   useEffect(() => { if (plasiyer && s.musteri) s.setPlasiyerId(plasiyer) }, [plasiyer, s.adresId, s.plasiyerler, s.musteri]) // eslint-disable-line react-hooks/exhaustive-deps
   const grup = s.sekme || s.gruplar[0] || ''
@@ -489,9 +496,8 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
 export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
   const [urunler, setUrunler] = useState<{ id: number; ad: string }[]>([])
   const [mevcut, setMevcut] = useState<Record<number, number>>({})
-  const [adet, setAdet] = useState<Record<number, string>>({})
-  const [acil, setAcil] = useState(false)
-  const [notu, setNotu] = useState('')
+  const [form, setForm, formSil] = useTaslak<{ adet: Record<number, string>; acil: boolean; notu: string }>(`talep:${plasiyer}:${gunIst()}`, { adet: {}, acil: false, notu: '' })
+  const { adet, acil, notu } = form
   const [mesaj, setMesaj] = useState<{ t: string; m: string } | null>(null)
   const [bekle, setBekle] = useState(false)
   const [liste, setListe] = useState<Talep[]>([])
@@ -514,7 +520,7 @@ export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
     const { error } = await sb.rpc('talep_olustur', { p: { plasiyer_id: plasiyer, acil, notu, satirlar } })
     setBekle(false)
     if (error) { hataKaydet(error); setMesaj({ t: 'kirmizi', m: hataMetni(error) }); return }
-    setAdet({}); setNotu(''); setAcil(false); setMesaj({ t: 'yesil', m: 'Talep merkeze gönderildi.' }); yukle()
+    formSil(); setMesaj({ t: 'yesil', m: 'Talep merkeze gönderildi.' }); yukle()
   }
   const iptal = async (t: Talep) => {
     if (!confirm('Talep iptal edilsin mi?')) return
@@ -530,13 +536,13 @@ export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
           <div key={u.id} className="m-ksatir" style={{ alignItems: 'center', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}><span>{urunKisa(u.ad)}</span>{mevcut[u.id] != null && <small className="m-soluk">depoda: {mevcut[u.id]}</small>}</div>
             <input inputMode="numeric" style={{ width: 80, padding: 10, fontSize: 18, textAlign: 'right', borderRadius: 10, border: '1px solid #D5DAE0' }}
-              value={adet[u.id] ?? ''} onChange={(e) => setAdet((a) => ({ ...a, [u.id]: e.target.value.replace(/\D/g, '') }))} placeholder="0" aria-label={u.ad} />
+              value={adet[u.id] ?? ''} onChange={(e) => setForm({ ...form, adet: { ...adet, [u.id]: e.target.value.replace(/\D/g, '') } })} placeholder="0" aria-label={u.ad} />
           </div>
         ))}
       </div>
-      <textarea className="m-secim" rows={2} value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Not (isteğe bağlı)" />
+      <textarea className="m-secim" rows={2} value={notu} onChange={(e) => setForm({ ...form, notu: e.target.value })} placeholder="Not (isteğe bağlı)" />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 16, fontWeight: 700, color: acil ? '#B91C1C' : undefined }}>
-        <input type="checkbox" checked={acil} onChange={(e) => setAcil(e.target.checked)} style={{ width: 22, height: 22 }} />Acil talep
+        <input type="checkbox" checked={acil} onChange={(e) => setForm({ ...form, acil: e.target.checked })} style={{ width: 22, height: 22 }} />Acil talep
       </label>
       <button className="m-dugme-buyuk" disabled={bekle} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Talebi gönder'}</button>
       {liste.length > 0 && <div className="m-kbaslik" style={{ marginBottom: 0 }}>Son taleplerim</div>}

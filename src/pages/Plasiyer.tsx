@@ -152,7 +152,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
         </>
       )}
       {teslimEdilen && <TeslimPencere s={teslimEdilen as unknown as S} poslar={poslar} kapat={() => setTeslimEdilen(null)} bitti={() => { setTeslimEdilen(null); setMesaj(['yesil', `${teslimEdilen.musteri} teslim edildi.`]); yukle() }} />}
-      {tahsilat && <TahsilatPencere plasiyer={secili ?? undefined} kapat={() => setTahsilat(false)} bitti={() => { setTahsilat(false); setMesaj(['yesil', 'Tahsilat kaydedildi.']); yukle() }} />}
+      {tahsilat && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat${secili ?? 0}:${new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)}`} plasiyer={secili ?? undefined} kapat={() => setTahsilat(false)} bitti={() => { setTahsilat(false); setMesaj(['yesil', 'Tahsilat kaydedildi.']); yukle() }} />}
     </main>
   )
 }

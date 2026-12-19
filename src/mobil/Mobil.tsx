@@ -7,7 +7,7 @@ import YemekMolasi from './YemekMolasi'
 import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import DepoRapor from '../components/DepoRapor'
-import { kuyrukGonder } from '../lib/depoKuyruk'
+import { eskiTaslaklariAt, kuyrukGonder } from '../lib/depoKuyruk'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
 import './mobil.css'
@@ -47,7 +47,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   // Bağlantı yokken bekleyen depo raporu, uygulama açıkken kendiliğinden gönderilir
   useEffect(() => {
     const f = () => void sb.auth.getSession().then(({ data }) => { if (data.session) return kuyrukGonder(data.session.user.id) })
-    f(); const t = setInterval(f, 60000); addEventListener('online', f)
+    eskiTaslaklariAt(); f(); const t = setInterval(f, 60000); addEventListener('online', f)
     return () => { clearInterval(t); removeEventListener('online', f) }
   }, [])
 

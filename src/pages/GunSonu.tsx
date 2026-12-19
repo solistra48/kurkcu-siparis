@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, hataMetni } from '../lib/format'
+import { useTaslak } from '../lib/useTaslak'
 
 type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number }
 type Kayit = { pos: Record<string, number>; nakit: number | null; kupurler: Record<string, number> | null; notu: string | null; zaman: string; revizyon: number }
@@ -20,9 +21,13 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [kayit, setKayit] = useState<Kayit | null>(null)
   const [perf, setPerf] = useState<{ teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number } | null>(null)
-  const [posGiris, setPosGiris] = useState<Record<string, string>>({})
-  const [notu, setNotu] = useState('')
-  const [m, setM] = useState({ kalem_id: '', tutar: '', aciklama: '' })
+  // Gönderilene kadar yazılanlar telefonda taslak kalır
+  const [form, setForm] = useState<{ pos: Record<string, string>; notu: string }>({ pos: {}, notu: '' })
+  const [taslak, setTaslak, taslakSil] = useTaslak<{ pos: Record<string, string>; notu: string } | null>(`gunsonu:${secili ?? 0}:${gun}`, null)
+  const { pos: posGiris, notu } = taslak ?? form
+  const setPosGiris = (pos: Record<string, string>) => setTaslak({ pos, notu })
+  const setNotu = (n: string) => setTaslak({ pos: posGiris, notu: n })
+  const [m, setM] = useTaslak(`gsmasraf:${secili ?? 0}:${gun}`, { kalem_id: '', tutar: '', aciklama: '' })
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
   const [bekle, setBekle] = useState(false)
 
@@ -51,8 +56,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     const kk = gs.data as Kayit | null
     setKayit(kk)
     if (formuDoldur) {
-      setPosGiris(Object.fromEntries(Object.entries(kk?.pos ?? {}).map(([a, b]) => [a, String(b).replace('.', ',')])))
-      setNotu(kk?.notu ?? '')
+      setForm({ pos: Object.fromEntries(Object.entries(kk?.pos ?? {}).map(([a, b]) => [a, String(b).replace('.', ',')])), notu: kk?.notu ?? '' })
     }
   }, [secili, gun])
   useEffect(() => { yukle(true) }, [yukle])
@@ -84,7 +88,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
     const { error } = await sb.rpc('plasiyer_gun_sonu_gonder', { p: { gun, plasiyer_id: secili, pos, nakit: null, kupurler: null, notu } })
     setBekle(false)
     if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
-    setMesaj(['yesil', 'Gün sonu gönderildi.']); yukle()
+    setForm({ pos: posGiris, notu }); taslakSil(); setMesaj(['yesil', 'Gün sonu gönderildi.']); yukle()
   }
 
   const satir = (ad: string, deger: number, vurgu?: string) => <div className="gs-satir"><span>{ad}</span><b style={vurgu ? { color: vurgu } : undefined}>{tl(deger)}</b></div>
@@ -142,7 +146,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {poslar.map((p) => (
               <div key={p.id} className="gs-satir">
                 <span>{p.ad}<br /><span className="soluk kucuk">sistemde {tl(posSistem(p))}</span></span>
-                <input className="giris-kutu" style={{ width: 130, textAlign: 'right' }} inputMode="decimal" placeholder="0" value={posGiris[p.id] ?? ''} onChange={(e) => setPosGiris((g) => ({ ...g, [p.id]: e.target.value }))} aria-label={`${p.ad} gün sonu`} />
+                <input className="giris-kutu" style={{ width: 130, textAlign: 'right' }} inputMode="decimal" placeholder="0" value={posGiris[p.id] ?? ''} onChange={(e) => setPosGiris({ ...posGiris, [p.id]: e.target.value })} aria-label={`${p.ad} gün sonu`} />
               </div>
             ))}
             {kartGirildi && (

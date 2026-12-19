@@ -30,3 +30,9 @@ export function kuyrukGonder(uid: string, hatalilar = false): Promise<{ giden: s
   sira = is.catch(() => {})
   return is.then((s) => { if (s.giden.length) dispatchEvent(new Event('depo-kuyruk')); return s })
 }
+
+// Ofiste yazılıp gönderilmeyen adet ve tutarlar bu bilgisayarda taslak kalır; sonu tarih olan anahtarlardan 8 günden eskiler atılır
+export const sayimTaslagi = (depo: number, gun: string) => `ofisTaslak:sayim:${depo}:${gun}`
+export const hesapTaslagi = (plasiyer: number, gun: string) => `ofisTaslak:hesap:${plasiyer}:${gun}`
+export const sil = (k: string) => { try { localStorage.removeItem(k) } catch { /* yoksa sorun değil */ } }
+export const eskiTaslaklariAt = () => { try { Object.keys(localStorage).filter((k) => k.startsWith('ofisTaslak:') && k.slice(-10) < bugunIst(8)).forEach(sil) } catch { /* okunamazsa kalsın */ } }

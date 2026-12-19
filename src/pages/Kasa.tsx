@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
-import { bugunIst } from '../lib/depoKuyruk'
+import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi, sil as sakliSil, yaz as sakliYaz } from '../lib/depoKuyruk'
+import { useTaslak } from '../lib/useTaslak'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
@@ -104,31 +105,34 @@ export default function Kasa({ tupHesabi }: { tupHesabi: () => void }) {
 
         <button className="k-btn mavi" style={{ alignSelf: 'center', padding: '10px 22px', marginBottom: 60 }} onClick={tupHesabi}>Günlük Tüp Hesabını aç</button>
       </div>
-      {tahsilatAcik && <TahsilatPencere kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
+      {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
   )
 }
 
 function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; personel: Satir[]; poslar: string[] }) {
-  const [banka, setBanka] = useState('')
-  useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBanka(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan).replace('.', ',') : '')) }, [gun, hesap.kapandi])
+  const [bankaTaslak, setBanka, bankaSifirla] = useTaslak<string | null>(`banka:${gun}`, null)
+  const [bankaKayit, setBankaKayit] = useState('')
+  const banka = hesap.kapandi ? bankaKayit : bankaTaslak ?? bankaKayit
+  useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBankaKayit(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan).replace('.', ',') : '')) }, [gun, hesap.kapandi])
   const bankaTutar = paraTopla(banka) || 0
   const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
   const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
   const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
   const bankaKaydet = async () => {
+    if (bankaTaslak == null) return
     const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, bankaya_yatan: bankaTutar }, { onConflict: 'gun' })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) }
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setBankaKayit(banka); bankaSifirla() }
   }
   const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
-  const [m, setM] = useState({ kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit', plasiyer_id: '' })
+  const [m, setM] = useTaslak(`masraf:${gun}`, { kalem_id: '', aciklama: '', tutar: '', odeme: 'kasadan_nakit', plasiyer_id: '' })
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
-  const [kupur, setKupur] = useState<Record<string, number>>(hesap.kupurler ?? {})
+  const [kupurTaslak, setKupur, kupurSifirla] = useTaslak<Record<string, number> | null>(`kupur:${gun}`, null)
+  const kupur = useMemo(() => (hesap.kapandi ? null : kupurTaslak) ?? hesap.kupurler ?? {}, [hesap.kapandi, hesap.kupurler, kupurTaslak])
   const [hata, setHata] = useState('')
   useEffect(() => { sb.from('masraf_kalemi').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setKalemler(data ?? []))
     sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? [])) }, [])
-  useEffect(() => { setKupur(hesap.kupurler ?? {}) }, [hesap.kupurler, gun])
 
   const sayilan = useMemo(() => KUPURLER.reduce((x, k) => x + k * (kupur[String(k)] ?? 0), 0), [kupur])
   const kapali = !!hesap.kapandi
@@ -156,7 +160,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
     if (!confirm(`Kasa kapatılsın mı? Ertesi güne devir: ${sayi(kasaKalan)} ₺${fark ? ` · Nakit farkı: ${sayi(fark)} ₺` : ''}`)) return
     const { data: u } = await sb.auth.getUser()
     const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: hesap.devir, sayilan: kasaKalan, kupurler: kupur, bankaya_yatan: bankaTutar, kapatan: u.user?.id, kapandi: new Date().toISOString() })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yenile()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setBankaKayit(banka); kupurSifirla(); bankaSifirla(); yenile() }
   }
   const ac = async () => {
     if (!confirm('Kapanmış kasa tekrar açılsın mı?')) return
@@ -237,14 +241,19 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   )
 }
 
-export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic }: { kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
+type Cari = { id: number; ad: string | null; soyad: string | null }
+export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, taslakAd }: { taslakAd?: string; kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
   const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
   const [bakiye, setBakiye] = useState<number | null>(null)
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
-  const [f, setF] = useState({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' })
+  // Günlük Kasa'dan açılınca yazılanlar kaydedilene kadar taslak kalır
+  const [tas] = useState(() => (taslakAd ? sakliOku<{ f: { tutar: string; yontem: string; pos: string; plasiyer: string; aciklama: string }; musteri: Cari | null }>(taslakAd) : null))
+  const [f, setF] = useState(tas?.f ?? { tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' })
+  const dolu = !!(musteri || f.tutar || f.aciklama)
+  useEffect(() => { if (!taslakAd) return; if (dolu) sakliYaz(taslakAd, { f, musteri }); else sakliSil(taslakAd) }, [taslakAd, dolu, f, musteri])
   const [hata, setHata] = useState('')
   useEffect(() => {
     sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
@@ -260,14 +269,14 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic }: { 
     // Plasiyerin telefonundan açıldıysa bakiyesi gizlenen müşteride gösterilmez
     const { data } = await sb.rpc(plasiyer ? 'plasiyer_bakiye' : 'musteri_bakiye', { p_musteri: m.id }); setBakiye(data == null ? null : Number(data))
   }
-  useEffect(() => { if (musteriBaslangic) sec(musteriBaslangic) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const m = musteriBaslangic ?? tas?.musteri; if (m) sec(m) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const kaydet = async () => {
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
     if (['kart', 'havale'].includes(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
     const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || 'Cariden tahsilat' })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }
   }
   return (
     <div className="pencere-arka" onClick={kapat}>
@@ -292,7 +301,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic }: { 
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" onClick={kaydet}>Kaydet</button></div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>{taslakAd && dolu && <button className="dugme" style={{ marginRight: 'auto' }} onClick={() => { setMusteri(null); setQ(''); setBakiye(null); setF({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' }) }}>Temizle</button>}<button className="dugme" onClick={kapat}>{taslakAd ? 'Kapat' : 'Vazgeç'}</button><button className="dugme ana" onClick={kaydet}>Kaydet</button></div>
       </div>
     </div>
   )
@@ -434,11 +443,15 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
   const [kartlar, setKartlar] = useState<PosKart[]>([])
   const [kartAlindi, setKartAlindi] = useState(false) // aynı gün ikinci hesapta kart yeniden sorulmaz
   const [fis, setFis] = useState<Record<number, string>>({})
-  const [say, setSay] = useState(false)
+  // Yazılıp gönderilmeyen adet ve tutarlar pencere kapansa da kalır
+  const hesapAd = hesapTaslagi(d.plasiyer_id, gun)
+  const [taslak] = useState(() => { eskiTaslaklariAt(); return sakliOku<{ tutar: string; aciklama: string; fis: Record<number, string> | null }>(hesapAd) })
+  const [say, setSay] = useState(() => !!depo && !!sakliOku(sayimTaslagi(depo.id, gun)))
+  const [taslakVar, setTaslakVar] = useState(!!taslak)
   const [standart, setStandart] = useState<OkluUrun[]>([])
   useEffect(() => { sb.from('urun').select('id, ad, bos_doner').eq('aktif', true).order('id').then(({ data }) => setStandart((data ?? []).filter((u) => (u.bos_doner ? !SECMELI.test(u.ad) : HER_AKSAM.test(u.ad))).map((u) => ({ id: u.id, ad: u.ad, tup: u.bos_doner })))) }, [])
-  const [tutar, setTutar] = useState('')
-  const [aciklama, setAciklama] = useState('')
+  const [tutar, setTutar] = useState(taslak?.tutar ?? '')
+  const [aciklama, setAciklama] = useState(taslak?.aciklama ?? '')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   useEffect(() => {
@@ -472,11 +485,12 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
       const yazilan: Record<number, number> = {}
       for (const x of gs.data ?? []) for (const [id, v] of Object.entries((x.pos ?? {}) as Record<string, number>)) yazilan[Number(id)] = (yazilan[Number(id)] ?? 0) + Number(v)
       setKartlar((ps.data ?? []).map((p) => ({ id: p.id, ad: p.ad, sistem: pos.reduce((t, x) => t + Number(x[p.ad] ?? 0), 0), aktif: p.aktif })).filter((p) => p.aktif || p.sistem))
-      setFis(Object.fromEntries(Object.entries(yazilan).map(([id, v]) => [id, String(v).replace('.', ',')])))
+      setFis(taslak?.fis ?? Object.fromEntries(Object.entries(yazilan).map(([id, v]) => [id, String(v).replace('.', ',')])))
       setKartAlindi((h.data ?? []).some((x) => x.gun === gun && x.kart))
     })()
     return () => { iptal = true }
-  }, [d, gun])
+  }, [d, gun, taslak])
+  const taslakYaz = (a: { tutar?: string; aciklama?: string; fis?: Record<number, string> }) => { setTaslakVar(true); sakliYaz(hesapAd, { tutar, aciklama, fis: gunler ? fis : null, ...a }) }
   const oku = paraTopla
   const toplamli = (s: string) => /\d\s*[+-]/.test(s)
   const girilen = oku(tutar) ?? NaN
@@ -493,7 +507,7 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
     setBekle(true)
     const { error } = await sb.from('hesap_teslim').insert({ plasiyer_id: d.plasiyer_id, gun, tutar: girilen, nakit_fark: Math.round(fark * 100) / 100, aciklama: aciklama || null, ...(yazili.length ? { kart: Object.fromEntries(yazili.map((p) => [p.id, p.v])), kart_fark: posFark } : {}) })
     setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else bitti()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { sakliSil(hesapAd); bitti() }
   }
   const farkH = (f: number | null) => <b style={{ color: f == null ? '#94A3B8' : Math.abs(f) < 0.01 ? '#166534' : f < 0 ? '#B91C1C' : '#B45309' }}>{f == null || Number.isNaN(f) ? '—' : `${sayi(f)} TL`}</b>
   const kutu = (v: string, yaz: (s: string) => void, ad: string, odak = false) => (
@@ -528,11 +542,11 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
         <table className="ho-odeme">
           <thead><tr><th>Ödeme</th><th>Sistem</th><th>Sizin girdiğiniz</th><th>Fark</th><th>Uyarı</th></tr></thead>
           <tbody>
-            <tr><td>Nakit</td><td><b>{sayi(olmasi)} TL</b></td><td>{kutu(tutar, setTutar, 'Alınan nakit', true)}</td><td>{farkH(tutar.trim() ? fark : null)}</td>
+            <tr><td>Nakit</td><td><b>{sayi(olmasi)} TL</b></td><td>{kutu(tutar, (s) => { setTutar(s); taslakYaz({ tutar: s }) }, 'Alınan nakit', true)}</td><td>{farkH(tutar.trim() ? fark : null)}</td>
               <td>{!tutar.trim() ? 'Saydığınız nakdi yazın.' : Number.isNaN(fark) ? '' : Math.abs(fark) < 0.01 ? <span className="iyi">Tutarlar eşleşiyor.</span> : fark < 0 ? 'Eksik; plasiyerin bir sonraki hesabına eklenir.' : 'Fazla; bir sonraki hesabından düşülür.'}</td></tr>
             {kartAlindi ? <tr><td>Kredi kartı</td><td colSpan={4}>Bu günün kartı önceki hesapta alındı.</td></tr> : <>
               {kartlar.map((p) => { const v = oku(fis[p.id] ?? ''); return (
-                <tr key={p.id}><td>{p.ad}</td><td>{p.sistem ? `${sayi(p.sistem)} TL` : '—'}</td><td>{kutu(fis[p.id] ?? '', (s) => setFis({ ...fis, [p.id]: s }), `${p.ad} POS fişi`)}</td>
+                <tr key={p.id}><td>{p.ad}</td><td>{p.sistem ? `${sayi(p.sistem)} TL` : '—'}</td><td>{kutu(fis[p.id] ?? '', (s) => { const y = { ...fis, [p.id]: s }; setFis(y); taslakYaz({ fis: y }) }, `${p.ad} POS fişi`)}</td>
                   <td>{farkH(v == null && !(yazili.length && p.sistem) ? null : (v ?? 0) - p.sistem)}</td><td>{v == null ? (yazili.length ? 'Boş · 0 sayıldı.' : '') : 'Toplama dahil edilir.'}</td></tr>
               ) })}
               <tr className="ho-top"><td>Toplam kredi kartı</td><td>{sayi(kartSistem)} TL</td><td>{yazili.length ? `${sayi(kartYazilan)} TL` : '—'}</td><td>{farkH(posFark)}</td>
@@ -540,9 +554,9 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
             </>}
           </tbody>
         </table>
-        <input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Not (isteğe bağlı)" aria-label="Not" />
+        <input className="giris-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); taslakYaz({ aciklama: e.target.value }) }} placeholder="Not (isteğe bağlı)" aria-label="Not" />
         {hata && <div className="uyari kirmizi">{hata}</div>}
-        <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !gunler || !tutar.trim()} onClick={kaydet}>Hesabı kapat</button><button className="dugme" onClick={kapat}>Vazgeç</button></div>
+        <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !gunler || !tutar.trim()} onClick={kaydet}>Hesabı kapat</button><button className="dugme" onClick={kapat}>Kapat</button>{taslakVar && <span className="ho-bilgi" style={{ alignSelf: 'center' }}>Yazdığınız tutarlar taslak olarak saklanıyor.</span>}</div>
         </>}
       </div>
     </div>
@@ -552,7 +566,7 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { gu
 type Diger = { id: number; zaman: string; yon: 'giris' | 'cikis'; tutar: number; aciklama: string }
 function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
   const [liste, setListe] = useState<Diger[]>([])
-  const [f, setF] = useState({ yon: 'giris', aciklama: '', tutar: '' })
+  const [f, setF] = useTaslak(`satisdisi:${gun}`, { yon: 'giris', aciklama: '', tutar: '' })
   const [hata, setHata] = useState('')
   const yukle = useCallback(() => { sb.from('kasa_diger').select('id, zaman, yon, tutar, aciklama').eq('gun', gun).order('zaman').then(({ data }) => setListe((data ?? []) as Diger[])) }, [gun])
   useEffect(() => { yukle() }, [yukle])
