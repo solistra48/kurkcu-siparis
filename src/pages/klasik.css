@@ -251,30 +251,32 @@
 .sg-ust { background: #F0AD4E; color: #3B2600; font-weight: 800; font-size: 16px; padding: 8px 12px; } .sg-liste { max-height: 60vh; overflow: auto; }
 .sg-kart { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; font-size: 14px; border-top: 1px solid #EEF0F3; } .sg-ad { display: flex; justify-content: space-between; gap: 8px; font-size: 15.5px; }
 .sg-tus { display: flex; gap: 6px; margin-top: 4px; } .sg-tus .k-btn { padding: 7px 14px; } .sg-tus .beyaz { border: 1px solid #C9CFD6; }
-.pencere.hesap-al { max-width: 520px; max-height: calc(100vh - 32px); overflow-y: auto; }
+/* Hesap al: MAVA eklentisindeki düzen */
+.pencere.hesap-al { max-width: 1040px; max-height: calc(100vh - 24px); overflow-y: auto; border-radius: 8px; color: #1F2D3D; }
 .pencere.hesap-al > * { flex-shrink: 0; }
-.pencere.hesap-al > div:last-child { position: sticky; bottom: -18px; background: #fff; padding: 10px 0; margin-bottom: -8px; z-index: 2; }
-.hesap-kart td { vertical-align: middle; }
-.hesap-kart input { width: 170px; padding: 5px 8px; font-size: 15px; font-weight: 700; text-align: right; }
-.hk-toplam, .hesap-teyit .hk-toplam { font-size: 14px; font-weight: 700; color: #1E3A8A; padding-top: 3px; }
-/* Günlük Kasa: depo karşılaştırması */
-.db { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; scroll-margin-top: 60px; }
-.db h3 { color: #2C3E50; font-size: 16px; }
-.db-depolar { display: flex; flex-wrap: wrap; gap: 6px; }
-.db-depolar button { background: #fff; border: 1px solid #C8D3DD; border-top: 4px solid #94A3B8; border-radius: 4px; padding: 7px 14px; font-size: 14px; font-weight: 700; color: #2C3E50; }
-.db-depolar small { display: block; font-size: 12px; font-weight: 400; color: #64748B; }
-.db-depolar .kotu { border-top-color: #DC2626; } .db-depolar .iyi { border-top-color: #16A34A; } .db-depolar .yok { border-top-color: #D97706; }
-.db-depolar .acik { background: #2C3E50; color: #fff; } .db-depolar .acik small { color: #DCE4EC; }
-.db-kutu { background: #fff; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-.db-bas { display: flex; align-items: baseline; gap: 16px; color: #64748B; font-size: 15px; }
-.db-bas b { font-size: 22px; color: #2C3E50; }
-.db-kay { overflow-x: auto; }
-.db-tablo { width: 100%; border-collapse: collapse; color: #1F2D3D; table-layout: fixed; min-width: 860px; }
-.db-tablo th { background: #2C3E50; color: #fff; font-size: 14px; padding: 10px; text-align: center; }
-.db-tablo td { font-size: 18px; padding: 11px 10px; text-align: center; border-bottom: 1px solid #DDE3E9; }
-.db-tablo th:first-child, .db-tablo td:first-child { text-align: left; width: 19%; }
-.db-tablo td:first-child { font-weight: 700; font-size: 16px; }
-.db-tablo .db-fark { font-weight: 700; }
-.db-tablo .eksik { background: #FDE2E0; color: #B91C1C; } .db-tablo .fazla { background: #FFF0D6; color: #9A5B00; } .db-tablo .tam { background: #E5F5EA; color: #15803D; }
-.db-bilgi { margin: 0; font-size: 14px; color: #475569; }
+.hesap-al h3 { font-size: 17px; margin: 0; }
+.ho-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 1px solid #E1E7ED; padding-bottom: 12px; }
+.ho-ust > div { margin-right: auto; } .ho-ust h2 { font-size: 20px; margin: 0; } .ho-ust span { font-size: 13px; color: #64748B; }
+.ho-ust button { background: #E6F2EC; color: #1F7A5C; border: 0; border-radius: 5px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+.ho-bilgi { margin: 0; font-size: 13px; color: #64748B; }
+.ho-kay { overflow-x: auto; border: 1px solid #C8D3DD; border-radius: 8px; }
+.ho-tablo { width: 100%; border-collapse: collapse; }
+.ho-tablo th { background: #22334A; color: #fff; font-size: 13px; padding: 11px 5px; text-align: right; white-space: nowrap; }
+.ho-tablo td { font-size: 17px; font-weight: 700; padding: 9px 5px; text-align: right; border-bottom: 1px solid #E1E7ED; }
+.ho-tablo tr:nth-child(even) td { background: #F7F9FB; } .ho-tablo tr:last-child td { border-bottom: 0; }
+.ho-tablo th:first-child, .ho-tablo td:first-child { text-align: left; padding-left: 12px; } .ho-tablo td:first-child { font-size: 14px; }
+.ho-tablo th:last-child, .ho-tablo td:last-child { padding-right: 12px; }
+.ho-tablo .ok { color: #B4C0CC; font-weight: 400; text-align: center; padding: 0; }
+.ho-tablo .mavi { color: #2468A8; } .ho-tablo .yesil, .ho-tablo .koyu, .ho-tablo .tam { color: #1F7A5C; } .ho-tablo .turuncu { color: #C2410C; } .ho-tablo .sifir { color: #94A3B8; font-weight: 400; }
+.ho-tablo td.eksik { background: #FDE2E0 !important; color: #B91C1C; } .ho-tablo td.fazla { background: #FFF0D6 !important; color: #9A5B00; }
+.ho-odeme { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ho-odeme th { background: #EFF3F6; color: #475569; text-align: left; padding: 9px 8px; font-size: 13px; }
+.ho-odeme td { white-space: nowrap; padding: 8px; border-bottom: 1px solid #E1E7ED; }
+.ho-odeme td:first-child, .ho-odeme .ho-top td { font-weight: 700; } .ho-odeme td:last-child { font-size: 12.5px; font-weight: 400; color: #475569; width: 34%; white-space: normal; }
+.ho-odeme.gunler td:last-child { font-size: 14px; width: auto; }
+.ho-odeme input { width: 170px; padding: 7px 9px; font-size: 16px; font-weight: 700; text-align: right; }
+.ho-odeme .iyi { color: #166534; }
+.hk-toplam { width: 170px; text-align: right; font-size: 14px; font-weight: 700; color: #1E3A8A; padding-top: 3px; }
+.ho-alt { display: flex; gap: 8px; position: sticky; bottom: -18px; background: #fff; padding: 10px 0; margin-bottom: -8px; z-index: 2; }
+.ho-kapat { background: #1F7A5C; color: #fff; border: 0; border-radius: 6px; padding: 11px 20px; font-size: 15px; font-weight: 700; } .ho-kapat:disabled { opacity: .5; }
 .db-git { background: none; border: 0; padding: 2px 4px; font-size: 13px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }

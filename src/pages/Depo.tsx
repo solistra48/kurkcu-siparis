@@ -21,7 +21,8 @@ const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).to
 const GUN_ADI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 
 export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
-  const [gun, setGun] = useState(gunIst())
+  const [istenen, istenenGun] = ilk?.includes('@') ? [Number(ilk.split('@')[0]), ilk.split('@')[1]] : [0, ''] // #depo/4@2026-12-19: o deponun sayımı
+  const [gun, setGun] = useState(Array.from({ length: 7 }, (_, i) => gunIst(i)).includes(istenenGun) ? istenenGun : gunIst())
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
@@ -46,9 +47,10 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? '')
       if (!of) setDepolar(kendi ? [kendi] : [])
-      if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
+      if (of && istenen) setDepo(istenen)
+      else if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
     })()
-  }, [])
+  }, [istenen])
 
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
   const depoAc = (id: number) => { setDepo(id); setSekme('sayim'); scrollTo(0, 0) }

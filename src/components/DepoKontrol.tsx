@@ -84,27 +84,32 @@ export default function DepoKontrol({ satirlar, gonderildi, acik }: { satirlar: 
   )
 }
 
-// Günlük Kasa'daki büyük görünüm: ürünler alt alta
-const FarkB = ({ o, b }: { o: number; b: number | null }) => {
-  if (b == null) return <td className="db-fark">—</td>
-  const f = b - o
-  return <td className={`db-fark ${f < 0 ? 'eksik' : f > 0 ? 'fazla' : 'tam'}`}>{f === 0 ? 'Tam' : `${Math.abs(f)} ${f < 0 ? 'eksik' : 'fazla'}`}</td>
-}
-const arti = (n: number) => (n ? `+${n}` : '')
-export function DepoBuyuk({ satirlar }: { satirlar: Kontrol[] }) {
-  const { dolu, toplam, gunler } = hesap(satirlar)
-  if (!dolu.length && !toplam.length) return <p className="db-bilgi">Bu depo ilk kez sayıldı. Karşılaştırma bir sonraki sayımda başlar.</p>
+// Hesap al penceresi: MAVA eklentisindeki oklu düzen, ürünler alt alta; boşu dönen tüplerin dolu + boş toplamı ayrı tabloda
+const KASA_SIRA = ['Şiş.', 'Uzun', '2', '24', '45', 'PR', '12 İZO', '24 PRO', '2 Marin', 'DAM']
+const Say = ({ n, renk }: { n: number; renk?: string }) => <td className={n ? renk : 'sifir'}>{n}</td>
+const Ok = () => <td className="ok" aria-hidden="true">⟶</td>
+const FarkN = ({ o, b }: { o: number; b: number | null }) => { const f = b == null ? null : b - o; return <td className={`fark ${!f ? 'tam' : f < 0 ? 'eksik' : 'fazla'}`}>{f == null ? '—' : f > 0 ? `+${f}` : f < 0 ? `−${-f}` : 0}</td> }
+export function DepoOklu({ satirlar, kisi, gun }: { satirlar: Kontrol[]; kisi: string; gun: string }) {
+  const yer = (x: Kontrol) => { const i = x.tup ? KASA_SIRA.indexOf(kisaAd(x.urun)) : 50; return i < 0 ? 40 : i }
+  const l = satirlar.filter((x) => x.devir_gun).sort((a, b) => yer(a) - yer(b) || a.urun_id - b.urun_id)
+  const sayilan = l.filter((x) => x.beyan_dolu != null), cikan = l.filter((x) => x.beyan_dolu == null && x.olmali_dolu)
+  const { toplam, gunler } = hesap(satirlar)
+  if (!sayilan.length) return <p className="uyari turuncu">Bu depo ilk kez sayıldı. Karşılaştırma bir sonraki sayımda başlar.</p>
+  const devir = gunler.map((g) => tarih(g)).join(', '), cik = sayilan.some((x) => x.cikan_dolu), ariz = sayilan.some((x) => x.arizali), em = toplam.some((x) => x.emanet), tc = toplam.some((x) => x.cikan)
+  const tutuyor = sayilan.every((x) => x.beyan_dolu === x.olmali_dolu) && toplam.every((x) => x.beyan == null || x.beyan === x.olmali)
+  const ok = <th className="ok" aria-hidden="true">→</th>
   return (
     <>
-      <div className="db-kay"><table className="db-tablo">
-        <thead><tr><th>DOLU</th><th>Önceki dolu</th><th>Giren</th><th>Çıkan</th><th>Satış</th><th>Arızalı alınan</th><th>Olması gereken</th><th>Plasiyerin beyanı</th><th>FARK</th></tr></thead>
-        <tbody>{dolu.map((x) => <tr key={x.ad}><td>{x.ad.toLocaleUpperCase('tr-TR')}</td><td>{x.onceki}</td><td>{arti(x.giren)}</td><td>{eksi(x.cikan)}</td><td>{eksi(x.satis)}</td><td>{arti(x.arizali)}</td><td><b>{x.olmali}</b></td><td><b>{x.beyan ?? '—'}</b></td><FarkB o={x.olmali} b={x.beyan} /></tr>)}</tbody>
+      {cikan.length > 0 && <p className="ho-bilgi">Sayılmayan ürünler: {cikan.map((x) => x.urun).join(', ')}</p>}
+      <div className={`uyari ${tutuyor ? 'yesil' : 'kirmizi'}`}><b>{tutuyor ? 'Depo tutuyor.' : 'Depoda fark var.'}</b></div>
+      <div className="ho-kay"><table className="ho-tablo">
+        <thead><tr><th>Dolu</th><th>Devir · {devir}</th>{ok}<th>Transfer giren</th>{ok}{cik && <><th>Çıkan</th>{ok}</>}<th>Satılan</th>{ok}{ariz && <><th>Arızalı alınan</th>{ok}</>}<th>Devir · {tarih(gun)}</th>{ok}<th>{kisi}</th><th>Fark</th></tr></thead>
+        <tbody>{sayilan.map((x) => <tr key={x.urun_id}><td>{x.urun}</td><Say n={x.onceki_dolu!} renk="mavi" /><Ok /><Say n={x.giren_dolu} renk="yesil" /><Ok />{cik && <><Say n={x.cikan_dolu} renk="turuncu" /><Ok /></>}<Say n={x.satis} renk="turuncu" /><Ok />{ariz && <><Say n={x.arizali} renk="yesil" /><Ok /></>}<td className="koyu">{x.olmali_dolu}</td><Ok /><td className="koyu">{x.beyan_dolu}</td><FarkN o={x.olmali_dolu!} b={x.beyan_dolu} /></tr>)}</tbody>
       </table></div>
-      {toplam.length > 0 && <div className="db-kay"><table className="db-tablo">
-        <thead><tr><th>DOLU + BOŞ TOPLAMI</th><th>Önceki toplam</th><th>Giren</th><th>Çıkan</th><th>Depozitli</th><th>Emanet</th><th>Olması gereken</th><th>Plasiyerin beyanı</th><th>FARK</th></tr></thead>
-        <tbody>{toplam.map((x) => <tr key={x.ad}><td>{x.ad.toLocaleUpperCase('tr-TR')}</td><td>{x.onceki}</td><td>{arti(x.giren)}</td><td>{eksi(x.cikan)}</td><td>{eksi(x.depozitli)}</td><td>{eksi(x.emanet)}</td><td><b>{x.olmali}</b></td><td><b>{x.beyan ?? '—'}</b></td><FarkB o={x.olmali} b={x.beyan} /></tr>)}</tbody>
+      {toplam.length > 0 && <div className="ho-kay"><table className="ho-tablo">
+        <thead><tr><th>Dolu + boş toplamı</th><th>Devir · {devir}</th>{ok}<th>Giren</th>{ok}{tc && <><th>Çıkan</th>{ok}</>}<th>Depozitli</th>{ok}{em && <><th>Emanet</th>{ok}</>}<th>Devir · {tarih(gun)}</th>{ok}<th>{kisi}</th><th>Fark</th></tr></thead>
+        <tbody>{toplam.map((x) => <tr key={x.ad}><td>{x.ad.toLocaleUpperCase('tr-TR')} TÜP</td><Say n={x.onceki} renk="mavi" /><Ok /><Say n={x.giren} renk="yesil" /><Ok />{tc && <><Say n={x.cikan} renk="turuncu" /><Ok /></>}<Say n={x.depozitli} renk="turuncu" /><Ok />{em && <><Say n={x.emanet} renk="turuncu" /><Ok /></>}<td className="koyu">{x.olmali}</td><Ok /><td className="koyu">{x.beyan ?? '—'}</td><FarkN o={x.olmali} b={x.beyan} /></tr>)}</tbody>
       </table></div>}
-      <p className="db-bilgi">Önceki sayım: {gunler.map((g) => tarih(g)).join(', ')}. 12 kg boşları uzun, şişman ve izomaxta ortak olduğu için dolu + boş toplamı boya göre hesaplanır.</p>
     </>
   )
 }

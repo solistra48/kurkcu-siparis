@@ -127,7 +127,7 @@ export default function App() {
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
-        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa tupHesabi={() => setSayfa('tup')} />}
+        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa tupHesabi={() => setSayfa('tup')} depoGit={(a) => setSayfa('depo', a)} />}
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       <SaatiGelen />

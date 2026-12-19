@@ -15,6 +15,7 @@ type Taslak = { dolu: Record<number, string>; bos: Record<number, string>; kapal
 type Beklenen = { urun_id: number; beklenen_dolu: number; beklenen_bos: number }
 
 const EK_GRUPLAR = ['BOZDOĞAN MADRAN SU', 'KIZILAY MADEN SUYU', 'DEDANTÖR+HORTUM']
+const HER_AKSAM = /PET SU|BARDAK SU|SODA/ // boşu olmayanlardan her akşam sayılanlar; diğerleri Ürünler'den eklenir
 const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den eklenir
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
 const gecerli = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
@@ -60,7 +61,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
         .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner }))
       const id = me.data.session?.user.id ?? ''
       const gon = g.data as Gonderim | null
-      const kapali = l.filter((x) => !x.bos || SECMELI.test(x.ad)).map((x) => x.id)
+      const kapali = l.filter((x) => (x.bos ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad))).map((x) => x.id)
       let tas = telefon ? oku<Taslak>(`depoTaslak:${id}:${depo.id}`) : null
       if (gon && sayilan.length && (!tas || +new Date(gon.zaman) > tas.zaman)) {
         const dolu = sayilan.filter((x) => x.dolu_sayildi), bos = sayilan.filter((x) => x.bos_sayildi)
