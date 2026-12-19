@@ -62,7 +62,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     <div className="klasik">
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <GunSeridi gun={gun} tetik={kutular} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} kasaya={() => dispatchEvent(new Event('kasa-hesabi-ac'))} />
+        <GunSeridi gun={gun} tetik={kutular} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} />
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -118,7 +118,6 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBankaKayit(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan).replace('.', ',') : '')) }, [gun, hesap.kapandi])
   const bankaTutar = paraTopla(banka) || 0
   const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
-  useEffect(() => { const f = () => setAcik(true); addEventListener('kasa-hesabi-ac', f); return () => removeEventListener('kasa-hesabi-ac', f) }, [])
   const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
   const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
