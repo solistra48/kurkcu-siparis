@@ -44,7 +44,9 @@ Deno.serve(async (req) => {
     if (istek.mava) return Response.json(await mavaYedegi(sb))
     const { data: tablolar, error } = await sb.rpc('yedek_tablolari')
     if (error) throw error
-    const yedek: Record<string, unknown> = { alindi: new Date().toISOString(), tablolar: {} }
+    const { data: yapi, error: yapiErr } = await sb.rpc('yedek_yapi') // boş projeyi yeniden kuran SQL
+    if (yapiErr) throw new Error(`yapı: ${yapiErr.message}`)
+    const yedek: Record<string, unknown> = { alindi: new Date().toISOString(), yapi, tablolar: {} }
     const sayilar: Record<string, number> = {}
     for (const t of tablolar as string[]) {
       const { data, error } = await sb.rpc('yedek_tablo', { t })
@@ -64,7 +66,7 @@ Deno.serve(async (req) => {
     const eski = (dosyalar ?? []).map((d) => d.name).filter((n) => (n.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '9999') < sinir)
     if (eski.length) await sb.storage.from('yedek').remove(eski)
 
-    return Response.json({ tamam: true, dosya: ad, boyut: gz.byteLength, silinen: eski.length, sayilar })
+    return Response.json({ tamam: true, dosya: ad, boyut: gz.byteLength, silinen: eski.length, yapi: (yapi as string).length, sayilar })
   } catch (e) {
     await sb.from('sorun_kaydi').insert({ ekran: 'gece-yedegi', aciklama: `Gece yedeği alınamadı: ${e instanceof Error ? e.message : String(e)}` })
     return Response.json({ tamam: false, hata: String(e) }, { status: 500 })
