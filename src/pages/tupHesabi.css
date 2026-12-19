@@ -44,3 +44,7 @@
 .th-tablo.dp-tablo tr.vurgu td { border-top: 2px solid #52677B; } .th-tablo.dp-tablo tr.dp-tikli td { border-bottom-color: #9FB0C0; }
 .dp-tablo .dp-ad { width: 285px; } .dp-tablo td.dp-top { background: #F1F5F9; }
 .th-kay:has(.dp-tablo) { border: 2px solid #2C3E50; }
+/* Depolar: sayım sütunu */
+.th-tablo.dp-tablo .dp-sayim { width: 225px; text-align: left; white-space: normal; font-size: 12.5px; } .dp-sayim > div { display: flex; align-items: center; gap: 8px; justify-content: space-between; } .dp-sayim .k-btn { padding: 4px 10px; height: auto; flex: none; }
+.dp-tablo .dp-ad { width: 250px; }
+.th-tablo.dp-tablo tr:nth-child(2) th { white-space: normal; line-height: 1.2; font-size: 11.5px; padding: 6px 5px; }

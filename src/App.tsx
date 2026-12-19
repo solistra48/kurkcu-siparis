@@ -25,7 +25,6 @@ import { molada, useMolalar } from './lib/mola'
 import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import TupHesabi from './pages/TupHesabi'
-import AnaDepo from './pages/AnaDepo'
 import Depolar from './pages/Depolar'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
@@ -123,15 +122,14 @@ export default function App() {
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'aktarim' && ben?.rol === 'yonetici' ? <CariAktarim />
-        : sayfa === 'depolar' && !sadecePlasiyer ? <Depolar />
-        : sayfa === 'anadepo' && !sadecePlasiyer ? <AnaDepo key={alt} ilkGun={alt} kasayaGit={() => setSayfa('kasa')} />
+        : (sayfa === 'depolar' || sayfa === 'anadepo') && !sadecePlasiyer ? <Depolar key={alt} ilkGun={alt} />
         : sayfa === 'tup' && !sadecePlasiyer ? <TupHesabi />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
-        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa tupHesabi={() => setSayfa('tup')} anaDepo={(g) => setSayfa('anadepo', g)} />}
+        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa key={alt} ilkGun={alt} tupHesabi={() => setSayfa('tup')} anaDepo={(g) => setSayfa('depolar', g)} siparisler={() => setSayfa('yonetim')} />}
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       <SaatiGelen />

@@ -4,7 +4,6 @@ import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
 import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TalepEkrani } from './ekranlar'
 import YemekMolasi from './YemekMolasi'
-import GunSonu from '../pages/GunSonu'
 import DepoSayfa from '../pages/Depo'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor from '../components/DepoRapor'
@@ -13,26 +12,28 @@ import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'gunsonu' | 'depo' | 'ekstre' | 'siparis' | 'talep'
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep'
 type Ben = { rol: string; plasiyer_id: number | null }
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'gelen', ad: 'Gelen Siparişler', ikon: 'saat' },
   { ekran: 'teslim', ad: 'Teslim Edilenler', ikon: 'tik' },
   { ekran: 'tahsilat', ad: 'Tahsilat', ikon: 'para' },
-  { ekran: 'kasa', ad: 'Kasa Raporu', ikon: 'grafik' },
-  { ekran: 'gunsonu', ad: 'Gün Sonu · Masraf', ikon: 'fis' },
+  { ekran: 'kasa', ad: 'Kasa Raporu · Masraf', ikon: 'grafik' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
   { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },
   { ekran: 'siparis', ad: 'Sipariş Al', ikon: 'arti' },
 ]
 
+// Eski 'Gün Sonu' adresi Kasa Raporu'nu açar
+const mEkran = () => { const e = location.hash.slice(3); return (e === 'gunsonu' ? 'kasa' : e) as Ekran }
+
 export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGec?: () => void }) {
   const plasiyerMi = ben.rol === 'plasiyer'
   // Kendi hesabı olan kullanıcı (plasiyer ya da dükkân) sadece onu görür; listeden seçme yöneticide kalır
   const tekHesap = plasiyerMi || (ben.rol !== 'yonetici' && !!ben.plasiyer_id)
-  const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? (location.hash.slice(3) as Ekran) : 'menu'))
+  const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? mEkran() : 'menu'))
   const [plasiyer, setPlasiyer] = useState<number | null>(() => ben.plasiyer_id ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean; depo?: { id: number; ad: string }[] }[]>([])
   const [benimAdim, setBenimAdim] = useState('')
@@ -54,7 +55,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
 
   // Telefonun geri tuşu ana menüye döner
   useEffect(() => {
-    const geri = () => setEkran(location.hash.startsWith('#m-') ? (location.hash.slice(3) as Ekran) : 'menu')
+    const geri = () => setEkran(location.hash.startsWith('#m-') ? mEkran() : 'menu')
     addEventListener('popstate', geri)
     return () => removeEventListener('popstate', geri)
   }, [])
@@ -98,7 +99,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
     )
   }
 
-  const plasiyerGerekli = ['kasa', 'zrapor', 'gunsonu'].includes(ekran) && !plasiyer
+  const plasiyerGerekli = ['kasa', 'zrapor'].includes(ekran) && !plasiyer
   return (
     <div className="m-sayfa">
       <header className="m-ust">
@@ -112,7 +113,6 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'teslim' ? <TeslimEdilenler plasiyer={plasiyer} />
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
-          : ekran === 'gunsonu' ? <GunSonu plasiyerId={plasiyer} yonetici={false} />
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)

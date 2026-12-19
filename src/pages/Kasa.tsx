@@ -6,6 +6,7 @@ import { useTaslak } from '../lib/useTaslak'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
+import GunSeridi from '../components/GunSeridi'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
 import './klasik.css'
 
@@ -18,8 +19,8 @@ const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleS
 const KUPURLER = [200, 100, 50, 20, 10, 5]
 const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
 
-export default function Kasa({ tupHesabi, anaDepo }: { tupHesabi: () => void; anaDepo: (gun: string) => void }) {
-  const [gun, setGun] = useState(bugun())
+export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { siparisler: () => void; ilkGun?: string; tupHesabi: () => void; anaDepo: (gun: string) => void }) {
+  const [gun, setGun] = useState(/^\d{4}-\d\d-\d\d$/.test(ilkGun ?? '') ? ilkGun! : bugun())
   const [depo, setDepo] = useState<number | ''>('')
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<string[]>([])
@@ -61,7 +62,7 @@ export default function Kasa({ tupHesabi, anaDepo }: { tupHesabi: () => void; an
     <div className="klasik">
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 style={{ textAlign: 'center', fontWeight: 400, fontSize: 22, color: '#2C3E50' }}>GÜNLÜK KASA RAPORU</h2>
+        <GunSeridi gun={gun} tetik={kutular} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} kasaya={() => dispatchEvent(new Event('kasa-hesabi-ac'))} />
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -117,6 +118,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBankaKayit(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan).replace('.', ',') : '')) }, [gun, hesap.kapandi])
   const bankaTutar = paraTopla(banka) || 0
   const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
+  useEffect(() => { const f = () => setAcik(true); addEventListener('kasa-hesabi-ac', f); return () => removeEventListener('kasa-hesabi-ac', f) }, [])
   const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
   const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
@@ -383,7 +385,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi }: { gun: string;
   const gunAd = (g: string) => new Date(g).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
+      <h3 id="plasiyer-hesaplari" style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
       <div style={{ overflowX: 'auto', background: '#fff' }}>
         <table className="k-tablo sol">
           <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM EDECEĞİ NAKİT</th><th>KREDİ KARTI</th><th>DEPO SAYIMI</th><th></th></tr></thead>
