@@ -38,3 +38,9 @@
 .dp-tablo label { display: flex; align-items: center; gap: 10px; cursor: pointer; } .dp-tablo input { width: 20px; height: 20px; accent-color: #15803D; flex: none; cursor: pointer; }
 .dp-tik-bos { display: inline-block; width: 30px; } .dp-tablo tr:has(input) { cursor: pointer; }
 .th-tablo.dp-tablo tr.dp-tikli td { background: #BBF0CB; border-bottom-color: #86D9A0; } .dp-tablo tr.dp-tikli small { color: #3F6B4F; }
+/* Depolar: belirgin iç çerçeve */
+.th-tablo.dp-tablo td { border: 1px solid #9FB0C0; } .th-tablo.dp-tablo th { border: 1px solid #72889C; }
+.th-tablo.dp-tablo td.dp-top, .th-tablo.dp-tablo td:first-child { border-right: 2px solid #52677B; } .th-tablo.dp-tablo td:last-child { border-left: 1px solid #9FB0C0; }
+.th-tablo.dp-tablo tr.vurgu td { border-top: 2px solid #52677B; } .th-tablo.dp-tablo tr.dp-tikli td { border-bottom-color: #9FB0C0; }
+.dp-tablo .dp-ad { width: 285px; } .dp-tablo td.dp-top { background: #F1F5F9; }
+.th-kay:has(.dp-tablo) { border: 2px solid #2C3E50; }
