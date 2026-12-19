@@ -25,7 +25,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [ekstreAcik, setEkstreAcik] = useState(false)
   const [ileriSurum, setIleriSurum] = useState(0)
   const [yeniAcik, setYeniAcik] = useState(false)
-  const [kullanici, setKullanici] = useState('')
   const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
   const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
@@ -55,7 +54,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   useEffect(() => {
     sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => setGruplar(data ?? []))
     sb.auth.getUser().then(({ data }) => {
-      setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR'))
       if (data.user) sb.from('personel').select('rol').eq('user_id', data.user.id).maybeSingle().then((p) => setYonetici(p.data?.rol === 'yonetici'))
     })
     sb.from('siparis').select('id', { count: 'exact', head: true }).eq('ileri_bekliyor', true).in('durum', ['yeni'])
@@ -139,14 +137,12 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
                   : s.bulunamadi && <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt bulunamadı · <b>+ Yeni müşteri ekle</b></button></div>)}
             </div>
           </div>
-          <div className="k-satir k-bolum"><label>SİPARİŞ ALAN</label><div className="k-ic">{ro(kullanici)}<label className="ara">DURUM</label>{ro('YENİ SİPARİŞ')}</div></div>
-          <div className="k-satir"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
+          <div className="k-satir k-bolum"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
               onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
               {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
             </select></div></div>
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl2(s.bakiye) : ''} /><label className={`k-onay ${musteri && !musteri.bakiye_goster ? 'kapali' : ''}`} title="Kapalıysa bu müşterinin bakiyesi plasiyerin telefonunda görünmez. Müşteride saklanır, sonraki siparişlerde de geçerlidir.">
               <input type="checkbox" disabled={!musteri} checked={musteri?.bakiye_goster ?? true} onChange={(e) => void musteriGuncelle({ bakiye_goster: e.target.checked })} />Plasiyer bakiyeyi görsün</label>{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
-          <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir k-bolum"><label>TELEFON</label><div className="k-ic k-teller">
             {musteri && telefonlar[0] && <span className={`k-tel ${araniyorMu(telefonlar[0].numara) ? 'arayan' : ''}`} title={araniyorMu(telefonlar[0].numara) ? 'Aradığı numara' : 'Kayıtlı numarası'}><Tel no={telefonlar[0].numara} /></span>}
             {musteri && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>+ Ekle</button>}
