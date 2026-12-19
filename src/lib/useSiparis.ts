@@ -132,9 +132,10 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const yerAnahtari = `${musteri?.id ?? ''}/${adresId ?? ''}/${yer.semt ?? ''}`
   useEffect(() => {
     if (elPlasiyer?.yer === yerAnahtari) { setPlasiyerId(elPlasiyer.id); return }
-    const p = plasiyerler.find((x) => x.id === semtPlasiyeri) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
+    // Semtte "Boş" seçiliyse boş gelir, siparişi alan seçer; semti yazılmamış adres Dükkan Hesabı'na gider
+    const p = yer.semt && semtPlasiyeri === null ? null : plasiyerler.find((x) => x.id === semtPlasiyeri) ?? plasiyerler.find((x) => x.ad === 'Dükkan Hesabı')
     setPlasiyerId(p?.id ?? null)
-  }, [yerAnahtari, elPlasiyer, semtPlasiyeri, plasiyerler])
+  }, [yerAnahtari, elPlasiyer, semtPlasiyeri, plasiyerler, yer.semt])
 
   // Depo kendiliğinden plasiyerinkidir; elle seçilirse (örn. Merkez) plasiyer değişse de bu müşteri için kalır
   const kendiDepo = [...(plasiyerler.find((x) => x.id === plasiyerId)?.depo ?? [])].sort((a, b) => a.id - b.id)[0]?.id ?? null

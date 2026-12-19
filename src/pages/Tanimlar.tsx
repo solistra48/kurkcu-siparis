@@ -451,12 +451,12 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
             <tr key={x.id} style={!pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: '#FFF7ED' } : undefined}>
               <td><b>{x.ad}</b></td>
               <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}>
-                <option value="">Seçilmedi (Dükkan Hesabı)</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.aktif ? '' : ' (pasif)'}</option>)}
+                <option value="">Boş</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.aktif ? '' : ' (pasif)'}</option>)}
               </select></td>
             </tr>
           ))}</tbody>
         </table>
-        <small className="soluk">Sipariş alırken adresin semtine göre bu kullanıcı kendiliğinden gelir. Turuncu satırların siparişi Dükkan Hesabı'na yazılır. Değişiklik sonraki siparişlerde geçerlidir. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
+        <small className="soluk">Sipariş alırken adresin semtine göre bu kullanıcı kendiliğinden gelir. "Boş" seçilen semtte (turuncu satır) kimse gelmez, siparişi alan kişi seçer. Değişiklik sonraki siparişlerde geçerlidir. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
         <small className="soluk">Kullanıcının deposu buradan bağımsızdır; Kuruluş → Kullanıcılar sayfasından seçilir.</small>
       </div>
     </>
