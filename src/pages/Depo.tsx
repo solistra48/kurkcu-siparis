@@ -77,7 +77,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
         </select>
       </div>
       {ofis && (
-        <div className="secim" style={{ maxWidth: 720 }}>
+        <div className="secim depo-sekme" style={{ maxWidth: 720 }}>
           <button className={sekme === 'ozet' ? 'acik' : ''} onClick={() => setSekme('ozet')}>Sayım özeti</button>
           <button className={sekme === 'tum' ? 'acik' : ''} onClick={() => setSekme('tum')}>Tüm depolar</button>
           <button className={sekme === 'sayim' ? 'acik' : ''} onClick={() => setSekme('sayim')} disabled={!depo}>Seçili depo</button>
