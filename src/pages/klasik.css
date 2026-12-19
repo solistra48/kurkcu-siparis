@@ -286,3 +286,14 @@
 .hk-kutu.kirmizi { background: #DC2626; } .hk-kutu.yesil { background: #16A34A; }
 .hk-ad { background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; white-space: nowrap; } .hk-ad:hover { text-decoration: underline; }
 .hk-aciklama { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: #2C3E50; }
+/* Kasa hesabı: sağ altta sabit, açılır kapanır */
+.kh { position: fixed; right: 16px; bottom: 0; width: 370px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); display: flex; flex-direction: column; background: #fff; border: 2px solid #2C3E50; border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: 0 -4px 22px rgba(15,27,45,.3); z-index: 30; font-size: 14px; color: #2C3E50; overflow: hidden; }
+.kh-bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex: none; width: 100%; border: 0; background: #2C3E50; color: #fff; padding: 9px 14px; text-align: left; font: inherit; }
+.kh-bas b { font-size: 14px; } .kh-bas small { font-size: 12px; } .kh-bas i { font-style: normal; }
+.kh-bas em { display: block; font-style: normal; font-weight: 700; font-size: 17px; margin-top: 2px; }
+.kh.iyi .kh-bas { background: #15803D; } .kh.acikvar .kh-bas { background: #B91C1C; } .kh.fazla .kh-bas { background: #B45309; }
+.kh-ic { padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+.kh-ic > * { flex-shrink: 0; }
+.kh-durum { padding: 9px; text-align: center; font-weight: 700; font-size: 16px; background: #EEF2F6; }
+.kh-durum.iyi { background: #E7F5EC; color: #166534; } .kh-durum.acikvar { background: #FDE8E8; color: #991B1B; } .kh-durum.fazla { background: #FFF0D6; color: #92400E; }
+@media print { .kh { display: none; } }

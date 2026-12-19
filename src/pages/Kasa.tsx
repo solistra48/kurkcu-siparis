@@ -11,7 +11,7 @@ type Masraf = { id: number; zaman: string; aciklama: string | null; tutar: numbe
 
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const KUPURLER = [200, 100, 50, 20, 10, 5, 1, 0.5]
+const KUPURLER = [200, 100, 50, 20, 10, 5]
 const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
 
 export default function Kasa({ tupHesabi, depoGit }: { tupHesabi: () => void; depoGit: (alt?: string) => void }) {
@@ -100,7 +100,7 @@ export default function Kasa({ tupHesabi, depoGit }: { tupHesabi: () => void; de
         {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} depoGit={depoGit} bildir={setKutular} acId={acId} acildi={() => setAcId(null)} />}
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
 
-        <button className="k-btn mavi" style={{ alignSelf: 'center', padding: '10px 22px' }} onClick={tupHesabi}>Günlük Tüp Hesabını aç</button>
+        <button className="k-btn mavi" style={{ alignSelf: 'center', padding: '10px 22px', marginBottom: 60 }} onClick={tupHesabi}>Günlük Tüp Hesabını aç</button>
       </div>
       {tahsilatAcik && <TahsilatPencere kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
@@ -109,8 +109,10 @@ export default function Kasa({ tupHesabi, depoGit }: { tupHesabi: () => void; de
 
 function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; personel: Satir[]; poslar: string[] }) {
   const [banka, setBanka] = useState('')
-  useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBanka(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan) : '')) }, [gun, hesap.kapandi])
-  const bankaTutar = Number(banka.replace(/\./g, '').replace(',', '.')) || 0
+  useEffect(() => { sb.from('kasa_gunu').select('bankaya_yatan').eq('gun', gun).maybeSingle().then(({ data }) => setBanka(data && Number(data.bankaya_yatan) ? String(data.bankaya_yatan).replace('.', ',') : '')) }, [gun, hesap.kapandi])
+  const bankaTutar = paraTopla(banka) || 0
+  const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
+  const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
   const kalmasiGereken = Number(hesap.olmasi_gereken) - bankaTutar
   const bankaKaydet = async () => {
@@ -129,7 +131,10 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   const sayilan = useMemo(() => KUPURLER.reduce((x, k) => x + k * (kupur[String(k)] ?? 0), 0), [kupur])
   const kapali = !!hesap.kapandi
   const nakitGiren = Number(hesap.olmasi_gereken) - Number(hesap.devir)
-  const fark = sayilan - nakitGiren
+  const fark = Math.round((sayilan - nakitGiren) * 100) / 100
+  const sayildi = kapali || Object.values(kupur).some((n) => n > 0)
+  const [durumRenk, durum] = !sayildi ? ['bekle', 'Kasa henüz sayılmadı'] : Math.abs(fark) < 5 ? ['iyi', `✓ Kasa tutuyor${fark ? ` (${sayi(Math.abs(fark))} ₺ bozukluk)` : ''}`] // bozuk para sayılmaz
+     : fark < 0 ? ['acikvar', `Kasada ${sayi(-fark)} ₺ açık var`] : ['fazla', `Kasada ${sayi(fark)} ₺ fazla var`]
   const kasaKalan = Number(hesap.devir) + sayilan - bankaTutar
 
   const masrafEkle = async () => {
@@ -158,8 +163,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   }
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
-      <section style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div>
+      <section style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h3 style={{ color: '#2C3E50', fontSize: 16 }}>MASRAFLAR</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
@@ -194,8 +199,10 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam })}>⬇ Excel (akşam hesap düzeni)</button>
       </section>
 
-      <section style={{ flex: '1 1 320px', maxWidth: 400, background: '#fff', border: '2px solid #2C3E50', padding: 14, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14, color: '#2C3E50' }}>
-        <h3 style={{ fontSize: 16 }}>KASA HESABI {kapali && <span className="etiket yesil">Kapandı {saat(hesap.kapandi)}</span>}</h3>
+      {/* Sayfanın neresinde olunursa olunsun sağ altta durur, başlığına basınca açılır */}
+      <section className={`kh ${durumRenk}`}>
+        <button className="kh-bas" aria-expanded={acik} onClick={acKapa}><span><b>KASA HESABI</b>{kapali && <small> · kapandı {saat(hesap.kapandi)}</small>}<em>{durum}</em></span><i>{acik ? '▼' : '▲'}</i></button>
+        {acik && <div className="kh-ic">
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
         <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
@@ -212,17 +219,17 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
           {KUPURLER.map((k) => (
             <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 50, textAlign: 'right', fontWeight: 700 }}>{k < 1 ? '50 kr' : `${k} ₺`}</span><span>×</span>
+              <span style={{ width: 50, textAlign: 'right', fontWeight: 700 }}>{k} ₺</span><span>×</span>
               <input className="k-kutu" style={{ width: 64, height: 28, textAlign: 'right' }} type="number" min={0} disabled={kapali} value={kupur[String(k)] ?? ''}
                 onChange={(e) => setKupur({ ...kupur, [String(k)]: Math.max(0, parseInt(e.target.value, 10) || 0) })} aria-label={`${k} adedi`} />
             </label>
           ))}
         </div>
         <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
-        <div className="k-hesap" style={{ padding: '6px 8px', background: fark === 0 ? '#E7F5EC' : '#FDE8E8', color: fark === 0 ? '#166534' : '#991B1B' }}>
-          <span>Fark</span><b>{fark === 0 ? 'Tamam' : `${fark > 0 ? '+' : ''}${sayi(fark)}`}</b></div>
+        <div className={`kh-durum ${durumRenk}`}>{durum}</div>
         {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ Günü kapat</button>}
         <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
+        </div>}
       </section>
     </div>
   )
@@ -631,8 +638,8 @@ async function hesapExcel(a: { gun: string; hesap: KasaHesap; masraflar: Masraf[
   ozet.forEach(([t, v], i) => { if (t) { yaz(2 + i, 7, t); yaz(2 + i, 8, para(v)) } })
   // küpür
   yaz(10, 14, { v: 'ADET', s: kalin }); yaz(10, 15, { v: 'TOPLAM', s: kalin })
-  ;[200, 100, 50, 20, 10, 5, 1, 0.5].forEach((k, i) => { const n = a.kupur[String(k)] ?? 0; yaz(11 + i, 13, k); yaz(11 + i, 14, n || ''); yaz(11 + i, 15, para(n * k)) })
-  yaz(19, 15, para(a.sayilan))
+  ;KUPURLER.forEach((k, i) => { const n = a.kupur[String(k)] ?? 0; yaz(11 + i, 13, k); yaz(11 + i, 14, n || ''); yaz(11 + i, 15, para(n * k)) })
+  yaz(17, 15, para(a.sayilan))
   const satir = grid.map((g) => Array.from({ length: Math.max(16, g.length) }, (_, i) => g[i] ?? ''))
   const ws = XLSX.utils.aoa_to_sheet(satir as never)
   ws['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 3 }, { wch: 28 }, { wch: 12 }, { wch: 3 }, { wch: 26 }, { wch: 14 }]
