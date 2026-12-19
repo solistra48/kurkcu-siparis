@@ -257,3 +257,24 @@
 .hesap-kart td { vertical-align: middle; }
 .hesap-kart input { width: 170px; padding: 5px 8px; font-size: 15px; font-weight: 700; text-align: right; }
 .hk-toplam, .hesap-teyit .hk-toplam { font-size: 14px; font-weight: 700; color: #1E3A8A; padding-top: 3px; }
+/* Günlük Kasa: depo karşılaştırması */
+.db { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; scroll-margin-top: 60px; }
+.db h3 { color: #2C3E50; font-size: 16px; }
+.db-depolar { display: flex; flex-wrap: wrap; gap: 6px; }
+.db-depolar button { background: #fff; border: 1px solid #C8D3DD; border-top: 4px solid #94A3B8; border-radius: 4px; padding: 7px 14px; font-size: 14px; font-weight: 700; color: #2C3E50; }
+.db-depolar small { display: block; font-size: 12px; font-weight: 400; color: #64748B; }
+.db-depolar .kotu { border-top-color: #DC2626; } .db-depolar .iyi { border-top-color: #16A34A; } .db-depolar .yok { border-top-color: #D97706; }
+.db-depolar .acik { background: #2C3E50; color: #fff; } .db-depolar .acik small { color: #DCE4EC; }
+.db-kutu { background: #fff; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.db-bas { display: flex; align-items: baseline; gap: 16px; color: #64748B; font-size: 15px; }
+.db-bas b { font-size: 22px; color: #2C3E50; }
+.db-kay { overflow-x: auto; }
+.db-tablo { width: 100%; border-collapse: collapse; color: #1F2D3D; table-layout: fixed; min-width: 860px; }
+.db-tablo th { background: #2C3E50; color: #fff; font-size: 14px; padding: 10px; text-align: center; }
+.db-tablo td { font-size: 18px; padding: 11px 10px; text-align: center; border-bottom: 1px solid #DDE3E9; }
+.db-tablo th:first-child, .db-tablo td:first-child { text-align: left; width: 19%; }
+.db-tablo td:first-child { font-weight: 700; font-size: 16px; }
+.db-tablo .db-fark { font-weight: 700; }
+.db-tablo .eksik { background: #FDE2E0; color: #B91C1C; } .db-tablo .fazla { background: #FFF0D6; color: #9A5B00; } .db-tablo .tam { background: #E5F5EA; color: #15803D; }
+.db-bilgi { margin: 0; font-size: 14px; color: #475569; }
+.db-git { background: none; border: 0; padding: 2px 4px; font-size: 13px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }

@@ -83,3 +83,28 @@ export default function DepoKontrol({ satirlar, gonderildi, acik }: { satirlar: 
     </div>
   )
 }
+
+// Günlük Kasa'daki büyük görünüm: ürünler alt alta
+const FarkB = ({ o, b }: { o: number; b: number | null }) => {
+  if (b == null) return <td className="db-fark">—</td>
+  const f = b - o
+  return <td className={`db-fark ${f < 0 ? 'eksik' : f > 0 ? 'fazla' : 'tam'}`}>{f === 0 ? 'Tam' : `${Math.abs(f)} ${f < 0 ? 'eksik' : 'fazla'}`}</td>
+}
+const arti = (n: number) => (n ? `+${n}` : '')
+export function DepoBuyuk({ satirlar }: { satirlar: Kontrol[] }) {
+  const { dolu, toplam, gunler } = hesap(satirlar)
+  if (!dolu.length && !toplam.length) return <p className="db-bilgi">Bu depo ilk kez sayıldı. Karşılaştırma bir sonraki sayımda başlar.</p>
+  return (
+    <>
+      <div className="db-kay"><table className="db-tablo">
+        <thead><tr><th>DOLU</th><th>Önceki dolu</th><th>Giren</th><th>Çıkan</th><th>Satış</th><th>Arızalı alınan</th><th>Olması gereken</th><th>Plasiyerin beyanı</th><th>FARK</th></tr></thead>
+        <tbody>{dolu.map((x) => <tr key={x.ad}><td>{x.ad.toLocaleUpperCase('tr-TR')}</td><td>{x.onceki}</td><td>{arti(x.giren)}</td><td>{eksi(x.cikan)}</td><td>{eksi(x.satis)}</td><td>{arti(x.arizali)}</td><td><b>{x.olmali}</b></td><td><b>{x.beyan ?? '—'}</b></td><FarkB o={x.olmali} b={x.beyan} /></tr>)}</tbody>
+      </table></div>
+      {toplam.length > 0 && <div className="db-kay"><table className="db-tablo">
+        <thead><tr><th>DOLU + BOŞ TOPLAMI</th><th>Önceki toplam</th><th>Giren</th><th>Çıkan</th><th>Depozitli</th><th>Emanet</th><th>Olması gereken</th><th>Plasiyerin beyanı</th><th>FARK</th></tr></thead>
+        <tbody>{toplam.map((x) => <tr key={x.ad}><td>{x.ad.toLocaleUpperCase('tr-TR')}</td><td>{x.onceki}</td><td>{arti(x.giren)}</td><td>{eksi(x.cikan)}</td><td>{eksi(x.depozitli)}</td><td>{eksi(x.emanet)}</td><td><b>{x.olmali}</b></td><td><b>{x.beyan ?? '—'}</b></td><FarkB o={x.olmali} b={x.beyan} /></tr>)}</tbody>
+      </table></div>}
+      <p className="db-bilgi">Önceki sayım: {gunler.map((g) => tarih(g)).join(', ')}. 12 kg boşları uzun, şişman ve izomaxta ortak olduğu için dolu + boş toplamı boya göre hesaplanır.</p>
+    </>
+  )
+}

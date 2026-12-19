@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
 import { paraTopla } from '../lib/hesapla'
-import DepoKontrol, { kontrolSonucu, type Kontrol } from '../components/DepoKontrol'
+import { DepoBuyuk, kontrolSonucu, type Kontrol } from '../components/DepoKontrol'
 import './klasik.css'
 
 type Satir = { plasiyer_id: number; personel: string; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; cariden_tahsil: number; toplam_tahsilat: number; balans: number; masraf: number; teslim_nakit: number; fazla?: number }
@@ -296,6 +296,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
   const [gunSonu, setGunSonu] = useState<Record<number, { zaman: string; notu: string | null; posFark: number | null }>>({})
   const [depo, setDepo] = useState<Record<number, DepoBilgi>>({})
   const [kart, setKart] = useState<Record<number, number>>({})
+  const [depoSec, setDepoSec] = useState<number | null>(null)
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
     const [d, t] = await Promise.all([
@@ -318,7 +319,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
     else setDepo(Object.fromEntries(pd.flatMap((p) => {
       const x = p.depo?.[0]; if (!x) return []
       const g = (dg.data ?? []).find((y) => y.depo_id === x.id)
-      return [[p.id, { ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, ortak: pd.filter((y) => y.id !== p.id && y.depo?.[0]?.id === x.id).map((y) => y.ad), satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
+      return [[p.id, { id: x.id, ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, kisi: pd.filter((y) => y.depo?.[0]?.id === x.id).map((y) => y.ad).join(', '), satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
     })))
     const posAd = Object.fromEntries((ps.data ?? []).map((p) => [String(p.id), p.ad as string]))
     const sistem = Object.fromEntries(((gk.data ?? []) as Satir[]).map((x) => [x.plasiyer_id, x.pos ?? {}]))
@@ -354,7 +355,7 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
                 <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
                 <td>{kart[x.plasiyer_id] ? sayi(kart[x.plasiyer_id]) : '—'}</td>
                 <td>{gunSonu[x.plasiyer_id] ? <>Gönderdi {saat(gunSonu[x.plasiyer_id].zaman)}{gunSonu[x.plasiyer_id].posFark != null && (Math.abs(gunSonu[x.plasiyer_id].posFark!) < 0.01 ? ' · POS tutuyor' : <b style={{ color: '#B45309' }}> · POS farkı {sayi(gunSonu[x.plasiyer_id].posFark)}</b>)}{gunSonu[x.plasiyer_id].notu ? <span style={{ fontSize: 11 }}> · {gunSonu[x.plasiyer_id].notu}</span> : ''}</> : '—'}</td>
-                <td><DepoOzet d={depo[x.plasiyer_id]} /></td>
+                <td>{depo[x.plasiyer_id] ? <button className="db-git" onClick={() => { setDepoSec(depo[x.plasiyer_id].id); document.getElementById('depo-karsilastirma')?.scrollIntoView({ behavior: 'smooth' }) }}><DepoOzet d={depo[x.plasiyer_id]} /></button> : '—'}</td>
                 <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>Hesap al</button></td>
               </tr>
             ))}
@@ -370,12 +371,13 @@ function PlasiyerHesaplari({ gun, yenile }: { gun: string; yenile: () => void })
       )}
       <span style={{ fontSize: 12, color: '#2C3E50' }}>Teslim etmesi gereken = topladığı nakit − cebinden ödediği masraf − önceden teslim ettiği. Eksik ya da fazla verirse fark bir sonraki hesaba devreder.</span>
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
-      {secili && <HesapAlPencere gun={gun} d={secili} depo={depo[secili.plasiyer_id]} kapat={() => setSecili(null)} bitti={bitti} />}
+      <DepoKarsilastirma depo={depo} sec={depoSec} setSec={setDepoSec} />
+      {secili && <HesapAlPencere gun={gun} d={secili} kapat={() => setSecili(null)} bitti={bitti} />}
     </section>
   )
 }
 
-type DepoBilgi = { ad: string; zaman: string | null; notu: string | null; ortak: string[]; satirlar: Kontrol[] }
+type DepoBilgi = { id: number; ad: string; zaman: string | null; notu: string | null; kisi: string; satirlar: Kontrol[] }
 function DepoOzet({ d }: { d?: DepoBilgi }) {
   if (!d) return <>—</>
   if (!d.zaman) return <span style={{ color: '#B45309' }}>Göndermedi</span>
@@ -385,8 +387,27 @@ function DepoOzet({ d }: { d?: DepoBilgi }) {
   return <span style={{ color: '#B91C1C', fontWeight: 700, fontSize: 12 }}>{s.dolu.length > 0 && <>Dolu: {s.dolu.join(', ')}<br /></>}{s.toplam.length > 0 && <>Dolu + boş: {s.toplam.join(', ')}</>}</span>
 }
 
+// Seçilen deponun ürün ürün karşılaştırması; ilk açılışta farkı olan depo gelir
+function DepoKarsilastirma({ depo, sec, setSec }: { depo: Record<number, DepoBilgi>; sec: number | null; setSec: (id: number) => void }) {
+  const liste = [...new Map(Object.values(depo).map((x) => [x.id, x])).values()].sort((a, b) => a.id - b.id)
+  if (!liste.length) return null
+  const renk = (x: DepoBilgi) => { if (!x.zaman) return 'yok'; const s = kontrolSonucu(x.satirlar); return !s ? 'ilk' : s.dolu.length || s.toplam.length ? 'kotu' : 'iyi' }
+  const x = liste.find((y) => y.id === sec) ?? liste.find((y) => renk(y) === 'kotu') ?? liste.find((y) => y.zaman) ?? liste[0]
+  return (
+    <section id="depo-karsilastirma" className="db">
+      <h3>DEPO KARŞILAŞTIRMASI</h3>
+      <div className="db-depolar">{liste.map((y) => <button key={y.id} className={`${renk(y)}${y.id === x.id ? ' acik' : ''}`} aria-pressed={y.id === x.id} onClick={() => setSec(y.id)}>{y.ad}<small>{{ yok: 'Göndermedi', ilk: 'İlk sayım', kotu: 'Fark var', iyi: 'Tutuyor' }[renk(y)]}</small></button>)}</div>
+      <div className="db-kutu">
+        <div className="db-bas"><b>{x.ad}</b><span>{x.kisi}</span><span>{x.zaman ? `Sayım ${saat(x.zaman)}` : ''}</span></div>
+        {!x.zaman ? <p className="db-bilgi">Bu gün için depo sayımı gönderilmedi.</p> : <DepoBuyuk satirlar={x.satirlar} />}
+        {x.notu && <p className="db-bilgi"><b>Sayım notu:</b> {x.notu}</p>}
+      </div>
+    </section>
+  )
+}
+
 type PosKart = { id: number; ad: string; sistem: number }
-function HesapAlPencere({ gun, d, depo, kapat, bitti }: { gun: string; d: HesapDurum; depo?: DepoBilgi; kapat: () => void; bitti: () => void }) {
+function HesapAlPencere({ gun, d, kapat, bitti }: { gun: string; d: HesapDurum; kapat: () => void; bitti: () => void }) {
   const [gunler, setGunler] = useState<(HesapGun & { kart: number })[] | null>(null)
   const [kartlar, setKartlar] = useState<PosKart[]>([])
   const [kartAlindi, setKartAlindi] = useState(false) // aynı gün ikinci hesapta kart yeniden sorulmaz
@@ -476,14 +497,6 @@ function HesapAlPencere({ gun, d, depo, kapat, bitti }: { gun: string; d: HesapD
         {tutar && !Number.isNaN(girilen) && (Math.abs(fark) < 0.01
           ? <div className="uyari yesil">Tutuyor.</div>
           : <div className={`uyari ${fark < 0 ? 'kirmizi' : 'turuncu'}`}>{fark < 0 ? `${sayi(-fark)} ₺ eksik. Plasiyerin bir sonraki hesabına eklenir.` : `${sayi(fark)} ₺ fazla. Bir sonraki hesabından düşülür.`}</div>)}
-        {depo && (
-          <div className="ds" style={{ maxWidth: 'none' }}><div className="ds-kart" style={{ margin: 0, padding: 14 }}>
-            <h2 style={{ margin: 0 }}>Depo karşılaştırması · {depo.ad}</h2>
-            {!depo.zaman ? <div className="uyari turuncu" style={{ marginTop: 8 }}>Bu gün için depo sayımı gönderilmedi.</div> : <DepoKontrol satirlar={depo.satirlar} gonderildi />}
-            {depo.notu && <p style={{ margin: '8px 0 0' }}>Sayım notu: {depo.notu}</p>}
-            {depo.ortak.length > 0 && <p style={{ margin: '8px 0 0' }}>Bu depoyu {depo.ortak.join(', ')} ile birlikte kullanıyor; fark deponun tamamına ait.</p>}
-          </div></div>
-        )}
         <label className="alan">Not<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="İsteğe bağlı" /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
