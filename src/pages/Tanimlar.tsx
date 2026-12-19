@@ -549,7 +549,7 @@ const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğ
 
 // Plasiyer yetkisiyle açılan kişinin plasiyer kaydı da kendiliğinden açılır; adı listede varsa o kayda bağlanır
 function YeniKullanici({ pl, liste, bitti }: { pl: Pl[]; liste: Kisi[]; bitti: (t: 'yesil' | 'kirmizi', m: string) => void }) {
-  const BOS = { ad: '', kullanici: '', sifre: '', rol: 'plasiyer', depo: '' as number | '' }
+  const BOS = { ad: '', kullanici: '', sifre: '', rol: 'plasiyer', depo: '' as number | '' | 'sonra' }
   const [y, setY] = useState(BOS)
   const [elle, setElle] = useState(false) // kullanıcı adını kendisi yazdı
   const [depolar, setDepolar] = useState<Dp[]>([])
@@ -569,20 +569,21 @@ function YeniKullanici({ pl, liste, bitti }: { pl: Pl[]; liste: Kisi[]; bitti: (
     if (liste.some((k) => k.kullanici === y.kullanici)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var, değiştirin.`)
     if (y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
     const plasiyer = y.rol === 'plasiyer'
-    if (plasiyer && !y.depo) return setHata('Hangi depodan ürün alacağını seçin.')
+    if (plasiyer && !y.depo) return setHata('Deposunu seçin ya da "Daha sonra belirleyeceğim" deyin.')
     if (plasiyer && ayni && !bos.includes(ayni)) return setHata(`${ayni.ad} için zaten kullanıcı var.`)
+    const depo = typeof y.depo === 'number' ? y.depo : null
     setMesgul(true)
     let id = plasiyer ? ayni?.id ?? null : null, yeniAcildi = false
     try {
       if (plasiyer && !id) {
-        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: y.depo }).select('id').single()
+        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: depo }).select('id').single()
         if (error) throw error
         id = data.id; yeniAcildi = true
       }
       await personelIslem({ islem: 'ekle', ad, kullanici: y.kullanici, sifre: y.sifre, rol: y.rol, plasiyer_id: id })
-      if (ayni && plasiyer && ayni.depo_id !== y.depo) { const { error } = await sb.from('plasiyer').update({ depo_id: y.depo }).eq('id', ayni.id); if (error) throw error }
+      if (ayni && plasiyer && depo && ayni.depo_id !== depo) { const { error } = await sb.from('plasiyer').update({ depo_id: depo }).eq('id', ayni.id); if (error) throw error }
       setY(BOS); setElle(false)
-      bitti('yesil', `${ad} eklendi. Giriş adı: ${y.kullanici}`)
+      bitti('yesil', `${ad} eklendi. Giriş adı: ${y.kullanici}${plasiyer && !depo && !ayni?.depo_id ? `. Deposunu "Kullanıcının deposu" bölümünden seçebilirsiniz.` : ''}`)
     } catch (e) {
       if (yeniAcildi) await sb.from('plasiyer').delete().eq('id', id!) // kullanıcı açılamadıysa yarım kayıt kalmasın
       setHata(hataMetni(e))
@@ -597,8 +598,9 @@ function YeniKullanici({ pl, liste, bitti }: { pl: Pl[]; liste: Kisi[]; bitti: (
         <label className="alan">Kullanıcı adı (girişte yazılacak)<input className="giris-kutu" value={y.kullanici} onChange={(e) => { setElle(true); setY({ ...y, kullanici: sadeKullanici(e.target.value) }) }} placeholder="örn. hasan" /></label>
         <label className="alan">Şifre<input className="giris-kutu" type="text" autoComplete="off" value={y.sifre} onChange={(e) => setY({ ...y, sifre: e.target.value })} placeholder="en az 6 karakter" /></label>
         <label className="alan">Yetki<select className="giris-kutu" value={y.rol} onChange={(e) => setY({ ...y, rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
-        {y.rol === 'plasiyer' && <label className="alan">Deposu<select className="giris-kutu" value={y.depo} onChange={(e) => { setHata(''); setY({ ...y, depo: Number(e.target.value) || '' }) }}><option value="">Seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
+        {y.rol === 'plasiyer' && <label className="alan">Deposu<select className="giris-kutu" value={y.depo} onChange={(e) => { setHata(''); setY({ ...y, depo: e.target.value === 'sonra' ? 'sonra' : Number(e.target.value) || '' }) }}><option value="">Seçin</option><option value="sonra">Daha sonra belirleyeceğim</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
       </div>
+      {y.rol === 'plasiyer' && y.depo === 'sonra' && <small className="soluk">Depo seçilene kadar bu kişinin teslim ettiği ürünler Ana Depo'dan düşer.</small>}
       {benzer && <div className="uyari">Plasiyer listesinde <b>{benzer.ad}</b> var ve girişi yok. Aynı kişiyse <button className="dugme" style={{ padding: '3px 10px' }} onClick={() => adYaz(benzer.ad)}>{benzer.ad} olarak aç</button> Değilse devam edin.</div>}
       {hata && <div className="uyari kirmizi">{hata}</div>}
       <button className="dugme ana" style={{ alignSelf: 'flex-start' }} disabled={mesgul} onClick={olustur}>{mesgul ? 'Oluşturuluyor…' : 'Kullanıcıyı oluştur'}</button>
