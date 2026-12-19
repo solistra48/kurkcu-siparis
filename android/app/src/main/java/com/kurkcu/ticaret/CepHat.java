@@ -72,7 +72,26 @@ final class CepHat {
     }
 
     private static String dene(JSONObject a, String numara, int sure) throws Exception {
-        HttpURLConnection b = (HttpURLConnection) new URL(a.getString("adres") + "/rest/v1/rpc/cep_arama_yaz").openConnection();
+        return cagir(a, "cep_arama_yaz", new JSONObject().put("p_numara", numara), sure);
+    }
+
+    // Telefonun bildirim adresi ve arama izni programa bildirilir; bilgisayardan "ara" komutu bu adrese gelir
+    static void bildir(Context c, String fcm, boolean arar) {
+        JSONObject a = ayar(c);
+        if (a == null || fcm == null) return;
+        try { cagir(a, "cep_hat_bildir", new JSONObject().put("p_fcm", fcm).put("p_arar", arar), 6000); } catch (Exception e) { /* uygulama açılınca yeniden denenir */ }
+    }
+
+    static void komutSonuc(Context c, long komut, String durum) {
+        JSONObject a = ayar(c);
+        if (a == null) return;
+        for (int i = 0; i < 2; i++) {
+            try { cagir(a, "cep_komut_sonuc", new JSONObject().put("p_komut", komut).put("p_durum", durum), 4000); return; } catch (Exception e) { /* bir kez daha */ }
+        }
+    }
+
+    private static String cagir(JSONObject a, String islev, JSONObject govde, int sure) throws Exception {
+        HttpURLConnection b = (HttpURLConnection) new URL(a.getString("adres") + "/rest/v1/rpc/" + islev).openConnection();
         try {
             b.setConnectTimeout(sure);
             b.setReadTimeout(sure);
@@ -80,10 +99,11 @@ final class CepHat {
             b.setDoOutput(true);
             b.setRequestProperty("Content-Type", "application/json");
             b.setRequestProperty("apikey", a.getString("acik"));
-            byte[] g = new JSONObject().put("p_anahtar", a.getString("anahtar")).put("p_numara", numara).toString().getBytes(StandardCharsets.UTF_8);
+            byte[] g = govde.put("p_anahtar", a.getString("anahtar")).toString().getBytes(StandardCharsets.UTF_8);
             try (OutputStream o = b.getOutputStream()) { o.write(g); }
             int kod = b.getResponseCode();
             if (kod >= 500) throw new Exception("sunucu " + kod);
+            if (kod == 204) return "tamam";
             if (kod != 200) return "hata-" + kod;
             byte[] t = new byte[64];
             int n = b.getInputStream().read(t);

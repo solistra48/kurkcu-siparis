@@ -15,12 +15,29 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 @CapacitorPlugin(
     name = "CepArama",
-    permissions = { @Permission(alias = "arama", strings = { Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG }) }
+    permissions = {
+        @Permission(alias = "arama", strings = { Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG }),
+        @Permission(alias = "ara", strings = { Manifest.permission.CALL_PHONE })
+    }
 )
 public class CepAramaPlugin extends Plugin {
+    // Uygulama her açıldığında bildirim adresi tazelenir
+    @Override
+    public void load() { if (CepHat.ayar(getContext()) != null) bildir(null); }
+
+    private void bildir(Runnable bitince) {
+        try {
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                final String fcm = t.isSuccessful() ? t.getResult() : null;
+                new Thread(() -> { CepHat.bildir(getContext().getApplicationContext(), fcm, CepArayici.izinVar(getContext())); if (bitince != null) bitince.run(); }).start();
+            });
+        } catch (Exception e) { if (bitince != null) bitince.run(); }
+    }
+
     private boolean pilSerbest() {
         PowerManager p = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
         return p.isIgnoringBatteryOptimizations(getContext().getPackageName());
@@ -30,6 +47,7 @@ public class CepAramaPlugin extends Plugin {
         JSObject o = new JSObject();
         o.put("acik", CepHat.ayar(getContext()) != null);
         o.put("izin", getPermissionState("arama") == PermissionState.GRANTED);
+        o.put("arar", CepArayici.izinVar(getContext()));
         o.put("pil", pilSerbest());
         o.put("son", CepHat.son(getContext()));
         o.put("telefon", CepHat.telefonAdi());
@@ -41,18 +59,21 @@ public class CepAramaPlugin extends Plugin {
 
     @PluginMethod
     public void izinIste(PluginCall c) {
-        if (getPermissionState("arama") == PermissionState.GRANTED) c.resolve(bilgi());
-        else requestPermissionForAlias("arama", c, "izinSonuc");
+        if (getPermissionState("arama") == PermissionState.GRANTED && getPermissionState("ara") == PermissionState.GRANTED) c.resolve(bilgi());
+        else requestPermissionForAliases(new String[] { "arama", "ara" }, c, "izinSonuc");
     }
 
     @PermissionCallback
-    private void izinSonuc(PluginCall c) { c.resolve(bilgi()); }
+    private void izinSonuc(PluginCall c) {
+        if (CepHat.ayar(getContext()) == null) c.resolve(bilgi());
+        else bildir(() -> c.resolve(bilgi()));
+    }
 
     @PluginMethod
     public void ac(PluginCall c) {
         String adres = c.getString("adres"), acik = c.getString("acik"), anahtar = c.getString("anahtar");
         if (adres == null || !adres.startsWith("https://") || acik == null || anahtar == null) { c.reject("Eksik bilgi"); return; }
-        try { CepHat.kaydet(getContext(), adres, acik, anahtar); c.resolve(bilgi()); } catch (Exception e) { c.reject("Telefona kaydedilemedi"); }
+        try { CepHat.kaydet(getContext(), adres, acik, anahtar); bildir(() -> c.resolve(bilgi())); } catch (Exception e) { c.reject("Telefona kaydedilemedi"); }
     }
 
     @PluginMethod
