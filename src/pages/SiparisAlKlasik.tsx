@@ -79,7 +79,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
   const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
 
-  // Aranan ya da arayan numara en başta ve yeşil, sonra ana numara
+  // Satırda tek numara: bizi aradığı (ya da aranan) numara yeşil; isimle bulunduysa ana numarası
   const aranan = telefonMu(s.arama) ? s.arama.replace(/\D/g, '') : ''
   const araniyorMu = (n: string) => aranan.length >= 4 && n.includes(aranan)
   const telefonlar = [...(musteri?.telefonlar ?? [])].sort((a, b) => Number(araniyorMu(b.numara)) - Number(araniyorMu(a.numara)) || Number(b.ana) - Number(a.ana))
@@ -122,9 +122,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               <input type="checkbox" disabled={!musteri} checked={musteri?.bakiye_goster ?? true} onChange={(e) => void musteriGuncelle({ bakiye_goster: e.target.checked })} />Plasiyer bakiyeyi görsün</label>{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir"><label>ADI</label><div className="k-ic">{ro(musteri?.ad)}<label className="ara">SOYADI</label>{ro(musteri?.soyad)}</div></div>
           <div className="k-satir"><label>TELEFON</label><div className="k-ic k-teller">
-            {musteri && telefonlar.slice(0, 2).map((t) => <span key={t.numara} className={`k-tel ${araniyorMu(t.numara) ? 'arayan' : ''}`} title={araniyorMu(t.numara) ? 'Aradığınız numara' : t.ana ? 'Ana numara' : undefined}><Tel no={t.numara} /></span>)}
-            {musteri && telefonlar.length > 2 && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>+{telefonlar.length - 2} numara</button>}
-            {musteri && !telefonlar.length && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>Telefonu yok · + Ekle</button>}
+            {musteri && telefonlar[0] && <span className={`k-tel ${araniyorMu(telefonlar[0].numara) ? 'arayan' : ''}`} title={araniyorMu(telefonlar[0].numara) ? 'Aradığı numara' : 'Kayıtlı numarası'}><Tel no={telefonlar[0].numara} /></span>}
+            {musteri && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>+ Ekle</button>}
           </div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
             {musteri && musteri.adresler.length > 1 && <select className="k-kutu" style={{ flex: '0 0 130px', width: 130 }} aria-label="Adres seç" title="Müşterinin adresleri" value={s.adresId ?? ''} onChange={(e) => s.setAdresId(Number(e.target.value))}>{musteri.adresler.map((a, i) => <option key={a.id} value={a.id}>{i + 1}. {a.tip ? `${a.tip} · ` : ''}{a.metin}</option>)}</select>}
