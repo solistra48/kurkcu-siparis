@@ -25,6 +25,7 @@ import { molada, useMolalar } from './lib/mola'
 import KomutSiparis from './components/KomutSiparis'
 import DepoSayfa from './pages/Depo'
 import TupHesabi from './pages/TupHesabi'
+import SozKutusu from './components/SozKutusu'
 import Depolar from './pages/Depolar'
 import Plasiyer from './pages/Plasiyer'
 import GunSonu from './pages/GunSonu'
@@ -129,7 +130,7 @@ export default function App() {
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
-        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <Pano /> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa key={alt} ilkGun={alt} tupHesabi={() => setSayfa('tup')} anaDepo={(g) => setSayfa('depolar', g)} siparisler={() => setSayfa('yonetim')} />}
+        : sayfa === 'siparis' ? null : sayfa === 'pano' ? <div className="ana-duzen"><Pano /><SozKutusu bakiyeyeGit={() => setSayfa('borclu')} /></div> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa key={alt} ilkGun={alt} tupHesabi={() => setSayfa('tup')} anaDepo={(g) => setSayfa('depolar', g)} siparisler={() => setSayfa('yonetim')} />}
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       <SaatiGelen />

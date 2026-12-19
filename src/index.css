@@ -191,3 +191,14 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .odeme-satir .odeme-sil { flex: 0 0 44px; color: var(--kirmizi); }
 .odeme-ozet { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 8px; background: #E7F5EC; color: #166534; }
 .odeme-ozet.eksik { background: #FFF4E5; color: #9A3412; }
+/* Ana sayfa: solda siparişler, sağda günün tahsilat listesi */
+.ana-duzen { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0; align-items: start; }
+.ana-duzen > .soz-kutu { margin: 16px 16px 16px 0; position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.soz-satir { border: 1px solid #D5DAE0; border-left: 5px solid #D97706; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.soz-satir.gecikti { border-left-color: #B91C1C; } .soz-satir.odedi { border-left-color: #15803D; background: #F0FAF3; } .soz-satir.odedi .soz-ust b:last-child { color: #15803D; }
+.soz-ust { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .soz-ust b:last-child { white-space: nowrap; } .soz-alt { font-size: 12.5px; color: #5B6472; }
+.soz-dugme { display: flex; gap: 6px; } .soz-dugme .dugme { padding: 4px 10px; font-size: 13px; }
+.soz-toplam { display: flex; justify-content: space-between; border-top: 2px solid #2C3E50; padding-top: 6px; } .soz-baslik { font-size: 14px; color: #B91C1C; margin-top: 6px; }
+.soz-dg { border: 1px solid #C8D3DD; background: #fff; border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #475569; }
+.soz-dg.gecikti { background: #FDE8E8; border-color: #F1A9A9; color: #991B1B; font-weight: 700; } .soz-dg.bugun { background: #FFF1DC; border-color: #F5C892; color: #7A4A0B; font-weight: 700; } .soz-dg.ileri { color: #1F3350; font-weight: 600; } .soz-dg.odedi { background: #DCF5E4; border-color: #86D9A0; color: #14532D; font-weight: 700; }
+@media (max-width: 1100px) { .ana-duzen { grid-template-columns: minmax(0, 1fr); } .ana-duzen > .soz-kutu { order: -1; position: static; max-height: none; margin: 16px 16px 0; } }
