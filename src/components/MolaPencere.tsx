@@ -25,7 +25,7 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
     setBekleyen(s)
   }, [])
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad').eq('aktif', true).neq('tur', 'arac').order('ad').then(({ data, error }) => { if (error) setHata(hataMetni(error)); setPl(data ?? []) })
+    sb.from('plasiyer').select('id, ad').eq('aktif', true).eq('tur', 'plasiyer').order('ad').then(({ data, error }) => { if (error) setHata(hataMetni(error)); setPl(data ?? []) })
     void yukle()
     const t = setInterval(() => { setTik((x) => x + 1); void yukle() }, 15_000)
     const k = sb.channel('mola-pencere').on('postgres_changes', { event: '*', schema: 'public', table: 'yemek_molasi' }, () => void yukle()).subscribe()
