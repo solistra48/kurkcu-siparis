@@ -207,16 +207,21 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
 
 export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
   const rakam = ilk.replace(/\D/g, '')
-  const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', metin: '', tarif: '' })
+  const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', grup_id: '', metin: '', tarif: '' })
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
+  const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
-  useEffect(() => { sb.from('semt').select('id, ad').order('ad').then(({ data }) => setSemtler(data ?? [])) }, [])
+  useEffect(() => {
+    sb.from('semt').select('id, ad').order('ad').then(({ data }) => setSemtler(data ?? []))
+    // Seçilmezse NORMAL: fiyatlar gruba göre geldiği için grupsuz müşteri kalmasın
+    sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => { setGruplar(data ?? []); const n = data?.find((x) => x.ad === 'NORMAL') ?? data?.[0]; if (n) setF((x) => ({ ...x, grup_id: x.grup_id || String(n.id) })) })
+  }, [])
   const kaydet = async () => {
     setHata('')
     const tel = f.telefon.replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^(?=[1-9]\d{9}$)/, '0')
     if (!f.ad.trim()) return setHata('Ad gerekli.')
     if (tel && !/^0\d{10}$/.test(tel)) return setHata('Telefon 11 haneli olmalı (0 ile başlayan).')
-    const { data: m, error } = await sb.from('musteri').insert({ ad: f.ad.trim().toLocaleUpperCase('tr-TR'), soyad: f.soyad.trim().toLocaleUpperCase('tr-TR') || null, cari_verilir: false }).select('id').single()
+    const { data: m, error } = await sb.from('musteri').insert({ ad: f.ad.trim().toLocaleUpperCase('tr-TR'), soyad: f.soyad.trim().toLocaleUpperCase('tr-TR') || null, cari_verilir: false, grup_id: Number(f.grup_id) || null }).select('id').single()
     if (error) return setHata(hataMetni(error))
     const islemler = [sb.from('adres').insert({ musteri_id: m.id, metin: f.metin || null, tarif: f.tarif || null, semt_id: Number(f.semt_id) || null, varsayilan: true })]
     if (tel) islemler.push(sb.from('musteri_telefon').insert({ numara: tel, musteri_id: m.id, ana: true }))
@@ -234,6 +239,9 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
         <h2 style={{ fontSize: 18 }}>Yeni müşteri</h2>
         <div style={{ display: 'flex', gap: 8 }}>{alan('ad', 'Ad', { autoFocus: true })}{alan('soyad', 'Soyad')}</div>
         {alan('telefon', 'Telefon', { inputMode: 'tel' })}
+        <label className="alan">Müşteri grubu
+          <select className="giris-kutu" value={f.grup_id} onChange={(e) => setF({ ...f, grup_id: e.target.value })}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</select>
+        </label>
         <label className="alan">Semt
           <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}>
             <option value="">— seçin —</option>{semtler.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}

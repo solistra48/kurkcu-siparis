@@ -23,3 +23,11 @@
 .e-cash { background: #dcedfb; color: #1d6fb8; box-shadow: inset 0 0 0 1px #5fa8e8; } .e-bank { background: #fdebd6; color: #b5620f; box-shadow: inset 0 0 0 1px #f5a04a; } .e-card { background: #efe5fb; color: #7a4cc2; box-shadow: inset 0 0 0 1px #b48ce6; } .e-other { background: #eceff1; color: #546e7a; box-shadow: inset 0 0 0 1px #9aa7b3; }
 .e-daha { display: block; margin: 10px auto; padding: 8px 16px; border: 1px solid #8c9fb0; border-radius: 4px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 @media (max-width: 1100px) { .e-rozet { display: none; } .e-ara input { width: 130px; } .ekstre { left: 4px; right: 4px; } }
+/* Üst çubuğun ortasında ödeme puanı */
+.e-ust { position: relative; } .e-ust .e-kim { flex: 1 1 0; } .e-puan { position: relative; flex: none; } .e-puan > button { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 12px 0 10px; border: 1px solid #6E8897; border-radius: 6px; background: #1B2F42; color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+.e-puan > button:hover { background: #14273A; } .e-puan button > span { font-size: 11px; font-weight: 700; letter-spacing: .4px; } .e-puan button > b { min-width: 36px; text-align: center; font-size: 16px; line-height: 22px; border-radius: 4px; padding: 0 6px; } .e-puan button > strong { font-size: 13px; } .e-puan button > small { font-size: 12px; color: #D6E6F1; }
+.e-puan-yok { font-size: 11.5px; color: #B9CBD8; white-space: nowrap; }
+.e-puan-kutu { position: absolute; z-index: 20; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); width: 500px; max-width: 94vw; background: #fff; color: #1D3448; border: 2px solid #263E54; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .3); padding: 6px 12px; font-size: 13px; }
+.e-puan-kutu > div { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; padding: 7px 0; border-bottom: 1px solid #DCE4EB; align-items: baseline; } .e-puan-kutu i { font-style: normal; font-weight: 700; white-space: nowrap; } .e-puan-kutu .e-puan-top { border-bottom: 0; font-size: 15px; }
+@media (max-width: 1250px) { .e-puan button > small { display: none; } } @media (max-width: 900px) { .e-ust { flex-wrap: wrap; } .e-puan button > span { display: none; } }
+@media (min-width: 1200px) { .e-ust .e-ara { flex: 1 1 0; justify-content: flex-end; } }
