@@ -307,8 +307,9 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
       if (taslakAd) sakliSil(taslakAd)
       return bitti()
     }
-    if (!(await benzerSor(musteri.id, bugunIst(), [{ tutar, yontem: yontemCoz(f.yontem).yontem }]))) { setBekle(false); return }
-    const { error } = await sb.from('tahsilat').upsert({ istek: istekNo('kasa-tahsilat', [musteri.id, f]), musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || (f.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat') }, { onConflict: 'istek', ignoreDuplicates: true })
+    const no = istekNo('kasa-tahsilat', [musteri.id, f])
+    if (!(await benzerSor(musteri.id, bugunIst(), [{ tutar, yontem: yontemCoz(f.yontem).yontem }], no))) { setBekle(false); return }
+    const { error } = await sb.from('tahsilat').upsert({ istek: no, musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || (f.yontem === 'avans' ? 'Avans' : 'Cariden tahsilat') }, { onConflict: 'istek', ignoreDuplicates: true })
     setBekle(false)
     if (!error) istekBitti('kasa-tahsilat')
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }

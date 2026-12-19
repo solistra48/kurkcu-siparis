@@ -14,10 +14,10 @@ export function istekNo(yer: string, icerik: unknown) {
 }
 export const istekBitti = (yer: string) => { acik.delete(yer) }
 
-// Aynı gün aynı müşteriden aynı tutar ve şekilde alınmış para varsa sorar (plasiyer de girmiş olabilir)
+// Kopan ilk denemenin kendi kaydı (no) sorulmaz. Aynı gün aynı müşteriden aynı tutar ve şekilde alınmış para varsa sorar (plasiyer de girmiş olabilir)
 const AD: Record<string, string> = { nakit: 'nakit', kart: 'kart', havale: 'banka', cek: 'çek/senet', indirim: 'indirim' }
-export async function benzerSor(musteri: number, gun: string, l: { tutar: number; yontem: string }[]) {
-  const { data } = await sb.from('tahsilat').select('tutar, yontem, zaman, plasiyer:plasiyer_id(ad)').eq('musteri_id', musteri).neq('durum', 'silindi').gte('zaman', `${gun}T00:00:00+03:00`).lte('zaman', `${gun}T23:59:59.999+03:00`)
-  const b = ((data ?? []) as unknown as { tutar: number; yontem: string; zaman: string; plasiyer: { ad: string } | null }[]).find((x) => l.some((y) => y.yontem === x.yontem && Math.abs(Number(x.tutar) - y.tutar) < 0.01))
+export async function benzerSor(musteri: number, gun: string, l: { tutar: number; yontem: string }[], no: string) {
+  const { data } = await sb.from('tahsilat').select('tutar, yontem, zaman, istek, plasiyer:plasiyer_id(ad)').eq('musteri_id', musteri).neq('durum', 'silindi').gte('zaman', `${gun}T00:00:00+03:00`).lte('zaman', `${gun}T23:59:59.999+03:00`)
+  const b = ((data ?? []) as unknown as { tutar: number; yontem: string; zaman: string; istek: string | null; plasiyer: { ad: string } | null }[]).find((x) => !x.istek?.startsWith(no) &&  l.some((y) => y.yontem === x.yontem && Math.abs(Number(x.tutar) - y.tutar) < 0.01))
   return !b || confirm(`DİKKAT: Bu müşteriden aynı gün ${tl(Number(b.tutar))} ${AD[b.yontem] ?? ''} zaten yazılmış (${saat(b.zaman)}, ${b.plasiyer?.ad ?? 'Merkez'}).\n\nBu ikinci bir ödeme mi? Evet ise Tamam'a basın.`)
 }

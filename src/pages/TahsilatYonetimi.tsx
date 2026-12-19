@@ -267,13 +267,13 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
     const ilkGun = t ? gunu(t.zaman) : bugun()
     if ((gun < bugun() || ilkGun < bugun()) && !confirm(`Bu kayıt ${tarih(gun)} gününün kasasını değiştirir. Devam edilsin mi?`)) return
     setBekle(true); setHata('')
-    if (!t && !(await benzerSor(musteri.id, gun, satirlar.map((s) => ({ tutar: sayiOku(s.tutar)!, yontem: yontemCoz(s.yontem).yontem }))))) { setBekle(false); return }
+    const no = istekNo('tahsilat', [musteri.id, gun, yapan, satirlar.map((s) => ({ ...s, no: 0 }))])
+    if (!t && !(await benzerSor(musteri.id, gun, satirlar.map((s) => ({ tutar: sayiOku(s.tutar)!, yontem: yontemCoz(s.yontem).yontem })), no))) { setBekle(false); return }
     let error
     if (t) {
       const s = satirlar[0]
       ;({ error } = await sb.rpc('tahsilat_duzenle', { p_id: t.id, p: { tutar: sayiOku(s.tutar), ...yontemCoz(s.yontem), pos_id: s.pos, plasiyer_id: yapan, aciklama: s.aciklama.trim(), makbuz_no: t.makbuz_no ?? '', vade: s.vade, gun } }))
     } else {
-      const no = istekNo('tahsilat', [musteri.id, gun, yapan, satirlar.map((s) => ({ ...s, no: 0 }))])
       ;({ error } = await sb.from('tahsilat').upsert(satirlar.map((s, i) => ({
         istek: `${no}:${i}`,
         musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null, siparis_id: s.yontem === 'indirim' ? Number(indirimYeri(s)) || null : null,
