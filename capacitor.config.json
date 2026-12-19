@@ -3,7 +3,7 @@
   "appName": "Kürkçü Ticaret",
   "webDir": "dist",
   "server": {
-    "url": "https://solistra48.github.io/kurkcu-siparis/",
+    "url": "https://kurkcu-ticaret.web.app/",
     "androidScheme": "https"
   },
   "android": { "allowMixedContent": false, "appendUserAgent": "KurkcuTicaret/2" }

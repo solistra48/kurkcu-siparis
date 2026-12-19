@@ -8,9 +8,9 @@ const surumDosyasi = (): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'surum.json', source: JSON.stringify({ surum: SURUM }) }) },
 })
 
-// GitHub Pages adresi: https://solistra48.github.io/kurkcu-siparis/
+// Adres: https://kurkcu-ticaret.web.app
 export default defineConfig({
-  base: '/kurkcu-siparis/',
+  base: '/',
   define: { __SURUM__: JSON.stringify(SURUM) },
   plugins: [react(), surumDosyasi()],
 })
