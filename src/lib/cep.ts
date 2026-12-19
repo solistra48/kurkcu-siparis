@@ -16,9 +16,16 @@ export async function cepAdresiKaydet(a: string) {
   sakla(a)
 }
 // Güvenli (https) sayfa yerel adrese arka planda istek atamaz; komut küçük bir pencereyle gider. false: tarayıcı pencereyi engelledi
-export function cepPenceresi(adres: string, yol: string, kapanma?: number) {
-  const w = window.open(`http://${adres.includes(':') ? adres : `${adres}:8780`}${yol}`, 'cepten-ara', `popup,width=300,height=150,left=${screen.availWidth - 320},top=${screen.availHeight - 210}`)
+const kok = (adres: string) => `http://${adres.includes(':') ? adres : `${adres}:8780`}`
+const pencereAc = (adres: string, yol: string) => window.open(kok(adres) + yol, 'cepten-ara', `popup,width=300,height=150,left=${screen.availWidth - 320},top=${screen.availHeight - 210}`)
+export const cepPenceresi = (adres: string, yol: string) => !!pencereAc(adres, yol)
+// Telefondaki uygulama yalnız kendisini dinleyen bilgisayardan arama kabul eder ("tanimsiz-bilgisayar").
+// Eklentinin yaptığı gibi önce kısa bir dinleme isteği gider, telefon bilgisayarı tanır; aynı pencere sonra arama komutuna geçer.
+const TANIS = 1500
+export function ceptenAra(adres: string, no: string, kapanma?: number) {
+  const w = pencereAc(adres, '/bekle?son=999999999&sure=1000')
   if (!w) return false
-  if (kapanma) setTimeout(() => { try { w.close() } catch { /* kullanıcı kapatmış */ } }, kapanma)
+  setTimeout(() => { try { if (!w.closed) w.location.replace(kok(adres) + `/ara?no=${no}`) } catch { /* pencere kapatılmış */ } }, TANIS)
+  if (kapanma) setTimeout(() => { try { w.close() } catch { /* kullanıcı kapatmış */ } }, TANIS + kapanma)
   return true
 }

@@ -1,5 +1,5 @@
 import { telefonGoster } from '../lib/format'
-import { cepAdresi, cepPenceresi } from '../lib/cep'
+import { cepAdresi, ceptenAra } from '../lib/cep'
 
 // Numara ve yanında ara işareti; yalnız işarete basınca aranır. Telefonda numara çevirme ekranı açılır.
 // Bilgisayarda arama komutu, cepteki "Arayan Numara" uygulamasına aynı Wi-Fi üzerinden gönderilir (http://adres:8780/ara?no=…).
@@ -20,8 +20,8 @@ const satir = (...d: Node[]) => { const k = document.createElement('div'); k.app
 
 function ara(no: string, adres: string) {
   sonArama = Date.now()
-  const k = cepPenceresi(adres, `/ara?no=${encodeURIComponent(no)}`, 4000) ? kutu(`📞 Cep telefonu arıyor: ${telefonGoster(no)}`, satir(dugme('Aramadı, ayarı aç', ayaraGit)))
-    : kutu('Firefox küçük pencereyi engelledi. Adres çubuğunun altındaki uyarıdan bu siteye izin verip yeniden basın.')
+  const k = ceptenAra(adres, no, 4000) ? kutu(`📞 Cep telefonu arıyor: ${telefonGoster(no)}`, satir(dugme('Aramadı, ayarı aç', ayaraGit)))
+    : kutu('Tarayıcı küçük pencereyi engelledi. Adres çubuğunun altındaki uyarıdan bu siteye izin verip yeniden basın.')
   setTimeout(() => k.remove(), 9000)
 }
 
