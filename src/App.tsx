@@ -1,3 +1,4 @@
+import { hatArarGetir } from './lib/cepHat'
 import { cepAdresiGetir } from './lib/cep'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -74,7 +75,7 @@ export default function App() {
   }, [oturum])
   const [ben, setBen] = useState<Ben | null>(null)
   const ofis = !!ben && ben.rol !== 'plasiyer'
-  useEffect(() => { if (ofis) void cepAdresiGetir() }, [ofis])
+  useEffect(() => { if (ofis) { void cepAdresiGetir(); void hatArarGetir() } }, [ofis])
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   const [mobil, setMobil] = useState(() => {
     if (UYGULAMA) return sessionStorage.getItem('web') !== '1'

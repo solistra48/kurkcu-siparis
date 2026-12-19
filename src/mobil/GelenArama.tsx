@@ -24,24 +24,25 @@ export default function GelenAramaPencere({ kapat }: { kapat: () => void }) {
   }
   const ac = () => yap(async () => {
     const i = await CepArama.izinIste()
-    if (!i.izin) { setHata('Telefon ve arama kaydı izni verilmedi. "Ayarları aç"a basın, İzinler bölümünden ikisine de izin verin.'); return i }
-    const y = await hattiBagla(i.telefon)
+    if (!i.izin || i.arar === false) { setHata('Telefon ve arama kaydı izni verilmedi. "Ayarları aç"a basın, İzinler bölümünden ikisine de izin verin.'); if (!i.izin) return i }
+    const y = i.acik ? i : await hattiBagla(i.telefon)
     if (!y.pil) await CepArama.pilIste()
     return y
   })
   const [zaman, sonuc] = d?.son ? d.son.split('|') : []
   return (
     <div className="m-perde" onClick={kapat}>
-      <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Gelen arama">
-        <b style={{ fontSize: 18 }}>Gelen arama</b>
-        <div>Bu telefon çalınca arayan müşteri bilgisayardaki programda açılır. Yalnız sipariş alınan telefonda açın: bu telefonu arayan <b>her numara</b> programa düşer.</div>
+      <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Telefon bağlantısı">
+        <b style={{ fontSize: 18 }}>Telefon bağlantısı</b>
+        <div>Bu telefon çalınca arayan müşteri bilgisayardaki programda açılır. Programdaki telefon işaretine basınca da bu telefon arar. Yalnız sipariş alınan telefonda açın: bu telefonu arayan <b>her numara</b> programa düşer.</div>
         {d?.acik && d.izin && <div className="m-uyari yesil">Açık{zaman ? ` · son arama ${new Date(Number(zaman)).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, ${SONUC[sonuc] ?? `gönderilemedi (${sonuc})`}` : ' · henüz arama gelmedi'}</div>}
         {d?.acik && !d.izin && <div className="m-uyari kirmizi">Telefon izni kapatılmış, aramalar programa gitmiyor.</div>}
+        {d?.acik && d.arar === false && <div className="m-uyari kirmizi">Arama yapma izni yok, bilgisayardan aranamaz.</div>}
         {d?.acik && !d.pil && <div className="m-uyari kirmizi">Pil tasarrufu uygulamayı uyutabilir, aramalar gelmeyebilir.</div>}
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
-        {d && (!d.acik || !d.izin) && <button className="m-dugme-buyuk" disabled={bekle} onClick={ac}>{bekle ? 'Bekleyin…' : 'Bu telefonda aç'}</button>}
+        {d && (!d.acik || !d.izin || d.arar === false) && <button className="m-dugme-buyuk" disabled={bekle} onClick={ac}>{bekle ? 'Bekleyin…' : d.acik ? 'İzin ver' : 'Bu telefonda aç'}</button>}
         {d?.acik && !d.pil && <button className="m-dugme-buyuk" disabled={bekle} onClick={() => yap(() => CepArama.pilIste())}>Pil tasarrufundan çıkar</button>}
-        {d && !d.izin && hata && <button className="m-dugme-ince" onClick={() => void CepArama.ayarlariAc()}>Ayarları aç</button>}
+        {d && (!d.izin || d.arar === false) && hata && <button className="m-dugme-ince" onClick={() => void CepArama.ayarlariAc()}>Ayarları aç</button>}
         {d?.acik && <button className="m-dugme-ince" disabled={bekle} onClick={() => yap(() => CepArama.kapat())}>Bu telefonda kapat</button>}
         <button className="m-dugme-ince" onClick={kapat}>Geri</button>
       </div>

@@ -101,7 +101,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
-          {!plasiyerMi && aramaEklentisiVar() && <button onClick={() => setAramaAcik(true)}>Gelen arama</button>}
+          {!plasiyerMi && aramaEklentisiVar() && <button onClick={() => setAramaAcik(true)}>Telefon bağlantısı</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
           <button onClick={() => (!bekleyen || confirm(`${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?`)) && sb.auth.signOut()}>Çıkış</button>
         </div>
