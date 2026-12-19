@@ -141,6 +141,12 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     urunPen.current?.close()
   }
 
+  // "12+5+9" yazılıp kutudan çıkınca ya da Enter'a basınca kutuda 26 kalır
+  const toplaYaz = (k: Tur, id: number, v: string) => {
+    if (!/[+-]/.test(v)) return
+    const n = hesapla(v.replace(/[\s+-]+$/, ''))
+    if (n != null) sakla({ [k]: { ...t[k], [id]: String(n) } })
+  }
   // Ofiste dolu ve boş yan yana; Enter sıradaki kutuya geçer
   const sonraki = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
@@ -153,8 +159,8 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
     return (
       <td><input id={`ds-${k}-${u.id}`} aria-label={`${u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder={ana ? '0' : 'Adet'} autoComplete="off" value={v}
-        className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined} onKeyDown={sonraki}
-        onFocus={(e) => e.target.select()} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
+        className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined} onKeyDown={(e) => { if (e.key === 'Enter') toplaYaz(k, u.id, e.currentTarget.value); sonraki(e) }}
+        onFocus={(e) => e.target.select()} onBlur={(e) => toplaYaz(k, u.id, e.target.value)} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
         {bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</td>
     )
   }
@@ -175,7 +181,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           <label htmlFor={`ds-${k}-${u.id}`}>{u.ad}{bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</label>
           <input id={`ds-${k}-${u.id}`} type="text" inputMode="numeric" placeholder="Adet" autoComplete="off" value={v}
             className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined}
-            onFocus={(e) => e.target.select()} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
+            onKeyDown={(e) => { if (e.key === 'Enter') toplaYaz(k, u.id, e.currentTarget.value) }} onFocus={(e) => e.target.select()} onBlur={(e) => toplaYaz(k, u.id, e.target.value)} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
         </div>
       )
     })
