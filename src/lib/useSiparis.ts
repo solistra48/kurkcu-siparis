@@ -137,6 +137,15 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     setPlasiyerId(p?.id ?? null)
   }, [yerAnahtari, elPlasiyer, semtPlasiyeri, plasiyerler, yer.semt])
 
+  const plasiyerElle = (id: number | null) => { setElPlasiyer({ yer: yerAnahtari, id }); setPlasiyerId(id) }
+  // Listede semte bakan plasiyer ve onunla aynı depoyu kullananlar çıkar (Merkez: Dükkan Hesabı, Alper); "Diğer plasiyerler…" hepsini açar
+  const [hepsiYer, setHepsiYer] = useState<string | null>(null)
+  const semtinki = plasiyerler.find((x) => x.id === semtPlasiyeri), semtDepo = semtinki?.depo?.[0]?.id
+  const daralt = !!semtinki && hepsiYer !== yerAnahtari
+  const secilecekler = daralt ? plasiyerler.filter((x) => x.id === semtinki.id || x.id === plasiyerId || (semtDepo != null && x.depo?.[0]?.id === semtDepo)) : plasiyerler
+  const digerVar = secilecekler.length < plasiyerler.length
+  const plasiyerSec = (v: string) => (v === 'diger' ? setHepsiYer(yerAnahtari) : plasiyerElle(Number(v) || null))
+
   // Depo kendiliğinden plasiyerinkidir; elle seçilirse (örn. Merkez) plasiyer değişse de bu müşteri için kalır
   const kendiDepo = [...(plasiyerler.find((x) => x.id === plasiyerId)?.depo ?? [])].sort((a, b) => a.id - b.id)[0]?.id ?? null
   const depoId = elDepo?.yer === yerAnahtari ? elDepo.id : kendiDepo
@@ -233,7 +242,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   return {
     arama, setArama, sonuclar, araniyor, bulunamadi: !!aramaSonu && !aramaSonu.hata && aramaSonu.q === arama && !sonuclar.length, aramaHatasi: !!aramaSonu?.hata && aramaSonu.q === arama, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id) }, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
-    plasiyerler, plasiyerId, setPlasiyerId: (id: number | null) => { setElPlasiyer({ yer: yerAnahtari, id }); setPlasiyerId(id) }, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
+    plasiyerler, plasiyerId, setPlasiyerId: plasiyerElle, secilecekler, digerVar, plasiyerSec, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri, arayan,
     hemenAra, aramayiKapat, adresYazi, adresYaz, adresVazgec, adresKaydet, adresBekle, adresDegisti: !!(yeniYer || adresYazi),
     taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, elDepo, odeme, yontem, pos: posId, belge, ileri, ileriElle, dna, notlar, arama, gelen: gelenArama, arayan, elFiyat, adresYazi } satisfies Taslak as Taslak,

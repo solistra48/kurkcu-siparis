@@ -139,8 +139,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             </select>
           </div></div>
           <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
-            <select className={`k-kutu ${musteri && !s.plasiyerId ? 'degisti' : ''}`} title={musteri && !s.plasiyerId ? 'Plasiyer seçilmedi: sipariş kimsenin telefonuna düşmez' : undefined} value={s.plasiyerId ?? ''} onChange={(e) => s.setPlasiyerId(Number(e.target.value) || null)}>
-              <option value=""></option>{s.plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}
+            <select className={`k-kutu ${musteri && !s.plasiyerId ? 'degisti' : ''}`} title={musteri && !s.plasiyerId ? 'Plasiyer seçilmedi: sipariş kimsenin telefonuna düşmez' : undefined} value={s.plasiyerId ?? ''} onChange={(e) => s.plasiyerSec(e.target.value)} aria-label="Plasiyer">
+              <option value=""></option>{s.secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}{s.digerVar && <option value="diger">Diğer plasiyerler…</option>}
             </select>
             <label className="ara">DEPO</label><select className={`k-kutu ${s.baskaDepo ? 'degisti' : ''}`} aria-label="Depo" title="Ürünün alınacağı depo. Seçmezseniz plasiyerin kendi deposu." value={s.depoId ?? ''} onChange={(e) => s.setDepoId(Number(e.target.value))}><option value=""></option>{s.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
           </div></div>

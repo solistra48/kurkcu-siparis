@@ -13,7 +13,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
   const {
     arama, setArama, sonuclar, araniyor, setGelenArama, musteri, musteriAc, bakiye, adresId, setAdresId, adres,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, tekrarla,
-    semtler, yer, setYer, plasiyerler, plasiyerId, setPlasiyerId, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
+    semtler, yer, setYer, plasiyerler, plasiyerId, secilecekler, digerVar, plasiyerSec, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, aramaRef,
   } = siparis
   const [yeniAcik, setYeniAcik] = useState(false)
@@ -152,9 +152,10 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           <div className="toplam"><span>Toplam</span><b>{tl(toplam)}</b></div>
 
           <label className="alan">Plasiyer
-            <select className="giris-kutu" value={plasiyerId ?? ''} onChange={(e) => setPlasiyerId(Number(e.target.value) || null)}>
+            <select className="giris-kutu" value={plasiyerId ?? ''} onChange={(e) => plasiyerSec(e.target.value)}>
               <option value="">— seçin —</option>
-              {plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} deposu` : ' · deposu yok'}</option>)}
+              {secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} deposu` : ' · deposu yok'}</option>)}
+              {digerVar && <option value="diger">Diğer plasiyerler…</option>}
             </select>
           </label>
 
