@@ -17,7 +17,7 @@ export default function TahsilatciKutusu() {
     const { data, error } = await sb.rpc('tahsilat_listeleri')
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setHata(''); setL((data ?? []) as S[]) }
   }, [])
-  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 30000); return () => clearInterval(t) }, [yukle])
+  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle])
   const islem = async (p: PromiseLike<{ error: unknown }>) => { const { error } = await p; if (error) { hataKaydet(error); setHata(hataMetni(error)) } void yukle() }
   const tik = (x: S) => { setL((e) => e.map((y) => (y === x ? { ...y, hazir: !y.hazir } : y))); void islem(sb.from('tahsilat_listesi_satir').update({ hazir: !x.hazir }).eq('liste_id', x.liste_id).eq('musteri_id', x.musteri_id)) }
   if (hata) return <aside className="kart soz-kutu"><div className="uyari kirmizi">{hata}</div></aside>

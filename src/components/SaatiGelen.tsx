@@ -1,3 +1,4 @@
+import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { bildirimGoster, bip } from '../lib/bildirim'
@@ -15,6 +16,7 @@ export default function SaatiGelen() {
   const [hata, setHata] = useState('')
   const [mesgul, setMesgul] = useState(false)
   const gorulen = useRef(new Set<string>())
+  const eldeki = useRef<Kayit[]>([])
   const yukle = useCallback(async () => {
     const { data, error } = await sb.from('siparis').select('id, fis_no, ileri_tarih, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
       .eq('ileri_bekliyor', true).eq('ileri_otomatik', false).in('durum', ['yeni']).lte('ileri_tarih', new Date().toISOString()).order('ileri_tarih')
@@ -23,13 +25,13 @@ export default function SaatiGelen() {
     const yeni = l.filter((k) => !gorulen.current.has(`${k.id}-${k.ileri_tarih}`))
     yeni.forEach((k) => gorulen.current.add(`${k.id}-${k.ileri_tarih}`))
     if (yeni.length) { bip(); for (const k of yeni.slice(0, 3)) void bildirimGoster('Siparişin saati geldi', adSoyad(k.musteri ?? {}), `ileri-${k.id}`) }
-    setListe(l)
+    setListe(l); eldeki.current = l
   }, [])
   useEffect(() => {
     void yukle()
-    const t = setInterval(yukle, 20_000)
-    const k = sb.channel('saati-gelen').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'siparis' }, () => void yukle()).subscribe()
-    return () => { clearInterval(t); sb.removeChannel(k) }
+    const t = setInterval(yukle, 30_000) // saatin gelmesi bir değişiklik değildir, yoklanır
+    const birak = siparisIzle({ ilgili: (o) => eldeki.current.some((x) => x.id === o.id), yenile: () => void yukle(), gizliyken: true })
+    return () => { clearInterval(t); birak() }
   }, [yukle])
   const yap = async (is: PromiseLike<{ error: unknown }>) => {
     setMesgul(true); setHata('')

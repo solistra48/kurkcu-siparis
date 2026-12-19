@@ -1,5 +1,6 @@
 import { avansTopla, gunAvansi } from '../lib/avans'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { siparisIzle } from '../lib/canli'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, tl, saat, tarih, beklemeBasi, sureYaz, dakikaGecti, bekleRengi, hataMetni, telefonGoster, adSoyad } from '../lib/format'
 import { siparisUyarilari, useUyariSesi, GECIKME_DK } from '../lib/bildirim'
@@ -36,6 +37,8 @@ const yolTarifi = (s: PS) => s.enlem && s.boylam
 
 function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
   const [liste, setListe] = useState<PS[] | null>(null)
+  const eldeki = useRef(liste)
+  useEffect(() => { eldeki.current = liste }, [liste])
   const [hata, setHata] = useState('')
   const { isler } = useIsler()
   const yukle = useCallback(async () => {
@@ -48,12 +51,11 @@ function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
   }, [plasiyer, teslim])
   useEffect(() => {
     yukle()
-    const k = sb.channel(`m-siparis-${teslim}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
-    const t = setInterval(yukle, 10_000)
+    // Başka plasiyerin siparişi bu telefonda listeyi yenilemez; listedeki sipariş başkasına verilirse yeniler
+    const birak = siparisIzle({ ilgili: (o) => !plasiyer || o.plasiyer === plasiyer || !!eldeki.current?.some((x) => x.id === o.id), yenile: () => void yukle() })
     addEventListener('is-gitti', yukle)
-    return () => { sb.removeChannel(k); clearInterval(t); removeEventListener('is-gitti', yukle) }
-  }, [yukle, teslim])
+    return () => { birak(); removeEventListener('is-gitti', yukle) }
+  }, [yukle, teslim, plasiyer])
   // Teslimi telefonda bekleyen sipariş listede ikinci kez çıkmaz
   const gidecek = new Set(isler.map((x) => Number(x.p.siparis_id)))
   return { liste: teslim || !gidecek.size ? liste : liste?.filter((s) => !gidecek.has(s.id)) ?? null, hata, yukle }

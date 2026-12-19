@@ -151,17 +151,9 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
       }
     }
     kontrol()
-    let kanal: { unsubscribe: () => void } | null = null
-    import('./supabase').then(({ sb }) => {
-      if (iptal) return
-      const k = sb.channel(`yeni-kayit-${plasiyer ?? 'hepsi'}`).on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => { void kontrol() })
-        .subscribe((durum) => { if (durum !== 'SUBSCRIBED') void bildirimLog('canli_baglanti', { durum }) })
-      kanal = { unsubscribe: () => { sb.removeChannel(k) } }
-    })
-    // Canlı bağlantı koparsa da en geç 10 sn içinde yakalansın; uygulama öne gelince hemen bak
-    const t = setInterval(kontrol, 10_000)
-    const gorunur = () => { if (document.visibilityState === 'visible') void kontrol() }
-    document.addEventListener('visibilitychange', gorunur)
-    return () => { iptal = true; clearInterval(t); document.removeEventListener('visibilitychange', gorunur); kanal?.unsubscribe() }
+    // Canlı bağlantıdan haber gelir; koptuysa en geç 10 sn, sağlamken dakikada bir ayrıca bakılır. Uygulama öne gelince hemen.
+    let birak: (() => void) | null = null
+    import('./canli').then(({ siparisIzle }) => { if (!iptal) birak = siparisIzle({ ilgili: (o) => !plasiyer || o.plasiyer === plasiyer, yenile: () => void kontrol(), gizliyken: true }) })
+    return () => { iptal = true; birak?.() }
   }, [plasiyer])
 }

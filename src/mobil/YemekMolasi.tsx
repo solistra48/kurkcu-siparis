@@ -26,7 +26,7 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   useEffect(() => {
     if (!acik) return
     void say()
-    const t = setInterval(() => { setTik((x) => x + 1); void say() }, 15_000)
+    const t = setInterval(() => { setTik((x) => x + 1); void say() }, 30_000)
     return () => clearInterval(t)
   }, [acik, say])
   const yap = async (is: 'basla' | 'iptal') => {

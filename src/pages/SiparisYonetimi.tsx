@@ -1,3 +1,4 @@
+import { birlestir, siparisIzle } from '../lib/canli'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
@@ -48,11 +49,12 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     sb.from('plasiyer').select('id, ad, depo:kendi_depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler((data ?? []) as Plasiyer[]))
   }, [])
 
-  const getir = useCallback(async () => {
+  const getir = useCallback(async (idler?: number[]) => {
     const hepsi: Ham[] = []
     for (let i = 0; ; i += SAYFA) {
       let s = sb.from('siparis').select(SECIM).gte('olusturuldu', `${bas}T00:00:00+03:00`).lte('olusturuldu', `${bit}T23:59:59.999+03:00`)
       if (durum) s = s.eq('durum', durum)
+      if (idler) s = s.in('id', idler)
       const { data, error } = await s.order('id', { ascending: false }).range(i, i + SAYFA - 1)
       if (error) throw error
       hepsi.push(...((data ?? []) as unknown as Ham[]))
@@ -69,9 +71,13 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   }, [getir, surum])
   useEffect(() => { setSecili(new Set()); setAcik(null); setListe(null) }, [bas, bit, durum])
   useEffect(() => {
-    const k = sb.channel('siparis-yonetimi').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, yenile).subscribe()
-    return () => { sb.removeChannel(k) }
-  }, [])
+    let iptal = false
+    const birak = siparisIzle({ yenile: (o) => {
+      if (!o) return yenile()
+      getir(o.map((x) => x.id)).then((l) => { if (!iptal) setListe((e) => (e ? birlestir(e, o, l, (a, b) => b.id - a.id) : e)) }, () => { if (!iptal) yenile() })
+    } })
+    return () => { iptal = true; birak() }
+  }, [getir])
 
   const kolonlar = useMemo<Kolon[]>(() => [
     { k: 'fis', ad: 'FİŞ NO', deger: (x) => String(x.fis_no), sira: (x) => x.fis_no },

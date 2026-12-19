@@ -1,3 +1,4 @@
+import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, dakikaGecti, bekleRengi, hataMetni, telefonGoster } from '../lib/format'
@@ -60,10 +61,9 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
 
   useEffect(() => {
     yukle()
-    const kanal = sb.channel('plasiyer-ekrani').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
+    const birak = siparisIzle({ yenile: () => void yukle() })
     const t = setInterval(() => setTik((x) => x + 1), 30000)
-    return () => { sb.removeChannel(kanal); clearInterval(t) }
+    return () => { birak(); clearInterval(t) }
   }, [yukle])
 
   const konumKaydet = (s: PS) => {

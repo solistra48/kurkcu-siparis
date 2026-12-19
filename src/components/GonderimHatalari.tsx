@@ -10,7 +10,7 @@ export default function GonderimHatalari() {
     const { data, error } = await sb.from('gonderim').select('no, ozet, hata, geldi, plasiyer(ad)').not('hata', 'is', null).is('goruldu', null).order('geldi')
     if (error) hataKaydet(error); else setL((data ?? []) as unknown as G[])
   }, [])
-  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 30000); return () => clearInterval(t) }, [yukle])
+  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle])
   if (!l.length) return null
   return (
     <aside className="kart soz-kutu" aria-label="Kaydedilemeyen plasiyer kayıtları" style={{ border: '2px solid #DC2626' }}>

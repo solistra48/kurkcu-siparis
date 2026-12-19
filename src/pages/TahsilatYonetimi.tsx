@@ -80,8 +80,10 @@ export default function TahsilatYonetimi() {
   }, [getir, surum])
   useEffect(() => { setSecili(new Set()); setListe(null) }, [bas, bit, durum])
   useEffect(() => {
-    const k = sb.channel('tahsilat-yonetimi').on('postgres_changes', { event: '*', schema: 'public', table: 'tahsilat' }, yenile).subscribe()
-    return () => { sb.removeChannel(k) }
+    // Peş peşe gelen tahsilatlarda liste en çok 10 saniyede bir yenilenir
+    let t: ReturnType<typeof setTimeout> | undefined, son = 0
+    const k = sb.channel('tahsilat-yonetimi').on('postgres_changes', { event: '*', schema: 'public', table: 'tahsilat' }, () => { t ??= setTimeout(() => { t = undefined; son = Date.now(); yenile() }, Math.max(400, 10_000 - (Date.now() - son))) }).subscribe()
+    return () => { clearTimeout(t); sb.removeChannel(k) }
   }, [])
 
   // Verilen sütunların süzgeci atlanabilir: özet penceresi ödeme şekli ve plasiyer toplamlarını öyle bulur

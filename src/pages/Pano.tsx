@@ -1,4 +1,5 @@
 import Tel from '../components/Tel'
+import { birlestir, siparisIzle, type Olay } from '../lib/canli'
 import { molada, useMolalar } from '../lib/mola'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -30,10 +31,11 @@ export default function Pano() {
   const [teslimEdilen, setTeslimEdilen] = useState<S | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
 
-  const yukle = useCallback(async () => {
-    const { data, error } = await sb.from('bugunku_siparisler').select('*').order('olusturuldu', { ascending: false })
+  const yukle = useCallback(async (olaylar: Olay[] | null = null) => {
+    const s = sb.from('bugunku_siparisler').select('*')
+    const { data, error } = await (olaylar ? s.in('id', olaylar.map((o) => o.id)) : s.order('olusturuldu', { ascending: false }))
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    setHata(''); setListe((data ?? []) as S[]); setYuklendi(true)
+    setHata(''); setListe((l) => (olaylar ? birlestir(l, olaylar, (data ?? []) as S[], (a, b) => b.olusturuldu.localeCompare(a.olusturuldu)) : (data ?? []) as S[])); setYuklendi(true)
     const g = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
     const pf = await sb.rpc('plasiyer_performans', { p_bas: g, p_bit: g })
     setPerf(Object.fromEntries(((pf.data ?? []) as Perf[]).map((x) => [x.plasiyer_id, x])))
@@ -43,20 +45,19 @@ export default function Pano() {
     yukle()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
     sb.from('plasiyer').select('id, ad, telefon, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id').then(({ data }) => setPlasiyerler((data ?? []) as unknown as P[]))
-    const kanal = sb.channel('pano').on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => yukle())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari' }, () => yukle()).subscribe()
+    const birak = siparisIzle({ yenile: yukle, gizliyken: true }) // sekme arkadayken de gecikme ve tekrar arama sesi çıksın
     const t = setInterval(() => setSaat((x) => x + 1), 30000)
-    return () => { sb.removeChannel(kanal); clearInterval(t) }
+    return () => { birak(); clearInterval(t) }
   }, [yukle])
 
   const guncelle = async (id: number, alanlar: Record<string, unknown>) => {
     const { error } = await sb.from('siparis').update(alanlar).eq('id', id)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yukle()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yukle([{ id, plasiyer: null, silindi: false }])
   }
 
   const geriAl = async (id: number) => {
     const { error } = await sb.rpc('siparis_teslim_geri_al', { p_siparis: id })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yukle()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yukle([{ id, plasiyer: null, silindi: false }])
   }
 
   const aktif = liste.filter((s) => s.durum !== 'iptal')
@@ -81,7 +82,7 @@ export default function Pano() {
     <main className="sayfa">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
         <div><h1 style={{ fontSize: 24 }}>Bugünkü siparişler</h1><span className="soluk kucuk">Canlı · yeni sipariş gelince kendiliğinden yenilenir</span></div>
-        <button className="dugme" onClick={yukle}>Yenile</button>
+        <button className="dugme" onClick={() => yukle()}>Yenile</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {(geciken > 0 || arayan.length > 0) && (
