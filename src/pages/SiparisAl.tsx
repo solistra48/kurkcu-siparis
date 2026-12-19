@@ -197,7 +197,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
         </section>
       </div>
 
-      {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={adresId} plasiyerId={plasiyerId} plasiyerler={plasiyerler}
+      {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={adresId} plasiyerId={plasiyerId} plasiyerler={plasiyerler} semttekiler={secilecekler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {yeniAcik && <YeniMusteri ilk={arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); musteriAc(id) }} />}
@@ -216,19 +216,27 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
     // Seçilmezse NORMAL: fiyatlar gruba göre geldiği için grupsuz müşteri kalmasın
     sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => { setGruplar(data ?? []); const n = data?.find((x) => x.ad === 'NORMAL') ?? data?.[0]; if (n) setF((x) => ({ ...x, grup_id: x.grup_id || String(n.id) })) })
   }, [])
+  const tel = f.telefon.replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^(?=[1-9]\d{9}$)/, '0'), telTam = /^0\d{10}$/.test(tel)
+  // Numara başka müşterideyse yeni kayıt açılmaz, o müşteriye geçilir
+  const [sahip, setSahip] = useState<{ tel: string; l: { id: number; ad: string; semt: string | null; aktif: boolean }[] }>({ tel: '', l: [] })
+  useEffect(() => {
+    if (!telTam) return
+    let iptal = false
+    sb.rpc('numara_sahibi', { p_numara: tel }).then(({ data }) => { if (!iptal) setSahip({ tel, l: data ?? [] }) })
+    return () => { iptal = true }
+  }, [tel, telTam])
+  const kayitli = telTam && sahip.tel === tel ? sahip.l : []
+  const [bekle, setBekle] = useState(false)
   const kaydet = async () => {
     setHata('')
-    const tel = f.telefon.replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^(?=[1-9]\d{9}$)/, '0')
     if (!f.ad.trim()) return setHata('Ad gerekli.')
-    if (tel && !/^0\d{10}$/.test(tel)) return setHata('Telefon 11 haneli olmalı (0 ile başlayan).')
-    const { data: m, error } = await sb.from('musteri').insert({ ad: f.ad.trim().toLocaleUpperCase('tr-TR'), soyad: f.soyad.trim().toLocaleUpperCase('tr-TR') || null, cari_verilir: false, grup_id: Number(f.grup_id) || null }).select('id').single()
+    if (tel && !telTam) return setHata('Telefon 11 haneli olmalı (0 ile başlayan).')
+    const b = (s: string) => s.trim().toLocaleUpperCase('tr-TR')
+    setBekle(true)
+    const { data, error } = await sb.rpc('musteri_ekle', { p: { ...f, ad: b(f.ad), soyad: b(f.soyad), telefon: tel } })
+    setBekle(false)
     if (error) return setHata(hataMetni(error))
-    const islemler = [sb.from('adres').insert({ musteri_id: m.id, metin: f.metin || null, tarif: f.tarif || null, semt_id: Number(f.semt_id) || null, varsayilan: true })]
-    if (tel) islemler.push(sb.from('musteri_telefon').insert({ numara: tel, musteri_id: m.id, ana: true }))
-    const sonuc = await Promise.all(islemler)
-    const h = sonuc.find((x) => x.error)?.error
-    if (h) return setHata(hataMetni(h))
-    acildi(m.id)
+    acildi(Number(data))
   }
   const alan = (k: keyof typeof f, etiket: string, ek?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className="alan">{etiket}<input className="giris-kutu" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...ek} /></label>
@@ -239,6 +247,10 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
         <h2 style={{ fontSize: 18 }}>Yeni müşteri</h2>
         <div style={{ display: 'flex', gap: 8 }}>{alan('ad', 'Ad', { autoFocus: true })}{alan('soyad', 'Soyad')}</div>
         {alan('telefon', 'Telefon', { inputMode: 'tel' })}
+        {kayitli.length > 0 && <div className="uyari kirmizi" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <b>Bu numara zaten kayıtlı. Yeni kayıt açılmaz.</b>
+          {kayitli.map((k) => <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><span><b>{k.ad}</b>{k.semt ? ` · ${k.semt}` : ''}{k.aktif ? '' : ' (pasif)'}</span><button className="dugme ana" onClick={() => acildi(k.id)}>Bu müşteriyi aç</button></div>)}
+        </div>}
         <label className="alan">Müşteri grubu
           <select className="giris-kutu" value={f.grup_id} onChange={(e) => setF({ ...f, grup_id: e.target.value })}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</select>
         </label>
@@ -251,7 +263,7 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
         <span className="soluk kucuk">Yeni müşteri "cari verilmez" olarak açılır. Veresiye izni müşteri kartından verilir.</span>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" onClick={kaydet}>Kaydet ve aç</button>
+          <button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" disabled={bekle || kayitli.length > 0} onClick={kaydet}>Kaydet ve aç</button>
         </div>
       </div>
     </div>

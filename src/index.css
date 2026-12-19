@@ -193,7 +193,7 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .odeme-ozet.eksik { background: #FFF4E5; color: #9A3412; }
 /* Ana sayfa: solda siparişler, sağda günün tahsilat listesi */
 .ana-duzen { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0; align-items: start; }
-.ana-duzen > .soz-kutu { margin: 16px 16px 16px 0; position: sticky; top: 70px; max-height: calc(100vh - 86px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.ana-sag { margin: 16px 16px 16px 0; display: flex; flex-direction: column; gap: 14px; } .soz-kutu { display: flex; flex-direction: column; gap: 8px; }
 .soz-satir { border: 1px solid #D5DAE0; border-left: 5px solid #D97706; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .soz-satir.gecikti { border-left-color: #B91C1C; } .soz-satir.odedi { border-left-color: #15803D; background: #F0FAF3; } .soz-satir.odedi .soz-ust b:last-child { color: #15803D; }
 .soz-ust { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; } .soz-ust b:last-child { white-space: nowrap; } .soz-alt { font-size: 12.5px; color: #5B6472; }
@@ -201,4 +201,10 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .soz-toplam { display: flex; justify-content: space-between; border-top: 2px solid #2C3E50; padding-top: 6px; } .soz-baslik { font-size: 14px; color: #B91C1C; margin-top: 6px; }
 .soz-dg { border: 1px solid #C8D3DD; background: #fff; border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; color: #475569; }
 .soz-dg.gecikti { background: #FDE8E8; border-color: #F1A9A9; color: #991B1B; font-weight: 700; } .soz-dg.bugun { background: #FFF1DC; border-color: #F5C892; color: #7A4A0B; font-weight: 700; } .soz-dg.ileri { color: #1F3350; font-weight: 600; } .soz-dg.odedi { background: #DCF5E4; border-color: #86D9A0; color: #14532D; font-weight: 700; }
-@media (max-width: 1100px) { .ana-duzen { grid-template-columns: minmax(0, 1fr); } .ana-duzen > .soz-kutu { order: -1; position: static; max-height: none; margin: 16px 16px 0; } }
+@media (max-width: 1100px) { .ana-duzen { grid-template-columns: minmax(0, 1fr); } .ana-sag { order: -1; margin: 16px 16px 0; } }
+/* Tahsilatçının listesi */
+.tl-satir { display: flex; align-items: center; gap: 8px; border: 1px solid #C3CDD7; border-radius: 8px; padding: 6px 8px; } .tl-satir.hazir { background: #BBF0CB; border-color: #86D9A0; }
+.tl-satir input { width: 20px; height: 20px; flex: none; accent-color: #15803D; } .tl-satir button { background: none; border: 0; font: inherit; text-align: left; cursor: pointer; padding: 0; } .tl-satir button:nth-child(2) { flex: 1; min-width: 0; } .tl-satir button b { font-size: 13.5px; } .tl-satir small { display: block; font-size: 12px; color: #475569; } .tl-satir .tutar { font-size: 14px; white-space: nowrap; } .tl-satir .cikar { color: #94A3B8; padding: 2px 4px; }
+/* Müşteri bakiyesi: belirgin çizgili tablo */
+.bk-tablo { width: 100%; border-collapse: collapse; font-size: 15px; } .bk-tablo th, .bk-tablo td { border: 1px solid #A9B5C2; padding: 7px 10px; }
+.bk-tablo th { background: #DCE4EC; color: #111827; font-weight: 700; } .bk-tablo tbody tr:nth-child(odd) { background: #F4F7FA; } .bk-tablo tbody tr:hover { background: #E3EEFB; } .bk-tablo .toplam-sr { background: #C9D6E4 !important; font-weight: 700; } .bk-tablo td:nth-child(n+2):nth-child(-n+5) { white-space: nowrap; }

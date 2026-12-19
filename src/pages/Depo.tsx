@@ -124,7 +124,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   return (
     <>
-      <DepoRapor ana={depo.ana_depo} depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
+      <DepoRapor kilitli={!yonetici} ana={depo.ana_depo} depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
       <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

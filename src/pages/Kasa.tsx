@@ -276,7 +276,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
     if (['kart', 'havale'].includes(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
-    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: Number(f.plasiyer) || null, aciklama: f.aciklama || 'Cariden tahsilat' })
+    const { error } = await sb.from('tahsilat').insert({ musteri_id: musteri.id, tutar, yontem: f.yontem, pos_id: ['kart', 'havale'].includes(f.yontem) ? Number(f.pos) : null, plasiyer_id: plasiyer ?? (Number(f.plasiyer) || null), aciklama: f.aciklama || 'Cariden tahsilat' })
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { if (taslakAd) sakliSil(taslakAd); bitti() }
   }
   return (
@@ -298,7 +298,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {['kart', 'havale'].includes(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
-          <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">—</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+          {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">—</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}

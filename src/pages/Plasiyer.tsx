@@ -67,13 +67,13 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   }, [yukle])
 
   const yolaCik = async (s: PS) => {
-    const { error } = await sb.from('siparis').update({ durum: 'yolda' }).eq('id', s.id)
+    const { error } = await sb.rpc('siparis_yolda', { p_siparis: s.id })
     if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]) } else yukle()
   }
   const konumKaydet = (s: PS) => {
     if (!s.adres_id) return
     if (!navigator.geolocation) return setMesaj(['kirmizi', 'Bu cihaz konum vermiyor.'])
-    if (s.enlem && !confirm('Bu adresin kayıtlı konumu var. Şu anki yerinizle değiştirilsin mi?')) return
+    if (s.enlem && !yonetici) return setMesaj(['kirmizi', 'Bu adresin konumu kayıtlı. Değiştirmek için merkezi arayın.'])
     setMesaj(['turuncu', 'Konum alınıyor…'])
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })

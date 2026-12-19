@@ -74,7 +74,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {satir('Cebimden masraf', -Number(kasa?.masraf ?? 0), '#991B1B')}
           </div>
 
-          <Masraflarim key={`${secili}-${gun}`} plasiyer={secili} gun={gun} degisti={yukle} />
+          <Masraflarim key={`${secili}-${gun}`} plasiyer={secili} gun={gun} silebilir={yonetici} degisti={yukle} />
 
           {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
         </>

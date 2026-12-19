@@ -7,13 +7,14 @@ import { molada, useMolalar } from '../lib/mola'
 const HAZIR = ['Gaz kaçırıyor', 'Dedantör arızalı', 'Hortum değişecek', 'Vana açılmıyor / sıkışmış', 'Tüp boş ya da eksik geldi', 'Ocak yanmıyor']
 export const ARIZA_RENK = '#7C3AED'
 
-export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiyerler, kapat, bitti }: {
+export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiyerler, semttekiler, kapat, bitti }: {
   musteriId: number; musteriAd: string; adresId: number | null; plasiyerId: number | null
-  plasiyerler: { id: number; ad: string }[]; kapat: () => void; bitti: (mesaj: string) => void
+  plasiyerler: { id: number; ad: string }[]; semttekiler: { id: number; ad: string }[]; kapat: () => void; bitti: (mesaj: string) => void
 }) {
   const [konu, setKonu] = useState<string[]>([])
   const [aciklama, setAciklama] = useState('')
   const [plasiyer, setPlasiyer] = useState<number | ''>(plasiyerId ?? '')
+  const [hepsi, setHepsi] = useState(false)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const { liste: molalar } = useMolalar()
@@ -47,8 +48,8 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
             placeholder="Örn. Dün aldığı 12 kg tüp dedantörü takınca kokuyor. Mutfakta, ocağın altında. Akşam 18:00'den sonra evde." />
         </label>
         <label className="alan">Plasiyer
-          <select className="giris-kutu" value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')}>
-            <option value="">Seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <select className="giris-kutu" value={plasiyer} onChange={(e) => (e.target.value === 'diger' ? setHepsi(true) : setPlasiyer(Number(e.target.value) || ''))}>
+            <option value="">Seçin</option>{(hepsi ? plasiyerler : semttekiler).map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}{!hepsi && semttekiler.length < plasiyerler.length && <option value="diger">Diğer plasiyerler…</option>}
           </select>
         </label>
         {mola && <div className="uyari kirmizi" style={{ fontWeight: 600 }}>🍽 {plAd} yemekte. Bu kayıt ona {saat(mola.bitis)}'den sonra düşer. Gaz kaçağıysa kendisini telefonla arayın ya da başka plasiyer seçin.</div>}

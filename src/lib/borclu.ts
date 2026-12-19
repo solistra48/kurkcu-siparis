@@ -1,4 +1,5 @@
 import { sb } from './supabase'
+import { tarih } from './format'
 
 export type Borclu = { musteri_id: number; ad: string; gsm: string | null; bakiye: number; semt: string | null; plasiyer_id: number | null; son_odeme: string | null; son_satis?: string | null }
 // Sunucudaki sütunun adı eskiden kalma "bolge"; içinde semtin adı var
@@ -74,12 +75,12 @@ export async function pdfOlustur(liste: Borclu[], baslik = 'BORÇLU CARİ LİSTE
   const p = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   autoTable(doc, {
     startY: 19,
-    head: [['MÜŞTERİ ADI', 'GSM', { content: 'BAKİYE', styles: { halign: 'right' } }]],
-    body: [[{ content: 'TOPLAMLAR', styles: { fontStyle: 'bold' } }, '', { content: p(toplam), styles: { fontStyle: 'bold' } }], ...liste.map((x) => [x.ad, gsmYaz(x.gsm), p(Number(x.bakiye))])],
-    styles: { font: 'DejaVu', fontSize: 9, cellPadding: 1.2, lineWidth: 0 },
-    headStyles: { font: 'DejaVu', fontStyle: 'bold', fillColor: [255, 255, 255], textColor: 0 },
+    head: [['MÜŞTERİ ADI', 'GSM', 'SON ÖDEME', { content: 'BAKİYE', styles: { halign: 'right' } }]],
+    body: [[{ content: 'TOPLAMLAR', styles: { fontStyle: 'bold' } }, '', '', { content: p(toplam), styles: { fontStyle: 'bold' } }], ...liste.map((x) => [x.ad, gsmYaz(x.gsm), x.son_odeme ? tarih(x.son_odeme) : '', p(Number(x.bakiye))])],
+    styles: { font: 'DejaVu', fontSize: 9, cellPadding: 1.2, lineWidth: 0.15, lineColor: [150, 163, 178] },
+    headStyles: { font: 'DejaVu', fontStyle: 'bold', fillColor: [221, 228, 236], textColor: 0 },
     alternateRowStyles: { fillColor: [244, 246, 249] },
-    columnStyles: { 1: { cellWidth: 32 }, 2: { cellWidth: 30, halign: 'right' } },
+    columnStyles: { 1: { cellWidth: 32 }, 2: { cellWidth: 26 }, 3: { cellWidth: 30, halign: 'right' } },
     theme: 'plain',
   })
   return doc

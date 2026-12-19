@@ -172,7 +172,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
   ]
   const konumKaydet = () => {
     if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
-    if (s.enlem && !confirm('Kayıtlı konum var. Şu anki yerinizle değiştirilsin mi?')) return
+    if (s.enlem) return mesaj('Bu adresin konumu kayıtlı. Değiştirmek için merkezi arayın.')
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })
       if (error) { hataKaydet(error); mesaj(hataMetni(error)) } else mesaj(`${s.musteri} adresinin konumu kaydedildi.`)
@@ -302,7 +302,7 @@ export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
 
 // ---------- Kasa Raporu ----------
 type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number; toplam_tahsilat: number }
-export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: boolean; zAc: () => void; zKapat: () => void }) {
+export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer: number; degistirir: boolean; z: boolean; zAc: () => void; zKapat: () => void }) {
   const [gun, setGun] = useState(gunIst())
   const [k, setK] = useState<KasaSatir | null>(null)
   const [adet, setAdet] = useState<{ teslim: number; ort: number | null }>({ teslim: 0, ort: null })
@@ -351,7 +351,7 @@ export function KasaRaporu({ plasiyer, z, zAc, zKapat }: { plasiyer: number; z: 
           {teslimEtmeli != null && <div className="m-ksatir toplam"><span>Teslim edeceğim nakit</span><b>{tl(teslimEtmeli)}</b></div>}
         </div>
         <p className="m-soluk" style={{ padding: '0 4px' }}>Teslim edilecek nakit, son hesaptan bu yana birikmiş nakitten masrafların düşülmesiyle bulunur.</p>
-        {gun >= new Date(Date.now() + 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10) && <Masraflarim key={`${plasiyer}-${gun}`} plasiyer={plasiyer} gun={gun} degisti={yukle} />}
+        {gun >= new Date(Date.now() + 3 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10) && <Masraflarim key={`${plasiyer}-${gun}`} plasiyer={plasiyer} gun={gun} silebilir={degistirir} degisti={yukle} />}
       </>}
     </>
   )
@@ -497,7 +497,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
 
 
 // ---------- Talep fişi (plasiyer deposundaki eksikler için merkeze istek) ----------
-export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
+export function TalepEkrani({ plasiyer, degistirir }: { plasiyer: number; degistirir: boolean }) {
   const [urunler, setUrunler] = useState<{ id: number; ad: string }[]>([])
   const [mevcut, setMevcut] = useState<Record<number, number>>({})
   const [form, setForm, formSil] = useTaslak<{ adet: Record<number, string>; acil: boolean; notu: string }>(`talep:${plasiyer}:${gunIst()}`, { adet: {}, acil: false, notu: '' })
@@ -559,7 +559,7 @@ export function TalepEkrani({ plasiyer }: { plasiyer: number }) {
               {t.satirlar.map((s) => <div key={s.urun_id} className="m-satir-ust"><span>{urunKisa(s.urun?.ad ?? '')}</span><span>{s.istenen}{s.verilen != null ? ` → ${s.verilen} geldi` : ''}</span></div>)}
               {t.notu && <div className="m-soluk">Not: {t.notu}</div>}
               {t.cevap_notu && <div style={{ color: renk }}>Merkez: {t.cevap_notu}</div>}
-              {t.durum === 'bekliyor' && <button className="m-dugme-ince" onClick={() => iptal(t)}>İptal et</button>}
+              {degistirir && t.durum === 'bekliyor' && <button className="m-dugme-ince" onClick={() => iptal(t)}>İptal et</button>}
             </div>
           )
         })}

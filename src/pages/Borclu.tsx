@@ -63,18 +63,18 @@ export default function BorcluListesi() {
         </div>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!liste ? !hata && <p>Yükleniyor…</p> : (
-          <table className="tablo" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr style={{ textAlign: 'left' }}><th>Müşteri adı</th><th>GSM</th><th>Semt</th><th>Plasiyer</th><th>Son satış</th><th>Son ödeme</th><th style={{ textAlign: 'right' }}>Bakiye</th><th style={{ paddingLeft: 14 }}>Ödeme sözü</th></tr></thead>
+          <table className="tablo bk-tablo">
+            <thead><tr style={{ textAlign: 'left' }}><th>Müşteri adı</th><th>GSM</th><th>Semt</th><th>Son satış</th><th>Son ödeme</th><th style={{ textAlign: 'right' }}>Bakiye</th><th style={{ paddingLeft: 14 }}>Ödeme sözü</th></tr></thead>
             <tbody>
-              <tr style={{ fontWeight: 700, background: '#EEF2F7' }}><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td /><td /><td /><td /><td /><td style={{ textAlign: 'right' }}>{tl(toplam)}</td><td /></tr>
+              <tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td /><td /><td /><td /><td style={{ textAlign: 'right' }}>{tl(toplam)}</td><td /></tr>
               {gorunen.map((x) => (
-                <tr key={x.musteri_id} style={{ borderBottom: '1px solid #EEF0F3' }}>
-                  <td>{x.ad}</td><td>{telefonGoster(x.gsm)}</td><td>{x.semt ?? ''}</td><td>{plAd(x)}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
+                <tr key={x.musteri_id}>
+                  <td>{x.ad}</td><td>{telefonGoster(x.gsm)}</td><td>{x.semt ?? ''}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600, color: Number(x.bakiye) < 0 ? 'var(--yesil)' : 'var(--kirmizi)' }}>{tl(x.bakiye)}</td>
                   <td style={{ paddingLeft: 14 }}>{soz(x)}</td>
                 </tr>
               ))}
-              {gorunen.length === 0 && <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: '#5B6472' }}>Kayıt yok.</td></tr>}
+              {gorunen.length === 0 && <tr><td colSpan={7} style={{ padding: 20, textAlign: 'center', color: '#5B6472' }}>Kayıt yok.</td></tr>}
             </tbody>
           </table>
         )}

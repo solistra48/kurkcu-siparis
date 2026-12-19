@@ -79,14 +79,11 @@ export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: M
 export function TelefonPencere({ musteri, kapat, degisti }: { musteri: Musteri; kapat: () => void; degisti: () => void }) {
   const [yeni, setYeni] = useState('')
   const [hata, setHata] = useState('')
-  const [baska, setBaska] = useState<string>('')
   const duzelt = (n: string) => n.replace(/\D/g, '').replace(/^90(?=\d{10}$)/, '').replace(/^(?=[1-9]\d{9}$)/, '0')
   const islem = async (p: PromiseLike<{ error: unknown }>) => { const { error } = await p; if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setHata(''); degisti() } }
   const ekle = async () => {
     const n = duzelt(yeni)
     if (!/^0\d{10}$/.test(n)) return setHata('Numara 11 haneli olmalı (0 ile başlayan).')
-    const { data } = await sb.from('musteri_telefon').select('musteri:musteri(ad, soyad)').eq('numara', n).neq('musteri_id', musteri.id)
-    setBaska(data?.length ? `Bu numara ${data.length} başka müşteride de kayıtlı: ${data.map((d) => adSoyad((d as unknown as { musteri: { ad: string; soyad: string } }).musteri)).join(', ')}` : '')
     await islem(sb.from('musteri_telefon').insert({ numara: n, musteri_id: musteri.id, ana: musteri.telefonlar.length === 0 }))
     setYeni('')
   }
@@ -109,7 +106,6 @@ export function TelefonPencere({ musteri, kapat, degisti }: { musteri: Musteri; 
         <input className="giris-kutu" inputMode="tel" placeholder="Yeni numara: 0532 123 45 67" value={yeni} onChange={(e) => setYeni(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ekle()} autoFocus />
         <button className="dugme ana" onClick={ekle}>Ekle</button>
       </div>
-      {baska && <div className="uyari turuncu">{baska}</div>}
       {hata && <div className="uyari kirmizi">{hata}</div>}
     </Pencere>
   )

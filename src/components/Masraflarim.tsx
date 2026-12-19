@@ -7,7 +7,7 @@ type Masraf = { id: number; tutar: number; aciklama: string | null; kalem: { ad:
 const sayiOku = (s: string) => { const n = Number(s.replace(/\s|₺/g, '').replace(/\./g, '').replace(',', '.')); return s.trim() === '' || Number.isNaN(n) ? null : n }
 
 // Plasiyerin cebinden ödediği masraflar; teslim edeceği nakitten düşülür
-export default function Masraflarim({ plasiyer, gun, degisti }: { plasiyer: number; gun: string; degisti: () => void }) {
+export default function Masraflarim({ plasiyer, gun, silebilir, degisti }: { silebilir: boolean; plasiyer: number; gun: string; degisti: () => void }) {
   const [kalemler, setKalemler] = useState<{ id: number; ad: string }[]>([])
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [m, setM] = useTaslak(`gsmasraf:${plasiyer}:${gun}`, { kalem_id: '', tutar: '', aciklama: '' }) // eklenene kadar yazılan taslak kalır
@@ -33,7 +33,7 @@ export default function Masraflarim({ plasiyer, gun, degisti }: { plasiyer: numb
   return (
     <div className="kart">
       <b>Masraflarım</b>
-      {masraflar.map((x) => <div key={x.id} className="gs-satir"><span>{x.kalem?.ad}{x.aciklama ? ` · ${x.aciklama}` : ''}</span><span><b>{tl(x.tutar)}</b> <button className="dugme" style={{ padding: '2px 8px', color: 'var(--kirmizi)' }} onClick={() => sil(x.id)} aria-label="Masrafı sil">✕</button></span></div>)}
+      {masraflar.map((x) => <div key={x.id} className="gs-satir"><span>{x.kalem?.ad}{x.aciklama ? ` · ${x.aciklama}` : ''}</span><span><b>{tl(x.tutar)}</b> {silebilir && <button className="dugme" style={{ padding: '2px 8px', color: 'var(--kirmizi)' }} onClick={() => sil(x.id)} aria-label="Masrafı sil">✕</button>}</span></div>)}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <select className="giris-kutu" style={{ flex: '1 1 120px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
           <option value="">Kalem</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
@@ -42,6 +42,7 @@ export default function Masraflarim({ plasiyer, gun, degisti }: { plasiyer: numb
         <input className="giris-kutu" style={{ flex: '2 1 140px' }} placeholder="Açıklama" value={m.aciklama} onChange={(e) => setM({ ...m, aciklama: e.target.value })} />
         <button className="dugme koyu" onClick={ekle}>Ekle</button>
       </div>
+      {!silebilir && masraflar.length > 0 && <small className="soluk">Yanlış girdiyseniz merkezi arayın, merkez düzeltir.</small>}
       {hata && <div className="uyari kirmizi">{hata}</div>}
     </div>
   )

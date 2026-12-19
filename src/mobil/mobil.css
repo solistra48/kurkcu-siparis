@@ -180,3 +180,7 @@ button.m-mola { width: 100%; border: none; border-radius: 14px; padding: 13px 14
 button.m-mola:disabled { background: #64748B; color: #E2E8F0; }
 /* Z raporu */
 .m-zsatir { gap: 12px; align-items: center; } .m-zsatir span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .m-zsatir small { color: #5B6472; font-size: 13px; } .m-zsatir > b { white-space: nowrap; }
+/* Tahsilat listesi */
+.m-tl { align-items: center; gap: 12px; } .m-tl input { width: 24px; height: 24px; flex: none; accent-color: #15803D; } .m-tl > div:nth-child(2) { flex: 1; min-width: 0; } .m-tl small { display: block; }
+.m-tl.sec { background: #E3F5E9; } .m-tl.giden { background: #F1F5F9; } .m-dugme-ince.acik { background: #E8F0FB; border-color: var(--m-mavi); color: var(--m-mavi); font-weight: 700; }
+.m-tl-suz { display: flex; gap: 8px; } .m-tl-suz > * { flex: 1 1 0; width: 0; min-width: 0; }

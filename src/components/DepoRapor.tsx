@@ -20,7 +20,8 @@ export const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den ek
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
 const gecerliSayi = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 
-export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana }: {
+export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, kilitli }: {
+  kilitli?: boolean // plasiyer: gönderdiği günün sayımını değiştiremez
   depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
   ana?: boolean // ana depo ve araçları: bütün tüpler açık, sular kapalı; boş bırakılan kutu 0 sayılır
 }) {
@@ -41,10 +42,11 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const soru = useRef<HTMLDialogElement>(null), urunPen = useRef<HTMLDialogElement>(null), gecmisPen = useRef<HTMLDialogElement>(null)
   const gecerli = (v: string) => (ana && !v.trim() ? 0 : gecerliSayi(v))
   const taslakAd = telefon ? `depoTaslak:${uid}:${depo.id}` : sayimTaslagi(depo.id, secilenGun)
+  const [gitti, setGitti] = useState(false)
   const [taslakta, setTaslakta] = useState(false) // ofiste gönderilmemiş taslak açıldı
   const [surum, setSurum] = useState(0)
 
-  const sonDurum = useCallback((g: Gonderim | null) => setSon(g ? `Son gönderim · ${saatli(g.zaman)}` : telefon ? 'Bugün henüz gönderilmedi.' : 'Bu gün için gönderilmedi.'), [telefon])
+  const sonDurum = useCallback((g: Gonderim | null) => { setGitti(!!g); setSon(g ? `Son gönderim · ${saatli(g.zaman)}` : telefon ? 'Bugün henüz gönderilmedi.' : 'Bu gün için gönderilmedi.') }, [telefon])
 
   useEffect(() => {
     let iptal = false
@@ -197,7 +199,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           <button type="button" className="sessiz" onClick={urunlerAc}>Ürünler</button>
         </div>
       </div>
-      <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
+      {kilitli && gitti && !bekleyen.length ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p><p>Gönderilen sayım değiştirilemez. Yanlış varsa merkezi arayın, merkez düzeltir.</p></div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
         {!telefon ? <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div> : <>
         <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{liste('dolu')}</div>
@@ -210,7 +212,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
             <p>{bekleyen.length > reddedilen.length && `${bekleyen.length - reddedilen.length} rapor gönderilmeyi bekliyor; bağlantı olunca otomatik gönderilecek. `}{reddedilen.length > 0 && `${reddedilen.length} rapor kabul edilmedi: ${reddedilen[0].hata}`}</p>
           </>}
         </div>
-      </form>
+      </form>}
       {durum && <div className={`ds-durum${durum[1] ? ' hata' : ''}`} role="status">{durum[0]}</div>}
       <footer>DEPO · Marmaris</footer>
 
