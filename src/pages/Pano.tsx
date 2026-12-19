@@ -7,7 +7,7 @@ import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
@@ -311,7 +311,6 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
       {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama ?? null)}</span>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className={`etiket ${er}`}>{et}</span><b>{tl(s.tutar)}</b></div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {s.durum === 'yeni' && <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={() => guncelle(s.id, { durum: 'yolda' })}>Yola çıktı</button>}
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={teslim}>Teslim edildi</button>
         <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, s.baska_depo ? { plasiyer_id: Number(e.target.value) || null } : plasiyerDegis(plasiyerler, Number(e.target.value) || null))}>
           <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}

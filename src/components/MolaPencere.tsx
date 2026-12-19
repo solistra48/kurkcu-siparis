@@ -17,7 +17,7 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
   const yukle = useCallback(async () => {
     const [m, b] = await Promise.all([
       sb.from('yemek_molasi').select('id, plasiyer_id, basladi, bitis, bitti').or(`gun.eq.${bugunTR()},bitti.is.null`).order('basladi', { ascending: false }),
-      sb.from('siparis').select('plasiyer_id').eq('mola_bekliyor', true).eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda'])])
+      sb.from('siparis').select('plasiyer_id').eq('mola_bekliyor', true).eq('ileri_bekliyor', true).in('durum', ['yeni'])])
     if (m.error) { setHata(hataMetni(m.error)); return }
     setMolalar((m.data ?? []) as Mola[])
     const s: Record<number, number> = {}

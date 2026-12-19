@@ -31,7 +31,7 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
 
   const yukle = useCallback(async () => {
     const [s, u] = await Promise.all([
-      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni', 'yolda']).maybeSingle(),
+      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni']).maybeSingle(),
       sb.from('siparis_uyari').select('zaman').eq('siparis_id', id).order('zaman'),
     ])
     if (s.error || u.error) { hataKaydet(s.error ?? u.error); setHata(hataMetni(s.error ?? u.error)); return }
@@ -41,7 +41,7 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
     if (d.plasiyer_id) {
       const [p, l] = await Promise.all([
         sb.from('plasiyer').select('ad, telefon').eq('id', d.plasiyer_id).maybeSingle(),
-        sb.from('plasiyer_siparisleri').select('id, olusturuldu, ileri_tarih').eq('plasiyer_id', d.plasiyer_id).in('durum', ['yeni', 'yolda']),
+        sb.from('plasiyer_siparisleri').select('id, olusturuldu, ileri_tarih').eq('plasiyer_id', d.plasiyer_id).in('durum', ['yeni']),
       ])
       if (p.error || l.error) { hataKaydet(p.error ?? l.error); setHata(hataMetni(p.error ?? l.error)); return }
       pl = p.data as Plasiyer | null
@@ -92,7 +92,7 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
           {d.ileri_tarih && <small>İleri tarihli: {tarih(d.ileri_tarih)} {saat(d.ileri_tarih)}</small>}
         </div>
         <div className="as-durum">
-          <strong>{d.tip === 'ariza' ? 'Kayıt' : 'Sipariş'} {sure(dk)} önce alınmış{d.durum === 'yolda' ? ', yolda' : ''}</strong>
+          <strong>{d.tip === 'ariza' ? 'Kayıt' : 'Sipariş'} {sure(dk)} önce alınmış</strong>
           {pl && <div><span>Plasiyerin {v.bekleyen} bekleyen siparişi var.</span><b>Müşteri saat sırasına göre {v.sira}. sırada.</b></div>}
           {d.tip !== 'ariza' && <span>{d.urunler} · {tl(d.tutar)} · {odemeAd(d.odeme_durumu)}</span>}
           {d.notlar && <span>Not: {d.notlar}</span>}

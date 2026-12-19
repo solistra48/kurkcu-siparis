@@ -112,7 +112,7 @@ export function siparisUyarilari(liste: { id: number; durum: string; olusturuldu
   const simdi = Date.now()
   const u: Uyari[] = []
   for (const s of liste) {
-    if (s.durum !== 'yeni' && s.durum !== 'yolda') continue
+    if (s.durum !== 'yeni') continue
     const bas = Math.max(new Date(s.olusturuldu).getTime(), s.ileri_tarih ? new Date(s.ileri_tarih).getTime() : 0)
     const dk = Math.floor((simdi - bas) / 60000)
     if (dk >= GECIKME_DK) u.push({ anahtar: `gec-${s.id}`, baslik: `${GECIKME_DK} dakika geçti`, metin: `${s.musteri}${s.plasiyer ? ` · ${s.plasiyer}` : ''} · ${dk} dk` })
@@ -130,7 +130,7 @@ export function useYeniKayitUyarisi(plasiyer: number | null) {
     const kontrol = async () => {
       const { sb } = await import('./supabase')
       const eski = new Date(Date.now() - 2 * 864e5).toISOString()
-      let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').in('durum', ['yeni', 'yolda'])
+      let q = sb.from('siparis').select('id, tip, notlar, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').in('durum', ['yeni'])
         .eq('ileri_bekliyor', false).or(`olusturuldu.gte."${eski}",ileri_tarih.gte."${eski}"`)
       if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
       const { data, error } = await q

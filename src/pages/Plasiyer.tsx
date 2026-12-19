@@ -7,7 +7,7 @@ import { siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli, GECI
 import { MERKEZ_DEPO } from '../lib/merkez'
 
 type PS = {
-  id: number; fis_no: number; durum: 'yeni' | 'yolda' | 'teslim' | 'iptal'; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
+  id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null; arayan_numara: string | null
@@ -66,10 +66,6 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
     return () => { sb.removeChannel(kanal); clearInterval(t) }
   }, [yukle])
 
-  const yolaCik = async (s: PS) => {
-    const { error } = await sb.rpc('siparis_yolda', { p_siparis: s.id })
-    if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]) } else yukle()
-  }
   const konumKaydet = (s: PS) => {
     if (!s.adres_id) return
     if (!navigator.geolocation) return setMesaj(['kirmizi', 'Bu cihaz konum vermiyor.'])
@@ -81,7 +77,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
     }, () => setMesaj(['kirmizi', 'Konum alınamadı. Telefonda konum iznini açın.']), { enableHighAccuracy: true, timeout: 15000 })
   }
 
-  const bekleyen = liste.filter((s) => s.durum === 'yeni' || s.durum === 'yolda')
+  const bekleyen = liste.filter((s) => s.durum === 'yeni')
   const teslim = liste.filter((s) => s.durum === 'teslim').reverse()
   const uyarilar = useMemo(() => (yuklendi ? siparisUyarilari(liste) : null), [liste, tik, yuklendi]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
@@ -128,7 +124,6 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
                   <button className="dugme" onClick={() => konumKaydet(s)} disabled={!s.adres_id}>Konumu kaydet</button>
                 </div>
                 <div className="pl-dugmeler">
-                  {s.durum === 'yeni' && <button className="dugme koyu" onClick={() => yolaCik(s)}>Yola çıktım</button>}
                   <button className="dugme ana" onClick={() => setTeslimEdilen(s)}>Teslim et</button>
                 </div>
               </div>

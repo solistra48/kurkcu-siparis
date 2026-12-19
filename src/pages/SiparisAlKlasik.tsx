@@ -41,7 +41,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       setKullanici((data.user?.email ?? '').split('@')[0].toLocaleUpperCase('tr-TR'))
       if (data.user) sb.from('personel').select('rol').eq('user_id', data.user.id).maybeSingle().then((p) => setYonetici(p.data?.rol === 'yonetici'))
     })
-    sb.from('siparis').select('id', { count: 'exact', head: true }).eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda'])
+    sb.from('siparis').select('id', { count: 'exact', head: true }).eq('ileri_bekliyor', true).in('durum', ['yeni'])
       .then(({ count }) => setIleriSayisi(count ?? 0))
   }, [s.kayit.durum, ileriSurum])
 

@@ -15,7 +15,7 @@ type Ham = {
 }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: Ham) => string; sira?: (x: Ham) => number }
 
-const DURUM: Record<string, string> = { yeni: 'Yeni Sipariş', yolda: 'Yolda', teslim: 'Teslim Edildi', iptal: 'İptal Edildi' }
+const DURUM: Record<string, string> = { yeni: 'Yeni Sipariş', teslim: 'Teslim Edildi', iptal: 'İptal Edildi' }
 const ODEME: Record<string, string> = { tahsil_edilecek: 'Tahsil Edilecek', tahsil_edildi: 'Tahsil Edildi', cari: 'Cari' }
 const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'YazarKasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)

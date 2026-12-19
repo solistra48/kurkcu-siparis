@@ -23,7 +23,7 @@ export default function IleriPencere({ musteri, ileri, setIleri, elle, setElle, 
   const [hata, setHata] = useState('')
   const yukle = useCallback(() => {
     sb.from('siparis').select('id, fis_no, ileri_tarih, ileri_otomatik, mola_bekliyor, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
-      .eq('ileri_bekliyor', true).in('durum', ['yeni', 'yolda']).order('ileri_tarih').then(({ data, error }) => {
+      .eq('ileri_bekliyor', true).in('durum', ['yeni']).order('ileri_tarih').then(({ data, error }) => {
         if (error) { hataKaydet(error); setHata(hataMetni(error)); setListe([]) } else setListe((data ?? []) as unknown as Kayit[])
       })
   }, [])

@@ -38,7 +38,7 @@ function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
   const { isler } = useIsler()
   const yukle = useCallback(async () => {
     let q = sb.from('plasiyer_siparisleri').select('*')
-    q = teslim ? q.eq('durum', 'teslim').order('teslim_zamani', { ascending: false }) : q.in('durum', ['yeni', 'yolda']).order('olusturuldu')
+    q = teslim ? q.eq('durum', 'teslim').order('teslim_zamani', { ascending: false }) : q.in('durum', ['yeni']).order('olusturuldu')
     if (plasiyer) q = q.eq('plasiyer_id', plasiyer)
     const { data, error } = await q
     if (error) { hataKaydet(error); setHata(hataMetni(error)); if (!teslim) setListe((l) => l ?? sonHali<PS[]>(`siparis:${plasiyer ?? 0}`)); return }
@@ -167,7 +167,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     return () => { iptal = true }
   }, [s.id, s.musteri_id])
   const bilgiler: [string, string][] = [
-    ['Durum', s.durum === 'yolda' ? 'Yolda' : 'Yeni sipariş'],
+    ['Durum', 'Bekliyor'],
     ['Tarih', `${tarih(s.olusturuldu)} ${saat(s.olusturuldu)}`],
     ...(s.ileri_tarih ? [['İleri tarih', `${tarih(s.ileri_tarih)} ${saat(s.ileri_tarih)}`] as [string, string]] : []),
     ['Ödeme durumu', odemeAd(s)],

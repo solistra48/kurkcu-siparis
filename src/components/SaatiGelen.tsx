@@ -17,7 +17,7 @@ export default function SaatiGelen() {
   const gorulen = useRef(new Set<string>())
   const yukle = useCallback(async () => {
     const { data, error } = await sb.from('siparis').select('id, fis_no, ileri_tarih, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
-      .eq('ileri_bekliyor', true).eq('ileri_otomatik', false).in('durum', ['yeni', 'yolda']).lte('ileri_tarih', new Date().toISOString()).order('ileri_tarih')
+      .eq('ileri_bekliyor', true).eq('ileri_otomatik', false).in('durum', ['yeni']).lte('ileri_tarih', new Date().toISOString()).order('ileri_tarih')
     if (error) return // bağlantı koptuysa bir sonraki denemede gelir
     const l = (data ?? []) as unknown as Kayit[]
     const yeni = l.filter((k) => !gorulen.current.has(`${k.id}-${k.ileri_tarih}`))

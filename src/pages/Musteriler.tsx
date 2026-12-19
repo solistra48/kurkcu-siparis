@@ -229,7 +229,7 @@ function Gecmis({ id }: { id: number }) {
   }, [id])
   if (!liste) return <p>Yükleniyor…</p>
   if (!liste.length) return <p className="soluk">Yeni sistemde siparişi yok.</p>
-  const DURUM: Record<string, string> = { yeni: 'Bekliyor', yolda: 'Yolda', teslim: 'Teslim', iptal: 'İptal' }
+  const DURUM: Record<string, string> = { yeni: 'Bekliyor', teslim: 'Teslim', iptal: 'İptal' }
   return (
     <table className="liste">
       <thead><tr><th>Tarih</th><th>Fiş</th><th>Ürünler</th><th style={{ textAlign: 'right' }}>Tutar</th><th>Durum</th></tr></thead>

@@ -156,7 +156,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     return { f: { ...f, fiyat: el ?? Number(f.fiyat) }, adet, listeFiyati: Number(f.fiyat), elle: el != null }
   })
   const toplam = satirlar.reduce((s, x) => s + Number(x.f.fiyat) * x.adet, 0)
-  const bekleyen = gecmis.filter((g) => g.durum === 'yeni' || g.durum === 'yolda')
+  const bekleyen = gecmis.filter((g) => g.durum === 'yeni')
   // Miktar birer birer artar; sıfıra inen ürün sepetten (elle yazılan fiyatıyla birlikte) çıkar
   const adetYaz = (id: number, n: number) => {
     const adet = Math.round(n)

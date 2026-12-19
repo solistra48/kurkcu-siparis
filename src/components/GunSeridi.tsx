@@ -17,7 +17,7 @@ export default function GunSeridi({ gun, tetik, depolara, hesaplara, siparislere
   const yukle = useCallback(async () => {
     const bit = new Date(+new Date(`${gun}T00:00:00+03:00`) + 864e5).toISOString()
     const [sp, d, pl, g, k, hd, ht, gk] = await Promise.all([
-      sb.from('siparis').select('id, fis_no, olusturuldu, ileri_tarih, musteri:musteri_id(ad, soyad), plasiyer:plasiyer_id(ad)').in('durum', ['yeni', 'yolda']).lt('olusturuldu', bit).or(`ileri_tarih.is.null,ileri_tarih.lt.${bit}`).order('olusturuldu').limit(200),
+      sb.from('siparis').select('id, fis_no, olusturuldu, ileri_tarih, musteri:musteri_id(ad, soyad), plasiyer:plasiyer_id(ad)').in('durum', ['yeni']).lt('olusturuldu', bit).or(`ileri_tarih.is.null,ileri_tarih.lt.${bit}`).order('olusturuldu').limit(200),
       sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'), sb.from('plasiyer').select('id, depo_id').eq('aktif', true),
       sb.from('depo_sayim_gonderim').select('depo_id, zaman').eq('gun', gun), sb.rpc('depo_kontrol', { p_gun: gun }),
       sb.rpc('plasiyer_hesap_durumu', { p_gun: gun }), sb.from('hesap_teslim').select('plasiyer_id, tutar, nakit_fark, zaman').eq('gun', gun).order('zaman'), sb.rpc('gunluk_kasa', { p_gun: gun }),

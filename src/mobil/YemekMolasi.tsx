@@ -20,7 +20,7 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   const bitis = m?.bitis
   const say = useCallback(async () => {
     if (!bitis) return
-    const { count } = await sb.from('siparis').select('id', { count: 'exact', head: true }).eq('plasiyer_id', plasiyer).eq('ileri_bekliyor', true).eq('ileri_otomatik', true).in('durum', ['yeni', 'yolda']).lte('ileri_tarih', bitis)
+    const { count } = await sb.from('siparis').select('id', { count: 'exact', head: true }).eq('plasiyer_id', plasiyer).eq('ileri_bekliyor', true).eq('ileri_otomatik', true).in('durum', ['yeni']).lte('ileri_tarih', bitis)
     setBekleyen(count ?? 0)
   }, [plasiyer, bitis])
   useEffect(() => {
