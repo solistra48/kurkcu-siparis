@@ -492,7 +492,7 @@ function HesapAlPencere({ gun, d, depo, sadeceDepo, yenile, depoGit, kapat, bitt
   }
   const farkH = (f: number | null) => <b style={{ color: f == null ? '#94A3B8' : Math.abs(f) < 0.01 ? '#166534' : f < 0 ? '#B91C1C' : '#B45309' }}>{f == null || Number.isNaN(f) ? '—' : `${sayi(f)} TL`}</b>
   const kutu = (v: string, yaz: (s: string) => void, ad: string, odak = false) => (
-    <><input className="giris-kutu" inputMode="tel" autoFocus={odak} placeholder="500+1000+" aria-label={ad} value={v} onChange={(e) => { setHata(''); yaz(e.target.value) }} />
+    <><input className="giris-kutu" inputMode="tel" autoFocus={odak} aria-label={ad} value={v} onChange={(e) => { setHata(''); yaz(e.target.value) }} />
       {toplamli(v) && <div className="hk-toplam">{Number.isNaN(oku(v)) ? 'Kontrol edin' : `= ${sayi(oku(v))}`}</div>}</>
   )
   return (
