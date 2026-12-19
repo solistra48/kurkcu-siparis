@@ -1,3 +1,4 @@
+import { cepAdresiGetir } from './lib/cep'
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { sb, sorunBildir } from './lib/supabase'
@@ -52,6 +53,10 @@ export default function App() {
     return [SAYFALAR.includes(a as Sayfa) ? (a as Sayfa) : 'siparis', b]
   })
   const setSayfa = (y: Sayfa, b = '') => setYer([y, b])
+  useEffect(() => { // sayfanın içinden olmayan düğmeler (örn. cepten arama kutusu)
+    const f = (e: Event) => setYer((e as CustomEvent<[Sayfa, string]>).detail)
+    addEventListener('sayfaya-git', f); return () => removeEventListener('sayfaya-git', f)
+  }, [])
   const setAlt = (b: string) => setYer([sayfa, b])
   const [sorunAcik, setSorunAcik] = useState(false)
   const [yedekAcik, setYedekAcik] = useState(false)
@@ -67,6 +72,8 @@ export default function App() {
     return () => { sb.removeChannel(k) }
   }, [oturum])
   const [ben, setBen] = useState<Ben | null>(null)
+  const ofis = !!ben && ben.rol !== 'plasiyer'
+  useEffect(() => { if (ofis) void cepAdresiGetir() }, [ofis])
   const [klasik, setKlasik] = useState(() => localStorage.getItem('gorunum') !== 'yeni')
   const [mobil, setMobil] = useState(() => {
     if (UYGULAMA) return sessionStorage.getItem('web') !== '1'

@@ -1,3 +1,4 @@
+import CepAyari from '../components/CepAyari'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tarih, saat, sayiOku } from '../lib/format'
@@ -10,8 +11,8 @@ type Urun = {
 type Grup = { id: number; ad: string; sira: number }
 type MGrup = { id: number; ad: string }
 type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
-type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'diger' | 'personel'
-const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı'], ['plasiyer', 'Plasiyer ve depolar'], ['diger', 'Masraf ve POS'], ['personel', 'Personel ve kullanıcılar']]
+type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'diger' | 'personel' | 'cep'
+const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı'], ['plasiyer', 'Plasiyer ve depolar'], ['diger', 'Masraf ve POS'], ['cep', 'Cep telefonu'], ['personel', 'Personel ve kullanıcılar']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = sayiOku
@@ -29,13 +30,14 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
           {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
         </div>
       </div>
-      {!yonetici && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için yönetici girişi gerekir.</div>}
+      {!yonetici && sekme !== 'cep' && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için yönetici girişi gerekir.</div>}
       {sekme === 'stok' ? <StokKartlari yonetici={yonetici} />
         : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} />
         : sekme === 'fiyat' ? <GrupFiyatlari yonetici={yonetici} />
         : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
         : sekme === 'semtpl' ? <SemtKullanici yonetici={yonetici} />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
+        : sekme === 'cep' ? <CepAyari />
         : sekme === 'personel' ? (yonetici ? <Personeller /> : <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>)
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
             <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />

@@ -15,6 +15,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Müşteri Grubu Tanımlama', sayfa: 'tanim', alt: 'mgrup' },
     { ad: 'Müşteri Grubu Fiyat Tanımlama', sayfa: 'tanim', alt: 'fiyat' },
     { ad: 'Masraf Kalemleri ve POS', sayfa: 'tanim', alt: 'diger' },
+    { ad: 'Cep Telefonu Ayarı', sayfa: 'tanim', alt: 'cep' },
     { ad: 'MAVA Cari Aktarımı', sayfa: 'aktarim', yonetici: true },
   ] },
   { ad: 'Stok', ikon: ciz('M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'), maddeler: [
