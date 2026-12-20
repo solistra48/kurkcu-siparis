@@ -93,8 +93,8 @@ export default function MagazaSatis() {
             <button className={kategori == null ? 'acik' : ''} aria-pressed={kategori == null} onClick={() => setKategori(null)}>NORMAL</button>
             {kategoriler.map((k) => <button key={k.id} className={kategori === k.id ? 'acik' : ''} aria-pressed={kategori === k.id} onClick={() => setKategori(k.id)}>{k.ad}</button>)}
           </div>
-          <div className="k-sekmeler">{gruplar.map((g) => <button key={g} className={sekme === g ? 'acik' : ''} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
-          <div className="k-magaza-urunler">
+          <div className="k-sekmeler">{gruplar.map((g, i) => <button key={g} className={`renk${i % 8} ${sekme === g ? 'acik' : ''}`} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
+          <div className={`k-magaza-urunler renk${Math.max(0, gruplar.indexOf(sekme)) % 8}`}>
             {!fiyatlar && !hata && <p>Yükleniyor…</p>}
             {(fiyatlar ?? []).filter((f) => (f.grup ?? 'Diğer') === sekme).map((f) => (
               <button key={f.urun_id} className={sepet[f.urun_id] ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: (sepet[f.urun_id]?.adet ?? 0) + 1 }) }}>
