@@ -4,6 +4,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import { EmanetBirak } from '../components/Emanet'
 import FisStokAra from '../components/FisStokAra'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import type { Fiyat } from '../lib/useSiparis'
@@ -40,6 +41,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const [secili, setSecili] = useState<Set<number>>(new Set())
   const [acik, setAcik] = useState<number | null>(null)
   const [duzenle, setDuzenle] = useState<Ham | null>(null)
+  const [birak, setBirak] = useState<Ham | null>(null)
   const [kisiler, setKisiler] = useState<Record<string, string>>({})
   const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
   const [hata, setHata] = useState('')
@@ -148,6 +150,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <button className="k-btn yesil" onClick={siparisAl}>+ Ekle</button>
         <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => setDuzenle(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
+        <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet kaldı</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
         <select className="k-kutu" aria-label="Belge türünü değiştir" disabled={bekle || !secilenler.length} value="" onChange={(e) => e.target.value && guncelle(secilenler.map((x) => x.id), { belge_tipi: e.target.value })}>
@@ -191,6 +194,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         </table>
       </div>
       <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}</span><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
+      {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
     </main>
   )

@@ -1,0 +1,11 @@
+.emanet-uyari { display: flex; align-items: center; gap: 14px; background: #FFF1DC; border: 2px solid #F59E0B; color: #7A3E06; border-radius: 8px; padding: 8px 14px; font-size: 15px; }
+.emanet-uyari > span { flex: 1; } .emanet-uyari small { display: block; font-size: 12.5px; color: #92510F; }
+.emanet-uyari button { background: #15803D; color: #fff; border: 0; border-radius: 6px; padding: 9px 14px; font-weight: 700; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.emanet-uyari.mobil { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; border-radius: 12px; } .emanet-uyari.mobil button { padding: 12px; font-size: 16px; border-radius: 10px; }
+.k-siparis > .emanet-uyari { margin: 8px 16px 0; flex-shrink: 0; }
+.emanet-pencere { display: flex; flex-direction: column; gap: 12px; } .pencere.emanet-pencere { max-width: 520px; }
+.emanet-kalem { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #D5DDE5; border-radius: 10px; padding: 10px 12px; } .emanet-kalem.secili { background: #FFF1DC; border-color: #F59E0B; } .emanet-kalem small { display: block; color: #64748B; }
+.emanet-adet { display: flex; flex-shrink: 0; align-items: center; gap: 12px; } .emanet-adet > b { min-width: 24px; text-align: center; font-size: 20px; } .emanet-adet button { flex: none; padding: 0; width: 44px; height: 44px; border-radius: 10px; border: 1px solid #CBD3DB; background: #F4F6F8; color: #1F3350; font-size: 24px; line-height: 1; cursor: pointer; } .emanet-adet button:disabled { opacity: .35; }
+.emanet-dugmeler { display: flex; justify-content: flex-end; gap: 8px; } .m-kart-alt .emanet-dugmeler > * { flex: 1; }
+.emanet-etiket { display: inline-block; background: #FFF1DC; color: #9A4A06; border: 1px solid #F5B95B; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.m-emanet-dugme { border: 1px solid #F5B95B; background: #FFF8EC; color: #9A4A06; border-radius: 8px; font-weight: 700; font-size: 13px; padding: 8px 10px; margin-top: 6px; }

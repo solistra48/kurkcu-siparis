@@ -1,0 +1,1 @@
+-- Emanet kaldı / emaneti aldım: emanet_birak, emanet_al, musteri_emanet görünümüne son_tarih, son_plasiyer, son_depo. Veritabanına uygulandı.

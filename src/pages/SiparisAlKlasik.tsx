@@ -1,3 +1,4 @@
+import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
@@ -74,6 +75,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   useEffect(() => setUrunAra(null), [musteri?.id])
   // Sepeti dolu kutuda başka müşteri açmak girilenleri sileceği için sorulur
   const ac = (id: number) => { if (!musteri || !s.satirlar.length || confirm('Bu kutudaki sipariş silinip seçtiğiniz müşteri açılsın mı?')) void s.musteriAc(id) }
+  const emanetler = useEmanetler([musteri?.id])
   const [yaziyor, setYaziyor] = useState(false)
   const aktifSon = useRef(aktif); aktifSon.current = aktif
   useEffect(() => setYaziyor(false), [musteri])
@@ -112,6 +114,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     <div className="klasik k-tam k-sade k-siparis">
       <div className="k-baslik">Sipariş Al</div>
       {serit}
+      {musteri && <EmanetUyari key={musteri.id} l={emanetler[musteri.id]} ad={adSoyad(musteri)} />}
 
       <div className="k-govde">
         {/* SOL: form */}

@@ -1,3 +1,4 @@
+import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { gonder } from '../lib/gonder'
@@ -34,6 +35,7 @@ export function BakiyeSatiri({ bakiye, tutar }: { bakiye: number; tutar: number 
 
 // Plasiyerin teslim ekranı: ödemeler listeye eklenir (nakit + kart + banka), alttaki tik ile sipariş teslim edilir
 export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSiparisi; poslar: { id: number; ad: string }[]; kapat: () => void; bitti: (bekliyor: boolean) => void }) {
+  const emanet = useEmanetler([s.musteri_id])[s.musteri_id]
   const onceOdendi = s.odeme_durumu === 'tahsil_edildi'
   const iadeCari = onceOdendi || s.odeme_durumu === 'cari' // merkez "Cari" seçtiyse iade elden verilmez, hesabına yazılır
   const [odemeler, setOdemeler] = useState<Odeme[]>([])
@@ -128,6 +130,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     <div className="m-odeme" role="dialog" aria-label="Ödeme ve teslim">
       <header><b>{s.musteri}</b><span>Sipariş Tutarı: {tl(tutar)}</span></header>
       <div className="m-odeme-bilgi"><span>{BELGE[belge] ?? belge}</span><span className={s.cari_verilir ? 'verilir' : 'verilmez'}>{s.cari_verilir ? 'Cari Verilir' : 'Cari Verilmez'}</span></div>
+      {emanet && <div style={{ padding: '8px 12px 0' }}><EmanetUyari l={emanet} ad={s.musteri} mobil /></div>}
       {bakiye != null && <BakiyeSatiri bakiye={yuvarla(bakiye + ekTutar)} tutar={tutar} />}
       <table className="m-odeme-tablo">
         <thead><tr><th>Ödeme</th><th>Banka</th><th>Vade</th><th>Açıklama</th><th>Tutar</th></tr></thead>

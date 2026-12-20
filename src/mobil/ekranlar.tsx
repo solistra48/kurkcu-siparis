@@ -15,6 +15,7 @@ import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { Ikon } from './ikonlar'
 import ZRaporu from './ZRaporu'
+import { EmanetBirak, EmanetUyari, emanetYaz, useEmanetler } from '../components/Emanet'
 import Masraflarim from '../components/Masraflarim'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { talepleriGetir, TALEP_DURUM, type Talep } from '../lib/talep'
@@ -76,6 +77,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
   }, [])
   const uyarilar = useMemo(() => (liste ? siparisUyarilari(liste).filter((u) => !(PUSH_VAR && u.anahtar.startsWith('ara-'))) : null), [liste, tik]) // eslint-disable-line react-hooks/exhaustive-deps
   useUyariSesi(uyarilar)
+  const emanetler = useEmanetler((liste ?? []).map((s) => s.musteri_id))
   // Siparişe dokununca seçilir, alttaki üç tuş seçili siparişe uygulanır. Tek sipariş varsa kendiliğinden seçilidir.
   const secili = liste?.find((s) => s.id === seciliId) ?? (liste?.length === 1 ? liste[0] : null)
   const dokun = (s: PS) => (secili?.id === s.id && seciliId != null ? setDetay(s) : setSeciliId(s.id))
@@ -103,6 +105,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
               <div className="m-liste-adres">📍 {[s.semt, s.adres, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ') || 'Adres yazılmamış'}</div>
               {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
+              {emanetler[s.musteri_id] && <div><span className="emanet-etiket">⚠ Emanet al: {emanetYaz(emanetler[s.musteri_id])}</span></div>}
               {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
                 <div className="m-etiketler">
                   {!!s.tekrar_arama && <span className="m-etiket kirmizi">Tekrar aradı {saat(s.son_arama)}</span>}
@@ -156,6 +159,7 @@ type Ek = { belge_tipi: string; alan: string; satirlar: { id: number; adet: numb
 function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; teslim: () => void; mesaj: (m: string) => void }) {
   const [ek, setEk] = useState<Ek | null>(null)
   const [bakiye, setBakiye] = useState<number | null>(null)
+  const emanet = useEmanetler([s.musteri_id])[s.musteri_id]
   const [hata, setHata] = useState('')
   useEffect(() => {
     let iptal = false
@@ -192,6 +196,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     <div className="m-perde" onClick={kapat}>
       <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sipariş">
         <div className="m-satir-ust"><b style={{ fontSize: 18 }}>{s.musteri}</b><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
+        <EmanetUyari l={emanet} ad={s.musteri} mobil />
         <AdresKutusu s={s} />
         {ek ? (
           <table className="m-urun-tablo">
@@ -254,9 +259,14 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
   const { liste, hata } = usePlasiyerSiparisleri(plasiyer, true)
   const toplam = (liste ?? []).reduce((t, s) => t + Number(s.tutar), 0)
   const siparisSayisi = (liste ?? []).filter((s) => s.tip !== 'ariza').length
+  const emanetler = useEmanetler((liste ?? []).map((s) => s.musteri_id))
+  const [birak, setBirak] = useState<PS | null>(null)
+  const [mesaj, setMesaj] = useState('')
   return (
     <>
       {hata && <div className="m-uyari kirmizi">{hata}</div>}
+      {mesaj && <div className="m-uyari yesil" onClick={() => setMesaj('')}>{mesaj}</div>}
+      {birak && <EmanetBirak siparis={birak.id} ad={birak.musteri} mobil kapat={() => setBirak(null)} bitti={() => { setMesaj(`${birak.musteri}: emanet işaretlendi.`); setBirak(null) }} />}
       {liste && liste.length === 0 && <p className="m-bos">Bugün teslim edilen sipariş yok.</p>}
       <div className="m-tablo">
         {liste?.map((s) => (
@@ -266,7 +276,9 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
             </div>
           ) :
           <div key={s.id} className="m-tsatir">
-            <div><b>{s.musteri}</b><small>{saat(s.teslim_zamani)} · {s.urunler}</small></div>
+            <div><b>{s.musteri}</b><small>{saat(s.teslim_zamani)} · {s.urunler}</small>
+              {emanetler[s.musteri_id] && <div><span className="emanet-etiket">Emanet: {emanetYaz(emanetler[s.musteri_id])}</span></div>}
+              {/TÜP|DAMACANA/.test(s.urunler ?? '') && <button type="button" className="m-emanet-dugme" onClick={() => { setMesaj(''); setBirak(s) }}>Emanet kaldı</button>}</div>
             <div className="sag"><b>{tl(s.tutar)}</b><small>{odemeAd(s)}</small></div>
           </div>
         ))}
@@ -453,6 +465,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
   const ad = `ofisTaslak:siparis${plasiyer ?? 0}:${gunIst()}`
   const [tas] = useState(() => oku<ReturnType<typeof useSiparis>['taslak']>(ad) ?? undefined)
   const s = useSiparis({ taslak: tas })
+  const emanetler = useEmanetler([s.musteri?.id])
   const yazi = s.kayit.durum !== 'tamam' && s.taslak.musteri && Object.keys(s.taslak.sepet).length ? JSON.stringify(s.taslak) : ''
   useEffect(() => { if (yazi) yaz(ad, JSON.parse(yazi)); else sil(ad) }, [ad, yazi])
   // Telefondan alınan sipariş, seçili plasiyere yazılır
@@ -494,6 +507,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
           {s.musteri.adresler.map((a) => <option key={a.id} value={a.id}>{[a.semt?.ad, a.metin].filter(Boolean).join(' · ')}</option>)}
         </select>
       )}
+      <EmanetUyari l={emanetler[s.musteri.id]} ad={adSoyad(s.musteri)} mobil />
       {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} />}
       <div className="m-gruplar">
         {s.gruplar.map((g) => <button key={g} className={g === grup ? 'acik' : ''} onClick={() => s.setSekme(g)}>{g}</button>)}

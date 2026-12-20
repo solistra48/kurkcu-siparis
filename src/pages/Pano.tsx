@@ -1,3 +1,4 @@
+import { EmanetBirak } from '../components/Emanet'
 import ParaTesti from '../components/ParaTesti'
 import Tel from '../components/Tel'
 import { birlestir, siparisIzle, type Olay } from '../lib/canli'
@@ -30,6 +31,7 @@ export default function Pano() {
   const izin = useBildirimIzni()
   const { liste: molalar } = useMolalar()
   const [teslimEdilen, setTeslimEdilen] = useState<S | null>(null)
+  const [birak, setBirak] = useState<S | null>(null)
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
 
   const yukle = useCallback(async (olaylar: Olay[] | null = null) => {
@@ -154,6 +156,7 @@ export default function Pano() {
               return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
                 <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? sureYaz(dk) : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
+                  {/TÜP|DAMACANA/.test(s.urunler ?? '') && <><button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => setBirak(s)}>Emanet kaldı</button>{' '}</>}
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi geri al</button>{' '}
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?\n\nÜrünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
                 </td></tr>
@@ -162,6 +165,7 @@ export default function Pano() {
           {teslim.length === 0 && <p className="soluk" style={{ margin: 0 }}>Bugün teslim edilen sipariş yok.</p>}
         </div>
       )}
+      {birak && <EmanetBirak siparis={birak.id} ad={birak.musteri} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {teslimEdilen && <TeslimPencere indirimli s={teslimEdilen} poslar={poslar} kapat={() => setTeslimEdilen(null)} bitti={() => { setTeslimEdilen(null); yukle() }} />}
     </main>
   )
