@@ -1,0 +1,2 @@
+-- tup_dolum(gun): depo ve ürün başına alış faturasıyla gelen dolu (dolum) ve tedarikçiye giden boş (bos_giden).
+-- Uygulanan SQL Supabase'deki 095_tup_dolum migration'ındadır.

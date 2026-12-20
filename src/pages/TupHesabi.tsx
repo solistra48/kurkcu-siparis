@@ -16,17 +16,18 @@ export const BOY_AD: Record<string, string> = { 2: '2 KG', 12: '12 KG', 24: '24 
 const bugunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 
 type Ozet = { depo_id: number; urun_id: number; depozit_iade: number; takas_verilen_dolu: number; takas_verilen_bos: number; takas_alinan_dolu: number; takas_alinan_bos: number }
-type Satir = Kontrol & { iade: number; tvD: number; tvB: number; taD: number; taB: number; tur: string; boy: string; hesapta: boolean; devirD: number; devirB: number; netD: number; netB: number; dolu: number; bos: number; farkD: number; farkT: number }
+type Dolum = { depo_id: number; urun_id: number; dolum: number; bos_giden: number }
+type Satir = Kontrol & { dolum: number; bosGiden: number; iade: number; tvD: number; tvB: number; taD: number; taB: number; tur: string; boy: string; hesapta: boolean; devirD: number; devirB: number; netD: number; netB: number; dolu: number; bos: number; farkD: number; farkT: number }
 type Depo = { id: number; ad: string; tur: string; ana_depo: boolean }
 type Birim = { ad: string; ids: number[]; alt?: boolean } // ana depo ve araçları tek birim
 
-function cevir(k: Kontrol, o?: Ozet): Satir {
+function cevir(k: Kontrol, o?: Ozet, dl?: Dolum): Satir {
   const netD = k.giren_dolu - k.cikan_dolu + k.arizali, netB = k.giren_bos - k.cikan_bos
   const ilk = !k.devir_gun, hesapta = !ilk || k.beyan_dolu != null || k.beyan_bos != null
   // Sayılmayan yerde olması gereken adet geçerli; ilk sayımda devir, sayımdan geriye doğru bulunur (fark çıkmaz)
   const dolu = k.beyan_dolu ?? k.olmali_dolu ?? 0, bos = k.beyan_bos ?? k.olmali_bos ?? 0
   const devirD = k.onceki_dolu ?? dolu - netD + k.satis, devirB = k.onceki_bos ?? bos - netB - k.bos_alinan - k.emanet_iade
-  return { ...k, iade: o?.depozit_iade ?? 0, tvD: o?.takas_verilen_dolu ?? 0, tvB: o?.takas_verilen_bos ?? 0, taD: o?.takas_alinan_dolu ?? 0, taB: o?.takas_alinan_bos ?? 0, tur: kisaAd(k.urun), boy: boy(k.urun), hesapta, devirD, devirB, netD, netB, dolu, bos, farkD: ilk ? 0 : dolu - k.olmali_dolu!, farkT: ilk ? 0 : dolu + bos - k.olmali_dolu! - k.olmali_bos! }
+  return { ...k, dolum: dl?.dolum ?? 0, bosGiden: dl?.bos_giden ?? 0, iade: o?.depozit_iade ?? 0, tvD: o?.takas_verilen_dolu ?? 0, tvB: o?.takas_verilen_bos ?? 0, taD: o?.takas_alinan_dolu ?? 0, taB: o?.takas_alinan_bos ?? 0, tur: kisaAd(k.urun), boy: boy(k.urun), hesapta, devirD, devirB, netD, netB, dolu, bos, farkD: ilk ? 0 : dolu - k.olmali_dolu!, farkT: ilk ? 0 : dolu + bos - k.olmali_dolu! - k.olmali_bos! }
 }
 const topla = (l: Satir[], f: (x: Satir) => number) => l.reduce((t, x) => t + f(x), 0)
 const bosSifir = (n: number) => (n ? n.toLocaleString('tr-TR') : '')
@@ -57,20 +58,21 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const [bekle, setBekle] = useState(false)
   const [sekme, setSekme] = useState<string>('ozet')
   const yukle = useCallback(async () => {
-    const [k, d, g, p, o, e2] = await Promise.all([
+    const [k, d, g, p, o, e2, dm] = await Promise.all([
       sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'),
       sb.from('depo_sayim_gonderim').select('depo_id').eq('gun', gun), sb.from('plasiyer').select('depo_id').eq('aktif', true),
-      sb.rpc('tup_hareket_ozeti', { p_gun: gun }), sb.from('tup_elle').select('boy, kalem, adet').eq('gun', gun).not('adet', 'is', null),
+      sb.rpc('tup_hareket_ozeti', { p_gun: gun }), sb.from('tup_elle').select('boy, kalem, adet').eq('gun', gun).not('adet', 'is', null), sb.rpc('tup_dolum', { p_gun: gun }),
     ])
-    const e = k.error ?? d.error ?? g.error ?? p.error ?? o.error ?? e2.error
+    const e = k.error ?? d.error ?? g.error ?? p.error ?? o.error ?? e2.error ?? dm.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
+    const dolumlar = (dm.data ?? []) as Dolum[]
     const ozet = (o.data ?? []) as Ozet[]
     const ham = (k.data ?? []) as Kontrol[], depolar = (d.data ?? []) as Depo[]
     setHata('')
     setYazi({})
     setVeri({
       elle: Object.fromEntries((e2.data ?? []).map((x) => [`${x.boy}|${x.kalem}`, x.adet as number])),
-      l: ham.filter((x) => x.tup).map((x) => cevir(x, ozet.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id))), diger: ham.filter((x) => !x.tup && x.satis),
+      l: ham.filter((x) => x.tup).map((x) => cevir(x, ozet.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id), dolumlar.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id))), diger: ham.filter((x) => !x.tup && x.satis),
       depolar: [...depolar].sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id), gonderen: new Set((g.data ?? []).map((x) => x.depo_id as number)),
       beklenen: new Set([...depolar.filter((x) => x.ana_depo).map((x) => x.id), ...(p.data ?? []).flatMap((x) => (x.depo_id ? [x.depo_id as number] : []))]),
     })
@@ -108,7 +110,8 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
 
   const doluSira: Sira[] = [
     { ad: 'Devir dolu', f: (s) => topla(s, (x) => x.devirD) },
-    { ad: '+ Dolum, iade ve arızalı alınan', f: (s) => topla(s, (x) => x.netD - x.taD + x.tvD), tip: 'isaret' },
+    { ad: 'Dolum (alış faturası)', f: (s) => topla(s, (x) => x.dolum), tip: 'isaret' },
+    ...(h.some((x) => x.netD - x.taD + x.tvD - x.dolum) ? [{ ad: 'İade, arızalı ve transfer', f: (s) => topla(s, (x) => x.netD - x.taD + x.tvD - x.dolum), tip: 'isaret' } as Sira] : []),
     ...(h.some((x) => x.taD || x.tvD) ? [{ ad: 'Takas (dolu): alınan − verilen', f: (s) => topla(s, (x) => x.taD - x.tvD), tip: 'isaret' } as Sira] : []),
     { ad: 'Devir toplam', f: (s) => topla(s, (x) => x.devirD + x.netD), tip: 'ara' },
     ...depoda(h, true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.dolu), not: sayim(d) })),
@@ -121,6 +124,9 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     ...depoda(l.filter((x) => x.satis)).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: l.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.satis) })),
     { ad: 'TOPLAM SATIŞ', l, f: (s) => topla(s, (x) => x.satis), tip: 'vurgu' },
   ]
+  const kalanHareket = (x: Satir) => x.netD - x.arizali + x.netB - x.taD + x.tvD - x.taB + x.tvB - x.dolum + x.bosGiden
+  // Açılışı girilmemiş depoya yapılan dolum hesaba giremez, kullanıcı nedenini görsün
+  const girmeyen = depolar.map((d) => ({ ad: d.ad, n: topla(l.filter((x) => x.depo_id === d.id && !x.hesapta), (x) => x.dolum) })).filter((x) => x.n)
   const bosSira: Sira[] = [
     ...depoda(h.filter((x) => x.bos), true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'TOPLAM BOŞ', f: (s) => topla(s, (x) => x.bos), tip: 'vurgu' },
@@ -154,7 +160,9 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   // Dolu-Boş Excel'indeki genel kontrol: dünkü toplam + günün hareketleri = olması gereken; sayılanla karşılaştırılır
   const ozetSira: Sira[] = [
     { ad: 'Dünkü toplam (dolu + boş)', f: (s) => topla(s, (x) => x.devirD + x.devirB) },
-    { ad: 'Dolum ve iade', f: (s) => topla(s, (x) => x.netD - x.arizali + x.netB - x.taD + x.tvD - x.taB + x.tvB), tip: 'isaret' },
+    { ad: 'Dolum (alış faturası)', f: (s) => topla(s, (x) => x.dolum), tip: 'isaret' },
+    { ad: 'Doluma giden boş', f: (s) => -topla(s, (x) => x.bosGiden), tip: 'isaret' },
+    ...(h.some(kalanHareket) ? [{ ad: 'Diğer iade ve transfer', f: (s) => topla(s, kalanHareket), tip: 'isaret' } as Sira] : []),
     ...KALEMLER.map(([kalem, ad, yon]): Sira => ({ ad, kalem, f: (_s, b) => yon * b.reduce((t, x) => t + adet(x, kalem), 0), tip: 'isaret' })),
     { ad: 'OLMASI GEREKEN', f: (s, b) => topla(s, (x) => x.dolu + x.bos) - farkT(s, b), tip: 'vurgu' },
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu) },
@@ -209,6 +217,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
         {BOYLAR.filter((b) => b !== 'DAM').map((b) => { const s = h.filter((x) => x.boy === b), n = farkT(s, [b]); return <div key={b} className={!s.length && !n ? 'bos' : n < 0 ? 'eksik' : n > 0 ? 'fazla' : 'tam'}><span>{BOY_AD[b]}</span><b>{s.length || n ? farkYaz(n) : '—'}</b></div> })}
         <div className={!tf.length ? 'bos' : fT < 0 ? 'eksik' : fT > 0 ? 'fazla' : 'tam'}><span>TOPLAM FARK</span><b>{tf.length ? farkYaz(fT) : 'Sayım yok'}</b></div>
       </div>
+      {girmeyen.length > 0 && <div className="th-not"><b>{girmeyen.map((x) => `${x.ad}: ${x.n} dolum`).join(', ')}</b> hesaba katılmadı, çünkü bu deponun açılış fişi yok. <b>Depo → Depo Açılış Fişi</b>'nden girince kendiliğinden eklenir.</div>}
       {notlar.length > 0 && <details className="th-not"><summary>{[eksikSayim.length && `${eksikSayim.length} depo sayım göndermedi`, ilkler.length && `${ilkler.length} depoda ilk sayım`, eskiler.length && `${eskiler.length} depoda eski sayım`].filter(Boolean).join(' · ')}</summary>{notlar.map((x) => <p key={x}>{x}</p>)}</details>}
       <div className="k-sekmeler th-sekme">
         {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}

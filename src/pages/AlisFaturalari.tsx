@@ -188,7 +188,7 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
           </table>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div>{tupVar && depo && <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={bosIade} onChange={(e) => setBosIade(e.target.checked)} />Dolu tüp karşılığı aynı adet boş tedarikçiye verildi (depodan boş düşülür)</label>}
+          <div>{tupVar && !depo && <div className="uyari turuncu">Depo seçmezseniz tüpler stoğa girmez, Günlük Tüp Hesabı'na dolum olarak yazılmaz.</div>}{tupVar && depo && <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={bosIade} onChange={(e) => setBosIade(e.target.checked)} />Dolu tüp karşılığı aynı adet boş tedarikçiye verildi (depodan boş düşülür)</label>}
             <small className="soluk">Kaydedince ürünlerin alış fiyatı bu faturadaki fiyatla güncellenir; kâr hesabı bu fiyatı kullanır.</small></div>
           <table style={{ minWidth: 260 }}><tbody>
             <tr><td className="soluk">KDV hariç</td><td style={sag}>{tl(hesap.toplam - hesap.kdv)}</td></tr>
