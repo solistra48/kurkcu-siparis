@@ -4,6 +4,7 @@ import { hataMetni, tarih } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import type { Kontrol } from '../components/DepoKontrol'
 import { boy, kisaAd } from '../lib/tup'
+import { hesapla } from '../lib/hesapla'
 import './klasik.css'
 import './tupHesabi.css'
 
@@ -35,34 +36,46 @@ const farkYaz = (n: number) => (n === 0 ? 'Tam' : `${Math.abs(n)} ${n < 0 ? 'eks
 
 const SEKMELER = [['ozet', 'GENEL KONTROL'], ['dolu', 'DOLULAR'], ['bos', 'BOŞLAR'], ['satis', 'SATIŞ'], ['fark', 'DEPO FARKLARI']] as const
 
-type Hucre = (l: Satir[]) => number
-type Sira = { ad: string; f: Hucre; l?: Satir[]; tip?: 'ara' | 'fark' | 'vurgu' | 'isaret'; not?: string; alt?: boolean }
+// Akşam elle yazılabilen satırlar; yazılmayan kutuda programın bulduğu adet geçerlidir
+type Kalem = 'takas_giden' | 'takas_gelen' | 'depozit' | 'depozit_iade' | 'emanet_kalan' | 'emanet_gelen'
+const KALEMLER: [Kalem, string, 1 | -1, (x: Satir) => number][] = [
+  ['takas_giden', 'Takas giden', -1, (x) => x.tvD + x.tvB], ['takas_gelen', 'Takas gelen', 1, (x) => x.taD + x.taB],
+  ['depozit', 'Depozit', -1, (x) => x.depozitli + x.iade], ['depozit_iade', 'Depozit iade', 1, (x) => x.iade],
+  ['emanet_kalan', 'Emanet kalan', -1, (x) => x.emanet], ['emanet_gelen', 'Emanet gelen', 1, (x) => x.emanet_iade],
+]
+type Hucre = (l: Satir[], boylar: readonly string[]) => number
+type Sira = { ad: string; f: Hucre; kalem?: Kalem; l?: Satir[]; tip?: 'ara' | 'fark' | 'vurgu' | 'isaret'; not?: string; alt?: boolean }
 
 export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const [icGun, setIcGun] = useState(bugunIst())
   const gun = disGun ?? icGun
-  const [veri, setVeri] = useState<{ l: Satir[]; diger: Kontrol[]; depolar: Depo[]; gonderen: Set<number>; beklenen: Set<number> } | null>(null)
+  const [veri, setVeri] = useState<{ l: Satir[]; diger: Kontrol[]; depolar: Depo[]; gonderen: Set<number>; beklenen: Set<number>; elle: Record<string, number> } | null>(null)
   const [hata, setHata] = useState('')
   const [anaAcik, setAnaAcik] = useState(false)
+  const [yazi, setYazi] = useState<Record<string, string>>({}) // henüz kaydedilmemiş elle adetler
+  const [kayit, setKayit] = useState<[string, string] | null>(null)
+  const [bekle, setBekle] = useState(false)
   const [sekme, setSekme] = useState<string>('ozet')
   const yukle = useCallback(async () => {
-    const [k, d, g, p, o] = await Promise.all([
+    const [k, d, g, p, o, e2] = await Promise.all([
       sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'),
       sb.from('depo_sayim_gonderim').select('depo_id').eq('gun', gun), sb.from('plasiyer').select('depo_id').eq('aktif', true),
-      sb.rpc('tup_hareket_ozeti', { p_gun: gun }),
+      sb.rpc('tup_hareket_ozeti', { p_gun: gun }), sb.from('tup_elle').select('boy, kalem, adet').eq('gun', gun).not('adet', 'is', null),
     ])
-    const e = k.error ?? d.error ?? g.error ?? p.error ?? o.error
+    const e = k.error ?? d.error ?? g.error ?? p.error ?? o.error ?? e2.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
     const ozet = (o.data ?? []) as Ozet[]
     const ham = (k.data ?? []) as Kontrol[], depolar = (d.data ?? []) as Depo[]
     setHata('')
+    setYazi({})
     setVeri({
+      elle: Object.fromEntries((e2.data ?? []).map((x) => [`${x.boy}|${x.kalem}`, x.adet as number])),
       l: ham.filter((x) => x.tup).map((x) => cevir(x, ozet.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id))), diger: ham.filter((x) => !x.tup && x.satis),
       depolar: [...depolar].sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id), gonderen: new Set((g.data ?? []).map((x) => x.depo_id as number)),
       beklenen: new Set([...depolar.filter((x) => x.ana_depo).map((x) => x.id), ...(p.data ?? []).flatMap((x) => (x.depo_id ? [x.depo_id as number] : []))]),
     })
   }, [gun])
-  useEffect(() => { setVeri(null); void yukle() }, [yukle])
+  useEffect(() => { setVeri(null); setKayit(null); void yukle() }, [yukle])
 
   const ust = !disGun && (
     <>
@@ -112,21 +125,42 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     ...depoda(h.filter((x) => x.bos), true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'TOPLAM BOŞ', f: (s) => topla(s, (x) => x.bos), tip: 'vurgu' },
   ]
+  // Elle yazılan adet programın bulduğunun yerine geçer; aradaki fark olması gerekeni ve toplam farkı değiştirir
+  const oto = (b: string, kalem: Kalem) => topla(h.filter((x) => x.boy === b), KALEMLER.find((k) => k[0] === kalem)![3])
+  const adet = (b: string, kalem: Kalem) => { const a = `${b}|${kalem}`; return (yazi[a] != null ? (yazi[a].trim() ? hesapla(yazi[a]) : null) : veri.elle[a]) ?? oto(b, kalem) }
+  const farkT: Hucre = (s, boylar) => topla(s, (x) => x.farkT) - boylar.reduce((t, b) => t + KALEMLER.reduce((u, [k, , yon]) => u + yon * (adet(b, k) - oto(b, k)), 0), 0)
+  const TUP_BOY = BOYLAR.filter((b) => b !== 'DAM')
+  const elleYazilir = gun <= bugunIst() && gun >= bugunIst(31)
+  const yanlis = Object.values(yazi).some((v) => { const n = v.trim() ? hesapla(v) : 0; return n == null || n < 0 })
+  const elleKaydet = async () => {
+    setBekle(true); setKayit(null)
+    const { error } = await sb.rpc('tup_elle_kaydet', { p_gun: gun, p: Object.entries(yazi).map(([a, v]) => { const [boy, kalem] = a.split('|'); return { boy, kalem, adet: v.trim() ? hesapla(v) : null } }) })
+    setBekle(false)
+    if (error) { hataKaydet(error); setKayit(['hata', hataMetni(error)]); return }
+    setKayit(['tamam', '✓ Adetler kaydedildi.']); void yukle()
+  }
+  const elleKutu = (b: string, kalem: Kalem, ad: string) => {
+    const a = `${b}|${kalem}`, o = oto(b, kalem), v = yazi[a] ?? (veri.elle[a] != null ? String(veri.elle[a]) : '')
+    return <input className={`k-kutu th-elle${v.trim() ? ' yazili' : ''}`} inputMode="numeric" aria-label={`${BOY_AD[b]} ${ad}`} placeholder={o ? String(o) : ''} title={v.trim() && o ? `Programın bulduğu: ${o}` : undefined} value={v} onFocus={(e) => e.target.select()}
+      onChange={(e) => { setKayit(null); setYazi((x) => ({ ...x, [a]: e.target.value })) }}
+      onKeyDown={(e) => { // Excel'deki gibi: oklar komşu kutuya, Enter alta iner; sütun bitince yandaki sütunun başına geçer, en sonda Kaydet'e gelir
+        const t = [...document.querySelectorAll<HTMLInputElement>('.th-elle')], n = BOYLAR.length, i = t.indexOf(e.currentTarget)
+        const y = e.key === 'ArrowUp' ? i - n : e.key === 'ArrowDown' ? i + n : e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Enter' ? (i + n < t.length ? i + n : (i % n) + 1) : null
+        if (y == null) return
+        e.preventDefault()
+        if (e.key === 'Enter' && i === t.length - 1) document.querySelector<HTMLButtonElement>('.th-kaydet button')?.focus(); else t[y]?.focus()
+      }} />
+  }
   // Dolu-Boş Excel'indeki genel kontrol: dünkü toplam + günün hareketleri = olması gereken; sayılanla karşılaştırılır
   const ozetSira: Sira[] = [
     { ad: 'Dünkü toplam (dolu + boş)', f: (s) => topla(s, (x) => x.devirD + x.devirB) },
     { ad: 'Dolum ve iade', f: (s) => topla(s, (x) => x.netD - x.arizali + x.netB - x.taD + x.tvD - x.taB + x.tvB), tip: 'isaret' },
-    { ad: 'Takas giden', f: (s) => -topla(s, (x) => x.tvD + x.tvB), tip: 'isaret' },
-    { ad: 'Takas gelen', f: (s) => topla(s, (x) => x.taD + x.taB), tip: 'isaret' },
-    { ad: 'Depozit', f: (s) => -topla(s, (x) => x.depozitli + x.iade), tip: 'isaret' },
-    { ad: 'Depozit iade', f: (s) => topla(s, (x) => x.iade), tip: 'isaret' },
-    { ad: 'Emanet kalan', f: (s) => -topla(s, (x) => x.emanet), tip: 'isaret' },
-    { ad: 'Emanet gelen', f: (s) => topla(s, (x) => x.emanet_iade), tip: 'isaret' },
-    { ad: 'OLMASI GEREKEN', f: (s) => topla(s, (x) => x.dolu + x.bos - x.farkT), tip: 'vurgu' },
+    ...KALEMLER.map(([kalem, ad, yon]): Sira => ({ ad, kalem, f: (_s, b) => yon * b.reduce((t, x) => t + adet(x, kalem), 0), tip: 'isaret' })),
+    { ad: 'OLMASI GEREKEN', f: (s, b) => topla(s, (x) => x.dolu + x.bos) - farkT(s, b), tip: 'vurgu' },
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu) },
     { ad: 'Mevcut boş', f: (s) => topla(s, (x) => x.bos) },
     { ad: 'MEVCUT TOPLAM', f: (s) => topla(s, (x) => x.dolu + x.bos), tip: 'vurgu' },
-    { ad: 'FARK', f: (s) => topla(s, (x) => x.farkT), tip: 'fark' },
+    { ad: 'FARK', f: farkT, tip: 'fark' },
   ]
   // Az satılan tüplerin sütunu yalnız adedi varsa görünür
   const turler = TURLER.filter((c) => !/İZO|PRO|PR|Marin/.test(c) || l.some((x) => x.tur === c && (x.dolu || x.satis || x.devirD || x.netD)))
@@ -135,7 +169,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       <thead><tr><th>{baslik}</th>{sutun.map((c) => <th key={c} className={c === 'DAM' ? 'dam' : undefined}>{ad[c]}</th>)}<th>TÜP TOPLAM</th></tr></thead>
       <tbody>{sira.map((r) => {
         const s = r.l ?? h, yaz = (n: number) => (r.tip === 'fark' ? <FarkH n={n} /> : r.tip === 'isaret' ? isaretli(n) : bosSifir(n))
-        return <tr key={r.ad} className={r.alt ? 'th-grup' : r.tip}><td>{r.ad}{r.not && <small> ({r.not})</small>}</td>{sutun.map((c) => <td key={c} className={c === 'DAM' ? 'dam' : undefined}>{yaz(r.f(s.filter((x) => x[alan] === c)))}</td>)}<td><b>{yaz(r.f(s.filter(tup)))}</b></td></tr>
+        return <tr key={r.ad} className={r.alt ? 'th-grup' : r.tip}><td>{r.ad}{r.not && <small> ({r.not})</small>}</td>{sutun.map((c) => <td key={c} className={c === 'DAM' ? 'dam' : undefined}>{r.kalem && elleYazilir ? elleKutu(c, r.kalem, r.ad) : yaz(r.f(s.filter((x) => x[alan] === c), [c]))}</td>)}<td><b>{yaz(r.f(s.filter(tup), TUP_BOY))}</b></td></tr>
       })}</tbody>
     </table></div>
   )
@@ -146,12 +180,12 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     return { d, dolu: kalem(TURLER, TUR_AD, 'tur', (x) => x.farkD), toplam: kalem(BOYLAR, BOY_AD, 'boy', (x) => x.farkT) }
   })
   const kalemler = (k: { ad: string; n: number }[]) => (k.length ? k.map((x, i) => <span key={x.ad}>{i > 0 && ' · '}{x.ad}: <FarkH n={x.n} /></span>) : <FarkH n={0} />)
-  const tf = h.filter(tup), fD = topla(tf, (x) => x.farkD), fT = topla(tf, (x) => x.farkT)
+  const tf = h.filter(tup), fD = topla(tf, (x) => x.farkD), fT = farkT(tf, TUP_BOY)
 
   const excel = () => {
     const blok = (baslik: string, sutun: readonly string[], ad: Record<string, string>, alan: 'tur' | 'boy', sira: Sira[]) => [
       [baslik, ...sutun.map((c) => ad[c]), 'TÜP TOPLAM'],
-      ...sira.map((r) => { const s = r.l ?? h; return [r.ad, ...sutun.map((c) => r.f(s.filter((x) => x[alan] === c))), r.f(s.filter(tup))] }), [''],
+      ...sira.map((r) => { const s = r.l ?? h; return [r.ad, ...sutun.map((c) => r.f(s.filter((x) => x[alan] === c), [c])), r.f(s.filter(tup), TUP_BOY)] }), [''],
     ]
     const yaz = (k: { ad: string; n: number }[]) => k.map((x) => `${x.ad}: ${farkYaz(x.n)}`).join(', ') || 'Tam'
     void tabloExcel(`tup-hesabi-${gun}`, `Günlük tüp hesabı · ${tarih(gun)} · farkta eksi = eksik`, Array(12).fill(''), [
@@ -172,7 +206,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     <>
       <div className="th-bas"><b>{tarih(gun)}</b><button className="k-btn yesil" onClick={excel}>Excel</button><button className="k-btn beyaz" onClick={() => print()}>Yazdır</button></div>
       <div className="th-kutular">
-        {BOYLAR.filter((b) => b !== 'DAM').map((b) => { const s = h.filter((x) => x.boy === b), n = topla(s, (x) => x.farkT); return <div key={b} className={!s.length ? 'bos' : n < 0 ? 'eksik' : n > 0 ? 'fazla' : 'tam'}><span>{BOY_AD[b]}</span><b>{s.length ? farkYaz(n) : '—'}</b></div> })}
+        {BOYLAR.filter((b) => b !== 'DAM').map((b) => { const s = h.filter((x) => x.boy === b), n = farkT(s, [b]); return <div key={b} className={!s.length && !n ? 'bos' : n < 0 ? 'eksik' : n > 0 ? 'fazla' : 'tam'}><span>{BOY_AD[b]}</span><b>{s.length || n ? farkYaz(n) : '—'}</b></div> })}
         <div className={!tf.length ? 'bos' : fT < 0 ? 'eksik' : fT > 0 ? 'fazla' : 'tam'}><span>TOPLAM FARK</span><b>{tf.length ? farkYaz(fT) : 'Sayım yok'}</b></div>
       </div>
       {notlar.length > 0 && <details className="th-not"><summary>{[eksikSayim.length && `${eksikSayim.length} depo sayım göndermedi`, ilkler.length && `${ilkler.length} depoda ilk sayım`, eskiler.length && `${eskiler.length} depoda eski sayım`].filter(Boolean).join(' · ')}</summary>{notlar.map((x) => <p key={x}>{x}</p>)}</details>}
@@ -180,7 +214,11 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
         {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
         {(sekme === 'dolu' || sekme === 'bos' || sekme === 'fark') && <button className="k-btn beyaz th-arac-dugme" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button>}
       </div>
-      {bolum('ozet', tablo('GENEL KONTROL', BOYLAR, BOY_AD, 'boy', ozetSira))}
+      {bolum('ozet', <>{tablo('GENEL KONTROL', BOYLAR, BOY_AD, 'boy', ozetSira)}
+        {elleYazilir && <div className="th-kaydet">
+          <span>Takas, depozit ve emanet adetlerini elle yazabilirsiniz. Kutudaki soluk rakam programın bulduğudur; yazdığınız onun yerine geçer. Enter alta iner, oklarla gezilir.</span>
+          {kayit && <b className={kayit[0] === 'hata' ? 'th-eksik' : 'th-tam'} role="status">{kayit[1]}</b>}
+          <button className="k-btn yesil" disabled={bekle || yanlis || !Object.keys(yazi).length} onClick={elleKaydet}>✓ {bekle ? 'Kaydediliyor…' : 'Kaydet'}</button></div>}</>)}
       {bolum('dolu', tablo('DOLU HESABI', turler, TUR_AD, 'tur', doluSira))}
       {bolum('bos', tablo('BOŞLAR', BOYLAR, BOY_AD, 'boy', bosSira))}
       {bolum('satis', <>{tablo('SATIŞ ADETLERİ', turler, TUR_AD, 'tur', satisSira)}{digerler.length > 0 && <p className="th-diger"><b>Diğer ürün satışı:</b> {digerler.map(([a, n]) => `${a}: ${n}`).join(' · ')}</p>}</>)}

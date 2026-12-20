@@ -1,0 +1,2 @@
+-- tup_elle (gun, boy, kalem, adet): Günlük Tüp Hesabı'nda elle yazılan takas/depozit/emanet adetleri; null ise programın bulduğu geçerli. tup_elle_kaydet(gun, jsonb) ofis yazar.
+-- Uygulanan SQL Supabase'deki 094_tup_elle migration'ındadır.
