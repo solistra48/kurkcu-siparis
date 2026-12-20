@@ -1,0 +1,3 @@
+-- stok_hareket.tur 'takas' (alınan +, verilen −; aciklama = kiminle), depo_hareket_ekle/depo_fisleri takas'ı tanır,
+-- tup_hareket_ozeti(gun): depozito iadesi ve takas adetleri, takas_hesabi görünümü: kime kaç tüp fazla verdik/aldık.
+-- Uygulanan SQL Supabase'deki 093_takas_ve_tup_satirlari migration'ındadır.

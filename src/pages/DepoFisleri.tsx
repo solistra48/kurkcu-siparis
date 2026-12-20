@@ -4,6 +4,7 @@ import { hataMetni, saat, tarih, tl } from '../lib/format'
 import { hesapla } from '../lib/hesapla'
 import FisStokAra from '../components/FisStokAra'
 import DepoAcilis from './DepoAcilis'
+import DepoIslem, { ISLEMLER, type Islem } from './DepoIslem'
 import './klasik.css'
 
 type Depo = { id: number; ad: string; tur: string }
@@ -13,7 +14,7 @@ type Fis = { grup: string; fis_no: number; gun: string; zaman: string; tur: stri
 type Alan = 'dolu' | 'bos' | 'arizali'
 
 const ALANLAR: [Alan, string][] = [['dolu', 'Dolu'], ['arizali', 'Arızalı']]
-const TUR_AD: Record<string, string> = { transfer: 'Transfer', alim: 'Alım', tedarikci_iade: 'Tedarikçiye iade', emanet_iade: 'Emanet iadesi', duzeltme: 'Düzeltme' }
+const TUR_AD: Record<string, string> = { transfer: 'Transfer', alim: 'Alım', tedarikci_iade: 'Tedarikçiye iade', emanet_iade: 'Emanet gelen', duzeltme: 'Düzeltme', takas: 'Takas' }
 const DURUM_KISA: Record<string, string> = { dolu: 'dolu', bos: 'boş', arizali: 'arızalı' }
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 
@@ -25,6 +26,7 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [liste, setListe] = useState(false)
+  const [islem, setIslem] = useState<Islem>('transfer')
   const [hata, setHata] = useState('')
   useEffect(() => {
     Promise.all([
@@ -51,7 +53,8 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {/* Fiş yazılırken listeye bakılıp dönülürse girilenler kalsın diye gizlenir, kapatılmaz */}
-      <YeniFis gizli={liste || acilis} depolar={depolar} urunler={urunler} />
+      <YeniFis gizli={liste || acilis || islem !== 'transfer'} setIslem={setIslem} depolar={depolar} urunler={urunler} />
+      {!liste && !acilis && islem !== 'transfer' && <DepoIslem key={islem} islem={islem} setIslem={setIslem} depolar={depolar} urunler={urunler} />}
       {acilis && <DepoAcilis depolar={depolar} urunler={urunler} bolumler={BOLUM} />}
       {liste && !acilis && <FisListesi depolar={depolar} yonetici={yonetici} />}
     </main>
@@ -103,7 +106,7 @@ function FisListesi({ depolar, yonetici }: { depolar: Depo[]; yonetici: boolean 
                 <td>{TUR_AD[f.tur] ?? f.tur}</td>
                 <td>{f.cikis ?? (f.tur === 'duzeltme' ? f.giris : '')}</td>
                 <td>{f.giris ?? ''}{f.musteri ? <><br /><small>{f.musteri}</small></> : null}</td>
-                <td style={{ textAlign: 'left' }}>{f.satirlar.map((s, i) => <div key={i}>{s.miktar > 0 && f.tur === 'duzeltme' ? '+' : ''}{s.miktar} {DURUM_KISA[s.durum] ?? s.durum} · {s.urun}</div>)}</td>
+                <td style={{ textAlign: 'left' }}>{f.satirlar.map((s, i) => <div key={i}>{f.tur === 'takas' ? `${s.miktar > 0 ? 'Alınan' : 'Verilen'} ${Math.abs(s.miktar)}` : `${s.miktar > 0 && f.tur === 'duzeltme' ? '+' : ''}${s.miktar}`} {DURUM_KISA[s.durum] ?? s.durum} · {s.urun}</div>)}</td>
                 <td>{f.aciklama}</td>
                 <td>{f.kaydeden}</td>
                 {yonetici && <td><button className="k-btn kirmizi" style={{ padding: '3px 10px' }} onClick={() => iptal(f)}>İptal</button></td>}
@@ -125,7 +128,7 @@ const depodakiler = async (gun: string, depo: number | '') => {
 }
 type Mevcut = Record<number, { dolu: number; arizali: number }>
 
-function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[]; urunler: Urun[] }) {
+function YeniFis({ gizli, setIslem, depolar, urunler }: { gizli: boolean; setIslem: (x: Islem) => void; depolar: Depo[]; urunler: Urun[] }) {
   const [cikis, setCikis] = useState<number | ''>('')
   const [giris, setGiris] = useState<number | ''>('')
   const [gun, setGun] = useState(gunIst())
@@ -214,7 +217,7 @@ function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[];
     <div className="k-fis-govde" hidden={gizli}>
       <div className="k-fis-ust">
         <label>Tarih</label><input type="date" className="k-kutu" value={gun} min={gunIst(6)} max={gunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
-        <label>İşlem</label>{salt('TRANSFER', 'İşlem')}
+        <label>İşlem</label><select className="k-kutu" value="transfer" onChange={(e) => setIslem(e.target.value as Islem)} aria-label="İşlem">{ISLEMLER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <label>Depodan</label>{depoSec(cikis, setCikis, 'Depodan')}
         <label>Kullanıcı</label>{salt(kullanici, 'Kullanıcı')}
         <label>Evrak No</label>{salt('Kaydedince verilir', 'Evrak No')}

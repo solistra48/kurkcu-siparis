@@ -15,7 +15,7 @@ type Hareket = { id: number; grup: string; zaman: string; tur: string; durum: st
 type Alan = 'dolu' | 'bos' | 'arizali'
 
 const ALANLAR: [Alan, string][] = [['dolu', 'Dolu'], ['bos', 'Boş'], ['arizali', 'Arızalı']]
-const TUR_AD: Record<string, string> = { teslim: 'Teslim', transfer: 'Transfer', alim: 'Alım (Milangaz)', tedarikci_iade: 'Tedarikçiye iade', emanet_iade: 'Emanet iadesi', duzeltme: 'Düzeltme' }
+const TUR_AD: Record<string, string> = { teslim: 'Teslim', transfer: 'Transfer', alim: 'Alım (Milangaz)', tedarikci_iade: 'Tedarikçiye iade', emanet_iade: 'Emanet gelen', duzeltme: 'Düzeltme', takas: 'Takas' }
 const DURUM_AD: Record<string, string> = { dolu: 'Dolu', bos: 'Boş', arizali: 'Arızalı' }
 
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
