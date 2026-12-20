@@ -1,0 +1,1 @@
+-- Günlük Kasa'da depo seçilince MAVA biçiminde Stok Raporu: depo_stok_raporu. Veritabanına uygulandı.

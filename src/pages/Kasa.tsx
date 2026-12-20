@@ -7,7 +7,6 @@ import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 import { enterleIlerle } from '../lib/tus'
 import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/avans'
-import { tupSira } from '../lib/tup'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
@@ -116,7 +115,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
             </tr></tfoot>}
           </table>
         </div>
-        {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
+        {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} gun={gun} tetik={bilgi} />}
         {!depo && <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>}
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
 
@@ -129,41 +128,40 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
   )
 }
 
-// Seçilen deponun o günkü stoğu: sayım geldiyse sayılan, gelmediyse programdaki adet
-type StokSatir = { id: number; ad: string; dolu: number; bos: number | null }
-function DepoStok({ depo, ad, gun, tetik }: { depo: number; ad: string; gun: string; tetik: unknown }) {
-  const [v, setV] = useState<{ tup: StokSatir[]; diger: StokSatir[]; sayim: string | null; devir: boolean } | null>(null)
+// Depo seçilince MAVA'daki Stok Raporu: devirden kalana dolu stok
+type StokSatir = { urun_id: number; urun: string; devir: number; giren: number; transfer_giren: number; transfer_cikan: number; zayi: number; satilan: number; kalan: number }
+const STOK_KOLON: [string, (x: StokSatir) => string | number][] = [
+  ['STOK ADI', (x) => x.urun], ['DEVİR', (x) => x.devir], ['GİREN MİKTAR', (x) => x.giren], ['TRANSFER GİREN MİKTAR', (x) => x.transfer_giren], ['TOPLAM GİREN MİKTAR', (x) => x.giren + x.transfer_giren],
+  ['TRANSFER ÇIKAN MİKTAR', (x) => x.transfer_cikan], ['ZAYİ ÇIKAN MİKTAR', (x) => x.zayi], ['SATILAN MİKTAR', (x) => x.satilan], ['TOPLAM ÇIKAN MİKTAR', (x) => x.transfer_cikan + x.zayi + x.satilan], ['KALAN DEVİR', (x) => x.kalan],
+]
+function DepoStok({ depo, gun, tetik }: { depo: number; gun: string; tetik: unknown }) {
+  const [v, setV] = useState<StokSatir[] | null>(null)
   const [hata, setHata] = useState('')
+  const [suz, setSuz] = useState<Record<number, string>>({})
+  const [sirala, setSirala] = useState<{ k: number; ters: boolean } | null>(null) // başlangıçta ürün sırası
   useEffect(() => {
     let iptal = false
-    void (async () => {
-      const [d, o, u, g] = await Promise.all([
-        sb.rpc('depo_durum', { p_gun: gun, p_depo: depo }), sb.rpc('diger_stok', { p_gun: gun, p_depo: depo }),
-        sb.from('urun').select('id, ad, sira'), sb.from('depo_sayim_gonderim').select('zaman').eq('gun', gun).eq('depo_id', depo).maybeSingle(),
-      ])
+    sb.rpc('depo_stok_raporu', { p_gun: gun, p_depo: depo }).then(({ data, error }) => {
       if (iptal) return
-      const e = d.error ?? o.error ?? u.error ?? g.error
-      if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
-      const urun = new Map((u.data ?? []).map((x) => [x.id as number, x as { id: number; ad: string; sira: number }]))
-      const durum = (d.data ?? []) as { urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; sayilan_dolu: number | null; sayilan_bos: number | null }[]
-      setHata('')
-      setV({
-        tup: durum.map((x) => ({ id: x.urun_id, ad: urun.get(x.urun_id)?.ad ?? '', dolu: x.sayilan_dolu ?? x.beklenen_dolu, bos: x.sayilan_bos ?? x.beklenen_bos })).filter((x) => x.dolu || x.bos).sort((a, b) => tupSira(a.ad) - tupSira(b.ad)),
-        diger: ((o.data ?? []) as { urun_id: number; adet: number }[]).map((x) => ({ id: x.urun_id, ad: urun.get(x.urun_id)?.ad ?? '', dolu: x.adet, bos: null })).filter((x) => x.dolu).sort((a, b) => (urun.get(a.id)?.sira ?? 0) - (urun.get(b.id)?.sira ?? 0)),
-        sayim: g.data?.zaman ?? null, devir: durum.some((x) => x.devir_gun || x.sayilan_dolu != null),
-      })
-    })()
+      if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setHata(''); setV(data as StokSatir[]) }
+    })
     return () => { iptal = true }
   }, [depo, gun, tetik])
-  const adet = (n: number) => <span style={n < 0 ? { color: '#B91C1C' } : undefined}>{n.toLocaleString('tr-TR')}</span>
+  const kucuk = (x: string) => x.toLocaleLowerCase('tr-TR')
+  const l = (v ?? []).filter((x) => STOK_KOLON.every(([, f], i) => !suz[i]?.trim() || (i ? String(f(x)) === suz[i].trim() : kucuk(String(f(x))).includes(kucuk(suz[i].trim())))))
+  if (sirala) l.sort((a, b) => { const f = STOK_KOLON[sirala.k][1], x = f(a), y = f(b); return (typeof x === 'number' ? x - (y as number) : x.localeCompare(y as string, 'tr')) * (sirala.ters ? -1 : 1) })
   return (
-    <section className="ds-stoklar">
-      <h3>{ad} STOKLARI <small>{!v ? '' : v.sayim ? `depo sayımına göre · ${saat(v.sayim)}` : !v.devir ? 'bu deponun açılış fişi yok, adetler eksik olabilir' : 'programdaki adetler · sayım henüz gelmedi'}</small></h3>
-      {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : !v ? <p>Yükleniyor…</p> : <div>
-        <table className="k-tablo sol"><thead><tr><th>TÜP VE DAMACANA</th><th>DOLU</th><th>BOŞ</th></tr></thead>
-          <tbody>{v.tup.map((x) => <tr key={x.id}><td>{x.ad}</td><td><b>{adet(x.dolu)}</b></td><td>{adet(x.bos!)}</td></tr>)}{!v.tup.length && <tr><td colSpan={3}>Tüp ya da damacana yok</td></tr>}</tbody></table>
-        {v.diger.length > 0 && <table className="k-tablo sol"><thead><tr><th>DİĞER ÜRÜNLER</th><th>ADET</th></tr></thead>
-          <tbody>{v.diger.map((x) => <tr key={x.id}><td>{x.ad}</td><td><b>{adet(x.dolu)}</b></td></tr>)}</tbody></table>}
+    <section>
+      <h3 className="stok-baslik">STOK RAPORU</h3>
+      {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : <div style={{ overflowX: 'auto', background: '#fff' }}>
+        <table className="k-tablo kasa stok-rapor">
+          <thead><tr>{STOK_KOLON.map(([ad], i) => <th key={ad} aria-sort={sirala?.k === i ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: i, ters: s?.k === i ? !s.ters : i > 0 }))}>{ad}{sirala?.k === i ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}</tr>
+            <tr className="suz">{STOK_KOLON.map(([ad], i) => <th key={ad}><input placeholder="Ara" aria-label={`${ad} ara`} value={suz[i] ?? ''} onChange={(e) => setSuz((x) => ({ ...x, [i]: e.target.value }))} /></th>)}</tr></thead>
+          <tbody>
+            {l.map((x) => <tr key={x.urun_id}>{STOK_KOLON.map(([ad, f], i) => { const n = f(x); return <td key={ad} style={typeof n === 'number' && n < 0 ? { color: '#B91C1C' } : undefined}>{i === 9 ? <b>{n.toLocaleString('tr-TR')}</b> : n.toLocaleString('tr-TR')}</td> })}</tr>)}
+            {!l.length && <tr><td colSpan={10} style={{ textAlign: 'center' }}>{!v ? 'Yükleniyor…' : v.length ? 'Aramaya uyan stok yok' : 'Bu depoda stok kaydı yok'}</td></tr>}
+          </tbody>
+        </table>
       </div>}
     </section>
   )

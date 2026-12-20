@@ -321,6 +321,7 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 .k-tablo.kasa.hesapli tbody td:first-child, .k-tablo.kasa.hesapli tbody td:last-child { background: #fff; }
 .k-tablo.kasa td.hk-teslim small { color: #64748B; } .hk-kalan { color: #B91C1C; font-weight: 700; font-size: 12px; } .hk-sil { background: none; border: 0; color: #B91C1C; font-size: 12px; padding: 0 0 0 6px; cursor: pointer; }
 .k-tablo.kasa td.hk-depo, .k-tablo.kasa td.hk-dugme { text-align: center; } .k-tablo.kasa td.hk-depo .db-git { white-space: nowrap; line-height: 1.25; } .hk-dugme .k-btn { padding: 3px 10px; height: auto; }
-/* Günlük Kasa: depo seçilince stokları */
-.ds-stoklar h3 { color: #2C3E50; font-size: 16px; margin: 0 0 8px; } .ds-stoklar h3 small { font-weight: 400; font-size: 13px; color: #334155; margin-left: 8px; }
-.ds-stoklar > div { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; } .ds-stoklar table { width: auto; min-width: min(440px, 100%); background: #fff; } .ds-stoklar td:not(:first-child), .ds-stoklar th:not(:first-child) { text-align: right; width: 80px; }
+/* Günlük Kasa: depo seçilince MAVA'daki Stok Raporu */
+.stok-baslik { text-align: center; color: #2C3E50; font-size: 20px; font-weight: 500; margin: 4px 0 10px; }
+.stok-rapor { width: 100%; } .stok-rapor th button { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; } .stok-rapor th:first-child { min-width: 230px; }
+.k-tablo.stok-rapor tr.suz th { background: #fff; padding: 2px 4px; border: 1px solid #E0E4E8; } .stok-rapor tr.suz input { width: 100%; box-sizing: border-box; border: 0; background: none; font-size: 12.5px; padding: 4px 2px; color: #1F3350; }
