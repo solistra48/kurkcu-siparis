@@ -27,19 +27,18 @@ const MERKEZ = 'Merkez / ofis'
 
 const KOLONLAR: Kolon[] = [
   { k: 'tarih', ad: 'TARİH', deger: (x) => `${tarih(x.zaman)} ${saat(x.zaman)}`, sira: (x) => +new Date(x.zaman) },
-  { k: 'musno', ad: 'MÜŞ. NO', deger: (x) => x.musteri?.mava_kodu ?? '' },
   { k: 'musteri', ad: 'MÜŞTERİ ADI', deger: (x) => (x.musteri ? adSoyad(x.musteri) : '') },
   { k: 'yapan', ad: 'TAHSİLAT YAPAN', deger: (x) => buyuk(x.plasiyer?.ad ?? MERKEZ) },
   { k: 'tip', ad: 'ÖDEME ŞEKLİ', deger: (x) => YONTEM[x.yontem] ?? x.yontem },
   { k: 'banka', ad: 'BANKA / VADE', deger: (x) => x.pos?.ad ?? (x.vade ? tarih(x.vade) : '') },
   { k: 'tutar', ad: 'TUTAR', sag: true, deger: (x) => tl(x.tutar), sira: (x) => Number(x.tutar) },
-  { k: 'tur', ad: 'TÜR', deger: (x) => (x.siparis_id ? `Teslimde · fiş ${x.siparis?.fis_no ?? ''}` : 'Cariden') },
-  { k: 'aciklama', ad: 'AÇIKLAMA', deger: (x) => x.aciklama ?? '' },
+  { k: 'tur', ad: 'TÜR', deger: (x) => (x.siparis_id ? 'Teslimde' : 'Cariden') },
+  { k: 'aciklama', ad: 'AÇIKLAMA', deger: (x) => (x.aciklama ?? '').replace(/\s*·?\s*fiş \d+/i, '') },
   { k: 'durum', ad: 'DURUM', deger: (x) => DURUM[x.durum] ?? x.durum },
 ]
 
 // Bu sütunlar yazarak değil listeden seçilerek süzülür (birebir eşleşir)
-const LISTEDEN = ['yapan', 'tip', 'banka']
+const LISTEDEN = ['tip', 'banka']
 
 export default function TahsilatYonetimi() {
   const [bas, setBas] = useState(bugun())
@@ -90,7 +89,8 @@ export default function TahsilatYonetimi() {
   // Verilen sütunların süzgeci atlanabilir: özet penceresi ödeme şekli ve plasiyer toplamlarını öyle bulur
   const suzulen = useCallback((atla: string[] = []) => {
     const ara = kucuk(q.trim())
-    return (liste ?? []).filter((x) => KOLONLAR.every((c) => atla.includes(c.k) || !suz[c.k]?.trim() || (LISTEDEN.includes(c.k) ? c.deger(x) === suz[c.k] || (c.k === 'tip' && x.yontem === 'avans' && suz.tip === YONTEM.kart) : kucuk(c.deger(x)).includes(kucuk(suz[c.k].trim())))) && (!ara || KOLONLAR.some((c) => kucuk(c.deger(x)).includes(ara))))
+    return (liste ?? []).filter((x) => KOLONLAR.every((c) => atla.includes(c.k) || !suz[c.k]?.trim() || (LISTEDEN.includes(c.k) ? c.deger(x) === suz[c.k] || (c.k === 'tip' && x.yontem === 'avans' && suz.tip === YONTEM.kart) : kucuk(c.deger(x)).includes(kucuk(suz[c.k].trim())))) && (!ara || KOLONLAR.some((c) => kucuk(c.deger(x)).includes(ara)) || [x.siparis?.fis_no, x.musteri?.mava_kodu].some((n) => kucuk(String(n ?? '')).includes(ara))) // fiş ve müşteri no listede yok ama aranınca bulunur
+   )
   }, [liste, q, suz])
   const gorunen = useMemo(() => {
     const l = suzulen()
