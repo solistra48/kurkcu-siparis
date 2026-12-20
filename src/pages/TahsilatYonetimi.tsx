@@ -10,7 +10,7 @@ type Kisi = { ad: string | null; soyad: string | null; unvan: string | null }
 type T = {
   id: number; zaman: string; tutar: number; yontem: string; durum: string; aciklama: string | null; makbuz_no: string | null; vade: string | null
   musteri_id: number | null; plasiyer_id: number | null; pos_id: number | null; siparis_id: number | null
-  musteri: (Kisi & { mava_kodu: string | null }) | null; plasiyer: { ad: string } | null; pos: { ad: string } | null; siparis: { fis_no: number } | null
+  musteri: (Kisi & { mava_kodu: string | null }) | null; plasiyer: { ad: string } | null; pos: { ad: string } | null; siparis: { fis_no: number; durum: string } | null
 }
 type Ad = { id: number; ad: string }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: T) => string; sira?: (x: T) => number }
@@ -20,7 +20,7 @@ const DURUM: Record<string, string> = { islemde: 'İşlemde', onaylandi: 'Onayla
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunu = (z: string) => new Date(new Date(z).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
-const SECIM = 'id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, plasiyer_id, pos_id, siparis_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu), plasiyer:plasiyer_id(ad), pos:pos_id(ad), siparis:siparis_id(fis_no)'
+const SECIM = 'id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, plasiyer_id, pos_id, siparis_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu), plasiyer:plasiyer_id(ad), pos:pos_id(ad), siparis:siparis_id(fis_no, durum)'
 const SAYFA = 1000
 const MERKEZ = 'Merkez / ofis'
 
@@ -111,12 +111,25 @@ export default function TahsilatYonetimi() {
     if (!l.length) return
     const tek = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} · ${tl(l[0].tutar)} tahsilatı` : `Seçili ${l.length} tahsilat`
     const gecmis = l.some((x) => gunu(x.zaman) < bugun())
-    if (d === 'silindi' && !confirm(`${tek} silinsin mi?\n\nMüşterinin borcu bu tutar kadar artar.${gecmis ? ' Geçmiş günün kasası da değişir.' : ''}`)) return
+    // Teslimde alınan ödeme tek başına silinmez: sipariş de bekleyenlere döner, yoksa mal teslim görünüp parası eksik kalır
+    const teslimli = d === 'silindi' ? l.filter((x) => x.siparis?.durum === 'teslim') : [], oteki = l.filter((x) => !teslimli.includes(x))
+    const fisler = new Map(teslimli.map((x) => [x.siparis_id!, x.siparis!.fis_no]))
+    const son = gecmis ? ' Geçmiş günün kasası da değişir.' : ''
+    const soru = fisler.size
+      ? `${tek} silinsin mi?\n\nBu ödeme teslimde alınmış (fiş ${[...fisler.values()].join(', ')}). Silinirse siparişin teslimi de geri alınır: sipariş yeniden bekleyenlere döner, ürünler depoya geri yazılır.${son}`
+      : l.every((x) => x.siparis_id) ? `${tek} silinsin mi?\n\nSiparişi teslim edilmiş değil, bu para kasadan düşer.${son}` : `${tek} silinsin mi?\n\nMüşterinin borcu bu tutar kadar artar.${son}`
+    if (d === 'silindi' && !confirm(soru)) return
     setBekle(true); setMesaj('')
-    const { data, error } = await sb.rpc('tahsilat_durum', { p_idler: l.map((x) => x.id), p_durum: d })
+    let adet = 0, error = null
+    for (const id of fisler.keys()) {
+      if (error) break
+      error = (await sb.rpc('siparis_teslim_geri_al', { p_siparis: id })).error
+      if (!error) adet += teslimli.filter((x) => x.siparis_id === id).length
+    }
+    if (!error && oteki.length) { const s = await sb.rpc('tahsilat_durum', { p_idler: oteki.map((x) => x.id), p_durum: d }); error = s.error; adet += Number(s.data ?? 0) }
     setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    setHata(''); setMesaj(`${data} tahsilat: ${DURUM[d]}`); setSecili(new Set()); yenile()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); yenile(); return }
+    setHata(''); setMesaj(`${adet} tahsilat: ${DURUM[d]}${fisler.size ? ` · fiş ${[...fisler.values()].join(', ')} yeniden bekleyenlerde` : ''}`); setSecili(new Set()); yenile()
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen

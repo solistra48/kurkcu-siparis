@@ -153,7 +153,7 @@ export default function Pano() {
                 <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? sureYaz(dk) : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi geri al</button>{' '}
-                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
+                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?\n\nÜrünler depoya döner, teslimde alınan ödeme de silinir.`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
                 </td></tr>
             })}</tbody>
           </table>

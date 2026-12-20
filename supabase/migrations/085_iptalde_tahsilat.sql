@@ -1,0 +1,2 @@
+-- Teslim edilmiş sipariş iptal edilince/geri alınınca teslimde alınan ödeme 'silindi' olur; ödeme onaylanmışsa işlem durur (siparis_teslim_bozuldu).
+-- tahsilat_durum: yalnız siparişi hâlâ 'teslim' olan ödemenin doğrudan silinmesini engeller. Uygulanan SQL Supabase'deki 085_iptalde_tahsilat migration'ındadır.
