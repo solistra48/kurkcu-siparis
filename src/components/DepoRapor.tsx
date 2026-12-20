@@ -149,7 +149,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     const n = hesapla(v.replace(/[\s+-]+$/, ''))
     if (n != null) sakla({ [k]: { ...t[k], [id]: String(n) } })
   }
-  // Ofiste dolu ve boş yan yana; Enter sıradaki kutuya geçer
+  // Dolu ve boş her yerde yan yana; Enter sıradaki kutuya geçer
   const sonraki = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return
     const l = [...(e.currentTarget.form?.querySelectorAll<HTMLInputElement>('.ds-ikili input') ?? [])], n = l[l.indexOf(e.currentTarget) + 1]
@@ -172,23 +172,6 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     return <table className="ds-ikili"><thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead><tbody>{l.map((u) => <tr key={u.id}><td>{u.ad}</td>{hucre(u, 'dolu')}{hucre(u, 'bos')}</tr>)}</tbody></table>
   }
 
-  const liste = (k: Tur) => {
-    const l = gorunen(k)
-    if (!l.length) return <p>Seçili ürün yok. Ürünler düğmesinden ekleyebilirsin.</p>
-    return l.map((u) => {
-      const v = deger(k, u.id), n = gecerli(v), b = beklenen?.find((x) => x.urun_id === u.id), bek = b?.[`beklenen_${k}`]
-      const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
-      return (
-        <div key={u.id} className="ds-satir">
-          <label htmlFor={`ds-${k}-${u.id}`}>{u.ad}{bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</label>
-          <input id={`ds-${k}-${u.id}`} type="text" inputMode="numeric" placeholder="Adet" autoComplete="off" value={v}
-            className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined}
-            onKeyDown={(e) => { if (e.key === 'Enter') toplaYaz(k, u.id, e.currentTarget.value) }} onFocus={(e) => e.target.select()} onBlur={(e) => toplaYaz(k, u.id, e.target.value)} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
-        </div>
-      )
-    })
-  }
-
   return (
     <div className="ds">
       {telefon && <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>DEPO</h2><p>Gün sonu depo sayımı</p></div></div>}
@@ -201,10 +184,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       </div>
       {kilitli && gitti && !bekleyen.length ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p><p>Gönderilen sayım değiştirilemez. Yanlış varsa merkezi arayın, merkez düzeltir.</p></div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
-        {!telefon ? <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div> : <>
-        <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>Saydığın miktarı yaz. Ürün yoksa 0 gir.</p>{liste('dolu')}</div>
-        <div className="ds-kart bos"><h2>BOŞLAR</h2><p>Boş tüp ve damacana adetleri.</p>{liste('bos')}</div>
-        </>}
+        <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div>
         <div className="ds-gonder">
           <button disabled={bekle}>Depo raporunu gönder</button>
           {bekleyen.length > 0 && <>
