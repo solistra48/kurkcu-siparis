@@ -42,6 +42,7 @@ export default function DepoAcilis({ depolar, urunler }: { depolar: Depo[]; urun
     for (const s of k?.satirlar ?? []) { if (s.dolu) a[`${s.urun_id}-dolu`] = String(s.dolu); if (s.bos) a[`${s.urun_id}-bos`] = String(s.bos) }
     setDepo(id); setAdet(a); setAciklama(k?.aciklama ?? ''); if (k) setGun(k.gun); setDegisti(false); setMesaj(null)
   }
+  const girildi = (id: number) => !!kayit?.some((k) => k.depo_id === id)
   const sayi = (k: string) => (adet[k]?.trim() ? hesapla(adet[k]) : 0)
   const kotu = (k: string) => { const n = sayi(k); return n == null || n < 0 }
   const topla = (us: Urun[], a: string) => us.reduce((t, u) => t + (sayi(`${u.id}-${a}`) ?? 0), 0)
@@ -54,7 +55,7 @@ export default function DepoAcilis({ depolar, urunler }: { depolar: Depo[]; urun
     const { error } = await sb.rpc('depo_acilis_kaydet', { p: { depo_id: depo, gun, aciklama: aciklama.trim(), satirlar } })
     setBekle(false)
     if (error) { hataKaydet(error); setMesaj(['hata', hataMetni(error)]); return }
-    setDegisti(false); setMesaj(['tamam', `✓ ${ad} açılış fişi kaydedildi. Sıradaki depoyu seçebilirsiniz.`]); void yukle()
+    setDegisti(false); setMesaj(['tamam', `✓ ${ad} açılış fişi kaydedildi. Sıradaki depoyu listeden seçebilirsiniz.`]); void yukle()
   }
   const kutu = (u: Urun, a: 'dolu' | 'bos') => {
     const k = `${u.id}-${a}`
@@ -68,17 +69,22 @@ export default function DepoAcilis({ depolar, urunler }: { depolar: Depo[]; urun
   let grup = ''
   return (
     <div className="k-fis-govde k-acilis">
-      <div className="k-acilis-depolar" role="group" aria-label="Depo">
-        {depolar.map((d) => { const v = kayit?.some((k) => k.depo_id === d.id); return <button key={d.id} type="button" className={`${v ? 'var' : ''}${d.id === depo ? ' acik' : ''}`} aria-pressed={d.id === depo} disabled={!kayit} onClick={() => ac(d.id)}>{v && '✓ '}{d.ad}</button> })}
-      </div>
       {mesaj && <div className={`k-mesaj ${mesaj[0]}`} role="status">{mesaj[1]}</div>}
-      {!depo ? <p className="k-acilis-not">Açılışını gireceğiniz depoyu seçin. Yeşil olanların açılış fişi girilmiş.</p> : <>
-        <div className="k-acilis-ust">
-          <b>{ad}</b>
+      <div className="k-acilis-ust">
+        <label>Depo <select className="k-kutu" value={depo} disabled={!kayit} onChange={(e) => { const id = Number(e.target.value); if (id) ac(id) }}>
+          <option value="">Depo seçin</option>
+          {([['ana', 'Ana depo'], ['plasiyer', 'Plasiyer depoları'], ['arac', 'Araçlar']] as const).map(([t, baslik]) => (
+            <optgroup key={t} label={baslik}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{girildi(d.id) ? '✓ ' : ''}{d.ad}</option>)}</optgroup>
+          ))}
+        </select></label>
+        {depo ? <>
           <label>Açılış tarihi <input type="date" className="k-kutu" value={gun} min={gunIst(31)} max={gunIst()} onChange={(e) => { if (e.target.value) { setGun(e.target.value); setDegisti(true) } }} /></label>
           <label className="genis">Açıklama <input className="k-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); setDegisti(true) }} /></label>
           <span>Bu günün <b>sabahı</b>, satış başlamadan önce depoda olanları yazın.</span>
-        </div>
+        </> : <span>✓ işaretli depoların açılışı girilmiş.</span>}
+        {kayit && <span className="sag">{depolar.filter((d) => girildi(d.id)).length} / {depolar.length} depo girildi</span>}
+      </div>
+      {depo && <>
         <div className="k-liste k-acilis-listeler">
           <table className="k-tablo k-fis-tablo">
             <thead><tr><th className="sol">TÜP VE DAMACANA</th><th>Dolu</th><th>Boş</th></tr></thead>
