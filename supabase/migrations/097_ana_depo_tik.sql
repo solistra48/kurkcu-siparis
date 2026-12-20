@@ -1,0 +1,1 @@
+-- Ana depo ve araçları sayılmaz: depo_tik, stok_tik_kalkar, depo_sayim_gonderim.tikli; depo_kontrol/tup_dolum/tup_hareket_ozeti ana depoda devri dünkü mevcuttan alır. Veritabanına uygulandı.

@@ -59,3 +59,4 @@
 .th-elle.k-kutu { width: 74px; height: 26px; padding: 2px 8px; text-align: right; } .th-elle.yazili { background: #FFFBE6; border-color: #E0B94A; font-weight: 700; } .th-tablo td:has(.th-elle) { padding-top: 3px; padding-bottom: 3px; }
 .th-kaydet { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #D5DDE5; border-top: 0; font-size: 13px; color: #475569; } .th-kaydet > span { margin-right: auto; }
 @media print { .th-kaydet { display: none; } .th-elle.k-kutu { border: 0; background: none; } }
+.dp-ipucu { font-weight: 400; color: #475569; font-size: 13.5px; }

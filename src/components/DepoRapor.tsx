@@ -40,6 +40,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const [gecmisAcik, setGecmisAcik] = useState(false)
   const [, tazele] = useState(0)
   const soru = useRef<HTMLDialogElement>(null), urunPen = useRef<HTMLDialogElement>(null), gecmisPen = useRef<HTMLDialogElement>(null)
+  const bekRef = useRef(beklenen); bekRef.current = beklenen
   const gecerli = (v: string) => (ana && !v.trim() ? 0 : gecerliSayi(v))
   const taslakAd = telefon ? `depoTaslak:${uid}:${depo.id}` : sayimTaslagi(depo.id, secilenGun)
   const [gitti, setGitti] = useState(false)
@@ -79,7 +80,8 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           not: gon.islem_notu ?? '', zaman: +new Date(gon.zaman),
         }
       }
-      setTaslakta(taslaktan); setUid(id); setUrunler(l); setT(tas ?? { dolu: {}, bos: {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
+      setTaslakta(taslaktan); setUid(id); setUrunler(l); setT(tas ?? { // ana depo düzeltmesi programdaki mevcutla dolu açılır, yalnız yanlış olan değiştirilir
+        dolu: ana ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_dolu))])) : {}, bos: ana ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_bos))])) : {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
       if (g.error) setSon(`Gönderim durumu alınamadı. ${hataMetni(g.error)}`); else sonDurum(gon)
     })()
     return () => { iptal = true }

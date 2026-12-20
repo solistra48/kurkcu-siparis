@@ -74,7 +74,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       elle: Object.fromEntries((e2.data ?? []).map((x) => [`${x.boy}|${x.kalem}`, x.adet as number])),
       l: ham.filter((x) => x.tup).map((x) => cevir(x, ozet.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id), dolumlar.find((y) => y.depo_id === x.depo_id && y.urun_id === x.urun_id))), diger: ham.filter((x) => !x.tup && x.satis),
       depolar: [...depolar].sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id), gonderen: new Set((g.data ?? []).map((x) => x.depo_id as number)),
-      beklenen: new Set([...depolar.filter((x) => x.ana_depo).map((x) => x.id), ...(p.data ?? []).flatMap((x) => (x.depo_id ? [x.depo_id as number] : []))]),
+      beklenen: new Set((p.data ?? []).flatMap((x) => (x.depo_id && !depolar.some((y) => y.id === x.depo_id && y.ana_depo) ? [x.depo_id as number] : []))),
     })
   }, [gun])
   useEffect(() => { setVeri(null); setKayit(null); void yukle() }, [yukle])
@@ -102,11 +102,16 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     const var_ = depolar.filter((d) => s.some((x) => x.depo_id === d.id)), a = anaHep ? ana : var_.filter((d) => d.ana_depo)
     return [...(a.length ? [{ ad: 'ANA DEPO TOPLAMI', ids: a.map((d) => d.id) }, ...(anaAcik ? a.map((d) => ({ ad: d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad, ids: [d.id], alt: true })) : [])] : []), ...var_.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, ids: [d.id] }))]
   }
-  const sayim = (b: Birim) => { const n = b.ids.filter((i) => gonderen.has(i)).length; return b.ids.length > 1 ? (n < ana.length ? `${n} / ${ana.length} sayıldı` : undefined) : n ? undefined : 'sayım yok' }
+  // Ana depo ve araçları sayım beklemez, mevcutları fişlerle yürür; yalnız açılışı girilmemiş olan yazılır
+  const acilissiz = (id: number) => !gonderen.has(id) && !l.some((x) => x.depo_id === id && x.devir_gun)
+  const sayim = (b: Birim) => {
+    const a = b.ids.filter((i) => ana.some((d) => d.id === i)), n = a.filter(acilissiz).length
+    return a.length ? (!n ? undefined : b.ids.length > 1 ? `${n} tanesinin açılış fişi yok` : 'açılış fişi yok') : gonderen.has(b.ids[0]) ? undefined : 'sayım yok'
+  }
   const eksikSayim = depolar.filter((d) => veri.beklenen.has(d.id) && !gonderen.has(d.id))
-  const ilkler = depolar.filter((d) => gonderen.has(d.id) && l.some((x) => x.depo_id === d.id && x.hesapta) && !l.some((x) => x.depo_id === d.id && x.devir_gun))
+  const ilkler = depolar.filter((d) => !d.ana_depo && gonderen.has(d.id) && l.some((x) => x.depo_id === d.id && x.hesapta) && !l.some((x) => x.depo_id === d.id && x.devir_gun))
   const dun = new Date(+new Date(gun) - 864e5).toISOString().slice(0, 10)
-  const eskiler = depolar.flatMap((d) => { const g = l.filter((x) => x.depo_id === d.id && x.devir_gun).map((x) => x.devir_gun!).sort().pop(); return g && g !== dun ? [`${d.ad} (${tarih(g)})`] : [] })
+  const eskiler = depolar.filter((d) => !d.ana_depo).flatMap((d) => { const g = l.filter((x) => x.depo_id === d.id && x.devir_gun).map((x) => x.devir_gun!).sort().pop(); return g && g !== dun ? [`${d.ad} (${tarih(g)})`] : [] })
 
   const doluSira: Sira[] = [
     { ad: 'Devir dolu', f: (s) => topla(s, (x) => x.devirD) },
@@ -126,7 +131,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   ]
   const kalanHareket = (x: Satir) => x.netD - x.arizali + x.netB - x.taD + x.tvD - x.taB + x.tvB - x.dolum + x.bosGiden
   // Açılışı girilmemiş depoya yapılan dolum hesaba giremez, kullanıcı nedenini görsün
-  const girmeyen = depolar.map((d) => ({ ad: d.ad, n: topla(l.filter((x) => x.depo_id === d.id && !x.hesapta), (x) => x.dolum) })).filter((x) => x.n)
+  const girmeyen = depolar.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, n: topla(l.filter((x) => x.depo_id === d.id && !x.hesapta), (x) => x.dolum) })).filter((x) => x.n)
   const bosSira: Sira[] = [
     ...depoda(h.filter((x) => x.bos), true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'TOPLAM BOŞ', f: (s) => topla(s, (x) => x.bos), tip: 'vurgu' },

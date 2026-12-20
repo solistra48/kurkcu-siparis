@@ -43,7 +43,7 @@ export default function GunSeridi({ gun, tetik, depolara, hesaplara, siparislere
       { ad: 'Siparişler', git: siparislere,
         kalemler: bekleyen.map((x) => ({ ad: [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || `Fiş ${x.fis_no}`, durum: 'bekliyor', yazi: x.plasiyer?.ad ?? 'plasiyer seçilmemiş' })) },
       { ad: 'Plasiyer depoları', git: depolara, kalemler: depolar.filter((x) => !x.ana_depo && x.id !== MERKEZ_DEPO && kullanilan.has(x.id)).map(sayim) },
-      { ad: 'Ana depo', git: depolara, kalemler: depolar.filter((x) => x.ana_depo).map(sayim) },
+      { ad: 'Ana depo', git: depolara, kalemler: depolar.filter((x) => x.ana_depo).map((x) => { const y = sayim(x); return y.durum === 'bekliyor' ? { ad: y.ad, durum: 'tamam' } : y }) },
       { ad: 'Plasiyer hesapları', git: hesaplara, kalemler: hesaplar },
     ])
   }, [gun]) // eslint-disable-line react-hooks/exhaustive-deps

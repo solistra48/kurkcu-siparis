@@ -35,8 +35,8 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
 
   if (!v) return <p className="soluk">{hata || 'Yükleniyor…'}</p>
   const gon = (id: number) => v.g.find((x) => x.depo_id === id)
-  // Ana depodaki araçlar Günlük Kasa → Ana Depo Kontrol'de
-  const liste = depolar.filter((d) => !d.ana_depo || d.tur === 'ana').filter((d) => d.tur === 'ana' || v.kisi.some((k) => k.depo_id === d.id) || gon(d.id)).sort((a, b) => Number(b.tur === 'ana') - Number(a.tur === 'ana') || a.id - b.id)
+  // Ana depo ve araçları Depolar sayfasında tiklenir, burada sayım beklenmez
+  const liste = depolar.filter((d) => !d.ana_depo).filter((d) => v.kisi.some((k) => k.depo_id === d.id) || gon(d.id)).sort((a, b) => a.id - b.id)
   return (
     <div className="ds dy">
       <div className="dy-ozet"><b>{liste.filter((d) => gon(d.id)).length} / {liste.length} depo gönderildi · {tarih(gun)}</b><button type="button" className="sessiz" disabled={bekle} onClick={() => void yukle()}>↻ Yenile</button></div>
