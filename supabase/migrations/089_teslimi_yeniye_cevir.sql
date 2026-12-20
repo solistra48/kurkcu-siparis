@@ -1,0 +1,3 @@
+-- siparis_duzenle p.durum='yeni': teslim edilmiş siparişin teslimi geri alınır (ödeme silinir, stok döner), aynı kayıtta ürün/plasiyer de değişebilir.
+-- siparis_bildirim tetikleyicisi durum teslim → yeni olunca da çalışır ('geri' bilgisiyle); plasiyer de değişiyorsa yalnız yenisine bildirim gider (app.bildirimsiz).
+-- Uygulanan SQL Supabase'deki 089_teslimi_yeniye_cevir ve 090_geri_bildirim_metni migration'larındadır.

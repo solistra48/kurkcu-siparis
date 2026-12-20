@@ -30,7 +30,7 @@
 .k-tablo.sol td:first-child, .k-tablo.sol th:first-child { text-align: left; }
 .k-tablo tr.tikla { cursor: pointer; }
 .k-tablo tr.tikla:hover td { background: #EAF2FB; }
-.k-tablo tr.secili td { background: #D6E7FA; }
+.k-tablo tr.secili.secili.secili td { background: #BFDBF7; }
 .k-rozet { margin-left: 8px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 9px; }
 .k-rozet.ozel { background: #FFF1E6; color: #9A3412; }
 .k-rozet.grup { background: #E8EEFC; color: #1E3A8A; }
@@ -72,10 +72,10 @@
 .k-liste th button { background: none; border: none; color: inherit; font: inherit; padding: 0; cursor: pointer; white-space: nowrap; }
 .k-tablo .k-suz th { background: #E2E5E8; padding: 4px; }
 .k-suz .k-kutu { height: 26px; padding: 2px 6px; font-size: 12px; min-width: 64px; }
-.k-isaret { width: 34px; }
-.k-tablo tr.d-teslim td { background: #EDF8F1; }
+.k-isaret { width: 34px; white-space: nowrap; } .k-ac { border: 0; background: none; color: #2C5F8A; font-size: 15px; line-height: 1; padding: 2px 4px 2px 8px; cursor: pointer; }
+.k-tablo tr.cift td { background: #E6EDF5; }
+.k-tablo tr.d-teslim td { background: #EDF8F1; } .k-tablo tr.cift.d-teslim td { background: #D3ECDC; }
 .k-tablo tr.d-iptal td { color: #8A929C; text-decoration: line-through; }
-.k-tablo tr.secili td { background: #D6E7FA; }
 .k-detay > td { background: #F8F9FB; text-align: left !important; }
 .k-yonetim > .k-toplam { margin: 0 20px 14px; justify-content: space-between; gap: 20px; }
 @media print {
@@ -238,7 +238,7 @@
 
 /* Sipariş düzenleme penceresi */
 .pencere.k-duzenle { width: min(760px, 96vw); max-width: none; max-height: 94vh; overflow: auto; }
-.k-duzenle-ust { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.k-duzenle-ust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .k-duzenle-liste.k-sonuclar { top: 100%; max-height: 240px; } .k-duzenle-liste button i { color: #2C3E50; font-size: 13px; }
 .k-duzenle-toplam { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; } .k-duzenle-toplam span { font-size: 13px; color: #5B6472; text-decoration: line-through; }
 

@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const ham = Deno.env.get('FCM_SERVICE_ACCOUNT')
     if (!ham) { await log('fcm_ayarsiz', {}); return Response.json({ tamam: false, sebep: 'FCM_SERVICE_ACCOUNT yok' }) }
     const sa = JSON.parse(ham)
-    const { siparis_id, uyari_id, mola_plasiyer, adet } = await req.json()
+    const { siparis_id, uyari_id, mola_plasiyer, adet, geri } = await req.json()
     // Yemek molası bitti: biriken siparişler için tek bildirim
     if (mola_plasiyer) {
       const { data: cihazlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', mola_plasiyer)
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     const ad = [m?.ad, m?.soyad].filter(Boolean).join(' ') || m?.unvan || ''
     const urunler = ((s.satirlar ?? []) as { adet: number; urun: { ad: string } | null }[]).map((x) => `${Number(x.adet)} × ${x.urun?.ad ?? ''}`).join(', ')
     const dk = Math.max(0, Math.round((Date.now() - new Date(s.olusturuldu).getTime()) / 60000))
-    const baslik = uyari_id ? `📞 Müşteri tekrar aradı · ${ad}` : s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : `Yeni sipariş · ${ad}`
+    const baslik = uyari_id ? `📞 Müşteri tekrar aradı · ${ad}` : s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : geri ? `↩ Teslim geri alındı, yeniden bekliyor · ${ad}` : `Yeni sipariş · ${ad}`
     const icerik = s.tip === 'ariza' ? (s.notlar ?? '') : urunler || ad
     const metin = (uyari_id ? `${dk < 1440 ? `${dk} dakikadır bekliyor · ` : ''}${icerik}` : icerik).slice(0, 200)
     const erisimToken = await googleToken(sa)

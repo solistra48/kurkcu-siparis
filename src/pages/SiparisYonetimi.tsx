@@ -107,6 +107,8 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const toplam = gorunen.filter((x) => x.durum !== 'iptal').reduce((t, x) => t + tutar(x), 0)
 
   const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
+  // Satıra tıklamak onu seçer, yeniden tıklamak bırakır; Ctrl ile tıklayınca öncekiler de seçili kalır
+  const satirSec = (id: number, ekle: boolean) => { setGezilen(id); if (ekle) sec(id); else setSecili((s) => (s.size === 1 && s.has(id) ? new Set() : new Set([id]))) }
   const guncelle = async (idler: number[], alanlar: Record<string, unknown>) => {
     setBekle(true)
     const { error } = await sb.from('siparis').update(alanlar).in('id', idler)
@@ -159,7 +161,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="k-btn mavi" onClick={yenile}>Yenile</button>
-        <small style={{ color: '#5B6472' }}>↑ ↓ gez · Enter aç</small>
+        <small style={{ color: '#5B6472' }}>Satıra tıkla: seç · Çift tıkla: düzenle · ▸ ürünleri gör</small>
         <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
@@ -174,10 +176,10 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
             <tr className="k-suz"><th />{kolonlar.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [c.k]: e.target.value }))} /></th>)}</tr>
           </thead>
           <tbody>
-            {gorunen.map((x) => (
+            {gorunen.map((x, sira) => (
               <Fragment key={x.id}>
-                <tr data-s={x.id} className={`tikla d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }} onDoubleClick={() => setDuzenle(x)}>
-                  <td className="k-isaret" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /></td>
+                <tr data-s={x.id} className={`tikla ${sira % 2 ? 'cift' : ''} d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirSec(x.id, e.ctrlKey || e.metaKey)} onDoubleClick={() => setDuzenle(x)}>
+                  <td className="k-isaret" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
                   {kolonlar.map((c) => <td key={c.k} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
                 </tr>
                 {acik === x.id && <tr className="k-detay"><td /><td colSpan={kolonlar.length}><Detay x={x} /></td></tr>}
@@ -232,7 +234,9 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
   const [vurgu, setVurgu] = useState(0)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
-  const bitti = x.durum === 'teslim' || x.durum === 'iptal'
+  // Yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; kaydedince ödeme silinir, ürünler depoya döner, plasiyere bildirim gider
+  const [yeniye, setYeniye] = useState(false)
+  const bitti = (x.durum === 'teslim' && !yeniye) || x.durum === 'iptal'
   const urunlu = !bitti && x.tip !== 'ariza'
   const secenek: Plasiyer[] = x.plasiyer_id && !plasiyerler.some((p) => p.id === x.plasiyer_id) ? [{ id: x.plasiyer_id, ad: x.plasiyer?.ad ?? '' }, ...plasiyerler] : plasiyerler
 
@@ -270,7 +274,13 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
   const kaydet = async () => {
     if (urunDegisti && !satirlar.length) return setHata('Siparişte en az bir ürün kalmalı. Siparişi kapatmak için listedeki İptal düğmesini kullanın.')
     setBekle(true); setHata('')
+    if (yeniye && x.plasiyer_id && x.teslim_zamani) {
+      const g = new Date(+new Date(x.teslim_zamani) + 3 * 3600e3).toISOString().slice(0, 10)
+      const { data } = await sb.from('hesap_teslim').select('id').eq('plasiyer_id', x.plasiyer_id).eq('gun', g).limit(1)
+      if (data?.length && !confirm(`${x.plasiyer?.ad ?? 'Plasiyer'} ${tarih(x.teslim_zamani)} hesabını vermiş. Bu siparişin ödemesi silinince o hesapta fark çıkar.\n\nYine de yeni siparişe çevrilsin mi?`)) { setBekle(false); return }
+    }
     const { error } = await sb.rpc('siparis_duzenle', { p_id: x.id, p: {
+      ...(yeniye ? { durum: 'yeni' } : {}),
       belge_tipi: belge, notlar: notu.trim(),
       ...(!bitti && plasiyer !== (x.plasiyer_id ?? '') ? { plasiyer_id: plasiyer || null } : {}),
       ...(!bitti && depo && (depo !== x.depo_id || plasiyer !== (x.plasiyer_id ?? '')) ? { depo_id: depo } : {}),
@@ -283,15 +293,17 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere k-duzenle" role="dialog" aria-label="Sipariş düzenleme" onClick={(e) => e.stopPropagation()}>
         <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
-        <span><b>{adSoyad(x.musteri ?? {})}</b> · {DURUM[x.durum] ?? x.durum}</span>
+        <b>{adSoyad(x.musteri ?? {})}</b>
         <div className="k-duzenle-ust">
+          <label className="alan">Durum<select className="giris-kutu" disabled={x.durum !== 'teslim' || x.tip === 'ariza'} value={yeniye ? 'yeni' : x.durum} onChange={(e) => { setHata(''); setYeniye(e.target.value === 'yeni') }}>{(x.durum === 'teslim' ? ['teslim', 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
           <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
           <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
           <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         </div>
+        {yeniye && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
         {!urunlu ? <>
           <Detay x={{ ...x, notlar: null }} />
-          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü ve plasiyeri değişmez, çünkü stoğu ve parası yazıldı. Değiştirmek için önce <b>Anasayfa → Teslim edilenler</b>'den "Teslimi geri al" deyin.</div>}
+          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü ve plasiyeri değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse yukarıdaki <b>Durum</b>'u <b>Yeni Sipariş</b> yapın.</div>}
         </> : <>
           <div style={{ position: 'relative' }}>
             <input className="giris-kutu" placeholder="+ Ürün ekle: adını yazın ya da listeden seçin" aria-label="Ürün ekle" autoComplete="off" value={ara} onFocus={() => setAcik(true)} onBlur={() => setAcik(false)} onChange={(e) => { setAra(e.target.value); setVurgu(0); setAcik(true) }} onKeyDown={tus} />
