@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih, tl } from '../lib/format'
 import { hesapla } from '../lib/hesapla'
+import FisStokAra from '../components/FisStokAra'
 import DepoAcilis from './DepoAcilis'
 import './klasik.css'
 
@@ -51,7 +52,7 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {/* Fiş yazılırken listeye bakılıp dönülürse girilenler kalsın diye gizlenir, kapatılmaz */}
       <YeniFis gizli={liste || acilis} depolar={depolar} urunler={urunler} />
-      {acilis && <DepoAcilis depolar={depolar} urunler={urunler} />}
+      {acilis && <DepoAcilis depolar={depolar} urunler={urunler} bolumler={BOLUM} />}
       {liste && !acilis && <FisListesi depolar={depolar} yonetici={yonetici} />}
     </main>
   )
@@ -131,9 +132,6 @@ function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[];
   const [aciklama, setAciklama] = useState('')
   const [adet, setAdet] = useState<Record<string, string>>({})
   const [ek, setEk] = useState<number[]>([]) // stok aramadan fişe eklenen ürünler
-  const [ara, setAra] = useState('')
-  const [acik, setAcik] = useState(false)
-  const [vurgu, setVurgu] = useState(0)
   const [kullanici, setKullanici] = useState('')
   const [cikisVar, setCikisVar] = useState<Mevcut | null>(null)
   const [girisVar, setGirisVar] = useState<Mevcut | null>(null)
@@ -159,22 +157,10 @@ function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[];
   useEffect(() => { if (odak.current != null) { const k = kutular.current[odak.current]; odak.current = null; k?.focus(); k?.scrollIntoView({ block: 'nearest' }) } })
 
   const satirlar = urunler.filter((u) => ek.includes(u.id))
-  const buyuk = (v: string) => v.toLocaleUpperCase('tr-TR')
-  // Arama boşken stoktaki bütün ürünler listelenir (önce tüp, sonra su); yazınca isim ve stok koduna bakılır
-  const bulunan = useMemo(() => {
-    const k = buyuk(ara).trim().split(/\s+/).filter(Boolean)
-    return k.length ? urunler.filter((u) => k.every((x) => buyuk(`${u.kod ?? ''} ${u.ad}`).includes(x))) : urunler
-  }, [ara, urunler])
   const sec = (u: Urun) => { // ürün fişe eklenir, imleç miktarına geçer
     setMesaj(''); setEk((x) => x.includes(u.id) ? x : [...x, u.id])
-    odak.current = u.id; setAra(''); setAcik(false); setVurgu(0)
+    odak.current = u.id
   }
-  const aramaTusu = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAcik(true); if (bulunan.length) setVurgu((v) => (v + (e.key === 'ArrowDown' ? 1 : bulunan.length - 1)) % bulunan.length) }
-    if (e.key === 'Enter' && bulunan[vurgu]) { e.preventDefault(); sec(bulunan[vurgu]) }
-    if (e.key === 'Escape') setAcik(false)
-  }
-
   const sayi = (id: number, a: Alan) => hesapla(adet[`${id}-${a}`] ?? '') ?? 0
   const yaz = (id: number, a: Alan, v: string) => { setMesaj(''); setAdet((x) => ({ ...x, [`${id}-${a}`]: v })) }
   const varMi = (m: Mevcut | null, u: Urun, a: 'dolu' | 'arizali') => ((u.takip || a === 'dolu') && m ? m[u.id]?.[a] ?? 0 : null)
@@ -236,20 +222,7 @@ function YeniFis({ gizli, depolar, urunler }: { gizli: boolean; depolar: Depo[];
         <label>Depoya</label>{depoSec(giris, setGiris, 'Depoya')}
         <label>Evrak Açıklama</label><input className="k-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" aria-label="Evrak Açıklama" />
       </div>
-      <div className="k-fis-ara">
-        <div style={{ position: 'relative', width: 380 }}>
-          <input ref={aramaKutusu} className="k-kutu" placeholder="Stok Ara: ürün adı ya da kodu" aria-label="Stok Ara" autoComplete="off" value={ara} onFocus={() => setAcik(true)} onBlur={() => setAcik(false)} onChange={(e) => { setAra(e.target.value); setVurgu(0); setAcik(true) }} onKeyDown={aramaTusu} />
-          {acik && <div className="k-sonuclar k-stok" onMouseDown={(e) => e.preventDefault()}>
-            {bulunan.map((u, i) => (
-              <Fragment key={u.id}>
-                {u.grup !== bulunan[i - 1]?.grup && <div className="k-stok-grup">{u.grup}</div>}
-                <button className={i === vurgu ? 'vurgu' : ''} ref={(e) => { if (i === vurgu) e?.scrollIntoView({ block: 'nearest' }) }} onClick={() => sec(u)}><b>{u.kod}</b> {u.ad}{ek.includes(u.id) && <i>✓ fişte</i>}</button>
-              </Fragment>
-            ))}
-            {!bulunan.length && <p>Bu isimde stok yok.</p>}
-          </div>}
-        </div>
-      </div>
+      <FisStokAra kutu={aramaKutusu} urunler={urunler} ekli={ek} sec={sec} />
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {mesaj && <div className="k-mesaj tamam" role="status">✓ {mesaj}</div>}
       <div className="k-liste">
