@@ -106,4 +106,3 @@
 .ds .ds-ikili .yok { color: #94a3b8; vertical-align: middle; } .ds-ikili small { font-weight: 400; color: #718096; padding-top: 3px; }
 .ds-son { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .ds-son p { margin: 0; } .ds-son b { color: #9a6200; }
 @media (max-width: 600px) { .ds .ds-ikili th, .ds .ds-ikili td { width: 74px; padding-left: 3px; padding-right: 3px; } .ds .ds-ikili input[type=text] { width: 68px; } .ds .ds-ikili td:first-child { font-size: 13px; } .ds-ikili small { font-size: 11px; } }
-.ds .ds-ikili td.ds-ortak { vertical-align: middle; } .ds-ikili small.ds-ortak-ad { display: block; padding: 0 0 3px; font-weight: 700; color: #233548; }

@@ -1,0 +1,2 @@
+-- 086'nın birleştirmesi kaldırıldı: uzun ve şişman boşu yazıldığı gibi ayrı saklanır (stok_ortak_bos tetikleyicisi kapalı, ortak_bos_topla kullanılmıyor).
+-- urun.bos_urun_id yalnız hangi boşların birlikte karşılaştırılacağını gösterir. Uygulanan SQL Supabase'deki 087_bos_ayri_yazilir migration'ındadır.
