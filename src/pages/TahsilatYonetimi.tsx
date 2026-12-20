@@ -20,6 +20,7 @@ const DURUM: Record<string, string> = { islemde: 'İşlemde', onaylandi: 'Onayla
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunu = (z: string) => new Date(new Date(z).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
+const buyuk = (a: string) => a.toLocaleUpperCase('tr-TR')
 const SECIM = 'id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, plasiyer_id, pos_id, siparis_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu), plasiyer:plasiyer_id(ad), pos:pos_id(ad), siparis:siparis_id(fis_no, durum)'
 const SAYFA = 1000
 const MERKEZ = 'Merkez / ofis'
@@ -28,7 +29,7 @@ const KOLONLAR: Kolon[] = [
   { k: 'tarih', ad: 'TARİH', deger: (x) => `${tarih(x.zaman)} ${saat(x.zaman)}`, sira: (x) => +new Date(x.zaman) },
   { k: 'musno', ad: 'MÜŞ. NO', deger: (x) => x.musteri?.mava_kodu ?? '' },
   { k: 'musteri', ad: 'MÜŞTERİ ADI', deger: (x) => (x.musteri ? adSoyad(x.musteri) : '') },
-  { k: 'yapan', ad: 'TAHSİLAT YAPAN', deger: (x) => x.plasiyer?.ad ?? MERKEZ },
+  { k: 'yapan', ad: 'TAHSİLAT YAPAN', deger: (x) => buyuk(x.plasiyer?.ad ?? MERKEZ) },
   { k: 'tip', ad: 'ÖDEME ŞEKLİ', deger: (x) => YONTEM[x.yontem] ?? x.yontem },
   { k: 'banka', ad: 'BANKA / VADE', deger: (x) => x.pos?.ad ?? (x.vade ? tarih(x.vade) : '') },
   { k: 'tutar', ad: 'TUTAR', sag: true, deger: (x) => tl(x.tutar), sira: (x) => Number(x.tutar) },
@@ -59,7 +60,7 @@ export default function TahsilatYonetimi() {
   const yenile = () => setSurum((x) => x + 1)
 
   useEffect(() => {
-    sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
+    sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler((data ?? []).map((x) => ({ ...x, ad: buyuk(x.ad) }))))
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
   }, [])
   const getir = useCallback(async () => {
@@ -99,7 +100,7 @@ export default function TahsilatYonetimi() {
   const suzYaz = (k: string, v: string) => setSuz((x) => ({ ...x, [k]: v }))
   const secenek = (k: string) => {
     const var_ = (liste ?? []).map((x) => KOLONLAR.find((c) => c.k === k)!.deger(x)).filter(Boolean)
-    return [...new Set([...(k === 'yapan' ? [MERKEZ, ...plasiyerler.map((p) => p.ad)] : k === 'tip' ? Object.values(YONTEM) : poslar.map((p) => p.ad)), ...var_, ...(suz[k] ? [suz[k]] : [])])]
+    return [...new Set([...(k === 'yapan' ? [buyuk(MERKEZ), ...plasiyerler.map((p) => p.ad)] : k === 'tip' ? Object.values(YONTEM) : poslar.map((p) => p.ad)), ...var_, ...(suz[k] ? [suz[k]] : [])])]
   }
   const suzuluMu = !!q.trim() || Object.values(suz).some((v) => v.trim())
   const ozet = [suz.yapan, suz.tip, suz.banka].filter(Boolean).join(' · ')
@@ -328,7 +329,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
         )}
         <div className="tah-alanlar">
           <label className="alan">Tarih<input type="date" className="giris-kutu" disabled={kilitli} max={bugun()} value={gun} onChange={(e) => e.target.value && setGun(e.target.value)} /></label>
-          <label className="alan">Tahsilat yapan<select className="giris-kutu" disabled={kilitli} value={yapan} onChange={(e) => setYapan(e.target.value)}><option value="">{MERKEZ}</option>{t?.plasiyer_id && !plasiyerler.some((p) => p.id === t.plasiyer_id) && <option value={t.plasiyer_id}>{t.plasiyer?.ad}</option>}{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+          <label className="alan">Tahsilat yapan<select className="giris-kutu" disabled={kilitli} value={yapan} onChange={(e) => setYapan(e.target.value)}><option value="">{buyuk(MERKEZ)}</option>{t?.plasiyer_id && !plasiyerler.some((p) => p.id === t.plasiyer_id) && <option value={t.plasiyer_id}>{buyuk(t.plasiyer?.ad ?? '')}</option>}{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
         </div>
         <table className="k-tablo tah-satirlar">
           <thead><tr><th>ÖDEME ŞEKLİ</th><th>TUTAR</th><th>BANKA / VADE / FİŞ</th><th>AÇIKLAMA</th>{!t && <th />}</tr></thead>
