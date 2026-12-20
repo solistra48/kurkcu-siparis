@@ -15,6 +15,7 @@ import { useIsler } from '../lib/gonder'
 import TahsilatListesi from './TahsilatListesi'
 import GelenAramaPencere from './GelenArama'
 import { aramaEklentisiVar } from '../lib/cepHat'
+import { geriTusu } from './geri'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
@@ -64,7 +65,8 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   useEffect(() => {
     const geri = () => setEkran(location.hash.startsWith('#m-') ? mEkran() : 'menu')
     addEventListener('popstate', geri)
-    return () => removeEventListener('popstate', geri)
+    window.__geri = geriTusu
+    return () => { removeEventListener('popstate', geri); delete window.__geri }
   }, [])
   const ac = (e: Ekran) => { history.pushState(null, '', `${location.pathname}#m-${e}`); setEkran(e) }
   const menuyeDon = () => { if (location.hash.startsWith('#m-')) history.back(); else setEkran('menu') }

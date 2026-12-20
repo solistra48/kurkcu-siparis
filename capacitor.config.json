@@ -6,5 +6,5 @@
     "url": "https://kurkcu-ticaret.web.app/",
     "androidScheme": "https"
   },
-  "android": { "allowMixedContent": false, "appendUserAgent": "KurkcuTicaret/2" }
+  "android": { "allowMixedContent": false, "appendUserAgent": "KurkcuTicaret/3" }
 }

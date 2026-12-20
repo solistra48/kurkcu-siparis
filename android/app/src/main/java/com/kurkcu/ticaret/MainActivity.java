@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -32,6 +34,17 @@ public class MainActivity extends BridgeActivity {
             Insets k = insets.getInsets(WindowInsetsCompat.Type.ime());
             v.setPadding(c.left, c.top, c.right, Math.max(c.bottom, k.bottom));
             return WindowInsetsCompat.CONSUMED;
+        });
+        // Geri tuşu uygulamayı kapatmaz: sayfa açık pencereyi kapatır ya da önceki sayfaya döner (src/mobil/geri.ts).
+        // Sayfa tanımlamıyorsa (giriş ekranı, bilgisayar görünümü) tarayıcı geçmişinde geri gidilir, geçmiş yoksa bir şey olmaz.
+        WebView sayfa = getBridge().getWebView();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                sayfa.evaluateJavascript("(function(){if(!window.__geri)return 0;window.__geri();return 1})()", s -> {
+                    if (!"1".equals(s) && sayfa.canGoBack()) sayfa.goBack();
+                });
+            }
         });
     }
 
