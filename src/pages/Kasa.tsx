@@ -470,7 +470,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, tetik }: { tetik
     }
   }, [gun, bildir])
   // Akşam sayımlar geldikçe kutular kendiliğinden renklensin
-  useEffect(() => { yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle, tetik])
+  useEffect(() => { yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 120000); return () => clearInterval(t) }, [yukle, tetik])
   useEffect(() => {
     if (acId == null) return
     const ad = herkes.find((x) => x.id === acId)?.ad ?? ''

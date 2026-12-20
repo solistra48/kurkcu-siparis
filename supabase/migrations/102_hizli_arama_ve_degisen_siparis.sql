@@ -1,0 +1,1 @@
+-- Müşteri arama hızlandı (aynı sonuç, önce 30 kişi seçilir); siparis_imzalari: canlı listeler yalnız değişeni indirir. Veritabanına uygulandı.

@@ -48,7 +48,7 @@ export default function GunSeridi({ gun, tetik, depolara, hesaplara, siparislere
     ])
   }, [gun]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAdimlar(null), [gun])
-  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle, tetik])
+  useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 120000); return () => clearInterval(t) }, [yukle, tetik])
   const durum = (a: Adim): Durum => (a.kalemler.some((x) => x.durum === 'bekliyor') ? 'bekliyor' : a.kalemler.some((x) => x.durum === 'fark') ? 'fark' : 'tamam')
   const ozet = (a: Adim) => {
     const kalan = a.kalemler.filter((x) => x.durum === 'bekliyor').length, fark = a.kalemler.filter((x) => x.durum === 'fark'), n = a.kalemler.length
