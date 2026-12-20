@@ -104,7 +104,7 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
       const tup = (u: Urun) => (/TÜP$/.test(u.ad) ? 0 : 1)
       setUrunler(((data ?? []) as Urun[]).sort((a, b) => tup(a) - tup(b) || (a.kod ?? '~').localeCompare(b.kod ?? '~')))
     })
-    sb.from('depo').select('id, ad, tur').eq('aktif', true).order('id').then(({ data }) => {
+    sb.from('depo').select('id, ad, tur').eq('aktif', true).eq('sayim_disi', false).order('id').then(({ data }) => {
       const d = (data ?? []) as Depo[]; setDepolar(d); setDepo(d.find((x) => x.tur === 'ana')?.id ?? '')
     })
   }, [])

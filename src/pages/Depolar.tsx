@@ -31,7 +31,7 @@ export default function Depolar({ ilkGun }: { ilkGun?: string }) {
   const [bosMesaj, setBosMesaj] = useState('')
   const yukle = useCallback(async () => {
     const [d, s, u, k, g, bs] = await Promise.all([
-      sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'), sb.rpc('depo_durum', { p_gun: gun }), sb.from('urun').select('id, ad').eq('bos_doner', true).eq('aktif', true),
+      sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).eq('sayim_disi', false).order('id'), sb.rpc('depo_durum', { p_gun: gun }), sb.from('urun').select('id, ad').eq('bos_doner', true).eq('aktif', true),
       sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo_sayim_gonderim').select('depo_id, zaman, islem_notu, tikli').eq('gun', gun),
       sb.from('ana_bos_sayim').select('boy, adet, zaman').eq('gun', gun),
     ])

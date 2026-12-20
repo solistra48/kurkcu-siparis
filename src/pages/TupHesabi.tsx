@@ -59,7 +59,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const [sekme, setSekme] = useState<string>('ozet')
   const yukle = useCallback(async () => {
     const [k, d, g, p, o, e2, dm] = await Promise.all([
-      sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).order('id'),
+      sb.rpc('depo_kontrol', { p_gun: gun }), sb.from('depo').select('id, ad, tur, ana_depo').eq('aktif', true).eq('sayim_disi', false).order('id'),
       sb.from('depo_sayim_gonderim').select('depo_id').eq('gun', gun), sb.from('plasiyer').select('depo_id').eq('aktif', true),
       sb.rpc('tup_hareket_ozeti', { p_gun: gun }), sb.from('tup_elle').select('boy, kalem, adet').eq('gun', gun).not('adet', 'is', null), sb.rpc('tup_dolum', { p_gun: gun }),
     ])
@@ -167,7 +167,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     { ad: 'Dünkü toplam (dolu + boş)', f: (s) => topla(s, (x) => x.devirD + x.devirB) },
     { ad: 'Dolum (alış faturası)', f: (s) => topla(s, (x) => x.dolum), tip: 'isaret' },
     { ad: 'Doluma giden boş', f: (s) => -topla(s, (x) => x.bosGiden), tip: 'isaret' },
-    ...(h.some(kalanHareket) ? [{ ad: 'Diğer iade ve transfer', f: (s) => topla(s, kalanHareket), tip: 'isaret' } as Sira] : []),
+    ...(h.some(kalanHareket) ? [{ ad: 'Taşandepo düzeltmesi ve iade', f: (s) => topla(s, kalanHareket), tip: 'isaret' } as Sira] : []),
     ...KALEMLER.map(([kalem, ad, yon]): Sira => ({ ad, kalem, f: (_s, b) => yon * b.reduce((t, x) => t + adet(x, kalem), 0), tip: 'isaret' })),
     { ad: 'OLMASI GEREKEN', f: (s, b) => topla(s, (x) => x.dolu + x.bos) - farkT(s, b), tip: 'vurgu' },
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu) },

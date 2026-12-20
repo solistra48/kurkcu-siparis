@@ -33,7 +33,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   useEffect(() => {
     (async () => {
       const [d, u, me, k] = await Promise.all([
-        sb.from('depo').select('id, ad, tur, ana_depo').order('id'),
+        sb.from('depo').select('id, ad, tur, ana_depo').eq('sayim_disi', false).order('id'),
         sb.from('urun').select('id, ad, sira').eq('bos_doner', true).eq('aktif', true).order('sira'),
         sb.auth.getUser(),
         sb.from('plasiyer').select('id, depo_id').eq('aktif', true),

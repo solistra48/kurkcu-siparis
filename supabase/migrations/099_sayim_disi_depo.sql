@@ -1,0 +1,1 @@
+-- Taşandepo sayım dışı: depo.sayim_disi; depo_durum/depo_kontrol/diger_stok toplamlarına katılmaz, sayım ve açılış girilmez. Veritabanına uygulandı.

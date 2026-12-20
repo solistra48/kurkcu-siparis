@@ -20,7 +20,7 @@ export default function Talepler() {
     const k = sb.channel('talepler-web').on('postgres_changes', { event: '*', schema: 'public', table: 'talep' }, () => yukle()).subscribe()
     return () => { sb.removeChannel(k) }
   }, [yukle])
-  useEffect(() => { sb.from('depo').select('id, ad, tur').eq('aktif', true).neq('tur', 'plasiyer').order('id').then(({ data }) => setDepolar((data ?? []) as Depo[])) }, [])
+  useEffect(() => { sb.from('depo').select('id, ad, tur').eq('aktif', true).eq('sayim_disi', false).neq('tur', 'plasiyer').order('id').then(({ data }) => setDepolar((data ?? []) as Depo[])) }, [])
   const uyarilar = useMemo(() => (!liste ? null : (sekme === 'bekleyen' ? liste : []).map((t) => ({ anahtar: `talep-${t.id}`, baslik: t.acil ? 'ACİL talep geldi' : 'Yeni talep geldi', metin: `${t.plasiyer?.ad ?? ''} · ${t.satirlar.map((s) => `${s.urun?.ad} ×${s.istenen}`).join(', ')}`.slice(0, 140) }))), [liste, sekme])
   useUyariSesi(uyarilar)
   const gorunen = (liste ?? []).slice().sort((a, b) => Number(b.acil) - Number(a.acil))

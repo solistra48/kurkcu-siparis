@@ -67,7 +67,7 @@ function EmanetAl({ l, ad, mobil, kapat }: { l: EmanetSatir[]; ad: string; mobil
   const [depo, setDepo] = useState<number | ''>(l[0]?.son_depo ?? '')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
-  useEffect(() => { if (!mobil) sb.from('depo').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setDepolar(data ?? [])) }, [mobil])
+  useEffect(() => { if (!mobil) sb.from('depo').select('id, ad').eq('aktif', true).eq('sayim_disi', false).order('id').then(({ data }) => setDepolar(data ?? [])) }, [mobil])
   const bitir = async () => {
     setBekle(true); setHata('')
     const { error } = await sb.rpc('emanet_al', { p_musteri: l[0].musteri_id, p: Object.entries(adet).map(([u, n]) => ({ urun_id: Number(u), adet: n })), p_depo: depo || null })

@@ -7,7 +7,7 @@ import DepoAcilis from './DepoAcilis'
 import DepoIslem, { ISLEMLER, type Islem } from './DepoIslem'
 import './klasik.css'
 
-type Depo = { id: number; ad: string; tur: string }
+type Depo = { id: number; ad: string; tur: string; sayim_disi?: boolean }
 type Urun = { id: number; kod: string | null; ad: string; birim: string; fiyat: number; takip: boolean; bolum: Bolum; grup: string }
 type Bolum = 'tup' | 'su' | 'diger'
 type Fis = { grup: string; fis_no: number; gun: string; zaman: string; tur: string; cikis: string | null; giris: string | null; satirlar: { urun: string; durum: string; miktar: number }[]; aciklama: string | null; kaydeden: string | null; musteri: string | null }
@@ -30,7 +30,7 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
   const [hata, setHata] = useState('')
   useEffect(() => {
     Promise.all([
-      sb.from('depo').select('id, ad, tur').eq('aktif', true).order('id'),
+      sb.from('depo').select('id, ad, tur, sayim_disi').eq('aktif', true).order('id'),
       sb.from('urun').select('id, kod, ad, birim, normal_fiyat, bos_doner, sira, grup:urun_grubu(ad, sira)').eq('aktif', true).order('sira'),
     ]).then(([d, u]) => {
       const e = d.error ?? u.error
@@ -54,8 +54,8 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {/* Fiş yazılırken listeye bakılıp dönülürse girilenler kalsın diye gizlenir, kapatılmaz */}
       <YeniFis gizli={liste || acilis || islem !== 'transfer'} setIslem={setIslem} depolar={depolar} urunler={urunler} />
-      {!liste && !acilis && islem !== 'transfer' && <DepoIslem key={islem} islem={islem} setIslem={setIslem} depolar={depolar} urunler={urunler} />}
-      {acilis && <DepoAcilis depolar={depolar} urunler={urunler} bolumler={BOLUM} />}
+      {!liste && !acilis && islem !== 'transfer' && <DepoIslem key={islem} islem={islem} setIslem={setIslem} depolar={depolar.filter((d) => !d.sayim_disi)} urunler={urunler} />}
+      {acilis && <DepoAcilis depolar={depolar.filter((d) => !d.sayim_disi)} urunler={urunler} bolumler={BOLUM} />}
       {liste && !acilis && <FisListesi depolar={depolar} yonetici={yonetici} />}
     </main>
   )
@@ -119,8 +119,8 @@ function FisListesi({ depolar, yonetici }: { depolar: Depo[]; yonetici: boolean 
   )
 }
 
-const depodakiler = async (gun: string, depo: number | '') => {
-  if (!depo) return null
+const depodakiler = async (gun: string, depo: number | '', depolar: Depo[]) => {
+  if (!depo || depolar.find((d) => d.id === depo)?.sayim_disi) return null // Taşandepo'nun stoğu tutulmaz, eksiye düşer uyarısı çıkmaz
   const [{ data, error }, d] = await Promise.all([sb.rpc('depo_durum', { p_gun: gun, p_depo: depo }), sb.rpc('diger_stok', { p_gun: gun, p_depo: depo })])
   if (error || d.error) { hataKaydet(error ?? d.error); return null }
   const diger = Object.fromEntries(((d.data ?? []) as { urun_id: number; adet: number }[]).map((r) => [r.urun_id, { dolu: r.adet, arizali: 0 }]))
@@ -155,8 +155,8 @@ function YeniFis({ gizli, setIslem, depolar, urunler }: { gizli: boolean; setIsl
     })()
   }, [])
   useEffect(() => setCikis((x) => x || (depolar.find((d) => d.tur === 'ana')?.id ?? '')), [depolar])
-  useEffect(() => { let iptal = false; setCikisVar(null); void depodakiler(gun, cikis).then((m) => { if (!iptal) setCikisVar(m) }); return () => { iptal = true } }, [gun, cikis, tazele])
-  useEffect(() => { let iptal = false; setGirisVar(null); void depodakiler(gun, giris).then((m) => { if (!iptal) setGirisVar(m) }); return () => { iptal = true } }, [gun, giris, tazele])
+  useEffect(() => { let iptal = false; setCikisVar(null); void depodakiler(gun, cikis, depolar).then((m) => { if (!iptal) setCikisVar(m) }); return () => { iptal = true } }, [gun, cikis, tazele, depolar])
+  useEffect(() => { let iptal = false; setGirisVar(null); void depodakiler(gun, giris, depolar).then((m) => { if (!iptal) setGirisVar(m) }); return () => { iptal = true } }, [gun, giris, tazele, depolar])
   useEffect(() => { if (odak.current != null) { const k = kutular.current[odak.current]; odak.current = null; k?.focus(); k?.scrollIntoView({ block: 'nearest' }) } })
 
   const satirlar = urunler.filter((u) => ek.includes(u.id))
@@ -201,9 +201,10 @@ function YeniFis({ gizli, setIslem, depolar, urunler }: { gizli: boolean; setIsl
       <option value="">Seçin</option>
       {(['ana', 'arac', 'plasiyer'] as const).map((t) => (
         <optgroup key={t} label={t === 'ana' ? 'Ana depo' : t === 'arac' ? 'Araçlar' : 'Plasiyer depoları'}>
-          {depolar.filter((x) => x.tur === t).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+          {depolar.filter((x) => x.tur === t && !x.sayim_disi).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
         </optgroup>
       ))}
+      <optgroup label="Depo düzeltmesi (sayım dışı)">{depolar.filter((x) => x.sayim_disi).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</optgroup>
     </select>
   )
   const salt = (v: string, ad: string) => <input className="k-kutu salt" readOnly value={v} aria-label={ad} />
