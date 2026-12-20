@@ -76,8 +76,9 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const { l, depolar, gonderen } = veri, h = l.filter((x) => x.hesapta)
   const tup = (x: Satir) => x.boy !== 'DAM' // toplamlar damacanasız
   const ana = depolar.filter((d) => d.ana_depo)
-  const depoda = (s: Satir[]): Birim[] => {
-    const var_ = depolar.filter((d) => s.some((x) => x.depo_id === d.id)), a = var_.filter((d) => d.ana_depo)
+  // anaHep: ana depo ve araçları henüz kaydı olmasa da listelenir
+  const depoda = (s: Satir[], anaHep = false): Birim[] => {
+    const var_ = depolar.filter((d) => s.some((x) => x.depo_id === d.id)), a = anaHep ? ana : var_.filter((d) => d.ana_depo)
     return [...(a.length ? [{ ad: 'ANA DEPO TOPLAMI', ids: a.map((d) => d.id) }, ...(anaAcik ? a.map((d) => ({ ad: d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad, ids: [d.id], alt: true })) : [])] : []), ...var_.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, ids: [d.id] }))]
   }
   const sayim = (b: Birim) => { const n = b.ids.filter((i) => gonderen.has(i)).length; return b.ids.length > 1 ? (n < ana.length ? `${n} / ${ana.length} sayıldı` : undefined) : n ? undefined : 'sayım yok' }
@@ -90,7 +91,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     { ad: 'Devir dolu', f: (s) => topla(s, (x) => x.devirD) },
     { ad: '+ Dolum, iade ve arızalı alınan', f: (s) => topla(s, (x) => x.netD), tip: 'isaret' },
     { ad: 'Devir toplam', f: (s) => topla(s, (x) => x.devirD + x.netD), tip: 'ara' },
-    ...depoda(h).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.dolu), not: sayim(d) })),
+    ...depoda(h, true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.dolu), not: sayim(d) })),
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu), tip: 'ara' },
     { ad: 'SATIŞ (sayıma göre)', f: (s) => topla(s, (x) => x.devirD + x.netD - x.dolu), tip: 'vurgu' },
     { ad: 'Satış (teslim edilen sipariş)', f: (s) => topla(s, (x) => x.satis) },
@@ -101,7 +102,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
     { ad: 'TOPLAM SATIŞ', l, f: (s) => topla(s, (x) => x.satis), tip: 'vurgu' },
   ]
   const toplamSira: Sira[] = [
-    ...depoda(h.filter((x) => x.bos)).map((d): Sira => ({ ad: `${d.ad} boş`, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
+    ...depoda(h.filter((x) => x.bos), true).map((d): Sira => ({ ad: `${d.ad} boş`, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'Mevcut boş', f: (s) => topla(s, (x) => x.bos), tip: 'ara' },
     { ad: 'Mevcut dolu', f: (s) => topla(s, (x) => x.dolu) },
     { ad: 'GENEL TOPLAM (dolu + boş)', f: (s) => topla(s, (x) => x.dolu + x.bos), tip: 'ara' },
@@ -147,6 +148,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   return kap(
     <>
       <div className="th-bas"><b>{tarih(gun)}</b><button className="k-btn beyaz" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button><button className="k-btn yesil" onClick={excel}>Excel</button><button className="k-btn beyaz" onClick={() => print()}>Yazdır</button></div>
+      {anaAcik && !h.some((x) => ana.some((d) => d.id === x.depo_id)) && <div className="th-not">Ana depo ve araçlar için henüz açılış fişi ya da sayım girilmemiş, bu yüzden adetleri boş. Adetleri <b>Depo → Depo Açılış Fişi</b>'nden girince burada görünür.</div>}
       {eksikSayim.length > 0 && <div className="th-not">Sayım göndermeyen: {eksikSayim.map((d) => d.ad).join(', ')}. Önceki sayımı olan depo, olması gereken adediyle hesaba katıldı.</div>}
       {ilkler.length > 0 && <div className="th-not">İlk sayımı yapılan: {ilkler.map((d) => d.ad).join(', ')}. Bu depolarda fark bir sonraki sayımda çıkar.</div>}
       {eskiler.length > 0 && <div className="th-not">Önceki sayımı dünden eski olan: {eskiler.join(', ')}. Bu depolarda satış ve hareketler o günden beri toplanır.</div>}
