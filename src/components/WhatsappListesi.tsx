@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { saat, tarih, telefonGoster } from '../lib/format'
-import { bekler, type Whatsapp, type Yazan } from '../lib/whatsapp'
+import { bekler, useWhatsapp, type Yazan } from '../lib/whatsapp'
 
-// Sipariş Al'daki WhatsApp düğmesi: yazanlar burada birikir, yalnız seçilen müşterinin kutusu açılır
-export default function WhatsappListesi({ wp, ac }: { wp: Whatsapp; ac: (y: Yazan) => void }) {
+// Üst menüdeki WhatsApp düğmesi: yazanlar burada birikir, yalnız seçilen müşterinin kutusu açılır
+export default function WhatsappListesi({ ac }: { ac: (y: Yazan) => void }) {
+  const wp = useWhatsapp()
   const [yer, setYer] = useState<{ top: number; left: number } | null>(null)
   const [gizliler, setGizliler] = useState(false)
   const dugme = useRef<HTMLButtonElement>(null), pencere = useRef<HTMLDivElement>(null)
@@ -25,7 +26,7 @@ export default function WhatsappListesi({ wp, ac }: { wp: Whatsapp; ac: (y: Yaza
   }
   const zaman = (z: string) => (tarih(z) === tarih(new Date().toISOString()) ? saat(z) : `${tarih(z).slice(0, 5)} ${saat(z)}`)
   return <>
-    <button ref={dugme} className={`wp-dugme ${sayi ? 'var' : ''}`} onClick={tikla} aria-expanded={!!yer} title="WhatsApp'tan yazanlar">WhatsApp{sayi > 0 && <b>{sayi}</b>}</button>
+    <button ref={dugme} className={`wp-dugme ${sayi ? 'var' : ''}`} onClick={tikla} aria-expanded={!!yer} title="WhatsApp'tan yazanlar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.1A8.5 8.5 0 1 1 21 11.5zM8.5 10h7M8.5 13.5h4.5" /></svg><span>WhatsApp{sayi > 0 && <b>{sayi}</b>}</span></button>
     {yer && <div ref={pencere} className="wp-liste" style={{ ...yer, maxHeight: `calc(100vh - ${yer.top + 12}px)` }} role="dialog" aria-label="WhatsApp'tan yazanlar">
       <div className="wp-baslik">{gizliler ? 'Gizlenenler' : "WhatsApp'tan yazanlar"}</div>
       <div className="wp-satirlar">
@@ -34,7 +35,7 @@ export default function WhatsappListesi({ wp, ac }: { wp: Whatsapp; ac: (y: Yaza
           const ust = y.musteri ?? (y.numara && y.ad.replace(/\D/g, '').length >= 7 ? no : y.ad)
           const alt = [ust !== no && no, y.musteri && y.ad.replace(/\D/g, '').length < 7 && y.ad !== y.musteri && y.ad, !y.numara && 'numarası bulunamadı, adıyla aranır', y.numara && !y.musteri && 'kayıtsız'].filter(Boolean).join(' · ')
           return <div key={y.id} className={`wp-satir ${gizliler || !bekler(y) ? 'bakildi' : ''}`}>
-            <button className="wp-ac" disabled={gizliler} onClick={() => { kapat(); ac(y) }}><span><b>{ust}</b><small>{alt}</small></span><time>{zaman(y.zaman)}</time></button>
+            <button className="wp-ac" disabled={gizliler} onClick={() => { kapat(); wp.degistir(y, { acildi: new Date().toISOString() }); ac(y) }}><span><b>{ust}</b><small>{alt}</small></span><time>{zaman(y.zaman)}</time></button>
             <button className="wp-gizle" onClick={() => wp.degistir(y, { gizli: !y.gizli })}>{gizliler ? 'Geri al' : 'Gösterme'}</button>
           </div>
         })}

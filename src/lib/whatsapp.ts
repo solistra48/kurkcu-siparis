@@ -37,4 +37,3 @@ export function useWhatsapp() {
   }, [yukle])
   return { liste, degistir }
 }
-export type Whatsapp = ReturnType<typeof useWhatsapp>
