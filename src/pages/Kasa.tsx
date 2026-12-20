@@ -7,6 +7,7 @@ import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 import { enterleIlerle } from '../lib/tus'
 import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/avans'
+import { tupSira } from '../lib/tup'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
@@ -89,11 +90,11 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
         {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}
 
         <div id="plasiyer-hesaplari" style={{ overflowX: 'auto', background: '#fff' }}>
-          <table className={`k-tablo kasa${depo ? '' : ' hesapli'}`}>
+          <table className="k-tablo kasa hesapli">
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
               {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
-              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>{!depo && <><th>TESLİM ETTİĞİ</th><th>DEPO SAYIMI</th><th>HESAP</th></>}
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th><th>TESLİM ETTİĞİ</th><th>DEPO SAYIMI</th><th>HESAP</th>
             </tr></thead>
             <tbody>
               {listelenen.map((s) => (
@@ -103,7 +104,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
-                  {!depo && <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} guneGit={setGun} sil={hesapSil} />}
+                  <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} guneGit={setGun} sil={hesapSil} />
                 </tr>
               ))}
               {satirlar && listelenen.length === 0 && <tr><td colSpan={17 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
@@ -111,19 +112,60 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
             {listelenen.length > 0 && <tfoot><tr>
               <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
               {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
-              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>{!depo && <><td>{sayi(Object.values(bilgi.alinan).flat().reduce((t, x) => t + Number(x.tutar), 0))}</td><td /><td /></>}
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td><td>{sayi(listelenen.flatMap((s) => bilgi.alinan[s.plasiyer_id] ?? []).reduce((t, x) => t + Number(x.tutar), 0))}</td><td /><td />
             </tr></tfoot>}
           </table>
         </div>
+        {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
         {!depo && <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>}
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
 
-        {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />}
+        <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
         <div style={{ height: 60 }} />
       </div>
       {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
+  )
+}
+
+// Seçilen deponun o günkü stoğu: sayım geldiyse sayılan, gelmediyse programdaki adet
+type StokSatir = { id: number; ad: string; dolu: number; bos: number | null }
+function DepoStok({ depo, ad, gun, tetik }: { depo: number; ad: string; gun: string; tetik: unknown }) {
+  const [v, setV] = useState<{ tup: StokSatir[]; diger: StokSatir[]; sayim: string | null; devir: boolean } | null>(null)
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    let iptal = false
+    void (async () => {
+      const [d, o, u, g] = await Promise.all([
+        sb.rpc('depo_durum', { p_gun: gun, p_depo: depo }), sb.rpc('diger_stok', { p_gun: gun, p_depo: depo }),
+        sb.from('urun').select('id, ad, sira'), sb.from('depo_sayim_gonderim').select('zaman').eq('gun', gun).eq('depo_id', depo).maybeSingle(),
+      ])
+      if (iptal) return
+      const e = d.error ?? o.error ?? u.error ?? g.error
+      if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
+      const urun = new Map((u.data ?? []).map((x) => [x.id as number, x as { id: number; ad: string; sira: number }]))
+      const durum = (d.data ?? []) as { urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; sayilan_dolu: number | null; sayilan_bos: number | null }[]
+      setHata('')
+      setV({
+        tup: durum.map((x) => ({ id: x.urun_id, ad: urun.get(x.urun_id)?.ad ?? '', dolu: x.sayilan_dolu ?? x.beklenen_dolu, bos: x.sayilan_bos ?? x.beklenen_bos })).filter((x) => x.dolu || x.bos).sort((a, b) => tupSira(a.ad) - tupSira(b.ad)),
+        diger: ((o.data ?? []) as { urun_id: number; adet: number }[]).map((x) => ({ id: x.urun_id, ad: urun.get(x.urun_id)?.ad ?? '', dolu: x.adet, bos: null })).filter((x) => x.dolu).sort((a, b) => (urun.get(a.id)?.sira ?? 0) - (urun.get(b.id)?.sira ?? 0)),
+        sayim: g.data?.zaman ?? null, devir: durum.some((x) => x.devir_gun || x.sayilan_dolu != null),
+      })
+    })()
+    return () => { iptal = true }
+  }, [depo, gun, tetik])
+  const adet = (n: number) => <span style={n < 0 ? { color: '#B91C1C' } : undefined}>{n.toLocaleString('tr-TR')}</span>
+  return (
+    <section className="ds-stoklar">
+      <h3>{ad} STOKLARI <small>{!v ? '' : v.sayim ? `depo sayımına göre · ${saat(v.sayim)}` : !v.devir ? 'bu deponun açılış fişi yok, adetler eksik olabilir' : 'programdaki adetler · sayım henüz gelmedi'}</small></h3>
+      {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : !v ? <p>Yükleniyor…</p> : <div>
+        <table className="k-tablo sol"><thead><tr><th>TÜP VE DAMACANA</th><th>DOLU</th><th>BOŞ</th></tr></thead>
+          <tbody>{v.tup.map((x) => <tr key={x.id}><td>{x.ad}</td><td><b>{adet(x.dolu)}</b></td><td>{adet(x.bos!)}</td></tr>)}{!v.tup.length && <tr><td colSpan={3}>Tüp ya da damacana yok</td></tr>}</tbody></table>
+        {v.diger.length > 0 && <table className="k-tablo sol"><thead><tr><th>DİĞER ÜRÜNLER</th><th>ADET</th></tr></thead>
+          <tbody>{v.diger.map((x) => <tr key={x.id}><td>{x.ad}</td><td><b>{adet(x.dolu)}</b></td></tr>)}</tbody></table>}
+      </div>}
+    </section>
   )
 }
 
