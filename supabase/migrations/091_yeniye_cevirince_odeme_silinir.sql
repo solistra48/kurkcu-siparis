@@ -1,0 +1,2 @@
+-- siparis_teslim_bozuldu: durum 'yeni' olunca onaylı ödeme de 'silindi' olur; iptalde onaylı ödeme engeli sürer.
+-- Uygulanan SQL Supabase'deki 091_yeniye_cevirince_odeme_silinir migration'ındadır.

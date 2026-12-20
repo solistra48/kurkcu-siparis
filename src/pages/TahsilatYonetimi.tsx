@@ -113,6 +113,7 @@ export default function TahsilatYonetimi() {
     const gecmis = l.some((x) => gunu(x.zaman) < bugun())
     // Teslimde alınan ödeme tek başına silinmez: sipariş de bekleyenlere döner, yoksa mal teslim görünüp parası eksik kalır
     const teslimli = d === 'silindi' ? l.filter((x) => x.siparis?.durum === 'teslim') : [], oteki = l.filter((x) => !teslimli.includes(x))
+    if (teslimli.some((x) => x.durum !== 'islemde')) return setHata('Onaylanmış tahsilat silinemez. Önce "İşleme al" deyin.')
     const fisler = new Map(teslimli.map((x) => [x.siparis_id!, x.siparis!.fis_no]))
     const son = gecmis ? ' Geçmiş günün kasası da değişir.' : ''
     const soru = fisler.size
