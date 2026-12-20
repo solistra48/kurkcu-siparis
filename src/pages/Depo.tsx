@@ -80,9 +80,9 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
         {ofis && sekme === 'sayim' && (
           <select className="dy-depo" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">Depo seçin</option>
-            {(['ana', 'plasiyer', 'arac'] as const).map((t) => (
-              <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : t === 'ana' ? 'Ana depo' : 'Araçlar'}>
-                {depolar.filter((x) => x.tur === t).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+            {(['plasiyer', 'arac'] as const).map((t) => (
+              <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : 'Araçlar'}>
+                {depolar.filter((x) => x.tur === t && !x.ana_depo).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
               </optgroup>
             ))}
           </select>

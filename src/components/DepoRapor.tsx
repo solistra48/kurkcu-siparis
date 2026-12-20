@@ -100,7 +100,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const sakla = (a: Partial<Taslak>) => setT((e) => { const y = { ...e!, ...a, zaman: Date.now() }; if (!telefon || uid) yaz(taslakAd, y); return y })
   if (!t) return <div className="ds"><div className="ds-kart"><p>{durum?.[0] ?? 'Yükleniyor…'}</p></div></div>
 
-  const gorunen = (k: Tur) => urunler.filter((u) => (k === 'dolu' ? !t.kapaliDolu.includes(u.id) : u.bos && !t.kapaliBos.includes(u.id)))
+  const gorunen = (k: Tur) => urunler.filter((u) => (k === 'dolu' ? !t.kapaliDolu.includes(u.id) : !mevcutla && u.bos && !t.kapaliBos.includes(u.id)))
   const deger = (k: Tur, id: number) => t[k][id] ?? (k === 'bos' && !ana ? '0' : '')
   const bekleyen = uid ? kuyruk(uid).filter((r) => r.depo_id === depo.id) : []
   const reddedilen = bekleyen.filter((r) => r.hata)
@@ -175,7 +175,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const ikili = () => {
     const l = urunler.filter((u) => gorunen('dolu').includes(u) || gorunen('bos').includes(u))
     if (!l.length) return <p>Seçili ürün yok. Ürünler düğmesinden ekleyebilirsin.</p>
-    return <table className="ds-ikili"><thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead><tbody>{l.map((u) => <tr key={u.id}><td>{u.ad}</td>{hucre(u, 'dolu')}{hucre(u, 'bos')}</tr>)}</tbody></table>
+    return <table className="ds-ikili"><thead><tr><th>Ürün</th><th>Dolu</th>{!mevcutla && <th>Boş</th>}</tr></thead><tbody>{l.map((u) => <tr key={u.id}><td>{u.ad}</td>{hucre(u, 'dolu')}{!mevcutla && hucre(u, 'bos')}</tr>)}</tbody></table>
   }
 
   return (
@@ -190,7 +190,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       </div>
       {kilitli && gitti && !bekleyen.length ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p><p>Gönderilen sayım değiştirilemez. Yanlış varsa merkezi arayın, merkez düzeltir.</p></div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
-        <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div>
+        <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{mevcutla ? 'Yalnız yanlış olan dolu adedi değiştirin. Boşlar burada değil, ana depo toplamı satırında yazılır.' : ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div>
         <div className="ds-gonder">
           <button disabled={bekle}>Depo raporunu gönder</button>
           {bekleyen.length > 0 && <>

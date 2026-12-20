@@ -98,9 +98,9 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   const tup = (x: Satir) => x.boy !== 'DAM' // toplamlar damacanasız
   const ana = depolar.filter((d) => d.ana_depo)
   // anaHep: ana depo ve araçları henüz kaydı olmasa da listelenir
-  const depoda = (s: Satir[], anaHep = false): Birim[] => {
+  const depoda = (s: Satir[], anaHep = false, arac = anaAcik): Birim[] => {
     const var_ = depolar.filter((d) => s.some((x) => x.depo_id === d.id)), a = anaHep ? ana : var_.filter((d) => d.ana_depo)
-    return [...(a.length ? [{ ad: 'ANA DEPO TOPLAMI', ids: a.map((d) => d.id) }, ...(anaAcik ? a.map((d) => ({ ad: d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad, ids: [d.id], alt: true })) : [])] : []), ...var_.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, ids: [d.id] }))]
+    return [...(a.length ? [{ ad: 'ANA DEPO TOPLAMI', ids: a.map((d) => d.id) }, ...(arac ? a.map((d) => ({ ad: d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad, ids: [d.id], alt: true })) : [])] : []), ...var_.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, ids: [d.id] }))]
   }
   // Ana depo ve araçları sayım beklemez, mevcutları fişlerle yürür; yalnız açılışı girilmemiş olan yazılır
   const acilissiz = (id: number) => !gonderen.has(id) && !l.some((x) => x.depo_id === id && x.devir_gun)
@@ -133,7 +133,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   // Açılışı girilmemiş depoya yapılan dolum hesaba giremez, kullanıcı nedenini görsün
   const girmeyen = depolar.filter((d) => !d.ana_depo).map((d) => ({ ad: d.ad, n: topla(l.filter((x) => x.depo_id === d.id && !x.hesapta), (x) => x.dolum) })).filter((x) => x.n)
   const bosSira: Sira[] = [
-    ...depoda(h.filter((x) => x.bos), true).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
+    ...depoda(h.filter((x) => x.bos), true, false).map((d): Sira => ({ ad: d.ad, alt: d.alt, l: h.filter((x) => d.ids.includes(x.depo_id)), f: (s) => topla(s, (x) => x.bos), not: sayim(d) })),
     { ad: 'TOPLAM BOŞ', f: (s) => topla(s, (x) => x.bos), tip: 'vurgu' },
   ]
   // Elle yazılan adet programın bulduğunun yerine geçer; aradaki fark olması gerekeni ve toplam farkı değiştirir
@@ -226,7 +226,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       {notlar.length > 0 && <details className="th-not"><summary>{[eksikSayim.length && `${eksikSayim.length} depo sayım göndermedi`, ilkler.length && `${ilkler.length} depoda ilk sayım`, eskiler.length && `${eskiler.length} depoda eski sayım`].filter(Boolean).join(' · ')}</summary>{notlar.map((x) => <p key={x}>{x}</p>)}</details>}
       <div className="k-sekmeler th-sekme">
         {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
-        {(sekme === 'dolu' || sekme === 'bos' || sekme === 'fark') && <button className="k-btn beyaz th-arac-dugme" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button>}
+        {(sekme === 'dolu' || sekme === 'fark') && <button className="k-btn beyaz th-arac-dugme" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button>}
       </div>
       {bolum('ozet', <>{tablo('GENEL KONTROL', BOYLAR, BOY_AD, 'boy', ozetSira)}
         {elleYazilir && <div className="th-kaydet">

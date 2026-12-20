@@ -1,0 +1,1 @@
+-- Ana depoda tik yalnız dolu; boşlar toplu: ana_bos_sayim, ana_bos_kaydet, depo_durum/depo_kontrol boş devri ayrı. Veritabanına uygulandı.

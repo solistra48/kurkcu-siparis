@@ -60,3 +60,6 @@
 .th-kaydet { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #fff; border: 1px solid #D5DDE5; border-top: 0; font-size: 13px; color: #475569; } .th-kaydet > span { margin-right: auto; }
 @media print { .th-kaydet { display: none; } .th-elle.k-kutu { border: 0; background: none; } }
 .dp-ipucu { font-weight: 400; color: #475569; font-size: 13.5px; }
+.dp-tablo input.dp-bos { width: 100%; height: 32px; padding: 2px 6px; text-align: right; font-weight: 700; cursor: text; box-sizing: border-box; background: #FFFBEB; border: 1px solid #F0C36D; } .dp-tablo input.dp-bos.yazili { background: #fff; border-color: #15803D; } .dp-tablo tr.vurgu { cursor: default; }
+.dp-tablo input.dp-bos + small { display: block; font-weight: 700; font-size: 11.5px; text-align: right; }
+.dp-tablo small.th-eksik { color: #B91C1C; } .dp-tablo small.th-fazla { color: #B45309; } .dp-tablo small.th-tam { color: #15803D; }
