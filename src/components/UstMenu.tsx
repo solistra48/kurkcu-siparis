@@ -27,6 +27,7 @@ const GRUPLAR: Grup[] = [
     { ad: 'Depolar ve Ana Depo', sayfa: 'depolar' },
     { ad: 'Talepler', sayfa: 'talep' },
     { ad: 'Depo Fişleri', sayfa: 'fis' },
+    { ad: 'Depo Açılış Fişi', sayfa: 'fis', alt: 'acilis' },
     { ad: 'Depo Sayımı', sayfa: 'depo' },
     { ad: 'Diğer Ürünlerin Stoğu', sayfa: 'depo', alt: 'diger' },
   ] },

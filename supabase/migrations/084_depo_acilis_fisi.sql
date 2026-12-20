@@ -1,0 +1,3 @@
+-- Depo açılış fişi: depo_acilis tablosu, depo_acilis_kaydet(jsonb); depo_sayim_gonder, depo_fisleri ve depo_fis_iptal açılışı gözetir.
+-- Adetler açılış gününün sabahına aittir, bir önceki günün akşam sayımı gibi depo_sayim'a yazılır; diğer ürünlerde fark 'duzeltme' hareketi olur.
+-- Uygulanan SQL Supabase'deki 084_depo_acilis_fisi migration'ındadır.

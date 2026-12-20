@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih, tl } from '../lib/format'
 import { hesapla } from '../lib/hesapla'
+import DepoAcilis from './DepoAcilis'
 import './klasik.css'
 
 type Depo = { id: number; ad: string; tur: string }
@@ -19,7 +20,7 @@ const BOLUM: [Bolum, string][] = [['tup', 'TÜP ÜRÜNLERİ'], ['su', 'SU ÜRÜN
 const bolumBul = (grup: string): Bolum => /TÜP/.test(grup) ? 'tup' : /(^|\s)SU(YU)?(\s|$)/.test(grup) ? 'su' : 'diger'
 
 // MAVA'daki depo fişi yerleşimi: üstte evrak bilgileri, altında stok arama ve ürün tablosu. Eski fişler "Fiş Listesi" sekmesinde.
-export default function DepoFisleri({ yonetici }: { yonetici: boolean }) {
+export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: boolean; acilis: boolean; setAlt: (b: string) => void }) {
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [liste, setListe] = useState(false)
@@ -43,13 +44,15 @@ export default function DepoFisleri({ yonetici }: { yonetici: boolean }) {
     <main className="klasik k-tam k-fis">
       <div className="k-baslik">Depo Fişleri</div>
       <div className="k-sekmeler k-fis-sekme">
-        <button className={liste ? '' : 'acik'} onClick={() => setListe(false)}>YENİ FİŞ</button>
-        <button className={liste ? 'acik' : ''} onClick={() => setListe(true)}>FİŞ LİSTESİ</button>
+        <button className={liste || acilis ? '' : 'acik'} onClick={() => { setListe(false); setAlt('') }}>YENİ FİŞ</button>
+        <button className={liste && !acilis ? 'acik' : ''} onClick={() => { setListe(true); setAlt('') }}>FİŞ LİSTESİ</button>
+        <button className={acilis ? 'acik' : ''} onClick={() => setAlt('acilis')}>AÇILIŞ FİŞİ</button>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {/* Fiş yazılırken listeye bakılıp dönülürse girilenler kalsın diye gizlenir, kapatılmaz */}
-      <YeniFis gizli={liste} depolar={depolar} urunler={urunler} />
-      {liste && <FisListesi depolar={depolar} yonetici={yonetici} />}
+      <YeniFis gizli={liste || acilis} depolar={depolar} urunler={urunler} />
+      {acilis && <DepoAcilis depolar={depolar} urunler={urunler} />}
+      {liste && !acilis && <FisListesi depolar={depolar} yonetici={yonetici} />}
     </main>
   )
 }

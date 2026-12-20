@@ -132,7 +132,7 @@ export default function App() {
         : sayfa === 'magaza' && !sadecePlasiyer ? <MagazaSatis />
         : sayfa === 'tahsilat' && !sadecePlasiyer ? <TahsilatYonetimi />
         : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
-        : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} />
+        : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} acilis={alt === 'acilis'} setAlt={setAlt} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
