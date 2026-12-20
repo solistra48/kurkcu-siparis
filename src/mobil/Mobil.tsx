@@ -83,12 +83,17 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   if (ekran === 'menu') {
     return (
       <div className="m-ana">
+        <button className="m-kose sag" aria-label="Çıkış" onClick={() => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9" /></svg>
+          <span>Çıkış</span>
+        </button>
         <div className="m-logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
         {tekHesap ? <div className="m-kim">{benimAdim}</div> : (
           <select className="m-kim-sec" value={plasiyer ?? ''} onChange={(e) => setPlasiyer(Number(e.target.value) || null)} aria-label="Plasiyer">
             <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
           </select>
         )}
+        {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <Bekleyenler />
         <nav className="m-menu">
           {MENU.filter((m) => (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'liste' || tahsilatci)).filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
@@ -97,13 +102,11 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
             </button>
           ))}
         </nav>
-        {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">
           {bilgisayaraGec && <button onClick={bilgisayaraGec}>Bilgisayar görünümü</button>}
           {!plasiyerMi && aramaEklentisiVar() && <button onClick={() => setAramaAcik(true)}>Telefon bağlantısı</button>}
           <button onClick={() => setSorunAcik(true)}>Sorun bildir</button>
-          <button onClick={() => (!bekleyen || confirm(`${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?`)) && sb.auth.signOut()}>Çıkış</button>
         </div>
         {aramaAcik && <GelenAramaPencere kapat={() => setAramaAcik(false)} />}
         {sorunAcik && <MobilSorun kapat={() => setSorunAcik(false)} />}

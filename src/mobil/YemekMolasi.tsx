@@ -3,7 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, sureYaz } from '../lib/format'
 import { bugunTR, kalanDk, molada, useMolalar, type Mola } from '../lib/mola'
 
-// Ana menüdeki yemek molası düğmesi: günde toplam 1 saat. Moladayken sipariş düşmez, sonra biriken siparişler sırayla gelir.
+// Ana menünün sol üst köşesindeki çatal kaşık düğmesi: günde toplam 1 saat. Moladayken sipariş düşmez, sonra biriken siparişler sırayla gelir.
 export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   const { liste, yukle } = useMolalar()
   const [soru, setSoru] = useState<'' | 'basla' | 'iptal'>('')
@@ -38,16 +38,19 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
   }
   if (!liste) return null
   return (
-    <div className="m-mola-kutu">
-      {acik ? (
+    <>
+      <button className={`m-kose sol${acik ? ' acik' : ''}`} disabled={mesgul || (!acik && kalan < 1)} onClick={() => setSoru(acik ? 'iptal' : 'basla')} aria-label={acik ? 'Moladasınız, molayı iptal et' : kalan < 1 ? 'Yemek molası kullanıldı' : 'Yemek molası'}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 2.5v5.2a3 3 0 0 0 6 0V2.5M7 2.5v19M17 12.5v9" /><ellipse cx="17" cy="7.2" rx="3.1" ry="4.8" /></svg>
+        <span>{acik ? 'Molada' : kalan < 1 ? 'Mola bitti' : kalan < 60 ? sureYaz(kalan) : 'Mola'}</span>
+      </button>
+      {acik && (
         <div className="m-mola acik" role="status">
           <b>🍽 Afiyet olsun :)</b>
           <span>Siparişler {saat(bitis!)}'den sonra gelmeye başlar.</span>
           {bekleyen > 0 && <span>Size gönderilecek {bekleyen} sipariş var.</span>}
           <button onClick={() => setSoru('iptal')}>Molayı iptal et</button>
         </div>
-      ) : kalan < 1 ? <button className="m-mola" disabled>🍽 Yemek molası kullanıldı</button>
-        : <button className="m-mola" disabled={mesgul} onClick={() => setSoru('basla')}>🍽 Yemek molasındayım{kalan < 60 ? ` (kalan ${sureYaz(kalan)})` : ''}</button>}
+      )}
       {soru && (
         <div className="m-perde" onClick={() => setSoru('')}>
           <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yemek molası">
@@ -59,6 +62,6 @@ export default function YemekMolasi({ plasiyer }: { plasiyer: number }) {
         </div>
       )}
       {hata && <div className="m-uyari kirmizi" style={{ marginTop: 6 }}>{hata}</div>}
-    </div>
+    </>
   )
 }
