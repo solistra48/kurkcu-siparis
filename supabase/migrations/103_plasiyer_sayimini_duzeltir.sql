@@ -1,0 +1,1 @@
+-- Plasiyer gönderdiği sayımı hesabı alınana kadar düzeltebilir: depo_sayim_gonder. Veritabanına uygulandı.

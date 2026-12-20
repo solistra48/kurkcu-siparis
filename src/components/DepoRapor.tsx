@@ -21,7 +21,7 @@ const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'E
 const gecerliSayi = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 
 export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, mevcutla, kilitli }: {
-  kilitli?: boolean // plasiyer: gönderdiği günün sayımını değiştiremez
+  kilitli?: boolean // plasiyer: gönderdiği sayımı hesabı alınana kadar düzeltebilir
   depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
   mevcutla?: boolean // yalnız ana depo unsurları: kutular programdaki mevcutla dolu açılır
   ana?: boolean // ana depo ve araçları: bütün tüpler açık, sular kapalı; boş bırakılan kutu 0 sayılır
@@ -45,6 +45,8 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const gecerli = (v: string) => (ana && !v.trim() ? 0 : gecerliSayi(v))
   const taslakAd = telefon ? `depoTaslak:${uid}:${depo.id}` : sayimTaslagi(depo.id, secilenGun)
   const [gitti, setGitti] = useState(false)
+  const [duzelt, setDuzelt] = useState(false)
+  const [hesapVerildi, setHesapVerildi] = useState(false)
   const [taslakta, setTaslakta] = useState(false) // ofiste gönderilmemiş taslak açıldı
   const [surum, setSurum] = useState(0)
 
@@ -88,6 +90,11 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     return () => { iptal = true }
   }, [depo.id, secilenGun, telefon, sonDurum, surum, ana, mevcutla])
 
+  useEffect(() => {
+    if (!kilitli || !plasiyer || !gitti) return
+    sb.from('hesap_teslim').select('id').eq('plasiyer_id', plasiyer).eq('gun', secilenGun ?? bugunIst()).limit(1).then(({ data }) => setHesapVerildi(!!data?.length))
+  }, [kilitli, plasiyer, gitti, secilenGun])
+
   // Bekleyen rapor arkadan gittiğinde ekran tazelenir
   useEffect(() => {
     const f = () => {
@@ -128,7 +135,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       const red = kuyruk(uid).find((x) => x.no === no)?.hata
       if (red) { kuyruktanAl(uid, no); setSoruHata(red); return }
       soru.current?.close()
-      if (r.giden.includes(no)) { if (!telefon) { sil(taslakAd); setTaslakta(false) } setDurum([r.giden.length > 1 ? `Rapor gönderildi. Bekleyen ${r.giden.length - 1} rapor da gönderildi.` : 'Rapor gönderildi.', false]); gonderildi?.() }
+      if (r.giden.includes(no)) { if (!telefon) { sil(taslakAd); setTaslakta(false) } setDuzelt(false); setDurum([r.giden.length > 1 ? `Rapor gönderildi. Bekleyen ${r.giden.length - 1} rapor da gönderildi.` : 'Rapor gönderildi.', false]); gonderildi?.() }
       else setDurum([`Gönderilemedi. Rapor kaydedildi; bağlantı olunca otomatik gönderilecek. ${r.hata ?? ''}`, true])
     } finally { setBekle(false) }
   }
@@ -188,18 +195,21 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           <button type="button" className="sessiz" onClick={urunlerAc}>Ürünler</button>
         </div>
       </div>
-      {kilitli && gitti && !bekleyen.length ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p><p>Gönderilen sayım değiştirilemez. Yanlış varsa merkezi arayın, merkez düzeltir.</p></div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
+      {kilitli && gitti && !bekleyen.length && (!duzelt || hesapVerildi) ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p>
+        {durum && !durum[1] && <p>{durum[0]}</p>}
+        {hesapVerildi ? <p>Hesabınız alındı, sayım artık değişmez. Yanlış varsa merkezi arayın.</p> : <button type="button" className="ds-duzelt" onClick={() => { setDurum(null); setDuzelt(true); setSurum((x) => x + 1) }}>Sayımı düzelt</button>}</div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
         <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{mevcutla ? 'Yalnız yanlış olan dolu adedi değiştirin. Boşlar burada değil, ana depo toplamı satırında yazılır.' : ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div>
         <div className="ds-gonder">
-          <button disabled={bekle}>Depo raporunu gönder</button>
+          <button disabled={bekle}>{duzelt ? 'Düzeltilmiş sayımı gönder' : 'Depo raporunu gönder'}</button>
+          {duzelt && <button type="button" className="ikinci" disabled={bekle} onClick={() => { sil(taslakAd); setDurum(null); setDuzelt(false) }}>Vazgeç</button>}
           {bekleyen.length > 0 && <>
             <button type="button" className="ikinci" disabled={bekle} onClick={yeniden}>Gönderimi yeniden dene</button>
             <p>{bekleyen.length > reddedilen.length && `${bekleyen.length - reddedilen.length} rapor gönderilmeyi bekliyor; bağlantı olunca otomatik gönderilecek. `}{reddedilen.length > 0 && `${reddedilen.length} rapor kabul edilmedi: ${reddedilen[0].hata}`}</p>
           </>}
         </div>
       </form>}
-      {durum && <div className={`ds-durum${durum[1] ? ' hata' : ''}`} role="status">{durum[0]}</div>}
+      {durum && !(kilitli && gitti && !duzelt && !durum[1] && !bekleyen.length) && <div className={`ds-durum${durum[1] ? ' hata' : ''}`} role="status">{durum[0]}</div>}
       <footer>DEPO · Marmaris</footer>
 
       <dialog ref={soru} onCancel={(e) => { if (bekle) e.preventDefault() }}>

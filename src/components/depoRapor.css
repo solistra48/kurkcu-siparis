@@ -106,3 +106,4 @@
 .ds .ds-ikili .yok { color: #94a3b8; vertical-align: middle; } .ds-ikili small { font-weight: 400; color: #718096; padding-top: 3px; }
 .ds-son { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .ds-son p { margin: 0; } .ds-son b { color: #9a6200; }
 @media (max-width: 600px) { .ds .ds-ikili th, .ds .ds-ikili td { width: 74px; padding-left: 3px; padding-right: 3px; } .ds .ds-ikili input[type=text] { width: 68px; } .ds .ds-ikili td:first-child { font-size: 13px; } .ds-ikili small { font-size: 11px; } }
+.ds .ds-duzelt { width: 100%; margin-top: 14px; min-height: 50px; border: 0; border-radius: 12px; background: #247b61; color: #fff; font-size: 16px; font-weight: 700; }
