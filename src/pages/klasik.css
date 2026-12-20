@@ -325,3 +325,4 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 .stok-baslik { text-align: center; color: #2C3E50; font-size: 20px; font-weight: 500; margin: 4px 0 10px; }
 .stok-rapor { width: 100%; } .stok-rapor th button { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; } .stok-rapor th:first-child { min-width: 230px; }
 .k-tablo.stok-rapor tr.suz th { background: #fff; padding: 2px 4px; border: 1px solid #E0E4E8; } .stok-rapor tr.suz input { width: 100%; box-sizing: border-box; border: 0; background: none; font-size: 12.5px; padding: 4px 2px; color: #1F3350; }
+.k-tablo.kasa.hesapli tbody tr.depolu td { background: #FFF3D6; }

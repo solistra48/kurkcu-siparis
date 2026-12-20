@@ -42,7 +42,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
   const yukle = useCallback(async () => {
     setHata('')
     const [r, k, m] = await Promise.all([
-      sb.rpc('gunluk_kasa', { p_gun: gun, p_depo: depo || null }),
+      sb.rpc('gunluk_kasa', { p_gun: gun }),
       sb.rpc('kasa_hesabi', { p_gun: gun }),
       sb.from('masraf').select('id, zaman, aciklama, tutar, odeme, kalem:masraf_kalemi(ad), plasiyer:plasiyer_id(ad)').eq('gun', gun).order('zaman'),
     ])
@@ -51,7 +51,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     setSatirlar((r.data ?? []) as Satir[])
     setHesap(((k.data ?? []) as KasaHesap[])[0] ?? null)
     setMasraflar((m.data ?? []) as unknown as Masraf[])
-  }, [gun, depo])
+  }, [gun])
   useEffect(() => { yukle() }, [yukle])
   const [acilan, setAcilan] = useState<string[]>([]) // kapandıktan sonra değişen, yeniden kapatılmayı bekleyen günler
   useEffect(() => { sb.from('kasa_gunu').select('gun').not('degisti', 'is', null).is('kapandi', null).order('gun').then(({ data }) => setAcilan((data ?? []).map((x) => x.gun as string))) }, [hesap])
@@ -67,7 +67,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setBilgi((x) => ({ ...x, yenile: x.yenile + 1 })); void yukle() }
   }
   const gorunen = (satirlar ?? []).filter((s) => Number(s.ciro) || Number(s.toplam_tahsilat) || Number(s.indirim) || Number(s.masraf))
-  const listelenen = depo ? gorunen : satirlar ?? [] // bütün personel, MAVA'daki gibi
+  const listelenen = satirlar ?? [] // bütün personel, MAVA'daki gibi; depo seçimi yalnız alttaki Stok Raporu'nu açar
   const toplam = (k: keyof Satir) => gorunen.reduce((x, s) => x + Number(s[k] ?? 0), 0)
   const posToplam = (ad: string) => gorunen.reduce((x, s) => x + Number(s.pos?.[ad] ?? 0), 0)
   const renk = (n: number) => (n < 0 ? '#B91C1C' : n > 0 ? '#166534' : undefined)
@@ -97,7 +97,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
             </tr></thead>
             <tbody>
               {listelenen.map((s) => (
-                <tr key={s.plasiyer_id}>
+                <tr key={s.plasiyer_id} className={depo && bilgi.depo[s.plasiyer_id]?.id === depo ? 'depolu' : undefined}>
                   <td>{kutular[s.plasiyer_id] ? <button className="hk-ad" onClick={() => setAcId(s.plasiyer_id)}><HesapKutu k={kutular[s.plasiyer_id]} />{s.personel.toLocaleUpperCase('tr-TR')}</button> : s.personel.toLocaleUpperCase('tr-TR')}</td><td>{sayi(s.ciro)}</td><td>{sayi(s.nakit)}</td><td>{sayi(s.banka)}</td><td>{sayi(s.cek)}</td><td>{sayi(s.indirim)}</td>
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
@@ -115,12 +115,12 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
             </tr></tfoot>}
           </table>
         </div>
-        {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} gun={gun} tetik={bilgi} />}
-        {!depo && <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>}
+        {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
+        <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
 
         <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />
-        {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
+        {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
         <div style={{ height: 60 }} />
       </div>
       {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
@@ -134,7 +134,7 @@ const STOK_KOLON: [string, (x: StokSatir) => string | number][] = [
   ['STOK ADI', (x) => x.urun], ['DEVİR', (x) => x.devir], ['GİREN MİKTAR', (x) => x.giren], ['TRANSFER GİREN MİKTAR', (x) => x.transfer_giren], ['TOPLAM GİREN MİKTAR', (x) => x.giren + x.transfer_giren],
   ['TRANSFER ÇIKAN MİKTAR', (x) => x.transfer_cikan], ['ZAYİ ÇIKAN MİKTAR', (x) => x.zayi], ['SATILAN MİKTAR', (x) => x.satilan], ['TOPLAM ÇIKAN MİKTAR', (x) => x.transfer_cikan + x.zayi + x.satilan], ['KALAN DEVİR', (x) => x.kalan],
 ]
-function DepoStok({ depo, gun, tetik }: { depo: number; gun: string; tetik: unknown }) {
+function DepoStok({ depo, ad, gun, tetik }: { ad: string; depo: number; gun: string; tetik: unknown }) {
   const [v, setV] = useState<StokSatir[] | null>(null)
   const [hata, setHata] = useState('')
   const [suz, setSuz] = useState<Record<number, string>>({})
@@ -152,7 +152,7 @@ function DepoStok({ depo, gun, tetik }: { depo: number; gun: string; tetik: unkn
   if (sirala) l.sort((a, b) => { const f = STOK_KOLON[sirala.k][1], x = f(a), y = f(b); return (typeof x === 'number' ? x - (y as number) : x.localeCompare(y as string, 'tr')) * (sirala.ters ? -1 : 1) })
   return (
     <section>
-      <h3 className="stok-baslik">STOK RAPORU</h3>
+      <h3 className="stok-baslik">STOK RAPORU · {ad}</h3>
       {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : <div style={{ overflowX: 'auto', background: '#fff' }}>
         <table className="k-tablo kasa stok-rapor">
           <thead><tr>{STOK_KOLON.map(([ad], i) => <th key={ad} aria-sort={sirala?.k === i ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: i, ters: s?.k === i ? !s.ters : i > 0 }))}>{ad}{sirala?.k === i ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}</tr>
