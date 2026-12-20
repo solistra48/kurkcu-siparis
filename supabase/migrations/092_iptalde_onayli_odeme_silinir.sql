@@ -1,0 +1,2 @@
+-- siparis_teslim_bozuldu: iptalde de onaylı ödeme 'silindi' olur, engel kalktı.
+-- Uygulanan SQL Supabase'deki 092_iptalde_onayli_odeme_silinir migration'ındadır.
