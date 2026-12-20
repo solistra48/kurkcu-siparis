@@ -216,3 +216,19 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .sp-bas b { display: block; font-size: 16px; } .sp-bas small { font-size: 13px; opacity: .92; } .sp-bas i { font-style: normal; } .sp.kirmizi { border-color: #B91C1C; } .sp.kirmizi .sp-bas { background: #B91C1C; } .sp.yesil { border-color: #15803D; } .sp.yesil .sp-bas { background: #15803D; }
 .sp-ic { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .tel-bilgi { max-width: 360px; display: flex; flex-direction: column; gap: 8px; } .tel-bilgi input { font: inherit; padding: 8px 10px; border-radius: 6px; border: 0; color: #111827; background: #fff; } .tel-bilgi small { color: #FCA5A5; } .tel-bilgi div { display: flex; gap: 8px; } .tel-bilgi button { font: inherit; font-size: 14px; border: 0; border-radius: 6px; padding: 7px 12px; background: #15803D; color: #fff; cursor: pointer; } .tel-bilgi button + button { background: #475569; }
+
+/* WhatsApp'tan yazanların listesi (Sipariş Al) */
+.wp-dugme { flex: none; display: inline-flex; align-items: center; gap: 5px; background: #fff; color: #166534; border: 1px solid #86C79C; border-radius: 4px; padding: 0 8px; font-size: 12px; line-height: 20px; font-weight: 700; }
+.wp-dugme.var { background: #15803D; border-color: #15803D; color: #fff; }
+.wp-dugme b { background: #fff; color: #15803D; border-radius: 8px; padding: 0 6px; font-size: 11px; line-height: 15px; }
+.wp-liste { position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; background: #fff; color: #1F2937; border: 1px solid #CBD5E1; border-radius: 8px; box-shadow: 0 10px 28px rgba(15, 23, 42, .25); overflow: hidden; }
+.wp-baslik { background: #15803D; color: #fff; font-weight: 700; padding: 8px 12px; font-size: 14px; }
+.wp-satirlar { overflow-y: auto; } .wp-satirlar p { margin: 0; padding: 16px 12px; color: #64748B; }
+.wp-satir { display: flex; align-items: stretch; border-bottom: 1px solid #E5E7EB; }
+.wp-ac { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: none; text-align: left; padding: 8px 12px; color: inherit; }
+.wp-ac:hover:not(:disabled), .wp-ac:focus-visible { background: #ECFDF3; }
+.wp-ac span { min-width: 0; } .wp-ac b, .wp-ac small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-ac b { font-size: 14px; } .wp-ac small { font-size: 12px; color: #64748B; } .wp-ac time { flex: none; font-size: 12px; color: #166534; font-weight: 700; }
+.wp-satir.bakildi b { font-weight: 400; color: #64748B; } .wp-satir.bakildi time { color: #64748B; font-weight: 400; }
+.wp-gizle, .wp-alt { background: none; border: none; color: #64748B; font-size: 12px; } .wp-gizle { padding: 0 12px; border-left: 1px solid #E5E7EB; } .wp-alt { padding: 8px 12px; text-align: left; }
+.wp-gizle:hover, .wp-alt:hover { background: #F1F5F9; color: #1F2937; }

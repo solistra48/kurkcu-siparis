@@ -124,6 +124,14 @@ export function useKutular(uid: string | null, ekranda: boolean) {
 
   const sec = useCallback((id: number) => setDurum((d) => ({ liste: d.liste.map((k) => (k.id === id ? { ...k, goruldu: true } : k)), aktif: id })), [])
   const ekle = useCallback(() => setDurum((d) => { const k = d.liste.find((x) => x.bos) ?? yeniKutu(); return { liste: d.liste.includes(k) ? d.liste : [...d.liste, k], aktif: k.id } }), [])
+  // WhatsApp listesinden seçilen kişi hemen öne gelir; kutusu zaten açıksa ona geçilir. Numarası yoksa adıyla aranır.
+  const kisiAc = useCallback((no: string | null, ad: string) => setDurum((d) => {
+    const var_ = no && d.liste.find((k) => ayniNo(k.no, no))
+    if (var_) return { liste: d.liste.map((k) => (k === var_ ? { ...k, goruldu: true } : k)), aktif: var_.id }
+    const y = no ? yeniKutu(no) : yeniKutu(undefined, true, { musteri: null, adres: null, yer: null, sepet: {}, elPlasiyer: null, odeme: 'tahsil_edilecek', yontem: '', pos: null, belge: 'belgesiz', ileri: '', dna: '', notlar: '', arama: ad, gelen: null })
+    const bos = d.liste.find((k) => k.id === d.aktif && k.bos) ?? d.liste.find((k) => k.bos)
+    return { liste: bos ? d.liste.map((k) => (k === bos ? y : k)) : [...d.liste, y], aktif: y.id }
+  }), [])
   // Kapanan kutu ekrandaysa sıradaki ilk kutu, hiç kutu kalmadıysa boş sayfa gelir
   const kapat = useCallback((id: number) => {
     taslaklar.current.delete(id); yaz() // gönderilen sipariş hemen silinir, yeniden açılışta tekrar çıkmaz
@@ -135,6 +143,6 @@ export function useKutular(uid: string | null, ekranda: boolean) {
   }, [yaz])
   const gonderildi = useCallback((id: number, metin: string) => { setMesaj({ metin }); kapat(id) }, [kapat])
   const bildir = useCallback((id: number, b: Pick<Kutu, 'ad' | 'bos' | 'mesgul'> & { no?: string }) => setDurum((d) => ({ ...d, liste: d.liste.map((k) => (k.id === id ? { ...k, ...b } : k)) })), [])
-  return { liste, aktif, mesaj: mesaj?.metin ?? '', sec, ekle, kapat, gonderildi, bildir, taslakYaz }
+  return { liste, aktif, mesaj: mesaj?.metin ?? '', sec, ekle, kisiAc, kapat, gonderildi, bildir, taslakYaz }
 }
 export type Kutular = ReturnType<typeof useKutular>

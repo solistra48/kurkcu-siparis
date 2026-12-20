@@ -1,0 +1,1 @@
+-- WhatsApp'tan yazanların listesi: whatsapp_gelen tablosu ve whatsapp_yaz işlevi. Yayınlanırken veritabanına uygulanır.

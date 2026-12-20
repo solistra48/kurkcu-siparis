@@ -2,9 +2,9 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import { sb, hataKaydet, SUPABASE_KEY, SUPABASE_URL } from './supabase'
 
 // ---- Telefon tarafı: uygulamanın içindeki arama eklentisi (1.3 ve sonrası APK) ----
-export type HatDurumu = { acik: boolean; izin: boolean; arar?: boolean; pil: boolean; son: string; telefon: string }
+export type HatDurumu = { acik: boolean; izin: boolean; arar?: boolean; pil: boolean; son: string; telefon: string; whatsapp?: boolean; rehber?: boolean; whatsappSon?: string }
 type Eklenti = {
-  durum(): Promise<HatDurumu>; izinIste(): Promise<HatDurumu>; pilIste(): Promise<HatDurumu>; kapat(): Promise<HatDurumu>; ayarlariAc(): Promise<void>
+  durum(): Promise<HatDurumu>; izinIste(): Promise<HatDurumu>; pilIste(): Promise<HatDurumu>; kapat(): Promise<HatDurumu>; ayarlariAc(): Promise<void>; rehberIste(): Promise<HatDurumu>; bildirimIzniAc(): Promise<void>
   ac(b: { adres: string; acik: string; anahtar: string }): Promise<HatDurumu>
 }
 export const CepArama = registerPlugin<Eklenti>('CepArama')

@@ -29,6 +29,7 @@ export default function GelenAramaPencere({ kapat }: { kapat: () => void }) {
     if (!y.pil) await CepArama.pilIste()
     return y
   })
+  const wSonuc = d?.whatsappSon?.split('|')[1]
   const [zaman, sonuc] = d?.son ? d.son.split('|') : []
   return (
     <div className="m-perde" onClick={kapat}>
@@ -39,6 +40,18 @@ export default function GelenAramaPencere({ kapat }: { kapat: () => void }) {
         {d?.acik && !d.izin && <div className="m-uyari kirmizi">Telefon izni kapatılmış, aramalar programa gitmiyor.</div>}
         {d?.acik && d.arar === false && <div className="m-uyari kirmizi">Arama yapma izni yok, bilgisayardan aranamaz.</div>}
         {d?.acik && !d.pil && <div className="m-uyari kirmizi">Pil tasarrufu uygulamayı uyutabilir, aramalar gelmeyebilir.</div>}
+        {d?.acik && d.whatsapp != null && <>
+          <b style={{ marginTop: 6 }}>WhatsApp listesi</b>
+          {d.whatsapp && d.rehber
+            ? <div className="m-uyari yesil">Açık. Yazanlar bilgisayarda Sipariş Al'daki WhatsApp listesine düşer{wSonuc && !['tamam', 'tekrar', 'gizli'].includes(wSonuc) ? `. Son kişi gönderilemedi (${SONUC[wSonuc] ?? wSonuc})` : ''}.</div>
+            : <div>WhatsApp'tan yazanın adı ve numarası programdaki listeye düşer, mesajın içeriği gönderilmez.</div>}
+          {!d.rehber && <button className="m-dugme-buyuk" disabled={bekle} onClick={() => yap(() => CepArama.rehberIste())}>1. Rehber izni ver</button>}
+          {d.rehber && !d.whatsapp && <>
+            <button className="m-dugme-buyuk" disabled={bekle} onClick={() => void CepArama.bildirimIzniAc()}>2. Bildirim izni ver</button>
+            <div className="soluk">Açılan listede <b>Kürkçü Ticaret</b>'i açın. "Kısıtlanmış ayar" derse: aşağıdaki Ayarları aç → sağ üstte ⋮ → Kısıtlanmış ayarlara izin ver, sonra buraya yeniden basın.</div>
+            <button className="m-dugme-ince" onClick={() => void CepArama.ayarlariAc()}>Ayarları aç</button>
+          </>}
+        </>}
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
         {d && (!d.acik || !d.izin || d.arar === false) && <button className="m-dugme-buyuk" disabled={bekle} onClick={ac}>{bekle ? 'Bekleyin…' : d.acik ? 'İzin ver' : 'Bu telefonda aç'}</button>}
         {d?.acik && !d.pil && <button className="m-dugme-buyuk" disabled={bekle} onClick={() => yap(() => CepArama.pilIste())}>Pil tasarrufundan çıkar</button>}

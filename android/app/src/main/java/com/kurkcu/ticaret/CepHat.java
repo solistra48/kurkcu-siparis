@@ -43,6 +43,7 @@ final class CepHat {
 
     static void sil(Context c) {
         dosya(c, "cephat.json").delete();
+        dosya(c, "whatsapp-son.txt").delete();
         dosya(c, "cephat-son.txt").delete();
     }
 
@@ -110,6 +111,24 @@ final class CepHat {
             return new String(t, 0, Math.max(n, 0), StandardCharsets.UTF_8).replace("\"", "").trim();
         } finally { b.disconnect(); }
     }
+
+    // WhatsApp'tan yazan kişi programdaki listeye düşer. İnternet yoksa birkaç dakika boyunca yeniden denenir.
+    static void whatsapp(Context c, String numara, String ad, long zaman) {
+        String sonuc = "internet-yok";
+        for (int i = 0; i < 8; i++) {
+            JSONObject a = ayar(c);
+            if (a == null) return;
+            try {
+                sonuc = cagir(a, "whatsapp_yaz", new JSONObject().put("p_numara", numara == null ? JSONObject.NULL : numara).put("p_ad", ad).put("p_zaman", zaman), 8000);
+                break;
+            } catch (Exception e) {
+                try { Thread.sleep(Math.min(60000, 2000L << i)); } catch (InterruptedException x) { break; }
+            }
+        }
+        try { yaz(c, "whatsapp-son.txt", System.currentTimeMillis() + "|" + sonuc); } catch (Exception e) { /* yalnız bilgi */ }
+    }
+
+    static String whatsappSon(Context c) { return oku(c, "whatsapp-son.txt"); }
 
     static String telefonAdi() { return Build.MANUFACTURER + " " + Build.MODEL; }
 }

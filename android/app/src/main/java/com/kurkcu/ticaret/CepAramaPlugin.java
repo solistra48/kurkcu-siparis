@@ -21,7 +21,8 @@ import com.google.firebase.messaging.FirebaseMessaging;
     name = "CepArama",
     permissions = {
         @Permission(alias = "arama", strings = { Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG }),
-        @Permission(alias = "ara", strings = { Manifest.permission.CALL_PHONE })
+        @Permission(alias = "ara", strings = { Manifest.permission.CALL_PHONE }),
+        @Permission(alias = "rehber", strings = { Manifest.permission.READ_CONTACTS })
     }
 )
 public class CepAramaPlugin extends Plugin {
@@ -50,6 +51,9 @@ public class CepAramaPlugin extends Plugin {
         o.put("arar", CepArayici.izinVar(getContext()));
         o.put("pil", pilSerbest());
         o.put("son", CepHat.son(getContext()));
+        o.put("whatsapp", WhatsappDinle.izinVar(getContext()));
+        o.put("rehber", WhatsappDinle.rehberIzni(getContext()));
+        o.put("whatsappSon", CepHat.whatsappSon(getContext()));
         o.put("telefon", CepHat.telefonAdi());
         return o;
     }
@@ -87,6 +91,22 @@ public class CepAramaPlugin extends Plugin {
             if (!pilSerbest()) getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName())));
             c.resolve(bilgi());
         } catch (Exception e) { c.reject("Pil ayarı açılamadı"); }
+    }
+
+    // Rehberde kayıtlı kişinin numarasını bulmak için
+    @PluginMethod
+    public void rehberIste(PluginCall c) {
+        if (getPermissionState("rehber") == PermissionState.GRANTED) c.resolve(bilgi());
+        else requestPermissionForAlias("rehber", c, "rehberSonuc");
+    }
+
+    @PermissionCallback
+    private void rehberSonuc(PluginCall c) { c.resolve(bilgi()); }
+
+    // Bildirim okuma izni yalnız Android'in ayar sayfasından verilir
+    @PluginMethod
+    public void bildirimIzniAc(PluginCall c) {
+        try { getActivity().startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); c.resolve(); } catch (Exception e) { c.reject("Ayar sayfası açılamadı"); }
     }
 
     @PluginMethod
