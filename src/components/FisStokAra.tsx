@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 
-type Urun = { id: number; kod: string | null; ad: string; grup: string }
+type Urun = { id: number; kod: string | null; ad: string; grup: string | null }
 const buyuk = (v: string) => v.toLocaleUpperCase('tr-TR')
 
 // Depo fişi ve açılış fişindeki "Stok Ara": yazıp Enter'a basınca ya da listeden seçince ürün fişe eklenir
-export default function FisStokAra<U extends Urun>({ kutu, urunler, ekli, sec }: { kutu: RefObject<HTMLInputElement | null>; urunler: U[]; ekli: number[]; sec: (u: U) => void }) {
+export default function FisStokAra<U extends Urun>({ kutu, urunler, ekli, sec, yazi }: { yazi?: (u: U, ekli: boolean) => string; kutu: RefObject<HTMLInputElement | null>; urunler: U[]; ekli: number[]; sec: (u: U) => void }) {
   const [ara, setAra] = useState('')
   const [acik, setAcik] = useState(false)
   const [vurgu, setVurgu] = useState(0)
@@ -27,7 +27,7 @@ export default function FisStokAra<U extends Urun>({ kutu, urunler, ekli, sec }:
             {bulunan.map((u, i) => (
               <Fragment key={u.id}>
                 {u.grup !== bulunan[i - 1]?.grup && <div className="k-stok-grup">{u.grup}</div>}
-                <button className={i === vurgu ? 'vurgu' : ''} ref={(e) => { if (i === vurgu) e?.scrollIntoView({ block: 'nearest' }) }} onClick={() => ekle(u)}><b>{u.kod}</b> {u.ad}{ekli.includes(u.id) && <i>✓ fişte</i>}</button>
+                <button className={i === vurgu ? 'vurgu' : ''} ref={(e) => { if (i === vurgu) e?.scrollIntoView({ block: 'nearest' }) }} onClick={() => ekle(u)}><b>{u.kod}</b> {u.ad}{yazi ? <i>{yazi(u, ekli.includes(u.id))}</i> : ekli.includes(u.id) && <i>✓ fişte</i>}</button>
               </Fragment>
             ))}
             {!bulunan.length && <p>Bu isimde stok yok.</p>}

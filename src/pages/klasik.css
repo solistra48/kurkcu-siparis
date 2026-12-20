@@ -239,7 +239,7 @@
 /* Sipariş düzenleme penceresi */
 .pencere.k-duzenle { width: min(760px, 96vw); max-width: none; max-height: 94vh; overflow: auto; }
 .k-duzenle-ust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.k-duzenle-liste.k-sonuclar { top: 100%; max-height: 240px; } .k-duzenle-liste button i { color: #2C3E50; font-size: 13px; }
+.k-duzenle .k-fis-ara { margin: 0; } .k-duzenle .k-fis-ara > div { width: 100% !important; } .k-duzenle .k-fis-ara .k-kutu { width: 100%; } .k-duzenle .k-stok.k-sonuclar { max-height: 300px; left: 0; right: 0; }
 .k-duzenle-toplam { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; } .k-duzenle-toplam span { font-size: 13px; color: #5B6472; text-decoration: line-through; }
 
 /* İleri tarihli siparişler */
