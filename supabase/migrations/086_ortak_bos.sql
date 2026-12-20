@@ -1,0 +1,3 @@
+-- 12 KG uzun ve şişmanın boşu ortak: urun.bos_urun_id (uzun → şişman). stok_ortak_bos tetikleyicisi 'bos' hareketini şişmana yazar, gerçek ürün asil_urun_id'de kalır.
+-- ortak_bos_topla(jsonb) sayım ve açılış satırlarındaki boşları birleştirir; musteri_emanet, stok_hareket_detay ve depo_fisleri gerçek ürünü gösterir.
+-- Uygulanan SQL Supabase'deki 086_ortak_bos migration'ındadır.

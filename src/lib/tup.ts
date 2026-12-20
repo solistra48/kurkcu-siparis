@@ -23,3 +23,5 @@ export function boy(ad: string) {
 const SIRA = ['2', '2 Marin', 'Uzun', '12 İZO', 'Şiş.', '24', '24 PRO', '45', 'PR', 'DAM']
 // Depo uygulamasındaki ürün sırası; sonra diğer ürünler, en altta marin tüp
 export const tupSira = (ad: string) => { const k = kisaAd(ad), i = SIRA.indexOf(k); return k === '2 Marin' ? 999 : i < 0 ? 99 : i }
+// 12'lik uzun ve şişmanın boşu tek kalemdir (veritabanında şişmanın satırında durur)
+export const ORTAK_BOS = '12 KG BOŞ'

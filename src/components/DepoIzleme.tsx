@@ -52,7 +52,7 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
               {g && <table>
                 <thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead>
                 <tbody>{satir.map((x) => (
-                  <tr key={x.urun_id}><td>{x.urun?.ad}</td><td>{x.dolu_sayildi ? x.dolu : '—'}</td><td>{x.bos_sayildi ? x.bos : '—'}</td></tr>
+                  <tr key={x.urun_id}><td>{x.urun?.ad}</td><td>{x.dolu_sayildi ? x.dolu : '—'}</td><td>{!x.bos_sayildi ? '—' : /ŞİŞMAN/.test(x.urun?.ad ?? '') ? <>{x.bos}<small style={{ display: 'block' }}>uzun + şişman</small></> : x.bos}</td></tr>
                 ))}</tbody>
               </table>}
               {g?.islem_notu && <p className="dy-not">Not: {g.islem_notu}</p>}

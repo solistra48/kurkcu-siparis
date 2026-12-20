@@ -6,7 +6,7 @@ import DepoAcilis from './DepoAcilis'
 import './klasik.css'
 
 type Depo = { id: number; ad: string; tur: string }
-type Urun = { id: number; kod: string | null; ad: string; birim: string; fiyat: number; takip: boolean; bolum: Bolum; grup: string }
+type Urun = { id: number; ortak: number | null; kod: string | null; ad: string; birim: string; fiyat: number; takip: boolean; bolum: Bolum; grup: string }
 type Bolum = 'tup' | 'su' | 'diger'
 type Fis = { grup: string; fis_no: number; gun: string; zaman: string; tur: string; cikis: string | null; giris: string | null; satirlar: { urun: string; durum: string; miktar: number }[]; aciklama: string | null; kaydeden: string | null; musteri: string | null }
 type Alan = 'dolu' | 'bos' | 'arizali'
@@ -28,15 +28,15 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
   useEffect(() => {
     Promise.all([
       sb.from('depo').select('id, ad, tur').eq('aktif', true).order('id'),
-      sb.from('urun').select('id, kod, ad, birim, normal_fiyat, bos_doner, sira, grup:urun_grubu(ad, sira)').eq('aktif', true).order('sira'),
+      sb.from('urun').select('id, kod, ad, birim, normal_fiyat, bos_doner, bos_urun_id, sira, grup:urun_grubu(ad, sira)').eq('aktif', true).order('sira'),
     ]).then(([d, u]) => {
       const e = d.error ?? u.error
       if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
       setDepolar((d.data ?? []) as Depo[])
-      const l = (u.data ?? []) as unknown as { id: number; kod: string | null; ad: string; birim: string; normal_fiyat: number; bos_doner: boolean; sira: number; grup: { ad: string; sira: number } | null }[]
+      const l = (u.data ?? []) as unknown as { id: number; kod: string | null; ad: string; birim: string; normal_fiyat: number; bos_doner: boolean; bos_urun_id: number | null; sira: number; grup: { ad: string; sira: number } | null }[]
       const sira = (b: Bolum) => BOLUM.findIndex(([k]) => k === b)
       setUrunler(l.sort((a, b) => (a.grup?.sira ?? 99) - (b.grup?.sira ?? 99) || a.sira - b.sira)
-        .map((x) => ({ id: x.id, kod: x.kod, ad: x.ad, birim: x.birim, fiyat: Number(x.normal_fiyat), takip: x.bos_doner, bolum: bolumBul(x.grup?.ad ?? ''), grup: x.grup?.ad ?? 'DİĞER' }))
+        .map((x) => ({ id: x.id, ortak: x.bos_urun_id, kod: x.kod, ad: x.ad, birim: x.birim, fiyat: Number(x.normal_fiyat), takip: x.bos_doner, bolum: bolumBul(x.grup?.ad ?? ''), grup: x.grup?.ad ?? 'DİĞER' }))
         .sort((a, b) => sira(a.bolum) - sira(b.bolum)))
     })
   }, [])

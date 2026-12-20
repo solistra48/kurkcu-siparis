@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tarih, tl } from '../lib/format'
-import { tupSira } from '../lib/tup'
+import { ORTAK_BOS, tupSira } from '../lib/tup'
 import { hesapla } from '../lib/hesapla'
 import { bugunIst, kuyruk, kuyrugaEkle, kuyrukGonder, kuyruktanAl, oku, sayimTaslagi, sil, yaz } from '../lib/depoKuyruk'
 import './depoRapor.css'
 
 // DEPO (Plasiyer Hesap) uygulamasının gün sonu sayım ekranı. Telefonda girilenler saklanır, ertesi gün de dolu gelir; ofiste seçilen günün raporu açılır.
-type Urun = { id: number; ad: string; bos: boolean }
+type Urun = { id: number; ad: string; bos: boolean; bosAd?: string; ortak?: number } // ortak: boşu bu ürünle birlikte sayılır (12 KG uzun → şişman)
 type Tur = 'dolu' | 'bos'
 type Gonderim = { gun: string; zaman: string; revizyon: number; islem_notu: string | null; islem_var: boolean | null }
 type Sayilan = { gun: string; urun_id: number; dolu: number; bos: number; dolu_sayildi: boolean; bos_sayildi: boolean }
@@ -53,21 +53,21 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     ;(async () => {
       const gun = secilenGun ?? bugunIst()
       const [u, me, g, s] = await Promise.all([
-        sb.from('urun').select('id, ad, sira, bos_doner, grup:urun_grubu(ad, sira)').eq('aktif', true),
+        sb.from('urun').select('id, ad, sira, bos_doner, bos_urun_id, grup:urun_grubu(ad, sira)').eq('aktif', true),
         sb.auth.getSession(),
         sb.from('depo_sayim_gonderim').select('gun, zaman, revizyon, islem_notu, islem_var').eq('depo_id', depo.id).eq('gun', gun).maybeSingle(),
         sb.from('depo_sayim').select('gun, urun_id, dolu, bos, dolu_sayildi, bos_sayildi').eq('depo_id', depo.id).eq('gun', gun),
       ])
       if (iptal) return
       if (u.error) { hataKaydet(u.error); setDurum([hataMetni(u.error), true]); return }
-      const ham = u.data as unknown as { id: number; ad: string; sira: number; bos_doner: boolean; grup: { ad: string; sira: number } | null }[]
+      const ham = u.data as unknown as { id: number; ad: string; sira: number; bos_doner: boolean; bos_urun_id: number | null; grup: { ad: string; sira: number } | null }[]
       const sayilan = (s.data ?? []) as Sayilan[]
-      const yer = (x: (typeof ham)[0]) => (x.bos_doner ? tupSira(x.ad) : 100 + EK_GRUPLAR.indexOf(x.grup?.ad ?? ''))
+      const yer = (x: (typeof ham)[0]): number => (x.bos_urun_id ? yer(ham.find((y) => y.id === x.bos_urun_id) ?? { ...x, bos_urun_id: null }) - 0.5 : x.bos_doner ? tupSira(x.ad) : 100 + EK_GRUPLAR.indexOf(x.grup?.ad ?? ''))
       const l = ham.filter((x) => x.bos_doner || EK_GRUPLAR.includes(x.grup?.ad ?? '')).sort((a, b) => yer(a) - yer(b) || a.sira - b.sira)
-        .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner }))
+        .map((x) => ({ id: x.id, ad: x.ad, bos: x.bos_doner && !x.bos_urun_id, ortak: x.bos_urun_id ?? undefined, bosAd: ham.some((y) => y.bos_urun_id === x.id) ? ORTAK_BOS : undefined }))
       const id = me.data.session?.user.id ?? ''
       const gon = g.data as Gonderim | null
-      const kapali = l.filter((x) => (ana ? !x.bos : x.bos ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad))).map((x) => x.id)
+      const kapali = l.filter((x) => { const tup = x.bos || x.ortak != null; return ana ? !tup : tup ? SECMELI.test(x.ad) : !HER_AKSAM.test(x.ad) }).map((x) => x.id)
       let tas = oku<Taslak>(telefon ? `depoTaslak:${id}:${depo.id}` : sayimTaslagi(depo.id, gun))
       let taslaktan = !telefon && !!tas
       if (gon && sayilan.length && (!tas || +new Date(gon.zaman) > tas.zaman)) {
@@ -104,7 +104,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
 
   const sor = () => {
     for (const k of ['dolu', 'bos'] as const) for (const u of gorunen(k)) if (gecerli(deger(k, u.id)) == null) {
-      setYanlis(`${k}-${u.id}`); setDurum([`${u.ad}${k === 'bos' ? ' (Boş)' : ''}: adet girin; ürün yoksa 0 yazın.`, true])
+      setYanlis(`${k}-${u.id}`); setDurum([`${k === 'bos' ? `${u.bosAd ?? u.ad} (Boş)` : u.ad}: adet girin; ürün yoksa 0 yazın.`, true])
       document.getElementById(`ds-${k}-${u.id}`)?.focus(); return
     }
     if (!gorunen('dolu').length && !gorunen('bos').length) { setDurum(['En az bir ürün seçin.', true]); return }
@@ -155,12 +155,13 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
     const l = [...(e.currentTarget.form?.querySelectorAll<HTMLInputElement>('.ds-ikili input') ?? [])], n = l[l.indexOf(e.currentTarget) + 1]
     if (n) { e.preventDefault(); n.focus() }
   }
-  const hucre = (u: Urun, k: Tur) => {
-    if (!gorunen(k).includes(u)) return <td className="yok">—</td>
+  const hucre = (u: Urun, k: Tur, birlikte = false) => {
+    const en = birlikte ? 2 : undefined
+    if (!gorunen(k).includes(u)) return <td className="yok" rowSpan={en}>—</td>
     const v = deger(k, u.id), n = gecerli(v), bek = beklenen?.find((x) => x.urun_id === u.id)?.[`beklenen_${k}`]
     const fark = bek != null && v.trim() && n != null && (k === 'dolu' || t.bos[u.id] != null) ? n - bek : 0
     return (
-      <td><input id={`ds-${k}-${u.id}`} aria-label={`${u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder={ana ? '0' : 'Adet'} autoComplete="off" value={v}
+      <td rowSpan={en} className={birlikte ? 'ds-ortak' : undefined}>{k === 'bos' && u.bosAd && <small className="ds-ortak-ad">{u.bosAd}</small>}<input id={`ds-${k}-${u.id}`} aria-label={`${k === 'bos' ? u.bosAd ?? u.ad : u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder={ana ? '0' : 'Adet'} autoComplete="off" value={v}
         className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined} onKeyDown={(e) => { if (e.key === 'Enter') toplaYaz(k, u.id, e.currentTarget.value); sonraki(e) }}
         onFocus={(e) => e.target.select()} onBlur={(e) => toplaYaz(k, u.id, e.target.value)} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
         {bek != null && <small>beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</td>
@@ -169,7 +170,10 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
   const ikili = () => {
     const l = urunler.filter((u) => gorunen('dolu').includes(u) || gorunen('bos').includes(u))
     if (!l.length) return <p>Seçili ürün yok. Ürünler düğmesinden ekleyebilirsin.</p>
-    return <table className="ds-ikili"><thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead><tbody>{l.map((u) => <tr key={u.id}><td>{u.ad}</td>{hucre(u, 'dolu')}{hucre(u, 'bos')}</tr>)}</tbody></table>
+    return <table className="ds-ikili"><thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead><tbody>{l.map((u, i) => {
+      const es = u.ortak != null && l[i + 1]?.id === u.ortak ? l[i + 1] : null // uzun + şişman: boş kutusu iki satıra ortak
+      return <tr key={u.id}><td>{u.ad}</td>{hucre(u, 'dolu')}{es ? hucre(es, 'bos', true) : l[i - 1]?.ortak === u.id ? null : hucre(u, 'bos')}</tr>
+    })}</tbody></table>
   }
 
   return (
@@ -218,7 +222,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           <div key={u.id} className="ds-secim">
             <span>{u.ad}</span>
             <label><input type="checkbox" checked={secim.dolu.has(u.id)} onChange={() => isaretle('dolu', u.id)} />Dolu</label>
-            {u.bos ? <label><input type="checkbox" checked={secim.bos.has(u.id)} onChange={() => isaretle('bos', u.id)} />Boş</label> : <span />}
+            {u.bos ? <label><input type="checkbox" checked={secim.bos.has(u.id)} onChange={() => isaretle('bos', u.id)} />{u.bosAd ? 'Boş (uzun + şişman)' : 'Boş'}</label> : <span />}
           </div>
         ))}
         <button type="button" className="ds-tam" onClick={secimKaydet}>Seçimi kaydet</button>
@@ -273,7 +277,7 @@ function Gecmis({ depo, plasiyer, urunler, bekleyenler, kapat }: { depo: number;
             <p>Gönderildi: {saatli(r.zaman)} · {r.revizyon}. sürüm</p>
             {k && <p>{k} (kasa kapatıldı)</p>}
             <div className="ds-stok">{dolu.map((x) => [<span key={x.urun_id}>{ad(x.urun_id)}</span>, <strong key={`n${x.urun_id}`}>{x.dolu} adet</strong>])}</div>
-            {bos.length > 0 && <><h3>BOŞLAR</h3><div className="ds-stok">{bos.map((x) => [<span key={x.urun_id}>{ad(x.urun_id)}</span>, <strong key={`n${x.urun_id}`}>{x.bos} adet</strong>])}</div></>}
+            {bos.length > 0 && <><h3>BOŞLAR</h3><div className="ds-stok">{bos.map((x) => [<span key={x.urun_id}>{urunler.find((u) => u.id === x.urun_id)?.bosAd ?? ad(x.urun_id)}</span>, <strong key={`n${x.urun_id}`}>{x.bos} adet</strong>])}</div></>}
             <p>{r.islem_notu ? `İşlem notu: ${r.islem_notu}` : 'Depozito iadesi / münferit satış / ürün değişimi: Hayır.'}</p>
           </details>
         )
