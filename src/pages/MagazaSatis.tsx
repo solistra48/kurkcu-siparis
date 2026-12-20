@@ -1,10 +1,11 @@
 import { istekBitti, istekNo } from '../lib/istek'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl } from '../lib/format'
+import { hataMetni, tl, tl2 } from '../lib/format'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import type { Fiyat } from '../lib/useSiparis'
 import './klasik.css'
+import './siparis.css'
 
 // Dükkâna gelen müşteriye peşin satış: MAVA'daki MAĞAZA SATIŞ müşterisine yazılır, aynı anda teslim ve tahsil edilir
 const MAGAZA_KODU = '39903' // magaza_satis() ile aynı
@@ -81,7 +82,7 @@ export default function MagazaSatis() {
   }
 
   return (
-    <main className="klasik k-tam k-magaza">
+    <main className="klasik k-tam k-sade k-magaza">
       <div className="k-baslik">Mağaza Satış</div>
       {mesaj && <div className="k-mesaj tamam" role="status" onClick={() => setMesaj('')}>✓ {mesaj}</div>}
       {hata && <div className="k-mesaj hata">{hata}</div>}
@@ -97,7 +98,7 @@ export default function MagazaSatis() {
             {!fiyatlar && !hata && <p>Yükleniyor…</p>}
             {(fiyatlar ?? []).filter((f) => (f.grup ?? 'Diğer') === sekme).map((f) => (
               <button key={f.urun_id} className={sepet[f.urun_id] ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: (sepet[f.urun_id]?.adet ?? 0) + 1 }) }}>
-                <span>{f.ad}</span><b>{tl(f.fiyat)}{f.fiyat !== f.eski && <s>{tl(f.eski)}</s>}</b>{sepet[f.urun_id] && <i>{sepet[f.urun_id].adet}</i>}
+                <span>{f.ad}</span><b>{tl2(f.fiyat)}{f.fiyat !== f.eski && <s>{tl2(f.eski)}</s>}</b>{sepet[f.urun_id] && <i>{sepet[f.urun_id].adet}</i>}
               </button>
             ))}
           </div>
@@ -112,7 +113,7 @@ export default function MagazaSatis() {
                     <td>{f.ad}</td>
                     <td><AdetKutusu ad={f.ad} adet={s.adet} yaz={(n) => yaz(f.urun_id, { adet: n })} /></td>
                     <td><FiyatKutusu ad={f.ad} fiyat={fiyat} listeFiyati={Number(f.fiyat)} elle={s.fiyat != null} yaz={(n) => yaz(f.urun_id, { fiyat: n ?? undefined })} /></td>
-                    <td><b>{(fiyat * s.adet).toLocaleString('tr-TR')}</b></td>
+                    <td><b>{tl2(fiyat * s.adet)}</b></td>
                     <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => yaz(f.urun_id, { tup: e.target.value as Tup })}><option value="bos">Boş alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
                   </tr>
                 ))}
@@ -120,18 +121,18 @@ export default function MagazaSatis() {
               </tbody>
             </table>
           </div>
-          <div className="k-toplam">{kategoriAd && <span className="k-kategori-ad">{kategoriAd} fiyatı</span>}<span>Toplam:</span><b>{toplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</b></div>
+          <div className="k-toplam">{kategoriAd && <span className="k-kategori-ad">{kategoriAd} fiyatı</span>}<span>Toplam</span><b>{tl2(toplam)}</b></div>
           <div className="k-magaza-odeme">
             <div className="k-odeme-tipi">{ODEME.map(([k, v]) => <button key={k} className={odeme === k ? 'acik' : ''} aria-pressed={odeme === k} onClick={() => setOdeme(k)}>{v}</button>)}</div>
             {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
-            {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl(nakitVerilen - toplam)}` : ''}</b></label>}
+            {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl2(nakitVerilen - toplam)}` : ''}</b></label>}
             <input className="k-kutu" placeholder="Not (isteğe bağlı)" aria-label="Not" value={notu} onChange={(e) => setNotu(e.target.value)} />
           </div>
         </section>
       </div>
       <div className="k-alt"><div className="k-cubuk">
         <button className="k-btn kirmizi" disabled={!satirlar.length && kategori == null} onClick={temizle}>Temizle</button>
-        <button className="k-btn yesil" disabled={!satirlar.length || bekle} onClick={tamamla}>✓ {bekle ? 'Kaydediliyor…' : `Satışı Tamamla${toplam ? ` · ${tl(toplam)}` : ''}`}</button>
+        <button className="k-btn yesil" disabled={!satirlar.length || bekle} onClick={tamamla}>✓ {bekle ? 'Kaydediliyor…' : `Satışı Tamamla${toplam ? ` · ${tl2(toplam)}` : ''}`}</button>
       </div></div>
     </main>
   )

@@ -109,7 +109,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const araniyorMu = (n: string) => aranan.length >= 4 && n.includes(aranan)
   const telefonlar = [...(musteri?.telefonlar ?? [])].sort((a, b) => Number(araniyorMu(b.numara)) - Number(araniyorMu(a.numara)) || Number(b.ana) - Number(a.ana))
   return (
-    <div className="klasik k-tam k-siparis">
+    <div className="klasik k-tam k-sade k-siparis">
       <div className="k-baslik">Sipariş Al</div>
       {serit}
 
