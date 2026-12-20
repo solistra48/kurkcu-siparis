@@ -1,3 +1,4 @@
+import ParaTesti from './components/ParaTesti'
 import { hatArarGetir } from './lib/cepHat'
 import { cepAdresiGetir } from './lib/cep'
 import { useEffect, useState } from 'react'
@@ -124,7 +125,7 @@ export default function App() {
         komut={() => setKomutAcik(true)} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon görünümü', () => mobilSec(true)],
-          ...(ben.rol === 'yonetici' ? [['Yedekler', () => setYedekAcik(true)] as const] : []),
+          ...(ben.rol === 'yonetici' ? [['Yedek ve Kontrol', () => setYedekAcik(true)] as const] : []),
           ['Sorun bildir', () => setSorunAcik(true)],
           ['Çıkış', () => { sb.auth.signOut() }],
         ]} />
@@ -206,6 +207,8 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yedekler">
+        <h2 style={{ fontSize: 18 }}>Para hesabı kontrolü</h2>
+        <ParaTesti />
         <h2 style={{ fontSize: 18 }}>Gece yedekleri</h2>
         <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda ya da USB bellekte saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
         {hata && <div className="uyari kirmizi">{hata}</div>}

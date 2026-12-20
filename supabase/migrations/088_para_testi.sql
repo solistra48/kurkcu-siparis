@@ -1,0 +1,2 @@
+-- para_testi(): her gece 03:43'te sahte bir iş gününü oynatır (19 hesap), hepsini geri alır, sonucu para_test tablosuna yazar. Para/stok işlevi değiştirilince elle de çalıştırılır: select para_testi();
+-- Uygulanan SQL Supabase'deki 088_para_testi migration'ındadır.

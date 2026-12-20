@@ -1,3 +1,4 @@
+import ParaTesti from '../components/ParaTesti'
 import Tel from '../components/Tel'
 import { birlestir, siparisIzle, type Olay } from '../lib/canli'
 import { molada, useMolalar } from '../lib/mola'
@@ -85,6 +86,7 @@ export default function Pano() {
         <button className="dugme" onClick={() => yukle()}>Yenile</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
+      <ParaTesti yalnizHata />
       {(geciken > 0 || arayan.length > 0) && (
         <div className="uyari kirmizi" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           {geciken > 0 && <b>{geciken} sipariş {GECIKME_DK} dakikayı geçti.</b>}
