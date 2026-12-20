@@ -69,7 +69,7 @@ export default function AlisFaturalari({ yonetici }: { yonetici: boolean }) {
                       <tbody>{[...f.satirlar].sort((a, b) => a.sira - b.sira).map((s) => <tr key={s.sira}><td>{s.urun?.ad}</td><td style={sag}>{Number(s.adet)}</td><td style={sag}>{tl(s.birim_fiyat)}</td><td style={sag}>%{Number(s.kdv)}</td><td style={sag}>{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}</tbody>
                     </table>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
-                      <span className="soluk">{[f.aciklama, f.bos_iade && 'Dolu tüp karşılığı aynı adet boş tedarikçiye verildi'].filter(Boolean).join(' · ')}</span>
+                      <span className="soluk">{[f.aciklama, f.bos_iade && 'Dolu kadar boş depodan düşüldü'].filter(Boolean).join(' · ')}</span>
                       {yonetici && f.durum === 'aktif' && <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={() => iptal(f)}>Faturayı iptal et</button>}
                     </div>
                   </td></tr>
@@ -95,7 +95,6 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
   const [tar, setTar] = useState(bugun())
   const [depo, setDepo] = useState<number | ''>('')
   const [aciklama, setAciklama] = useState('')
-  const [bosIade, setBosIade] = useState(true)
   const [satirlar, setSatirlar] = useState<Satir[]>([{ urun_id: '', adet: '', fiyat: '', kdv: '' }])
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
@@ -139,7 +138,7 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
     if (eksik) { setHata(`${urun(eksik.urun_id)?.ad} için fiyat girin.`); return }
     setBekle(true)
     const { error } = await sb.rpc('alis_faturasi_kaydet', { p: {
-      tedarikci_id: ted, belge_no: belge, tarih: tar, depo_id: depo || null, aciklama, bos_iade: tupVar && bosIade,
+      tedarikci_id: ted, belge_no: belge, tarih: tar, depo_id: depo || null, aciklama, bos_iade: tupVar, // dolum boşla birebir sayılır; eksik fazla verilen boş Günlük Tüp Hesabı'nda emanet satırına yazılır
       satirlar: dolu.map((s) => ({ urun_id: s.urun_id, adet: sayi(s.adet), birim_fiyat: sayi(s.fiyat), kdv: sayi(s.kdv) })),
     } })
     setBekle(false)
@@ -188,8 +187,8 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
           </table>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div>{tupVar && !depo && <div className="uyari turuncu">Depo seçmezseniz tüpler stoğa girmez, Günlük Tüp Hesabı'na dolum olarak yazılmaz.</div>}{tupVar && depo && <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={bosIade} onChange={(e) => setBosIade(e.target.checked)} />Dolu tüp karşılığı aynı adet boş tedarikçiye verildi (depodan boş düşülür)</label>}
-            <small className="soluk">Kaydedince ürünlerin alış fiyatı bu faturadaki fiyatla güncellenir; kâr hesabı bu fiyatı kullanır.</small></div>
+          <div>{tupVar && !depo && <div className="uyari turuncu">Depo seçmezseniz tüpler stoğa girmez, Günlük Tüp Hesabı'na dolum olarak yazılmaz.</div>}
+            <small className="soluk">{tupVar && depo ? 'Gelen dolu kadar boş depodan kendiliğinden düşülür. ' : ''}Kaydedince ürünlerin alış fiyatı bu faturadaki fiyatla güncellenir; kâr hesabı bu fiyatı kullanır.</small></div>
           <table style={{ minWidth: 260 }}><tbody>
             <tr><td className="soluk">KDV hariç</td><td style={sag}>{tl(hesap.toplam - hesap.kdv)}</td></tr>
             <tr><td className="soluk">KDV</td><td style={sag}>{tl(hesap.kdv)}</td></tr>
