@@ -20,9 +20,10 @@ export const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den ek
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
 const gecerliSayi = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 
-export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, kilitli }: {
+export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, mevcutla, kilitli }: {
   kilitli?: boolean // plasiyer: gönderdiği günün sayımını değiştiremez
   depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
+  mevcutla?: boolean // yalnız ana depo unsurları: kutular programdaki mevcutla dolu açılır
   ana?: boolean // ana depo ve araçları: bütün tüpler açık, sular kapalı; boş bırakılan kutu 0 sayılır
 }) {
   const telefon = !secilenGun
@@ -81,11 +82,11 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
         }
       }
       setTaslakta(taslaktan); setUid(id); setUrunler(l); setT(tas ?? { // ana depo düzeltmesi programdaki mevcutla dolu açılır, yalnız yanlış olan değiştirilir
-        dolu: ana ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_dolu))])) : {}, bos: ana ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_bos))])) : {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
+        dolu: mevcutla ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_dolu))])) : {}, bos: mevcutla ? Object.fromEntries((bekRef.current ?? []).map((x) => [x.urun_id, String(Math.max(0, x.beklenen_bos))])) : {}, kapaliDolu: kapali, kapaliBos: kapali, not: '', zaman: 0 })
       if (g.error) setSon(`Gönderim durumu alınamadı. ${hataMetni(g.error)}`); else sonDurum(gon)
     })()
     return () => { iptal = true }
-  }, [depo.id, secilenGun, telefon, sonDurum, surum, ana])
+  }, [depo.id, secilenGun, telefon, sonDurum, surum, ana, mevcutla])
 
   // Bekleyen rapor arkadan gittiğinde ekran tazelenir
   useEffect(() => {

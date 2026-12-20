@@ -115,7 +115,7 @@ export default function Depolar({ ilkGun }: { ilkGun?: string }) {
             {girilir && <button onClick={() => setSayAcik((s) => !s)}>{sayAcik ? 'Tabloya dön' : sd.ana_depo ? 'Adetleri düzelt' : gon(sd.id) ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
             <button onClick={() => setSecili(null)} aria-label="Kapat">✕</button></div>
           {sd.tur === 'ana' && <p className="ho-bilgi">Buraya yalnız araçların ve TIR'ların dışında kalan tüpleri yazın; araçlardakiler kendi satırında sayılıyor.</p>}
-          {sayAcik ? <DepoRapor key={`${sd.id}-${gun}`} depo={sd} kisi="" plasiyer={null} gun={gun} ana={arac} gonderildi={() => { setSayAcik(false); void yukle() }}
+          {sayAcik ? <DepoRapor key={`${sd.id}-${gun}`} depo={sd} kisi="" plasiyer={null} gun={gun} ana={arac} mevcutla={sd.ana_depo} gonderildi={() => { setSayAcik(false); void yukle() }}
             beklenen={kontrol(sd.id).filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! }))} />
             : <DepoOklu satirlar={kontrol(sd.id)} standart={v.urunler.filter((u) => arac || !SECMELI.test(u.ad)).map((u) => ({ ...u, tup: true }))} geldi={!!gon(sd.id)} gun={gun} kisi="Sayılan" />}
           {gon(sd.id)?.islem_notu && <p className="ho-bilgi"><b>Sayım notu:</b> {gon(sd.id)!.islem_notu}</p>}
