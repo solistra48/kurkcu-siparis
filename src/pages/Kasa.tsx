@@ -56,8 +56,16 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
   const [acilan, setAcilan] = useState<string[]>([]) // kapandıktan sonra değişen, yeniden kapatılmayı bekleyen günler
   useEffect(() => { sb.from('kasa_gunu').select('gun').not('degisti', 'is', null).is('kapandi', null).order('gun').then(({ data }) => setAcilan((data ?? []).map((x) => x.gun as string))) }, [hesap])
 
-  const [kutular, setKutular] = useState<Record<number, Kutu>>({})
+  const [bilgi, setBilgi] = useState<HesapBilgi>(BOS_BILGI) // hesabı alınanlar ve depo sayımları
+  const kutular = bilgi.kutu
   const [acId, setAcId] = useState<number | null>(null)
+  const acildi = useCallback(() => setAcId(null), [])
+  useEffect(() => setBilgi(BOS_BILGI), [gun])
+  const hesapSil = async (id: number) => {
+    if (!confirm('Bu hesap teslimi silinsin mi?')) return
+    const { error } = await sb.from('hesap_teslim').delete().eq('id', id)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { setBilgi((x) => ({ ...x, yenile: x.yenile + 1 })); void yukle() }
+  }
   const gorunen = (satirlar ?? []).filter((s) => Number(s.ciro) || Number(s.toplam_tahsilat) || Number(s.indirim) || Number(s.masraf))
   const listelenen = depo ? gorunen : satirlar ?? [] // bütün personel, MAVA'daki gibi
   const toplam = (k: keyof Satir) => gorunen.reduce((x, s) => x + Number(s[k] ?? 0), 0)
@@ -68,7 +76,7 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     <div className="klasik">
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <GunSeridi gun={gun} tetik={kutular} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} />
+        <GunSeridi gun={gun} tetik={bilgi} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} />
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -80,36 +88,37 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}
 
-        <div style={{ overflowX: 'auto', background: '#fff' }}>
-          <table className="k-tablo kasa">
+        <div id="plasiyer-hesaplari" style={{ overflowX: 'auto', background: '#fff' }}>
+          <table className={`k-tablo kasa${depo ? '' : ' hesapli'}`}>
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
               {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
-              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th>{!depo && <><th>TESLİM ETTİĞİ</th><th>DEPO SAYIMI</th><th>HESAP</th></>}
             </tr></thead>
             <tbody>
               {listelenen.map((s) => (
                 <tr key={s.plasiyer_id}>
                   <td>{kutular[s.plasiyer_id] ? <button className="hk-ad" onClick={() => setAcId(s.plasiyer_id)}><HesapKutu k={kutular[s.plasiyer_id]} />{s.personel.toLocaleUpperCase('tr-TR')}</button> : s.personel.toLocaleUpperCase('tr-TR')}</td><td>{sayi(s.ciro)}</td><td>{sayi(s.nakit)}</td><td>{sayi(s.banka)}</td><td>{sayi(s.cek)}</td><td>{sayi(s.indirim)}</td>
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
-                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}</td>
+                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
+                  {!depo && <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} guneGit={setGun} sil={hesapSil} />}
                 </tr>
               ))}
-              {satirlar && listelenen.length === 0 && <tr><td colSpan={14 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
+              {satirlar && listelenen.length === 0 && <tr><td colSpan={17 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
             </tbody>
             {listelenen.length > 0 && <tfoot><tr>
               <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
               {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
-              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td>{!depo && <><td>{sayi(Object.values(bilgi.alinan).flat().reduce((t, x) => t + Number(x.tutar), 0))}</td><td /><td /></>}
             </tr></tfoot>}
           </table>
         </div>
         {!depo && <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>}
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf.</span>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
 
-        {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setKutular} acId={acId} acildi={() => setAcId(null)} guneGit={setGun} />}
+        {!depo && <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />}
         {!depo && hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
         <div style={{ height: 60 }} />
       </div>
@@ -352,14 +361,30 @@ type Kutu = { renk: Renk; kapali: boolean; yazi: string }
 const KUTU_AD: Record<Renk, string> = { gri: 'Sayım ya da hesap bekleniyor', sari: 'Depo sayımını gönderdi', kirmizi: 'Depo ya da nakit tutmuyor', yesil: 'Hesap kapandı, her şey tutuyor' }
 const HesapKutu = ({ k }: { k: Kutu }) => <i className={`hk-kutu ${k.renk}`} title={k.yazi || undefined}>{k.kapali ? '✓' : ''}</i>
 
-function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun: string; yenile: () => void; bildir: (k: Record<number, Kutu>) => void; acId: number | null; acildi: () => void; guneGit: (g: string) => void }) {
+// Üstteki tablonun hesap sütunlarını besler
+type HesapBilgi = { kutu: Record<number, Kutu>; depo: Record<number, DepoBilgi>; durum: Record<number, HesapDurum>; alinan: Record<number, Teslim[]>; kart: Record<number, number>; avans: Record<number, number>; yenile: number }
+const BOS_BILGI: HesapBilgi = { kutu: {}, depo: {}, durum: {}, alinan: {}, kart: {}, avans: {}, yenile: 0 }
+
+function HesapHucreleri({ id, b, gun, nakit, ac, guneGit, sil }: { id: number; b: HesapBilgi; gun: string; nakit: number; ac: (id: number) => void; guneGit: (g: string) => void; sil: (id: number) => void }) {
+  const d = b.durum[id], l = b.alinan[id] ?? [], kalan = Number(d?.teslim_etmeli ?? 0)
+  const hesapli = !!d && (kalan || nakit || d.acik_gun || l.length || b.kart[id] || b.depo[id]?.zaman)
+  return <>
+    <td className="hk-teslim">
+      {l.map((t) => <div key={t.id}><b>{sayi(t.tutar)}</b> <small>{saat(t.zaman)}</small><button className="hk-sil" onClick={() => sil(t.id)} aria-label="Hesap teslimini sil" title="Hesap teslimini sil">✕</button></div>)}
+      {l.length > 0 && Math.abs(kalan) >= 0.01 && <div className="hk-kalan">{sayi(Math.abs(kalan))} {kalan > 0 ? 'kaldı' : 'fazla'}</div>}
+      {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="O güne git" onClick={() => guneGit(d.ilk_acik_gun!)}>{d.acik_gun} gün vermedi · <u>{new Date(d.ilk_acik_gun!).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}</u></button>}
+    </td>
+    <td className="hk-depo">{b.depo[id] && <button className="db-git" onClick={() => ac(id)}><DepoOzet d={b.depo[id]} /></button>}</td>
+    <td className="hk-dugme">{hesapli && <button className={`k-btn ${l.length ? 'beyaz' : 'mavi'}`} onClick={() => ac(id)}>{l.length ? 'Düzelt' : 'Hesap al'}</button>}</td>
+  </>
+}
+
+// Hesapları ve sayımları okur, Hesap al penceresini açar; kendi tablosu yoktur
+function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, tetik }: { tetik: number; gun: string; yenile: () => void; bildir: (f: (b: HesapBilgi) => HesapBilgi) => void; acId: number | null; acildi: () => void }) {
   const [liste, setListe] = useState<HesapDurum[]>([])
   const [bugunAlinan, setBugunAlinan] = useState<Teslim[]>([])
   const [secili, setSecili] = useState<HesapDurum | null>(null)
   const [depo, setDepo] = useState<Record<number, DepoBilgi>>({})
-  const [kart, setKart] = useState<Record<number, number>>({})
-  const [avanslar, setAvanslar] = useState<Avans[]>([])
-  const [kutu, setKutu] = useState<Record<number, Kutu>>({})
   const [herkes, setHerkes] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
@@ -369,7 +394,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
     ])
     const e = d.error ?? t.error
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
-    void gunAvansi(gun).then(setAvanslar)
+    const avanslar = await gunAvansi(gun)
     setListe((d.data ?? []) as HesapDurum[]); setBugunAlinan((t.data ?? []) as unknown as Teslim[])
     const [gk, dk, dg, pl, kp] = await Promise.all([
       sb.rpc('gunluk_kasa', { p_gun: gun }),
@@ -397,13 +422,15 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
           !verir.has(p.id) ? '' : !kapali ? 'Hesap kapatılmadı' : nakitFark ? `Hesap kapatıldı, nakit farkı ${sayi(-kalan)} TL` : 'Hesap kapatıldı'].filter(Boolean).join(' · ')
         return [p.id, { renk, kapali, yazi }]
       }))
-      setKutu(kt); bildir(kt)
+      const sistem = ((gk.data ?? []) as Satir[]).map((x) => [x.plasiyer_id, Object.values(x.pos ?? {}).reduce((a, b) => a + Number(b), 0)] as const)
+      const alinan: Record<number, Teslim[]> = {}
+      for (const x of (t.data ?? []) as unknown as Teslim[]) (alinan[x.plasiyer_id] ??= []).push(x)
+      bildir((b) => ({ ...b, kutu: kt, depo: db, durum: Object.fromEntries(((d.data ?? []) as HesapDurum[]).map((x) => [x.plasiyer_id, x])), alinan, kart: Object.fromEntries(sistem),
+        avans: Object.fromEntries(pd.map((p) => [p.id, avansTopla(avanslar.filter((a) => a.plasiyer_id === p.id))])) }))
     }
-    const sistem = Object.fromEntries(((gk.data ?? []) as Satir[]).map((x) => [x.plasiyer_id, x.pos ?? {}]))
-    setKart(Object.fromEntries(Object.entries(sistem).map(([id, x]) => [id, Object.values(x).reduce((a, b) => a + Number(b), 0)])))
   }, [gun, bildir])
   // Akşam sayımlar geldikçe kutular kendiliğinden renklensin
-  useEffect(() => { yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle])
+  useEffect(() => { yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle, tetik])
   useEffect(() => {
     if (acId == null) return
     const ad = herkes.find((x) => x.id === acId)?.ad ?? ''
@@ -411,45 +438,12 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, guneGit }: { gun
     acildi()
   }, [acId, liste, herkes, acildi])
   const bitti = () => { setSecili(null); yukle(); yenile() }
-  const sil = async (id: number) => {
-    if (!confirm('Bu hesap teslimi silinsin mi?')) return
-    const { error } = await sb.from('hesap_teslim').delete().eq('id', id)
-    if (error) setHata(hataMetni(error)); else { yukle(); yenile() }
-  }
-  const gorunen = liste.filter((x) => Number(x.teslim_etmeli) || x.acik_gun || x.son_hesap || kart[x.plasiyer_id] || depo[x.plasiyer_id]?.zaman)
-  const gunAd = (g: string) => new Date(g).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
+  if (!hata && !secili) return null
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h3 id="plasiyer-hesaplari" style={{ color: '#2C3E50', fontSize: 16 }}>PLASİYER HESAPLARI</h3>
-      <div style={{ overflowX: 'auto', background: '#fff' }}>
-        <table className="k-tablo sol">
-          <thead><tr><th>PLASİYER</th><th>SON HESAP</th><th>HESAP VERMEDİĞİ GÜN</th><th>TESLİM EDECEĞİ NAKİT</th><th>KREDİ KARTI</th><th>DEPO SAYIMI</th><th></th></tr></thead>
-          <tbody>
-            {gorunen.map((x) => (
-              <tr key={x.plasiyer_id}>
-                <td><button className="hk-ad" onClick={() => setSecili(x)}>{kutu[x.plasiyer_id] && <HesapKutu k={kutu[x.plasiyer_id]} />}{x.plasiyer.toLocaleUpperCase('tr-TR')}</button></td>
-                <td>{x.son_hesap ? `${new Date(x.son_hesap).toLocaleDateString('tr-TR')} ${saat(x.son_hesap)} · ${sayi(x.son_tutar)}` : '—'}</td>
-                <td style={{ color: x.acik_gun >= 2 ? '#B91C1C' : undefined, fontWeight: x.acik_gun >= 2 ? 700 : undefined }}>{!x.acik_gun ? '—' : x.ilk_acik_gun! < gun ? <button className="db-git" title="O güne git" onClick={() => guneGit(x.ilk_acik_gun!)}>{x.acik_gun} gün · en eskisi <u>{gunAd(x.ilk_acik_gun!)}</u></button> : 'Bugün'}</td>
-                <td style={{ fontWeight: 700 }}>{sayi(x.teslim_etmeli)}</td>
-                <td>{kart[x.plasiyer_id] ? sayi(kart[x.plasiyer_id]) : '—'}{avanslar.some((a) => a.plasiyer_id === x.plasiyer_id) && <small className="avans">avans {sayi(avansTopla(avanslar.filter((a) => a.plasiyer_id === x.plasiyer_id)))}</small>}</td>
-                <td>{depo[x.plasiyer_id] ? <button className="db-git" onClick={() => setSecili(x)}><DepoOzet d={depo[x.plasiyer_id]} /></button> : '—'}</td>
-                <td><button className="k-btn mavi" style={{ padding: '3px 10px' }} onClick={() => setSecili(x)}>{bugunAlinan.some((t) => t.plasiyer_id === x.plasiyer_id) ? 'Hesabı düzelt' : 'Hesap al'}</button></td>
-              </tr>
-            ))}
-            {gorunen.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center' }}>Teslim edilecek plasiyer hesabı yok</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {bugunAlinan.length > 0 && (
-        <div style={{ fontSize: 13, color: '#2C3E50' }}>
-          <b>Bu gün alınan hesaplar: </b>
-          {bugunAlinan.map((t) => <span key={t.id} style={{ marginRight: 12 }}>{t.plasiyer?.ad} nakit {sayi(t.tutar)} ₺{t.kart && ` · kart ${sayi(Object.values(t.kart).reduce((a, b) => a + Number(b), 0))} ₺`} ({saat(t.zaman)}) <button className="k-btn kirmizi" style={{ padding: '0 6px' }} onClick={() => sil(t.id)} aria-label="Hesap teslimini sil">✕</button></span>)}
-        </div>
-      )}
-      <span style={{ fontSize: 12, color: '#2C3E50' }}>Teslim etmesi gereken = bu gün topladığı nakit − cebinden ödediği masraf − teslim ettiği. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
+    <>
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
       {secili && <HesapAlPencere key={secili.plasiyer_id} eski={[...bugunAlinan].reverse().find((t) => t.plasiyer_id === secili.plasiyer_id)} gun={gun} d={secili} depo={depo[secili.plasiyer_id]} sadeceDepo={!liste.some((x) => x.plasiyer_id === secili.plasiyer_id)} yenile={yukle} kapat={() => setSecili(null)} bitti={bitti} />}
-    </section>
+    </>
   )
 }
 
