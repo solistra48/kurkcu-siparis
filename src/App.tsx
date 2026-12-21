@@ -6,12 +6,14 @@ import type { Session } from '@supabase/supabase-js'
 import { sb, sorunBildir } from './lib/supabase'
 import { hataMetni } from './lib/format'
 import { pencereVar, useTuslar } from './lib/tus'
+import Kullanicilar from './pages/Kullanicilar'
 import Giris from './pages/Giris'
 import WhatsappListesi from './components/WhatsappListesi'
 import SiparisKutulari from './components/SiparisKutulari'
 import { useKutular } from './lib/kutular'
 import MagazaSatis from './pages/MagazaSatis'
 import TahsilatYonetimi from './pages/TahsilatYonetimi'
+import { sayfaIzni } from './lib/yetki'
 import SiparisYonetimi from './pages/SiparisYonetimi'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
@@ -47,7 +49,7 @@ const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?
 
 const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
-type Ben = { rol: string; plasiyer_id: number | null }
+type Ben = { rol: string; plasiyer_id: number | null; sayfalar?: string[] | null }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
@@ -98,7 +100,7 @@ export default function App() {
   useEffect(() => {
     const uid = oturum?.user.id
     if (!uid) { setBen(null); return }
-    sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle().then(({ data }) => {
+    sb.from('personel').select('rol, plasiyer_id, sayfalar').eq('user_id', uid).maybeSingle().then(({ data }) => {
       setBen(data ?? { rol: '', plasiyer_id: null })
       if (data?.rol === 'plasiyer') setYer(([x]) => [x === 'depo' || x === 'gunsonu' ? x : 'plasiyer', ''])
     })
@@ -119,10 +121,11 @@ export default function App() {
   const webeGecebilir = UYGULAMA ? ben.rol === 'yonetici' : !sadecePlasiyer
   if (sadecePlasiyer || mobil || !webeGecebilir) return <Mobil ben={ben} bilgisayaraGec={webeGecebilir ? () => mobilSec(false) : undefined} />
 
+  const izinli = sayfaIzni(ben, sayfa, alt)
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yetki={ben} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
         komut={() => setKomutAcik(true)} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon görünümü', () => mobilSec(true)],
@@ -130,7 +133,8 @@ export default function App() {
           ['Sorun bildir', () => setSorunAcik(true)],
           ['Çıkış', () => { sb.auth.signOut() }],
         ]} />
-      {sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
+      {!izinli ? <main className="sayfa"><div className="uyari turuncu">Bu sayfayı açma yetkiniz yok. Gerekiyorsa yöneticiden isteyin. Açabildiğiniz sayfalar üstteki menüde.</div></main>
+        : sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
         : sayfa === 'magaza' && !sadecePlasiyer ? <MagazaSatis />
         : sayfa === 'tahsilat' && !sadecePlasiyer ? <TahsilatYonetimi />
         : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
@@ -142,13 +146,14 @@ export default function App() {
         : (sayfa === 'depolar' || sayfa === 'anadepo') && !sadecePlasiyer ? <Depolar key={alt} ilkGun={alt} />
         : sayfa === 'tup' && !sadecePlasiyer ? <TupHesabi />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />
+        : sayfa === 'tanim' && alt === 'personel' && ben.rol === 'yonetici' ? <Kullanicilar />
         : sayfa === 'tanim' && !sadecePlasiyer ? <Tanimlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />
         : sayfa === 'gunsonu' ? <GunSonu plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} />
         : sadecePlasiyer && sayfa !== 'depo' ? <Plasiyer plasiyerId={ben!.plasiyer_id} yonetici={false} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'plasiyer' ? <Plasiyer plasiyerId={ben?.plasiyer_id ?? null} yonetici={ben?.rol === 'yonetici'} sayimaGit={() => setSayfa('depo')} gunSonuGit={() => setSayfa('gunsonu')} />
         : sayfa === 'siparis' ? null : sayfa === 'pano' ? <div className="ana-duzen"><Pano /><div className="ana-sag"><GonderimHatalari /><TahsilatciKutusu /><SozKutusu bakiyeyeGit={() => setSayfa('borclu')} /></div></div> : sayfa === 'depo' ? <DepoSayfa key={alt} ilk={alt} /> : <Kasa key={alt} ilkGun={alt} tupHesabi={() => setSayfa('tup')} siparisler={() => setSayfa('yonetim')} />}
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
-      <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
+      {sayfaIzni(ben, 'siparis') && <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />}
       <SaatiGelen />
       {molaAcik && <MolaPencere kapat={() => setMolaAcik(false)} />}
       {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}

@@ -38,7 +38,7 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
         : sekme === 'semtpl' ? <SemtKullanici yonetici={yonetici} />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
         : sekme === 'cep' ? <CepAyari />
-        : sekme === 'personel' ? (yonetici ? <Personeller /> : <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>)
+        : sekme === 'personel' ? <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
             <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
             <BasitListe tablo="pos" baslik="POS cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />
@@ -378,6 +378,7 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
   return (
     <>
       {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
+      {yonetici && <DepoSecimi key={pl.map((p) => `${p.id}-${p.depo_id}`).join()} />}
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerler</h2>
         <table className="liste">
@@ -477,7 +478,7 @@ function DepoSecimi() {
   const { mesaj, calis } = useKaydet(yukle)
   return (
     <div className="kart" style={{ maxWidth: 640 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcının deposu</h2>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerin deposu</h2>
       {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
       <table className="liste">
         <thead><tr><th>Kullanıcı</th><th>Depo</th></tr></thead>
@@ -495,160 +496,3 @@ function DepoSecimi() {
   )
 }
 
-// ---------- Personel ve kullanıcılar ----------
-type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null }
-const ROL: Record<string, string> = { yonetici: 'Yönetici (her şey)', personel: 'Personel (sipariş, kasa)', plasiyer: 'Plasiyer (sadece telefon)' }
-async function personelIslem(b: Record<string, unknown>) {
-  const { data, error } = await sb.functions.invoke('personel-yonet', { body: b })
-  if (error) {
-    let m = error.message
-    try { const j = await (error as { context?: Response }).context?.json(); if (j?.hata) m = j.hata } catch { /* */ }
-    throw new Error(m)
-  }
-  if (data?.hata) throw new Error(data.hata)
-  return data
-}
-
-const sadeAd = (ad: string) => (ad.trim().split(/\s+/)[0] ?? '').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h)
-// Kullanıcısı olmayan plasiyerler hazır listelenir; yönetici şifreleri yazar, hepsi birden oluşur
-function TopluKullanici({ pl, alinmis, bitti }: { pl: Pl[]; alinmis: string[]; bitti: (t: 'yesil' | 'kirmizi', m: string) => void }) {
-  const [adlar, setAdlar] = useState<Record<number, string>>({})
-  const [sifreler, setSifreler] = useState<Record<number, string>>({})
-  const [mesgul, setMesgul] = useState(false)
-  const adi = (p: Pl) => adlar[p.id] ?? sadeAd(p.ad)
-  const dolu = pl.filter((p) => sifreler[p.id])
-  if (!pl.length) return null
-  const olustur = async () => {
-    const kisa = dolu.filter((p) => sifreler[p.id].length < 6)
-    if (kisa.length) return bitti('kirmizi', `Şifre en az 6 karakter olmalı: ${kisa.map((p) => p.ad).join(', ')}`)
-    const ayni = dolu.filter((p, i) => alinmis.includes(adi(p)) || dolu.findIndex((x) => adi(x) === adi(p)) !== i)
-    if (ayni.length) return bitti('kirmizi', `Bu kullanıcı adı başkasında var: ${ayni.map(adi).join(', ')}`)
-    setMesgul(true)
-    const oldu: string[] = [], olmadi: string[] = []
-    for (const p of dolu) {
-      try { await personelIslem({ islem: 'ekle', ad: p.ad, kullanici: adi(p), sifre: sifreler[p.id], rol: 'plasiyer', plasiyer_id: p.id }); oldu.push(adi(p)) } catch (e) { olmadi.push(`${p.ad}: ${hataMetni(e)}`) }
-    }
-    setSifreler({}); setMesgul(false)
-    bitti(olmadi.length ? 'kirmizi' : 'yesil', [oldu.length ? `Oluşturuldu: ${oldu.join(', ')}.` : '', olmadi.length ? `Olmadı: ${olmadi.join(' · ')}` : ''].filter(Boolean).join(' '))
-  }
-  return (
-    <div className="kart" style={{ maxWidth: 760, borderLeft: '5px solid #F0AD4E' }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcısı olmayan plasiyerler ({pl.length})</h2>
-      <small className="soluk">Şifreleri yazıp "Kullanıcıları oluştur"a basın. Hepsi "Plasiyer (sadece telefon)" yetkisiyle açılır. Boş bıraktığınız atlanır.</small>
-      <table className="liste">
-        <thead><tr><th>Ad soyad</th><th>Kullanıcı adı</th><th>Şifre (en az 6 karakter)</th></tr></thead>
-        <tbody>{pl.map((p) => (
-          <tr key={p.id}><td><b>{p.ad}</b></td>
-            <td><input className="giris-kutu" style={{ padding: '4px 8px' }} aria-label={`${p.ad} kullanıcı adı`} value={adi(p)} onChange={(e) => setAdlar({ ...adlar, [p.id]: sadeKullanici(e.target.value) })} /></td>
-            <td><input className="giris-kutu" style={{ padding: '4px 8px' }} autoComplete="off" aria-label={`${p.ad} şifre`} value={sifreler[p.id] ?? ''} onChange={(e) => setSifreler({ ...sifreler, [p.id]: e.target.value })} /></td></tr>
-        ))}</tbody>
-      </table>
-      <button className="dugme ana" style={{ alignSelf: 'flex-start' }} disabled={!dolu.length || mesgul} onClick={olustur}>{mesgul ? 'Oluşturuluyor…' : `Kullanıcıları oluştur${dolu.length ? ` (${dolu.length})` : ''}`}</button>
-    </div>
-  )
-}
-const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
-
-// Plasiyer yetkisiyle açılan kişinin plasiyer kaydı da kendiliğinden açılır; adı listede varsa o kayda bağlanır
-function YeniKullanici({ pl, liste, bitti }: { pl: Pl[]; liste: Kisi[]; bitti: (t: 'yesil' | 'kirmizi', m: string) => void }) {
-  const BOS = { ad: '', kullanici: '', sifre: '', rol: 'plasiyer', depo: '' as number | '' | 'sonra' }
-  const [y, setY] = useState(BOS)
-  const [elle, setElle] = useState(false) // kullanıcı adını kendisi yazdı
-  const [depolar, setDepolar] = useState<Dp[]>([])
-  const [hata, setHata] = useState('')
-  const [mesgul, setMesgul] = useState(false)
-  useEffect(() => { sb.from('depo').select('*').eq('aktif', true).neq('tur', 'arac').order('ad').then(({ data }) => setDepolar((data ?? []) as Dp[])) }, [])
-  const sade = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR')
-  const ad = y.ad.trim().replace(/\s+/g, ' ')
-  const bos = pl.filter((p) => !liste.some((k) => k.plasiyer_id === p.id)) // girişi olmayan plasiyerler
-  const ayni = pl.find((p) => sade(p.ad) === sade(ad))
-  const benzer = y.rol === 'plasiyer' && !ayni && ad.length > 2 ? bos.find((p) => sade(p.ad).split(' ')[0] === sade(ad).split(' ')[0]) : undefined
-  const adYaz = (v: string) => { setHata(''); const p = pl.find((x) => sade(x.ad) === sade(v)); setY((o) => ({ ...o, ad: v, kullanici: elle ? o.kullanici : v.trim() ? sadeAd(v) : '', depo: p?.depo_id ?? o.depo })) }
-  const olustur = async () => {
-    setHata('')
-    if (ad.length < 2) return setHata('Ad soyad yazın.')
-    if (y.kullanici.length < 2) return setHata('Kullanıcı adı yazın.')
-    if (liste.some((k) => k.kullanici === y.kullanici)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var, değiştirin.`)
-    if (y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
-    const plasiyer = y.rol === 'plasiyer'
-    if (plasiyer && !y.depo) return setHata('Deposunu seçin ya da "Daha sonra belirleyeceğim" deyin.')
-    if (plasiyer && ayni && !bos.includes(ayni)) return setHata(`${ayni.ad} için zaten kullanıcı var.`)
-    const depo = typeof y.depo === 'number' ? y.depo : null
-    setMesgul(true)
-    let id = plasiyer ? ayni?.id ?? null : null, yeniAcildi = false
-    try {
-      if (plasiyer && !id) {
-        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: depo }).select('id').single()
-        if (error) throw error
-        id = data.id; yeniAcildi = true
-      }
-      await personelIslem({ islem: 'ekle', ad, kullanici: y.kullanici, sifre: y.sifre, rol: y.rol, plasiyer_id: id })
-      if (ayni && plasiyer && depo && ayni.depo_id !== depo) { const { error } = await sb.from('plasiyer').update({ depo_id: depo }).eq('id', ayni.id); if (error) throw error }
-      setY(BOS); setElle(false)
-      bitti('yesil', `${ad} eklendi. Giriş adı: ${y.kullanici}${plasiyer && !depo && !ayni?.depo_id ? `. Deposunu "Kullanıcının deposu" bölümünden seçebilirsiniz.` : ''}`)
-    } catch (e) {
-      if (yeniAcildi) await sb.from('plasiyer').delete().eq('id', id!) // kullanıcı açılamadıysa yarım kayıt kalmasın
-      setHata(hataMetni(e))
-    }
-    setMesgul(false)
-  }
-  return (
-    <div className="kart" style={{ maxWidth: 640 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Yeni kullanıcı</h2>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <label className="alan">Ad soyad<input className="giris-kutu" value={y.ad} onChange={(e) => adYaz(e.target.value)} /></label>
-        <label className="alan">Kullanıcı adı (girişte yazılacak)<input className="giris-kutu" value={y.kullanici} onChange={(e) => { setElle(true); setY({ ...y, kullanici: sadeKullanici(e.target.value) }) }} placeholder="örn. hasan" /></label>
-        <label className="alan">Şifre<input className="giris-kutu" type="text" autoComplete="off" value={y.sifre} onChange={(e) => setY({ ...y, sifre: e.target.value })} placeholder="en az 6 karakter" /></label>
-        <label className="alan">Yetki<select className="giris-kutu" value={y.rol} onChange={(e) => setY({ ...y, rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
-        {y.rol === 'plasiyer' && <label className="alan">Deposu<select className="giris-kutu" value={y.depo} onChange={(e) => { setHata(''); setY({ ...y, depo: e.target.value === 'sonra' ? 'sonra' : Number(e.target.value) || '' }) }}><option value="">Seçin</option><option value="sonra">Daha sonra belirleyeceğim</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
-      </div>
-      {y.rol === 'plasiyer' && y.depo === 'sonra' && <small className="soluk">Depo seçilene kadar bu kişinin teslim ettiği ürünler Ana Depo'dan düşer.</small>}
-      {benzer && <div className="uyari">Plasiyer listesinde <b>{benzer.ad}</b> var ve girişi yok. Aynı kişiyse <button className="dugme" style={{ padding: '3px 10px' }} onClick={() => adYaz(benzer.ad)}>{benzer.ad} olarak aç</button> Değilse devam edin.</div>}
-      {hata && <div className="uyari kirmizi">{hata}</div>}
-      <button className="dugme ana" style={{ alignSelf: 'flex-start' }} disabled={mesgul} onClick={olustur}>{mesgul ? 'Oluşturuluyor…' : 'Kullanıcıyı oluştur'}</button>
-    </div>
-  )
-}
-
-function Personeller() {
-  const [liste, setListe] = useState<Kisi[] | null>(null)
-  const [pl, setPl] = useState<Pl[]>([])
-  const [mesaj, setMesaj] = useState<{ t: 'yesil' | 'kirmizi'; m: string } | null>(null)
-  const yukle = useCallback(() => {
-    personelIslem({ islem: 'liste' }).then((d) => setListe(d as Kisi[]), (e) => { setMesaj({ t: 'kirmizi', m: hataMetni(e) }); setListe([]) })
-    sb.from('plasiyer').select('*').eq('aktif', true).order('ad').then(({ data }) => setPl((data ?? []) as Pl[]))
-  }, [])
-  useEffect(yukle, [yukle])
-  const yap = async (b: Record<string, unknown>, basari: string) => {
-    try { await personelIslem(b); setMesaj({ t: 'yesil', m: basari }); yukle(); return true } catch (e) { setMesaj({ t: 'kirmizi', m: hataMetni(e) }); return false }
-  }
-  const kucuk = { padding: '4px 6px' }
-  return (
-    <>
-      {mesaj && <div className={`uyari ${mesaj.t}`} onClick={() => setMesaj(null)}>{mesaj.m}</div>}
-      <div className="kart">
-        <h2 style={{ fontSize: 16, margin: 0 }}>Kullanıcılar</h2>
-        {!liste ? <p>Yükleniyor…</p> : (
-          <table className="liste">
-            <thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Yetki</th><th>Plasiyer</th><th>Son giriş</th><th>Aktif</th><th /></tr></thead>
-            <tbody>{liste.map((k) => (
-              <tr key={k.user_id} style={{ opacity: k.aktif ? 1 : 0.55 }}>
-                <td><input className="giris-kutu" style={kucuk} defaultValue={k.ad} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== k.ad && yap({ islem: 'guncelle', user_id: k.user_id, ad: e.target.value.trim() }, 'Kaydedildi.')} /></td>
-                <td><b>{k.kullanici}</b></td>
-                <td><select className="giris-kutu" style={kucuk} value={k.rol} onChange={(e) => yap({ islem: 'guncelle', user_id: k.user_id, rol: e.target.value }, 'Yetki değişti.')}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></td>
-                <td><select className="giris-kutu" style={kucuk} value={k.plasiyer_id ?? ''} onChange={(e) => yap({ islem: 'guncelle', user_id: k.user_id, plasiyer_id: Number(e.target.value) || null }, 'Kaydedildi.')}><option value="">—</option>{pl.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></td>
-                <td className="soluk">{k.son_giris ? `${tarih(k.son_giris)} ${saat(k.son_giris)}` : 'hiç'}</td>
-                <td><input type="checkbox" checked={k.aktif} onChange={(e) => (e.target.checked || confirm(`${k.ad} artık giriş yapamayacak. Emin misiniz?`)) && yap({ islem: 'guncelle', user_id: k.user_id, aktif: e.target.checked }, e.target.checked ? 'Kullanıcı açıldı.' : 'Kullanıcı kapatıldı, artık giriş yapamaz.')} /></td>
-                <td><button className="dugme" onClick={() => { const y = prompt(`${k.ad} için yeni şifre (en az 6 karakter)`); if (y) yap({ islem: 'sifre', user_id: k.user_id, sifre: y }, `${k.ad} kullanıcısının şifresi değişti.`) }}>Şifre değiştir</button></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
-        <small className="soluk">Ayrılan kişiyi "Aktif" kutusunu kaldırarak kapatın; kayıtları silinmez, sadece giriş yapamaz. Plasiyer yetkisindeki kullanıcı sadece telefon ekranlarını ve kendi siparişlerini görür.</small>
-      </div>
-      <DepoSecimi key={pl.map((p) => `${p.id}-${p.depo_id}`).join()} />
-      {liste && <TopluKullanici pl={pl.filter((p) => p.tur !== 'arac' && !liste.some((k) => k.plasiyer_id === p.id))} alinmis={liste.map((k) => k.kullanici)} bitti={(t, m) => { setMesaj({ t, m }); yukle() }} />}
-      {liste && <YeniKullanici pl={pl} liste={liste} bitti={(t, m) => { setMesaj({ t, m }); yukle(); scrollTo({ top: 0, behavior: 'smooth' }) }} />}
-    </>
-  )
-}

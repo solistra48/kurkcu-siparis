@@ -1,0 +1,13 @@
+.ku-tablo td, .ku-tablo th { text-align: left; } .ku-tablo td { padding: 6px 8px; } .ku-tablo thead th { border-right: 1px solid #DDE3EA; }
+.ku-sayfa .k-arac .k-ara { margin-left: auto; } .ku-sayfa .k-arac .k-ara .k-kutu { width: 220px; margin-left: 6px; }
+.ku-tablo tr.pasif td { color: #6B7280; background: #F3F4F6; }
+.ku-islem { white-space: nowrap; } .ku-islem button { width: 30px; height: 28px; margin-right: 6px; border: 1px solid #C8CED5; border-radius: 4px; background: #fff; color: #1F2D3D; font-size: 15px; line-height: 1; cursor: pointer; } .ku-islem button:hover { background: #EAF2FB; } .ku-islem button.sil { color: #C81E1E; font-weight: 700; }
+.ku-pencere { max-width: 720px; max-height: 94vh; padding: 0; gap: 0; border-radius: 6px; font-family: Arial, 'Helvetica Neue', sans-serif; color: #2C3E50; overflow: hidden; }
+.ku-pencere > header { display: flex; align-items: center; justify-content: space-between; background: #2C3E50; color: #fff; padding: 10px 16px; border-bottom: 4px solid #F0932B; } .ku-pencere > header h2 { font-size: 18px; margin: 0; }
+.ku-ic { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
+.ku-alanlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; } .ku-alanlar label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; text-align: right; } .ku-alanlar .k-kutu { font-weight: 400; }
+.ku-ara { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.ku-sayfalar { max-height: 300px; min-height: 160px; overflow: auto; border: 1px solid #C8CED5; flex-shrink: 1; } .ku-sayfalar td, .ku-sayfalar th { text-align: left !important; } .ku-sayfalar thead th { z-index: 1; } .ku-sayfalar :is(td, th):first-child { width: 40px; text-align: center !important; }
+.ku-not { margin: 0; font-size: 13px; color: #5B6472; }
+.ku-pencere > footer { display: flex; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid #D5DAE0; } .ku-pencere > footer .k-btn { background: #B45309; font-weight: 700; padding: 10px 18px; }
+@media (max-width: 700px) { .ku-alanlar { grid-template-columns: 1fr; } }
