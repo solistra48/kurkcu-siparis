@@ -23,7 +23,7 @@
 .it-zaman { display: flex; justify-content: space-between; gap: 14px; } .it-sol { min-width: 0; } .it-sol > small { display: block; margin-bottom: 5px; }
 .it-sira { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 11px; }
 .it-hap { height: 32px; padding: 0 12px; border: 1px solid #DCE0E6; border-radius: 16px; background: #fff; white-space: nowrap; } .it-hap:hover { border-color: #EDBE80; }
-.it-hap.acik { background: #FDEBD0; border-color: #EDBE80; color: #7A4A10; font-weight: 700; } .it-hap.sil { color: #B3261E; }
+.it-hap.acik { background: #FDEBD0; border-color: #EDBE80; color: #7A4A10; font-weight: 700; }
 .it-tarih { height: 35px; padding: 0 10px; margin-left: 3px; border: 1px solid #DCE0E6; border-radius: 9px; background: #fff; font-size: 13.5px !important; }
 .it-saat { display: block; width: 90px; height: 41px; border: 1px solid #DCE0E6; border-radius: 9px; text-align: center; font-size: 18px !important; font-weight: 600 !important; letter-spacing: .5px; } .it-saat.hatali { border-color: #D32F2F; color: #D32F2F; }
 .it-sag { flex: none; width: 161px; } .it-bas { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin: -2px 0 5px; }
@@ -39,7 +39,16 @@
 .it footer { flex: none; display: flex; justify-content: flex-end; gap: 13px; padding: 12px 18px 15px; border-top: 1px solid #EDEFF2; }
 .it footer button { height: 38px; padding: 0 17px; border-radius: 9px; font-size: 13.5px; } .it-vazgec { background: #fff; border: 1px solid #DCE0E6; } .it .it-kaydet { background: var(--it-tur); border: 0; color: #fff; font-weight: 700; } .it .it-kaydet:hover:enabled { background: #EE9C3C; }
 .it-bos { margin: 22px 0; text-align: center; color: var(--it-soluk); font-size: 14px; }
-.it-liste { display: flex; flex-direction: column; gap: 10px; } .it-kbas { display: flex; justify-content: space-between; gap: 10px; } .it-zmn { flex: none; color: #6B4715; }
-.it-tus { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 10px; } .it-tus label { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 12.5px; }
 @media (max-width: 560px) { .it-zaman { flex-direction: column; } .it-sag { align-self: center; } }
-.it-liste .it-hata { margin: 0; }
+
+/* Bekleyenler: MAVA eklentisindeki kart görünümü */
+.it.it-s1 { width: min(450px, 100%); } .it.it-s2 { width: min(870px, 100%); } .it.it-s3 { width: min(1290px, 100%); }
+.it-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 10px; align-items: start; } .it-liste > .it-hata, .it-liste > .it-bos { grid-column: 1 / -1; } .it-liste .it-hata { margin: 0; }
+.it-kart { min-width: 0; padding: 10px 11px; border: 1px solid #E6EAEF; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.05); overflow-wrap: anywhere; } .it-kart .yok { color: #C62828; }
+.it-kbas { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .it-kbas b { font-size: 14px; } .it-kbas i { padding: 1px 7px; border-radius: 9px; background: #E9F2FB; color: #55789C; font: 11px/16px 'Segoe UI', system-ui, sans-serif; }
+.it-kart .it-soluk { font-size: 12px; color: #667085; } .it-kad { margin-top: 5px; font-size: 12.5px; color: #667085; } .it-kad b { font-size: 13px; color: var(--it-yazi); }
+.it-kurun { margin: 5px 0 7px; } .it-kurun > div { display: grid; grid-template-columns: 48px 1fr auto; gap: 4px; padding: 3px 4px; border-bottom: 1px dashed #E3E6EB; } .it-kurun b { color: #C27A2C; } .it-kurun > .top { display: flex; justify-content: flex-end; gap: 14px; border: 0; font-weight: 700; font-size: 13.5px; }
+.it-knot { margin-top: 5px; padding: 3px 7px; border-radius: 5px; background: var(--it-krem); color: #8A5A1A; font-size: 12.5px; }
+.it-duzen { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; } .it-duzen .it-tarih { margin: 0; } .it-duzen label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.it-ktus { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .it-ktus button { height: 31px; padding: 0 11px; border: 1px solid #DCE0E6; border-radius: 8px; background: #fff; } .it-ktus button:hover { border-color: #9AA8B8; }
+.it-ktus .mavi { background: #E4EFFB; border-color: #BCD6F0; color: #1F5F9E; } .it-ktus .sil { background: #FDECEC; border-color: #F3C9C9; color: #B3403A; }

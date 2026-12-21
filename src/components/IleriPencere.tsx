@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { adSoyad, tarih } from '../lib/format'
 import { dkSonra, gecmis, gunAdi, gunEkle, iki, para } from '../lib/ileriSaat'
 import { useIleriListe } from '../lib/ileriListe'
-import IleriListe, { IleriCerceve } from './IleriListe'
+import IleriListe, { IleriCerceve, ileriSutun } from './IleriListe'
 import type { SiparisDurumu } from '../lib/useSiparis'
 
 // "2022" → 20:22, "930" → 09:30, "9" → 09:00, "13:37" → 13:37; olmayan saat → null
@@ -71,7 +71,7 @@ export default function IleriPencere({ s, kapat, adresSor }: { s: SiparisDurumu;
   const uyari = hata || (s.kayit.durum === 'hata' ? s.kayit.mesaj : '')
 
   return (
-    <IleriCerceve baslik="İleri Tarihli Sipariş" kapat={kapat} mesgul={bekle} alt={<>
+    <IleriCerceve baslik="İleri Tarihli Sipariş" kapat={kapat} mesgul={bekle} sutun={sekme === 'bekleyen' && liste && liste.length > 1 ? ileriSutun(liste.length) : undefined} alt={<>
         {uyari && sekme === 'yeni' && <div className="it-hata" role="alert">{uyari}</div>}
         <footer>
           <button className="it-vazgec" onClick={kapat} disabled={bekle}>{sekme === 'yeni' && musteri ? 'Vazgeç' : 'Kapat'}</button>
