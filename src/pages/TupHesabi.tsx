@@ -152,7 +152,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
   }
   const elleKutu = (b: string, kalem: Kalem, ad: string) => {
     const a = `${b}|${kalem}`, o = oto(b, kalem), v = yazi[a] ?? (veri.elle[a] != null ? String(veri.elle[a]) : '')
-    return <input className={`k-kutu th-elle${v.trim() ? ' yazili' : ''}`} inputMode="numeric" aria-label={`${BOY_AD[b]} ${ad}`} placeholder={o ? String(o) : ''} title={v.trim() && o ? `Programın bulduğu: ${o}` : undefined} value={v} onFocus={(e) => e.target.select()}
+    return <input className={`k-kutu th-elle${v.trim() ? ' yazili' : ''}`} style={v.length > 3 ? { width: `${v.length + 2}ch` } : undefined /* kare; 12+5+8 gibi toplam yazılınca genişler */} inputMode="numeric" aria-label={`${BOY_AD[b]} ${ad}`} placeholder={o ? String(o) : ''} title={v.trim() && o ? `Programın bulduğu: ${o}` : undefined} value={v} onFocus={(e) => e.target.select()}
       onChange={(e) => { setKayit(null); setYazi((x) => ({ ...x, [a]: e.target.value })) }}
       onKeyDown={(e) => { // Excel'deki gibi: oklar komşu kutuya, Enter alta iner; sütun bitince yandaki sütunun başına geçer, en sonda Kaydet'e gelir
         const t = [...document.querySelectorAll<HTMLInputElement>('.th-elle')], n = BOYLAR.length, i = t.indexOf(e.currentTarget)
