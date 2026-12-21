@@ -2,13 +2,14 @@ import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
+import { cep10, kodOnayla, milangazKapat, sifreIste, useMilangaz } from '../lib/milangaz'
 import MusteriPencere from '../components/MusteriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
 import { pencereVar, useTuslar, yaziyiBitir } from '../lib/tus'
 import AdresSecPencere from '../components/AdresSecPencere'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
-import { tl2, adSoyad, telefonMu } from '../lib/format'
+import { tl2, adSoyad, telefonGoster, telefonMu } from '../lib/format'
 import { type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import Ekstre from '../components/Ekstre'
@@ -111,6 +112,13 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const aranan = telefonMu(s.arama) ? s.arama.replace(/\D/g, '') : ''
   const araniyorMu = (n: string) => aranan.length >= 4 && n.includes(aranan)
   const telefonlar = [...(musteri?.telefonlar ?? [])].sort((a, b) => Number(araniyorMu(b.numara)) - Number(araniyorMu(a.numara)) || Number(b.ana) - Number(a.ana))
+  // Milangaz SMS'i ekranda görünen numaraya gider; o sabit hatsa müşterinin ilk cep numarasına
+  const mg = useMilangaz()
+  const smsNo = telefonlar.map((t) => cep10(t.numara)).find(Boolean) ?? ''
+  const mgBuKutu = mg && musteri?.telefonlar.some((t) => cep10(t.numara) === mg.telefon) ? mg : null
+  const mgSuruyor = !!mg && !mg.bitti, dna = s.dna.trim()
+  const mgOnayli = !!dna && mgBuKutu?.is === 'onay' && mgBuKutu.bitti && !mgBuKutu.hata && mgBuKutu.kod === dna
+  const mgYap = () => { if (!musteri || !smsNo || mgSuruyor || mgOnayli) return; if (dna) void kodOnayla(smsNo, dna); else void sifreIste(smsNo, adSoyad(musteri), adres?.metin?.trim() ?? '') }
   return (
     <div className="klasik k-tam k-sade k-siparis">
       <div className="k-baslik">Sipariş Al</div>
@@ -242,6 +250,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
 
       {s.kayit.durum === 'hata' && <div className="k-mesaj hata">{s.kayit.mesaj}</div>}
 
+      {mgBuKutu && <div className={`k-mesaj ${!mgBuKutu.bitti ? 'k-mg' : mgBuKutu.hata ? 'hata' : 'tamam'}`} role="status" onClick={milangazKapat} title={mgBuKutu.bitti ? 'Kapatmak için tıklayın' : undefined}>
+        <b>{mgBuKutu.is === 'sifre' ? 'Milangaz şifresi' : 'DNA onayı'} · {telefonGoster('0' + mgBuKutu.telefon)}:</b> {mgBuKutu.metin}</div>}
+
       <div className="k-alt">
         <div className="k-cubuk">
           <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
@@ -257,8 +268,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn mavi" disabled={!musteri} onClick={() => setEkstreAcik((x) => !x)}>Müşteri Ekstresi <kbd>F10</kbd></button>
           <button className="k-btn turuncu" onClick={yeni}>+ Yeni Sipariş</button>
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
-          <button className="k-btn yesilacik" disabled title="Milangaz bağlantısı sonra eklenecek">Şifre Al</button>
-          <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS" aria-label="DNA SMS şifresi" title="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} />
+          <button className="k-btn yesilacik" disabled={!musteri || !smsNo || mgSuruyor || mgOnayli} onClick={mgYap} title={!musteri ? undefined : !smsNo ? 'Müşterinin cep numarası yok' : dna ? 'Yazılan şifreyi DNA Tech\'te onaylar' : `Milangaz kampanya şifresi ${telefonGoster('0' + smsNo)} numarasına SMS ile gider`}>{mgSuruyor ? 'Bekleyin…' : mgOnayli ? '✓ Onaylandı' : dna ? 'Onayla' : 'Şifre Al'}</button>
+          <input className="k-kutu" style={{ maxWidth: 125 }} placeholder="DNA SMS" aria-label="DNA SMS şifresi" title="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && dna) { e.preventDefault(); mgYap() } }} />
           <button className="k-btn k-ariza" disabled={!musteri} onClick={() => { setArizaMesaj(''); if (s.adresSor) setAdresAcik(true); else setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={kaydet}>
             ✓ {s.kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : s.ileri ? 'İleri Tarihe Kaydet' : 'Sipariş Kaydet'} <kbd>F9</kbd>

@@ -112,3 +112,5 @@
 .k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #F3F5F8; border-color: #64748B; }
 
 .k-magaza.k-sade .k-kategori .k-ara { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 340px; font-weight: 400; }
+
+.k-mesaj.k-mg { background: #E8F0FB; color: #1E3A8A; }
