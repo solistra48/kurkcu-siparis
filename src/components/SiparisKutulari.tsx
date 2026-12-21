@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSiparis } from '../lib/useSiparis'
-import { adSoyad, telefonGoster } from '../lib/format'
-import type { Kutu, Kutular } from '../lib/kutular'
+import { adSoyad, telefonGoster, telefonMu } from '../lib/format'
+import { ayniNo, type Kutu, type Kutular } from '../lib/kutular'
 import SiparisAl from '../pages/SiparisAl'
 import SiparisAlKlasik from '../pages/SiparisAlKlasik'
 
@@ -25,8 +25,12 @@ function Sayfa({ kutu, aktif, klasik, kutular }: { kutu: Kutu; aktif: boolean; k
   const bos = !s.musteri && !s.arama && !s.notlar && !s.bekleyenMusteri
   const ad = s.musteri ? adSoyad(s.musteri) : s.bekleyenMusteri ? 'Yükleniyor…' : s.gelenArama ? `${telefonGoster(s.gelenArama)}${s.sonuclar.length > 1 ? ` · ${s.sonuclar.length} müşteri` : s.bulunamadi ? ' · kayıtsız' : ''}` : s.arama || s.notlar
   const mesgul = s.kayit.durum === 'kaydediliyor'
-  // İçi temizlenen kutu artık o aramanın kutusu değildir
-  useEffect(() => { bildir(id, { ad, bos, mesgul, ...(bos ? { no: undefined } : {}) }) }, [id, ad, bos, mesgul, bildir])
+  // İçi temizlenen ya da başka numaranın müşterisi açılan kutu artık o aramanın kutusu değildir; o numara yeniden gelince ayrı kutu açılır
+  const noKayitli = !!kutu.no && !!s.musteri?.telefonlar.some((t) => ayniNo(kutu.no, t.numara))
+  const acilmisti = useRef(false)
+  useEffect(() => { if (noKayitli) acilmisti.current = true }, [noKayitli])
+  const baska = !!kutu.no && !!s.musteri && !noKayitli && (acilmisti.current || (telefonMu(s.arama) && s.arama.replace(/\D/g, '').length >= 10 && !ayniNo(kutu.no, s.arama)))
+  useEffect(() => { bildir(id, { ad, bos, mesgul, ...(bos || baska ? { no: undefined } : {}) }) }, [id, ad, bos, baska, mesgul, bildir])
   const taslak = JSON.stringify(s.taslak)
   useEffect(() => { taslakYaz(id, JSON.parse(taslak)) }, [id, taslak, taslakYaz])
   const iptal = () => { if (!bos && !mesgul && (!Object.keys(s.sepet).length || confirm(`${ad} siparişi iptal edilsin mi? Girilenler silinir.`))) kapat(id) }

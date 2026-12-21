@@ -4,8 +4,16 @@ import { createClient } from '@supabase/supabase-js'
 export const SUPABASE_URL = 'https://cmxqrhcakbifevavgtff.supabase.co'
 export const SUPABASE_KEY = 'sb_publishable_S7hj2Kn-cWeyszRfVOB5jQ_Ddtzr3bb'
 
+// "Beni hatırla" kapalıysa oturum yalnız uygulama açıkken durur, kapanınca şifre yeniden sorulur. Şifre hiçbir yerde saklanmaz.
+export const hatirla = () => localStorage.getItem('beni_hatirla') !== '0'
+export const hatirlaYaz = (v: boolean) => localStorage.setItem('beni_hatirla', v ? '1' : '0')
+const oturumDeposu = {
+  getItem: (k: string) => sessionStorage.getItem(k) ?? localStorage.getItem(k),
+  setItem: (k: string, v: string) => { const [yer, diger] = hatirla() ? [localStorage, sessionStorage] : [sessionStorage, localStorage]; yer.setItem(k, v); diger.removeItem(k) },
+  removeItem: (k: string) => { localStorage.removeItem(k); sessionStorage.removeItem(k) },
+}
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true },
+  auth: { persistSession: true, autoRefreshToken: true, storage: oturumDeposu },
 })
 
 // Kullanıcı adı ile giriş: Supabase e-posta istediği için iç adrese çevrilir

@@ -10,7 +10,7 @@ import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/av
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
-import GunSeridi from '../components/GunSeridi'
+import GunSeridi, { type KasaOzet } from '../components/GunSeridi'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
 import './klasik.css'
 
@@ -33,6 +33,9 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [hata, setHata] = useState('')
   const [tahsilatAcik, setTahsilatAcik] = useState(false)
+  const [kasaOzet, setKasaOzet] = useState<KasaOzet | null>(null)
+  const [kasaAcik, setKasaAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
+  const kasaAcKapa = () => setKasaAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
 
   useEffect(() => {
     sb.from('depo').select('id, ad').eq('tur', 'plasiyer').order('ad').then(({ data }) => setDepolar(data ?? []))
@@ -76,7 +79,8 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     <div className="klasik">
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <GunSeridi gun={gun} tetik={bilgi} depolara={() => anaDepo(gun)} siparislere={siparisler} hesaplara={() => document.getElementById('plasiyer-hesaplari')?.scrollIntoView({ behavior: 'smooth' })} />
+        <GunSeridi gun={gun} tetik={bilgi} depolara={() => anaDepo(gun)} siparislere={siparisler} kasa={hesap && kasaOzet} kasaAcik={kasaAcik} kasaAc={kasaAcKapa} />
+        {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -120,8 +124,6 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
         <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
 
         <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />
-        {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} />}
-        <div style={{ height: 60 }} />
       </div>
       {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
@@ -167,7 +169,7 @@ function DepoStok({ depo, ad, gun, tetik }: { ad: string; depo: number; gun: str
   )
 }
 
-function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; personel: Satir[]; poslar: string[] }) {
+function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar, acik, bildir }: { acik: boolean; bildir: (o: KasaOzet) => void; gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; personel: Satir[]; poslar: string[] }) {
   const [bankaTaslak, setBanka, bankaSifirla] = useTaslak<string | null>(`banka:${gun}`, null)
   const [bankaKayit, setBankaKayit] = useState('')
   const [degisti, setDegisti] = useState<string | null>(null) // kapandıktan sonra değişiklik oldu
@@ -178,8 +180,6 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
     })
   }, [gun, hesap.kapandi])
   const bankaTutar = paraTopla(banka) || 0
-  const [acik, setAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
-  const acKapa = () => setAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
   const kartToplam = personel.reduce((x, p) => x + poslar.reduce((y, ad) => y + Number(p.pos?.[ad] ?? 0), 0) + Number(p.banka ?? 0), 0)
   const [avans, setAvans] = useState(0)
   useEffect(() => { let iptal = false; gunAvansi(gun).then((l) => { if (!iptal) setAvans(avansTopla(l)) }); return () => { iptal = true } }, [gun, kartToplam])
@@ -205,6 +205,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
   const sayildi = kapali || Object.values(kupur).some((n) => n > 0)
   const [durumRenk, durum] = !sayildi ? ['bekle', 'Kasa henüz sayılmadı'] : Math.abs(fark) < 5 ? ['iyi', `✓ Kasa tutuyor${fark ? ` (${sayi(Math.abs(fark))} ₺ bozukluk)` : ''}`] // bozuk para sayılmaz
      : fark < 0 ? ['acikvar', `Kasada ${sayi(-fark)} ₺ açık var`] : ['fazla', `Kasada ${sayi(fark)} ₺ fazla var`]
+  const ozet = `${durum}${kapali ? ` · kapandı ${saat(hesap.kapandi)}` : ''}`
+  useEffect(() => bildir({ renk: durumRenk, yazi: ozet }), [durumRenk, ozet, bildir])
   const kasaKalan = Number(hesap.devir) + sayilan - bankaTutar
 
   const masrafEkle = async () => {
@@ -233,9 +235,43 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
     if (error) setHata(hataMetni(error)); else yenile()
   }
 
+  if (!acik) return null
   return (
-    <div>
-      <section style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="kh">
+      <section>
+        <h3 className="kh-ad">KASA HESABI</h3>
+        <div className="kh-ic" onKeyDown={enterleIlerle}>
+        <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
+        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
+        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Bankaya yatması gereken</span><b style={{ fontSize: 16 }}>{sayi(hesap.olmasi_gereken)}</b></div>
+        <div className="k-hesap" style={{ color: '#991B1B', alignItems: 'center' }}><span>− Bankaya yatan</span>
+          <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" disabled={kapali} placeholder="0" value={banka} onChange={(e) => setBanka(e.target.value)} onBlur={bankaKaydet} aria-label="Bankaya yatan" /></div>
+        <div className="k-hesap"><span>Ertesi güne devir</span><b style={{ fontSize: 18 }}>{sayi(kapali ? Number(hesap.sayilan) : kalmasiGereken)}</b></div>
+        <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
+        {avans > 0 && <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>· bunun avansı</span><span>{sayi(avans)}</span></div>}
+        <div style={{ fontWeight: 700, marginTop: 6 }}>Günün nakdi · küpür sayımı</div>
+        <div className="k-hesap"><span>Nakit kasaya giren (masraf düşülmüş)</span><b>{sayi(nakitGiren)}</b></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
+          {KUPURLER.map((k) => (
+            <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 50, textAlign: 'right', fontWeight: 700 }}>{k} ₺</span><span>×</span>
+              <input className="k-kutu" style={{ width: 64, height: 28, textAlign: 'right' }} type="number" min={0} disabled={kapali} value={kupur[String(k)] ?? ''}
+                onChange={(e) => setKupur({ ...kupur, [String(k)]: Math.max(0, parseInt(e.target.value, 10) || 0) })} aria-label={`${k} adedi`} />
+            </label>
+          ))}
+        </div>
+        <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
+        <div className={`kh-durum ${durumRenk}`}>{durum}</div>
+        {!kapali && degisti && <div className="kh-durum acikvar" style={{ fontSize: 14 }}>Kapandıktan sonra rakam değişti ({saat(degisti)}). Kontrol edip günü yeniden kapatın.</div>}
+        {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ {degisti ? 'Günü yeniden kapat' : 'Günü kapat'}</button>}
+        <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
+        </div>
+      </section>
+      <section className="kh-masraf" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h3 style={{ color: '#2C3E50', fontSize: 16 }}>MASRAFLAR</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }} onKeyDown={enterleIlerle}>
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
@@ -268,41 +304,6 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, personel, poslar }: { gun: 
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         <SatisDisi gun={gun} yenile={yenile} />
         <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam, avans })}>⬇ Excel (akşam hesap düzeni)</button>
-      </section>
-
-      {/* Sayfanın neresinde olunursa olunsun sağ altta durur, başlığına basınca açılır */}
-      <section className={`kh ${durumRenk}`}>
-        <button className="kh-bas" aria-expanded={acik} onClick={acKapa}><span><b>KASA HESABI</b>{kapali && <small> · kapandı {saat(hesap.kapandi)}</small>}<em>{durum}</em></span><i>{acik ? '▼' : '▲'}</i></button>
-        {acik && <div className="kh-ic" onKeyDown={enterleIlerle}>
-        <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
-        {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
-        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
-        {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
-        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Bankaya yatması gereken</span><b style={{ fontSize: 16 }}>{sayi(hesap.olmasi_gereken)}</b></div>
-        <div className="k-hesap" style={{ color: '#991B1B', alignItems: 'center' }}><span>− Bankaya yatan</span>
-          <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" disabled={kapali} placeholder="0" value={banka} onChange={(e) => setBanka(e.target.value)} onBlur={bankaKaydet} aria-label="Bankaya yatan" /></div>
-        <div className="k-hesap"><span>Ertesi güne devir</span><b style={{ fontSize: 18 }}>{sayi(kapali ? Number(hesap.sayilan) : kalmasiGereken)}</b></div>
-        <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
-        {avans > 0 && <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>· bunun avansı</span><span>{sayi(avans)}</span></div>}
-        <div style={{ fontWeight: 700, marginTop: 6 }}>Günün nakdi · küpür sayımı</div>
-        <div className="k-hesap"><span>Nakit kasaya giren (masraf düşülmüş)</span><b>{sayi(nakitGiren)}</b></div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
-          {KUPURLER.map((k) => (
-            <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 50, textAlign: 'right', fontWeight: 700 }}>{k} ₺</span><span>×</span>
-              <input className="k-kutu" style={{ width: 64, height: 28, textAlign: 'right' }} type="number" min={0} disabled={kapali} value={kupur[String(k)] ?? ''}
-                onChange={(e) => setKupur({ ...kupur, [String(k)]: Math.max(0, parseInt(e.target.value, 10) || 0) })} aria-label={`${k} adedi`} />
-            </label>
-          ))}
-        </div>
-        <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
-        <div className={`kh-durum ${durumRenk}`}>{durum}</div>
-        {!kapali && degisti && <div className="kh-durum acikvar" style={{ fontSize: 14 }}>Kapandıktan sonra rakam değişti ({saat(degisti)}). Kontrol edip günü yeniden kapatın.</div>}
-        {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ {degisti ? 'Günü yeniden kapat' : 'Günü kapat'}</button>}
-        <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
-        </div>}
       </section>
     </div>
   )

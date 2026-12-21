@@ -1,5 +1,6 @@
 import { istekBitti, istekNo } from '../lib/istek'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
+import { pencereVar, useTuslar } from '../lib/tus'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tl2 } from '../lib/format'
 import { depozitBul } from '../lib/depozit'
@@ -22,6 +23,8 @@ export default function MagazaSatis() {
   const [kategoriler, setKategoriler] = useState<{ id: number; ad: string }[]>([])
   const [grupFiyat, setGrupFiyat] = useState<Record<string, number>>({}) // `${grup_id}-${urun_id}` → fiyat
   const [kategori, setKategori] = useState<number | null>(null) // null = NORMAL
+  const [ara, setAra] = useState('')
+  const araRef = useRef<HTMLInputElement>(null)
   const [kategoriHazir, setKategoriHazir] = useState(false) // kategori gelmeden NORMAL fiyattan satılmasın
   const [tupler, setTupler] = useState<Set<number>>(new Set())
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
@@ -105,6 +108,11 @@ export default function MagazaSatis() {
     temizle(); setMesaj(`${toplam < 0 ? 'Depozito iadesi yapıldı' : 'Satış tamamlandı'} · fiş ${data} · ${kategoriAd ? `${kategoriAd} · ` : ''}${tl(toplam)}`)
   }
 
+  // "kizilay", "sisman" gibi Türkçe harfsiz yazılan da bulunur; arama bütün gruplara bakar
+  const sade = (v: string) => v.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+  const urunListesi = (fiyatlar ?? []).filter((f) => (ara.trim() ? sade(ara).trim().split(/\s+/).every((k) => sade(f.ad).includes(k)) : (f.grup ?? 'Diğer') === sekme))
+  useTuslar(true, { F4: () => { if (!pencereVar()) { araRef.current?.focus(); araRef.current?.select() } } })
+
   return (
     <main className="klasik k-tam k-sade k-magaza">
       <div className="k-baslik">Mağaza Satış</div>
@@ -112,17 +120,20 @@ export default function MagazaSatis() {
       {hata && <div className="k-mesaj hata">{hata}</div>}
       <div className="k-govde">
         <section className="k-sag">
-          <label className="k-kategori">
+          <div className="k-kategori">
             <b>KATEGORİ</b>
-            <select className="k-kutu" value={kategori ?? ''} disabled={!kategoriHazir} onChange={(e) => setKategori(Number(e.target.value) || null)}>
+            <select className="k-kutu" aria-label="Kategori" value={kategori ?? ''} disabled={!kategoriHazir} onChange={(e) => setKategori(Number(e.target.value) || null)}>
               {[...kategoriler].sort((x, y) => Number(y.ad === 'GEL-AL') - Number(x.ad === 'GEL-AL')).map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
               <option value="">NORMAL</option>
             </select>
-          </label>
-          <div className="k-sekmeler">{gruplar.map((g) => <button key={g} className={sekme === g ? 'acik' : ''} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
+            <input ref={araRef} type="search" className="k-kutu k-ara" aria-label="Ürün ara" placeholder="🔍 Ürün ara (F4)" value={ara} onChange={(e) => setAra(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && ara.trim() && urunListesi.length) { setMesaj(''); yaz(urunListesi[0].urun_id, { adet: adet(urunListesi[0].urun_id) + 1 }); e.currentTarget.select() } if (e.key === 'Escape') setAra('') }} />
+          </div>
+          <div className="k-sekmeler">{gruplar.map((g) => <button key={g} className={sekme === g && !ara.trim() ? 'acik' : ''} onClick={() => { setAra(''); setSekme(g) }}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
           <div className="k-magaza-urunler">
             {!fiyatlar && !hata && <p>Yükleniyor…</p>}
-            {(fiyatlar ?? []).filter((f) => (f.grup ?? 'Diğer') === sekme).map((f) => (
+            {fiyatlar && ara.trim() && !urunListesi.length && <p>Bu isimde ürün yok.</p>}
+            {urunListesi.map((f) => (
               <button key={f.urun_id} className={adet(f.urun_id) ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: adet(f.urun_id) + 1 }) }}>
                 <span>{f.ad}</span><b>{tl2(f.fiyat)}{f.fiyat !== f.eski && <s>{tl2(f.eski)}</s>}</b>{adet(f.urun_id) > 0 && <i>{adet(f.urun_id)}</i>}
               </button>

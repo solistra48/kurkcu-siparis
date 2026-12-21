@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 // Gelen aramayı programa gönderen telefonun ayarı. Yedeğe girmeyen klasörde durur, başka telefona taşınmaz.
@@ -113,13 +114,13 @@ final class CepHat {
     }
 
     // WhatsApp'tan yazan kişi programdaki listeye düşer. İnternet yoksa birkaç dakika boyunca yeniden denenir.
-    static void whatsapp(Context c, String numara, String ad, long zaman) {
+    static void whatsapp(Context c, String numara, String ad, long zaman, JSONArray mesajlar) {
         String sonuc = "internet-yok";
         for (int i = 0; i < 8; i++) {
             JSONObject a = ayar(c);
             if (a == null) return;
             try {
-                sonuc = cagir(a, "whatsapp_yaz", new JSONObject().put("p_numara", numara == null ? JSONObject.NULL : numara).put("p_ad", ad).put("p_zaman", zaman), 8000);
+                sonuc = cagir(a, "whatsapp_mesaj_yaz", new JSONObject().put("p_numara", numara == null ? JSONObject.NULL : numara).put("p_ad", ad).put("p_zaman", zaman).put("p_mesajlar", mesajlar), 8000);
                 break;
             } catch (Exception e) {
                 try { Thread.sleep(Math.min(60000, 2000L << i)); } catch (InterruptedException x) { break; }

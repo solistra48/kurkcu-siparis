@@ -2,6 +2,7 @@ import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
+import MusteriPencere from '../components/MusteriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
 import { pencereVar, useTuslar, yaziyiBitir } from '../lib/tus'
 import AdresSecPencere from '../components/AdresSecPencere'
@@ -28,7 +29,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [yeniAcik, setYeniAcik] = useState(false)
   const [yonetici, setYonetici] = useState(false)
   const [ileriSayisi, setIleriSayisi] = useState(0)
-  const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri'>('')
+  const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri' | 'musteri'>('')
   const [duzenlenen, setDuzenlenen] = useState<number | null>(null) // adres listesinden düzeltilen adres
   const [adresAcik, setAdresAcik] = useState(false)
   // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
@@ -244,6 +245,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       <div className="k-alt">
         <div className="k-cubuk">
           <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
+          <button className="k-btn mavi" onClick={() => setPencere('musteri')} title="Müşteri kartı: bilgiler, özel fiyatlar, adres ve telefon">Müşteri Yönetimi</button>
           <button className="k-btn turuncu" onClick={() => setPencere('ileri')}>İleri Tarihli <span className={`k-sayi ${ileriSayisi ? 'var' : ''}`}>{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
           <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
@@ -271,7 +273,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {pencere === 'ileri' && <IleriPencere musteri={musteri ? adSoyad(musteri) : null} ileri={s.ileri} setIleri={s.setIleri} elle={s.ileriElle} setElle={s.setIleriElle} kapat={() => setPencere('')} degisti={() => setIleriSurum((x) => x + 1)} />}
-      {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} degisti={s.yenile} />}
+      {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} aranan={aranan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} degisti={s.yenile} />}
+      {pencere === 'musteri' && <MusteriPencere ilk={musteri?.id} yonetici={yonetici} kapat={() => { setPencere(''); s.yenile() }} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? musteri.adresler.find((a) => a.id === duzenlenen) ?? adres : null} kapat={() => { setPencere(''); setDuzenlenen(null) }}
         kaydedildi={(id) => { const listede = duzenlenen != null; setPencere(''); setDuzenlenen(null); if (!listede) { s.setAdresId(id); setAdresAcik(false) } s.yenile() }} />}

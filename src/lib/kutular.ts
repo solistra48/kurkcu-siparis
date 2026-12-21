@@ -18,7 +18,7 @@ type Sakli = { aktif: number; kutular: { no?: string; goruldu: boolean; taslak: 
 let sayac = 0
 const yeniKutu = (no?: string, goruldu = true, taslak?: Taslak): Kutu => ({ id: ++sayac, no, goruldu, taslak, ad: no ?? '', bos: !no && !taslak, mesgul: false })
 const aramayiYaz = (no: string, kaynak: string) => { sb.from('arama').insert({ numara: no.replace(/\D/g, ''), kaynak }).then(({ error }) => error && hataKaydet(error)) }
-const ayniNo = (a: string | undefined, b: string) => !!a && a.replace(/\D/g, '').slice(-10) === b.replace(/\D/g, '').slice(-10)
+export const ayniNo = (a: string | undefined, b: string) => !!a && a.replace(/\D/g, '').slice(-10) === b.replace(/\D/g, '').slice(-10)
 const anahtar = (uid: string) => `siparis-kutulari:${uid}`
 const oku = (uid: string): Sakli | null => {
   try {

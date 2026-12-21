@@ -19,11 +19,11 @@ const sayi = (v: string) => {
   return Number.isFinite(n) ? n : null
 }
 
-export default function Musteriler({ yonetici }: { yonetici: boolean }) {
+export default function Musteriler({ yonetici, ilk }: { yonetici: boolean; ilk?: number }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<Sonuc[]>([])
   const [ozelliler, setOzelliler] = useState<{ id: number; ad: string; adet: number }[] | null>(null)
-  const [secili, setSecili] = useState<number | null>(() => Number(new URLSearchParams(location.search).get('musteri')) || null)
+  const [secili, setSecili] = useState<number | null>(() => ilk ?? (Number(new URLSearchParams(location.search).get('musteri')) || null))
   const [yeniAcik, setYeniAcik] = useState(false)
 
   useEffect(() => {

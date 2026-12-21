@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from './supabase'
 import { adSoyad } from './format'
 
-// WhatsApp'tan yazanlar (telefondaki uygulama gönderir). Mesajın içeriği gelmez; kutu ancak listeden seçilince açılır.
-export type Yazan = { id: number; numara: string | null; ad: string; zaman: string; acildi: string | null; gizli: boolean; musteri?: string }
+// WhatsApp'tan yazanlar (telefondaki uygulama gönderir). Son iki günün mesajları da gelir; kutu ancak listeden seçilince açılır.
+export type Yazan = { id: number; numara: string | null; ad: string; zaman: string; acildi: string | null; gizli: boolean; musteri?: string; mesajlar?: { z: number; m: string }[] }
 const GUN = 2
 export const bekler = (y: Yazan) => !y.acildi || y.acildi < y.zaman
 
 export function useWhatsapp() {
   const [liste, setListe] = useState<Yazan[]>([])
   const yukle = useCallback(async () => {
-    const { data, error } = await sb.from('whatsapp_gelen').select('id, numara, ad, zaman, acildi, gizli')
+    const { data, error } = await sb.from('whatsapp_gelen').select('id, numara, ad, zaman, acildi, gizli, mesajlar')
       .or(`gizli.eq.true,zaman.gte.${new Date(Date.now() - GUN * 86400000).toISOString()}`).order('zaman', { ascending: false }).limit(200)
     if (error) { hataKaydet(error); return }
     const l = data as Yazan[]

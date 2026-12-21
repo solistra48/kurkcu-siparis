@@ -9,9 +9,12 @@ const cepMi = (n: string) => /^05\d{9}$/.test(n)
 const duz = (n: string) => n.replace(/\D/g, '').replace(/^(00)?90(?=5\d{9}$)/, '0').replace(/^(?=5\d{9}$)/, '0')
 
 // Müşterinin sohbetini bilgisayardaki WhatsApp uygulamasında açar. Mesaj yazılı gelir, göndermeyi kullanıcı yapar.
-export default function WhatsappPencere({ musteri, arayan, toplam, yonetici, kapat, degisti }: { musteri: Musteri; arayan: string | null; toplam: number; yonetici: boolean; kapat: () => void; degisti: () => void }) {
+export default function WhatsappPencere({ musteri, arayan, aranan, toplam, yonetici, kapat, degisti }: { musteri: Musteri; arayan: string | null; aranan: string; toplam: number; yonetici: boolean; kapat: () => void; degisti: () => void }) {
   const [ek, setEk] = useState<string[]>([]) // bu pencerede eklenen numaralar
-  const cepler = [...new Set([...(arayan ? [duz(arayan)] : []), ...[...musteri.telefonlar].sort((a, b) => Number(b.ana) - Number(a.ana)).map((t) => duz(t.numara))])].filter(cepMi).concat(ek).filter((n, i, l) => l.indexOf(n) === i)
+  // Önce müşteriyi bulmak için yazılan numara, sonra bizi arayan (bu müşteride kayıtlıysa), sonra ana numara.
+  // Kayıtlı olmayan arayan en sonda durur: kutuda sonradan başka müşteri açılmış olabilir, mesaj yanlış kişiye gitmesin.
+  const kayitli = [...musteri.telefonlar].sort((a, b) => Number(b.ana) - Number(a.ana)).map((t) => duz(t.numara)), arayanNo = arayan ? duz(arayan) : ''
+  const cepler = [...new Set([kayitli.find((n) => aranan.length >= 4 && n.includes(aranan)) ?? '', kayitli.includes(arayanNo) ? arayanNo : '', ...kayitli, arayanNo])].filter(cepMi).concat(ek).filter((n, i, l) => l.indexOf(n) === i)
   const [numara, setNumara] = useState(cepler[0] ?? '')
   const [yeni, setYeni] = useState<string | null>(cepler.length ? null : '') // null = ekleme kutusu kapalı
   const [bekle, setBekle] = useState(false)
@@ -65,7 +68,7 @@ export default function WhatsappPencere({ musteri, arayan, toplam, yonetici, kap
         </> : <>
           {cepler.length > 0 && <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <label className="alan" style={{ flex: 1 }}>Numara
-              <select className="giris-kutu" value={numara} onChange={(e) => setNumara(e.target.value)} aria-label="Numara">{cepler.map((n) => <option key={n} value={n}>{telefonGoster(n)}{arayan && duz(arayan) === n ? ' · arayan' : ''}</option>)}</select>
+              <select className="giris-kutu" value={numara} onChange={(e) => setNumara(e.target.value)} aria-label="Numara">{cepler.map((n) => <option key={n} value={n}>{telefonGoster(n)}{arayanNo === n ? (kayitli.includes(n) ? ' · arayan' : ' · arayan, bu müşteride kayıtlı değil') : ''}</option>)}</select>
             </label>
             {yeni == null && <button className="dugme" onClick={() => setYeni('')}>+ Başka numara</button>}
           </div>}

@@ -44,7 +44,7 @@ export default function GelenAramaPencere({ kapat }: { kapat: () => void }) {
           <b style={{ marginTop: 6 }}>WhatsApp listesi</b>
           {d.whatsapp && d.rehber
             ? <div className="m-uyari yesil">Açık. Yazanlar bilgisayarda üst menüdeki WhatsApp listesine düşer{wSonuc && !['tamam', 'tekrar', 'gizli'].includes(wSonuc) ? `. Son kişi gönderilemedi (${SONUC[wSonuc] ?? wSonuc})` : ''}.</div>
-            : <div>WhatsApp'tan yazanın adı ve numarası programdaki listeye düşer, mesajın içeriği gönderilmez.</div>}
+            : <div>WhatsApp'tan yazanın adı, numarası ve mesajı programdaki listeye düşer. Listede "Gösterme" dediğiniz kişinin mesajları saklanmaz.</div>}
           {!d.rehber && <button className="m-dugme-buyuk" disabled={bekle} onClick={() => yap(() => CepArama.rehberIste())}>1. Rehber izni ver</button>}
           {d.rehber && !d.whatsapp && <>
             <button className="m-dugme-buyuk" disabled={bekle} onClick={() => void CepArama.bildirimIzniAc()}>2. Bildirim izni ver</button>

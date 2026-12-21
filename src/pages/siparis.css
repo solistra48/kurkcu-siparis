@@ -110,3 +110,5 @@
 .k-siparis.k-sade .k-cubuk .k-btn:not(.kirmizi):not(.yesil):not(.k-wa), .k-siparis.k-sade .k-form .k-btn.beyaz, .k-siparis.k-sade .k-cubuk .k-btn:disabled { background: #E8ECF0; border-color: #A9B4C0; }
 .k-siparis.k-sade .k-cubuk .k-btn:disabled { color: #64717F; border-color: #C3CBD4; background: #D8DEE5; }
 .k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #F3F5F8; border-color: #64748B; }
+
+.k-magaza.k-sade .k-kategori .k-ara { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 340px; font-weight: 400; }

@@ -1,0 +1,1 @@
+-- WhatsApp listesinde mesajlar: whatsapp_gelen.mesajlar, whatsapp_mesaj_yaz işlevi, gizlenen kişinin mesajlarını silen tetik. Veritabanına uygulandı.

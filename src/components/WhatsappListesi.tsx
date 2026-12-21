@@ -22,7 +22,7 @@ export default function WhatsappListesi({ ac }: { ac: (y: Yazan) => void }) {
   const tikla = () => {
     if (yer) return kapat()
     const r = dugme.current!.getBoundingClientRect()
-    setYer({ top: r.bottom + 4, left: Math.max(8, Math.min(r.left, innerWidth - 388)) })
+    setYer({ top: r.bottom + 4, left: Math.max(8, Math.min(r.left, innerWidth - 448)) })
   }
   const zaman = (z: string) => (tarih(z) === tarih(new Date().toISOString()) ? saat(z) : `${tarih(z).slice(0, 5)} ${saat(z)}`)
   return <>
@@ -35,7 +35,7 @@ export default function WhatsappListesi({ ac }: { ac: (y: Yazan) => void }) {
           const ust = y.musteri ?? (y.numara && y.ad.replace(/\D/g, '').length >= 7 ? no : y.ad)
           const alt = [ust !== no && no, y.musteri && y.ad.replace(/\D/g, '').length < 7 && y.ad !== y.musteri && y.ad, !y.numara && 'numarası bulunamadı, adıyla aranır', y.numara && !y.musteri && 'kayıtsız'].filter(Boolean).join(' · ')
           return <div key={y.id} className={`wp-satir ${gizliler || !bekler(y) ? 'bakildi' : ''}`}>
-            <button className="wp-ac" disabled={gizliler} onClick={() => { kapat(); wp.degistir(y, { acildi: new Date().toISOString() }); ac(y) }}><span><b>{ust}</b><small>{alt}</small></span><time>{zaman(y.zaman)}</time></button>
+            <button className="wp-ac" disabled={gizliler} onClick={() => { kapat(); wp.degistir(y, { acildi: new Date().toISOString() }); ac(y) }}><span><b>{ust}</b><small>{alt}</small>{(y.mesajlar ?? []).slice(-3).map((x) => <q key={`${x.z}${x.m}`} title={x.m}>{x.m}</q>)}</span><time>{zaman(y.zaman)}</time></button>
             <button className="wp-gizle" onClick={() => wp.degistir(y, { gizli: !y.gizli })}>{gizliler ? 'Geri al' : 'Gösterme'}</button>
           </div>
         })}

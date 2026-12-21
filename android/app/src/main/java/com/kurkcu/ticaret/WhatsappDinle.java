@@ -21,9 +21,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-// WhatsApp bildirimi gelince yalnız yazanın adı, numarası ve saati programdaki WhatsApp listesine gönderilir.
-// Mesajın içeriği okunmaz ve gönderilmez. Yalnız "Telefon bağlantısı" açılmış ve bildirim izni verilmiş telefonda çalışır.
+// WhatsApp bildirimi gelince yazanın adı, numarası, saati ve bildirimdeki mesajları programdaki WhatsApp listesine gönderilir.
+// Yalnız "Telefon bağlantısı" açılmış ve bildirim izni verilmiş telefonda çalışır.
 public class WhatsappDinle extends NotificationListenerService {
     private static final Pattern JID = Pattern.compile("(\\d{7,15})@s\\.whatsapp\\.net");
     private static final ExecutorService SIRA = Executors.newSingleThreadExecutor();
@@ -76,8 +78,20 @@ public class WhatsappDinle extends NotificationListenerService {
             .replaceAll("[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]", "").replace('\u00A0', ' ')
             .replaceAll("\\s*\\(\\d+ [^)]*(mesaj|message)[^)]*\\)\\s*:?$", "").trim();
         if (ad.isEmpty()) return;
+        // Bildirimde okunmamış mesajların hepsi durur. Göndereni boş olanlar bizim bildirimden yazdığımız cevaplardır, alınmaz.
         long t = 0;
-        if (mesajVar && mesajlar[mesajlar.length - 1] instanceof Bundle) t = ((Bundle) mesajlar[mesajlar.length - 1]).getLong("time", 0);
+        boolean kendi = false;
+        final JSONArray yazilar = new JSONArray();
+        if (mesajVar) for (Parcelable p : mesajlar) {
+            if (!(p instanceof Bundle)) continue;
+            Bundle y = (Bundle) p;
+            if (y.getCharSequence("sender") == null && y.get("sender_person") == null) { kendi = true; continue; }
+            long z = y.getLong("time", 0);
+            t = Math.max(t, z);
+            ekle(yazilar, z, y.getCharSequence("text"));
+        }
+        if (t == 0 && kendi) return; // yalnız kendi cevabımız
+        if (yazilar.length() == 0) ekle(yazilar, n.when > 0 ? n.when : s.getPostTime(), x.getCharSequence(Notification.EXTRA_TEXT));
         final long zaman = t > 0 ? t : n.when > 0 ? n.when : s.getPostTime();
         synchronized (GONDERILEN) {
             Long son = GONDERILEN.get(ad);
@@ -88,8 +102,14 @@ public class WhatsappDinle extends NotificationListenerService {
         final String jidNo = m.find() ? m.group(1) : null;
         SIRA.execute(() -> {
             String no = jidNo != null ? jidNo : ad.matches("\\+?[\\d\\s().\\-]{7,24}") ? ad.replaceAll("\\D", "") : rehberden(c, ad);
-            CepHat.whatsapp(c, no, ad, zaman);
+            CepHat.whatsapp(c, no, ad, zaman, yazilar);
         });
+    }
+
+    private static void ekle(JSONArray l, long zaman, CharSequence metin) {
+        if (metin == null || metin.toString().trim().isEmpty()) return;
+        String m = metin.toString().trim();
+        try { l.put(new JSONObject().put("z", zaman).put("m", m.length() > 500 ? m.substring(0, 500) : m)); } catch (Exception e) { /* mesajsız da listeye düşer */ }
     }
 
     static boolean rehberIzni(Context c) { return c.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED; }
