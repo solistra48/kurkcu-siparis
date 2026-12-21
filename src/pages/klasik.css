@@ -243,10 +243,6 @@
 .k-duzenle-toplam { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; } .k-duzenle-toplam span { font-size: 13px; color: #5B6472; text-decoration: line-through; }
 
 /* İleri tarihli siparişler */
-.k-ileri-yeni { display: flex; flex-direction: column; gap: 10px; border: 2px solid #F0AD4E; background: #FFF9EF; border-radius: 10px; padding: 12px; }
-.k-ileri-sec { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .k-ileri-sec .giris-kutu { width: auto; }
-.k-ileri-tus { display: flex; gap: 5px; justify-content: flex-end; } .k-ileri-tus .k-btn { padding: 4px 9px; font-size: 12.5px; white-space: nowrap; }
-.k-ileri-sec label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .saati-gelen { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: min(430px, calc(100vw - 32px)); background: #fff; border: 3px solid #F0AD4E; border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.35); overflow: hidden; }
 .sg-ust { background: #F0AD4E; color: #3B2600; font-weight: 800; font-size: 16px; padding: 8px 12px; } .sg-liste { max-height: 60vh; overflow: auto; }
 .sg-kart { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; font-size: 14px; border-top: 1px solid #EEF0F3; } .sg-ad { display: flex; justify-content: space-between; gap: 8px; font-size: 15.5px; }

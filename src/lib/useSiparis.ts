@@ -196,12 +196,13 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     return { id: a.data.id }
   }
 
-  const kaydet = async () => {
-    if (!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor') return
-    if (ileri && !(new Date(ileri).getTime() > Date.now())) { setKayit({ durum: 'hata', mesaj: 'İleri tarih geçmişte kalmış. Yeni bir tarih seçin ya da kaldırın.' }); return }
+  // Tarih ve gönderme şekli dışarıdan gelir: İleri Tarihli penceresi seçtiği saatle doğrudan kaydeder. Kaydolduysa true döner.
+  const kaydetAsil = async (ileri: string, ileriElle: boolean): Promise<boolean> => {
+    if (!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor') return false
+    if (ileri && !(new Date(ileri).getTime() > Date.now())) { setKayit({ durum: 'hata', mesaj: 'İleri tarih geçmişte kalmış. Yeni bir tarih seçin ya da kaldırın.' }); return false }
     setKayit({ durum: 'kaydediliyor' })
     const a = await adresiYaz()
-    if (a.hata) { setKayit({ durum: 'hata', mesaj: a.hata }); return }
+    if (a.hata) { setKayit({ durum: 'hata', mesaj: a.hata }); return false }
     const siparisAdresi = a.id
     // Sipariş kaydı hata verip tekrar denenirse ikinci adres açılmasın
     if (!adresId && a.id) setAdresId(a.id)
@@ -212,15 +213,17 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     }
     const yer = `siparis:${musteri.id}`
     const { data, error } = await sb.rpc('siparis_kaydet', { p: { ...govde, istek: istekNo(yer, govde) } })
-    if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return }
+    if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return false }
     istekBitti(yer)
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     const p = plasiyerler.find((x) => x.id === plasiyerId)
     const mesaj = `${ileri ? `İleri tarihli sipariş kaydedildi (${new Date(ileri).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : 'Sipariş kaydedildi'} · fiş ${fis}${p ? ` · ${p.ad}` : ''}${!ileri && molaBitisi(plasiyerId) ? ` yemekte, ${molaBitisi(plasiyerId)} olunca gidecek` : ''}`
-    if (gonderildi) { gonderildi(mesaj); return } // kutu kapanır
+    if (gonderildi) { gonderildi(mesaj); return true } // kutu kapanır
     await musteriAc(musteri.id)
     setKayit({ durum: 'tamam', mesaj })
+    return true
   }
+  const kaydet = async () => { await kaydetAsil(ileri, ileriElle) }
 
   const temizle = sifirla
 
@@ -249,7 +252,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     arama, setArama: (v: string) => setArama(telefonYaz(v)), sonuclar, araniyor, bulunamadi: !!aramaSonu && !aramaSonu.hata && aramaSonu.q === arama && !sonuclar.length, aramaHatasi: !!aramaSonu?.hata && aramaSonu.q === arama, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id); setAdresSor(false) }, adresSor, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, gecmis, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId: plasiyerElle, secilecekler, digerVar, plasiyerSec, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
-    belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, temizle, aramaRef, bekleyenMusteri, arayan,
+    belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, ileriKaydet: kaydetAsil, temizle, aramaRef, bekleyenMusteri, arayan,
     hemenAra, aramayiKapat, adresYazi, adresYaz, adresVazgec, adresKaydet, adresBekle, adresDegisti: !!(yeniYer || adresYazi),
     taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, elDepo, odeme, yontem, pos: posId, belge, ileri, ileriElle, dna, notlar, arama, gelen: gelenArama, arayan, elFiyat, adresYazi, adresSor } satisfies Taslak as Taslak,
   }

@@ -1,0 +1,44 @@
+/* İleri Tarihli Sipariş penceresi: MAVA eklentisindeki görünüm */
+.it { --it-tur: #F4A950; --it-krem: #FFF8EB; --it-cizgi: #E3E6EB; --it-gri: #F6F7F9; --it-yazi: #374151; --it-soluk: #7B8494;
+  width: min(631px, 100%); max-height: calc(100vh - 16px); display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 16px; color: var(--it-yazi); font: 13px/1.4 'Segoe UI', system-ui, sans-serif; box-shadow: 0 18px 50px rgba(15,23,42,.28); }
+.pencere-arka:has(> .it) { padding: 8px; }
+.it button, .it input { font: inherit; color: inherit; } .it button { cursor: pointer; } .it button:disabled { opacity: .6; cursor: default; }
+.it :focus-visible { outline: 2px solid #E9A04A; outline-offset: 1px; }
+.it small { font-size: 12px; color: var(--it-soluk); }
+.it header { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 14px 14px; background: linear-gradient(#FFF8EE, #fff); border-bottom: 1px solid #EDEFF2; }
+.it header h2 { margin: 0; font-size: 16px; font-weight: 600; } .it header h2 span { font-size: 17px; }
+.it header button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #EEF1F5; font-size: 19px; line-height: 1; color: #64748B; }
+.it-govde { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 14px 19px; }
+.it-sekme { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; background: #F1F3F6; border-radius: 10px; margin-bottom: 14px; }
+.it-sekme button { height: 34px; border: 0; border-radius: 8px; background: none; color: var(--it-soluk); } .it-sekme button[aria-selected=true] { background: #fff; color: var(--it-yazi); box-shadow: 0 1px 3px rgba(15,23,42,.16); }
+.it-sekme i { display: inline-block; min-width: 18px; margin-left: 8px; padding: 0 5px; border-radius: 9px; background: #F8C98A; color: #7A4A10; font: 600 11px/18px 'Segoe UI', system-ui, sans-serif; }
+.it-ozet { background: var(--it-gri); border-radius: 12px; padding: 12px; }
+.it-ad { color: var(--it-soluk); font-weight: 600; font-size: 12.5px; } .it-ad b { font-size: 14.5px; color: var(--it-yazi); }
+.it-adres { font-size: 12px; color: var(--it-soluk); }
+.it-urun { display: grid; grid-template-columns: 44px 1fr auto; padding: 0 2px; margin-top: 9px; } .it-urun b { color: #D97F1E; }
+.it-toplam { text-align: right; font-weight: 700; font-size: 13.5px; margin-top: 7px; }
+.it-bilgi { font-size: 12px; color: var(--it-soluk); margin-top: 6px; } .it-bilgi b { color: #4B5563; } .it-bilgi b.yok { color: #C62828; }
+.it-not { margin-top: 6px; padding: 7px 10px; border-radius: 6px; background: var(--it-krem); color: #7A5520; font-size: 12.5px; } .it-not span { font-size: 15px; margin-right: 2px; }
+.it h3 { margin: 15px 0 10px; font-size: 13.5px; font-weight: 700; }
+.it-zaman { display: flex; justify-content: space-between; gap: 14px; } .it-sol { min-width: 0; } .it-sol > small { display: block; margin-bottom: 5px; }
+.it-sira { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 11px; }
+.it-hap { height: 32px; padding: 0 12px; border: 1px solid #DCE0E6; border-radius: 16px; background: #fff; white-space: nowrap; } .it-hap:hover { border-color: #EDBE80; }
+.it-hap.acik { background: #FDEBD0; border-color: #EDBE80; color: #7A4A10; font-weight: 700; } .it-hap.sil { color: #B3261E; }
+.it-tarih { height: 35px; padding: 0 10px; margin-left: 3px; border: 1px solid #DCE0E6; border-radius: 9px; background: #fff; font-size: 13.5px !important; }
+.it-saat { display: block; width: 90px; height: 41px; border: 1px solid #DCE0E6; border-radius: 9px; text-align: center; font-size: 18px !important; font-weight: 600 !important; letter-spacing: .5px; } .it-saat.hatali { border-color: #D32F2F; color: #D32F2F; }
+.it-sag { flex: none; width: 161px; } .it-bas { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin: -2px 0 5px; }
+.it-cark { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 196px; background: var(--it-gri); border-radius: 12px; padding: 8px; }
+.it-cark::before { content: ''; position: absolute; left: 8px; right: 8px; top: 80px; height: 36px; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(15,23,42,.14); }
+.it-cark em { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); font: 700 18px/34px 'Segoe UI', system-ui, sans-serif; color: #D97F1E; }
+.it-teker { position: relative; touch-action: none; user-select: none; cursor: ns-resize; text-align: center; border-radius: 8px; } .it-teker span { display: block; height: 36px; line-height: 36px; font-size: 16px; color: #A3AAB6; }
+.it-teker span.u2 { opacity: .5; font-size: 15px; } .it-teker span.u0 { font-size: 19px; font-weight: 700; color: var(--it-yazi); }
+.it-acilacak { margin-top: 13px; padding: 11px 14px; border-radius: 10px; background: var(--it-krem); color: #6B4715; font-size: 14px; }
+.it-oto { display: flex; gap: 11px; align-items: flex-start; margin-top: 12px; padding: 11px 12px; border: 1px solid #A9CBEB; border-radius: 11px; background: #EDF5FD; cursor: pointer; }
+.it-oto input { flex: none; width: 15px; height: 15px; margin: 3px 0 0; accent-color: #2467B3; } .it-oto b { display: block; font-size: 14px; } .it-oto small { display: block; margin-top: 3px; font-weight: 600; color: #6B7A90; }
+.it-hata { flex: none; margin: 0 14px 12px; padding: 9px 12px; border-radius: 9px; background: #FDECEA; color: #B3261E; font-weight: 600; }
+.it footer { flex: none; display: flex; justify-content: flex-end; gap: 13px; padding: 12px 18px 15px; border-top: 1px solid #EDEFF2; }
+.it footer button { height: 38px; padding: 0 17px; border-radius: 9px; font-size: 13.5px; } .it-vazgec { background: #fff; border: 1px solid #DCE0E6; } .it .it-kaydet { background: var(--it-tur); border: 0; color: #fff; font-weight: 700; } .it .it-kaydet:hover:enabled { background: #EE9C3C; }
+.it-bos { margin: 22px 0; text-align: center; color: var(--it-soluk); font-size: 14px; }
+.it-liste { display: flex; flex-direction: column; gap: 10px; } .it-kbas { display: flex; justify-content: space-between; gap: 10px; } .it-zmn { flex: none; color: #6B4715; }
+.it-tus { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 10px; } .it-tus label { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 12.5px; }
+@media (max-width: 560px) { .it-zaman { flex-direction: column; } .it-sag { align-self: center; } }
