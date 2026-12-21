@@ -106,7 +106,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         )}
         {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <Bekleyenler />
-        <nav className="m-menu">
+        <nav className={`m-menu${tahsilatci ? ' az' : ''}`}>
           {menu.map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
               <span className="m-ikon"><Ikon ad={m.ikon} /></span>{m.ad}
