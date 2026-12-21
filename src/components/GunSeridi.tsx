@@ -3,17 +3,18 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import { kontrolSonucu, type Kontrol } from './DepoKontrol'
+import type { DepoBolum } from '../pages/Depolar'
 import './gunSeridi.css'
 
-// Günlük Kasa'nın üstündeki tek satır: günün kapanması için kalanlar. Kutuya basınca ilgili yere gider.
+// Günlük Kasa'nın üstündeki tek satır: günün kapanması için kalanlar. Depo ve kasa kutuları altında açılır, sipariş kutusu sipariş yönetimine gider.
 type Durum = 'tamam' | 'fark' | 'bekliyor'
 type Kalem = { ad: string; durum: Durum; yazi?: string }
-type Adim = { ad: string; kalemler: Kalem[]; git: () => void }
+type Adim = { ad: string; kalemler: Kalem[]; git?: () => void; bolum?: DepoBolum }
 type Depo = { id: number; ad: string; tur: string; ana_depo: boolean }
 
 // Kasa hesabının özetini Günlük Kasa verir, kutuya basınca altında açılır
 export type KasaOzet = { renk: string; yazi: string }
-export default function GunSeridi({ gun, tetik, depolara, kasa, kasaAcik, kasaAc, siparislere }: { gun: string; tetik: unknown; depolara: () => void; kasa: KasaOzet | null; kasaAcik: boolean; kasaAc: () => void; siparislere: () => void }) {
+export default function GunSeridi({ gun, tetik, depoAcik, depoAc, kasa, kasaAcik, kasaAc, siparislere }: { gun: string; tetik: unknown; depoAcik: DepoBolum | null; depoAc: (b: DepoBolum) => void; kasa: KasaOzet | null; kasaAcik: boolean; kasaAc: () => void; siparislere: () => void }) {
   const [adimlar, setAdimlar] = useState<Adim[] | null>(null)
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
@@ -36,8 +37,8 @@ export default function GunSeridi({ gun, tetik, depolara, kasa, kasaAcik, kasaAc
     setAdimlar([
       { ad: 'Siparişler', git: siparislere,
         kalemler: bekleyen.map((x) => ({ ad: [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || `Fiş ${x.fis_no}`, durum: 'bekliyor', yazi: x.plasiyer?.ad ?? 'plasiyer seçilmemiş' })) },
-      { ad: 'Plasiyer depoları', git: depolara, kalemler: depolar.filter((x) => !x.ana_depo && x.id !== MERKEZ_DEPO && kullanilan.has(x.id)).map(sayim) },
-      { ad: 'Ana depo', git: depolara, kalemler: depolar.filter((x) => x.ana_depo).map((x) => { const y = sayim(x); return y.durum === 'bekliyor' ? { ad: y.ad, durum: 'tamam' } : y }) },
+      { ad: 'Plasiyer depoları', bolum: 'diger', kalemler: depolar.filter((x) => !x.ana_depo && x.id !== MERKEZ_DEPO && kullanilan.has(x.id)).map(sayim) },
+      { ad: 'Ana depo', bolum: 'ana', kalemler: depolar.filter((x) => x.ana_depo).map((x) => { const y = sayim(x); return y.durum === 'bekliyor' ? { ad: y.ad, durum: 'tamam' } : y }) },
     ])
   }, [gun]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAdimlar(null), [gun])
@@ -52,8 +53,8 @@ export default function GunSeridi({ gun, tetik, depolara, kasa, kasaAcik, kasaAc
   return (
     <div className="gk" aria-label="Gün kapanışı">
       {(adimlar ?? []).map((a) => (
-        <button key={a.ad} className={a.kalemler.some((x) => x.durum === 'fark') ? 'fark' : durum(a)} onClick={a.git} title={a.kalemler.filter((x) => x.durum !== 'tamam').map((x) => `${x.ad}: ${x.yazi ?? ''}`).join('\n') || undefined}>
-          <b>{a.ad}</b><span>{durum(a) === 'tamam' && '✓ '}{ozet(a)}</span>
+        <button key={a.ad} className={a.kalemler.some((x) => x.durum === 'fark') ? 'fark' : durum(a)} aria-expanded={a.bolum && depoAcik === a.bolum} onClick={() => (a.bolum ? depoAc(a.bolum) : a.git?.())} title={a.kalemler.filter((x) => x.durum !== 'tamam').map((x) => `${x.ad}: ${x.yazi ?? ''}`).join('\n') || undefined}>
+          <b>{a.ad}{a.bolum && (depoAcik === a.bolum ? ' ▲' : ' ▼')}</b><span>{durum(a) === 'tamam' && '✓ '}{ozet(a)}</span>
         </button>
       ))}
       <button className={`kasa ${kasa?.renk === 'iyi' ? 'tamam' : kasa?.renk === 'acikvar' || kasa?.renk === 'fazla' ? 'fark' : 'bekliyor'}`} aria-expanded={kasaAcik} onClick={kasaAc}>

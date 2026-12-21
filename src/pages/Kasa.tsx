@@ -11,6 +11,7 @@ import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import GunSeridi, { type KasaOzet } from '../components/GunSeridi'
+import Depolar, { type DepoBolum } from './Depolar'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
 import './klasik.css'
 
@@ -23,7 +24,7 @@ const sayi = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleS
 const KUPURLER = [200, 100, 50, 20, 10, 5]
 const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 'Kart', plasiyer_odedi: 'Plasiyer ödedi' }
 
-export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { siparisler: () => void; ilkGun?: string; tupHesabi: () => void; anaDepo: (gun: string) => void }) {
+export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: () => void; ilkGun?: string; tupHesabi: () => void }) {
   const [gun, setGun] = useState(/^\d{4}-\d\d-\d\d$/.test(ilkGun ?? '') ? ilkGun! : bugun())
   const [depo, setDepo] = useState<number | ''>('')
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
@@ -33,6 +34,8 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
   const [masraflar, setMasraflar] = useState<Masraf[]>([])
   const [hata, setHata] = useState('')
   const [tahsilatAcik, setTahsilatAcik] = useState(false)
+  const [depoAcik, setDepoAcik] = useState<DepoBolum | null>(null) // depo tablosu sayfadan çıkmadan burada açılır
+  const depoAc = (b: DepoBolum) => setDepoAcik((a) => (a === b ? null : b))
   const [kasaOzet, setKasaOzet] = useState<KasaOzet | null>(null)
   const [kasaAcik, setKasaAcik] = useState(() => localStorage.getItem('kasa_hesabi') === '1')
   const kasaAcKapa = () => setKasaAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
@@ -79,18 +82,19 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
     <div className="klasik">
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <GunSeridi gun={gun} tetik={bilgi} depolara={() => anaDepo(gun)} siparislere={siparisler} kasa={hesap && kasaOzet} kasaAcik={kasaAcik} kasaAc={kasaAcKapa} />
+        <GunSeridi gun={gun} tetik={bilgi} depoAcik={depoAcik} depoAc={depoAc} siparislere={siparisler} kasa={hesap && kasaOzet} kasaAcik={kasaAcik} kasaAc={kasaAcKapa} />
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
           </select>
           <input className="k-kutu" style={{ width: 165 }} type="date" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" />
           <button className="k-btn kirmizi" style={{ height: 33 }} onClick={yukle}>Ara</button>
-          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><button className="k-btn beyaz" style={{ height: 33 }} onClick={() => anaDepo(gun)}>Ana Depo Kontrol</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
+          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><button className="k-btn beyaz" style={{ height: 33 }} aria-expanded={depoAcik === 'ana'} onClick={() => depoAc('ana')}>Ana Depo Kontrol {depoAcik === 'ana' ? '▲' : '▼'}</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
         </div>
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}
 
+        {depoAcik && gun && <Depolar key={`${gun}-${depoAcik}`} ilkGun={gun} bolum={depoAcik} kapat={() => setDepoAcik(null)} degisti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} />}
         {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
         <div style={{ overflowX: 'auto', background: '#fff' }}>
           <table className="k-tablo kasa hesapli">
