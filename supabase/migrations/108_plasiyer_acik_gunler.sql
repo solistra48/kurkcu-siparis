@@ -31,3 +31,27 @@ create function public.plasiyer_hesap_durumu(p_gun date)
 $function$;
 revoke all on function public.plasiyer_hesap_durumu(date) from public, anon;
 grant execute on function public.plasiyer_hesap_durumu(date) to authenticated, service_role;
+-- kasa_gun: paranın sayıldığı akşam. Birikmiş günler birlikte alınınca rakamlar kendi gününde kalır, nakit alındığı akşamın kasasına girer; eski kasalar bozulmaz.
+alter table public.hesap_teslim add column kasa_gun date;
+alter table public.hesap_teslim disable trigger kasa_yeniden_ac;
+update public.hesap_teslim set kasa_gun = gun;
+alter table public.hesap_teslim enable trigger kasa_yeniden_ac;
+alter table public.hesap_teslim alter column kasa_gun set not null;
+create index hesap_teslim_kasa_gun_idx on public.hesap_teslim (kasa_gun);
+create function public.hesap_kasa_gunu() returns trigger language plpgsql set search_path to 'public' as $$ begin new.kasa_gun := coalesce(new.kasa_gun, new.gun); return new; end $$;
+revoke all on function public.hesap_kasa_gunu() from public, anon, authenticated;
+create trigger hesap_kasa_gunu before insert on public.hesap_teslim for each row execute function public.hesap_kasa_gunu();
+drop trigger kasa_yeniden_ac on public.hesap_teslim;
+create trigger kasa_yeniden_ac after insert or delete or update of tutar, gun, kasa_gun, plasiyer_id on public.hesap_teslim for each row execute function public.kasa_yeniden_ac();
+do $do$
+declare d text; e text;
+begin
+  d := pg_get_functiondef('public.kasa_yeniden_ac()'::regprocedure);
+  e := replace(d, $x$else v_gun := (k->>'gun')::date;$x$, $x$else v_gun := coalesce(k->>'kasa_gun', k->>'gun')::date;$x$);
+  if e = d then raise exception 'kasa_yeniden_ac: beklenen metin yok'; end if;
+  execute e;
+  d := pg_get_functiondef('public.kasa_hesabi(date)'::regprocedure);
+  e := replace(d, 'from hesap_teslim where gun = p_gun', 'from hesap_teslim where kasa_gun = p_gun');
+  if e = d then raise exception 'kasa_hesabi: beklenen metin yok'; end if;
+  execute e;
+end $do$;

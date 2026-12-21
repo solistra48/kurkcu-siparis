@@ -48,7 +48,7 @@ export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti }: {
     const g = pay.map((p) => p.gun)
     const v = await sb.from('hesap_teslim').select('gun').eq('plasiyer_id', plasiyer).in('gun', g)
     // Tek seferde yazılır: ya bütün günler kaydolur ya hiçbiri
-    const e = v.error ?? (v.data?.length ? null : (await sb.from('hesap_teslim').insert(pay.map((p) => ({ plasiyer_id: plasiyer, gun: p.gun, tutar: p.tutar, nakit_fark: p.fark, kart: p.kart, kart_fark: p.kart_fark, aciklama: [f.aciklama.trim(), pay.length > 1 && `${pay.length} gün birlikte alındı, toplam ${sayi(nakit)} TL`].filter(Boolean).join(' · ') || null })))).error)
+    const e = v.error ?? (v.data?.length ? null : (await sb.from('hesap_teslim').insert(pay.map((p) => ({ plasiyer_id: plasiyer, gun: p.gun, kasa_gun: gun, tutar: p.tutar, nakit_fark: p.fark, kart: p.kart, kart_fark: p.kart_fark, aciklama: [f.aciklama.trim(), pay.length > 1 && `${pay.length} gün birlikte alındı, toplam ${sayi(nakit)} TL`].filter(Boolean).join(' · ') || null })))).error)
     setBekle(false)
     if (e) { hataKaydet(e); setHata(hataMetni(e)); return }
     if (v.data?.length) return setHata('Bu günlerden birinin hesabı az önce alınmış. Pencereyi kapatıp yeniden açın.')
@@ -86,7 +86,7 @@ export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti }: {
         </tbody>
       </table>
       <input className="giris-kutu" value={f.aciklama} onChange={(e) => degis({ aciklama: e.target.value })} placeholder="Not (isteğe bağlı)" aria-label="Not" />
-      <p className="ho-bilgi">Para her günün kendi kasasına yazılır. O günün kasası kapanmışsa yeniden açılır, tekrar kapatmanız gerekir.</p>
+      <p className="ho-bilgi">Nakdin tamamı <b>{gunYaz(gun)}</b> kasasına girer. Günlerin rakamları kendi tarihinde kalır, önceki kasalar değişmez.</p>
       {hata && <div className="uyari kirmizi" role="alert">{hata}</div>}
       <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !secili.length || nakit == null || bozuk} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : `${secili.length} günün hesabını kapat`}</button><button className="dugme" onClick={kapat}>Kapat</button></div>
     </>
