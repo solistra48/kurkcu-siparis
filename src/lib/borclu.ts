@@ -104,3 +104,38 @@ export async function tabloExcel(dosya: string, baslik: string, kolonlar: string
   XLSX.utils.book_append_sheet(wb, ws, 'Rapor')
   indir(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${dosya}.xlsx`)
 }
+
+// Herhangi bir raporu yatay A4 PDF olarak indirir; sagda: sağa yaslanan sütunların sırası
+export async function tabloPdf(dosya: string, baslik: string, kolonlar: string[], satirlar: string[][], alt: string[], sagda: number[]) {
+  const [{ jsPDF }, { default: autoTable }, normal, kalin] = await Promise.all([
+    import('jspdf'), import('jspdf-autotable'), fontBase64('DejaVuSansCondensed.ttf'), fontBase64('DejaVuSansCondensed-Bold.ttf'),
+  ])
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
+  doc.addFileToVFS('dv.ttf', normal); doc.addFont('dv.ttf', 'DejaVu', 'normal')
+  doc.addFileToVFS('dvb.ttf', kalin); doc.addFont('dvb.ttf', 'DejaVu', 'bold')
+  doc.setFont('DejaVu', 'bold'); doc.setFontSize(12); doc.text(baslik, 8, 11)
+  autoTable(doc, {
+    startY: 15, margin: { left: 8, right: 8, top: 10, bottom: 10 }, head: [kolonlar], body: satirlar, foot: [alt], showFoot: 'lastPage', theme: 'plain',
+    styles: { font: 'DejaVu', fontSize: 7.5, cellPadding: 1.1, lineWidth: 0.15, lineColor: [150, 163, 178] },
+    headStyles: { fontStyle: 'bold', fillColor: [44, 62, 80], textColor: 255 }, footStyles: { fontStyle: 'bold', fillColor: [221, 228, 236], textColor: 0 },
+    alternateRowStyles: { fillColor: [244, 246, 249] },
+    didParseCell: (d) => { if (sagda.includes(d.column.index)) d.cell.styles.halign = 'right' },
+  })
+  indir(doc.output('blob'), `${dosya}.pdf`)
+}
+
+// Raporun tamamını sayfanın düğmeleri olmadan yazdırır
+export function tabloYazdir(baslik: string, kolonlar: string[], satirlar: string[][], alt: string[]) {
+  const f = document.createElement('iframe')
+  f.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden'
+  document.body.append(f)
+  const d = f.contentDocument!, ekle = (ust: Node, tur: string, metin?: string) => { const e = d.createElement(tur); if (metin != null) e.textContent = metin; ust.appendChild(e); return e }
+  d.title = baslik
+  ekle(d.head, 'style', '@page{size:A4 landscape;margin:8mm}body{font:11px Arial,sans-serif}h1{font-size:15px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 4px;text-align:left}thead{display:table-header-group}td:nth-last-child(-n+3){text-align:right;white-space:nowrap}')
+  ekle(d.body, 'h1', baslik)
+  const t = ekle(d.body, 'table'), satir = (ust: Node, h: string[], tur: string) => { const r = ekle(ust, 'tr'); h.forEach((x) => ekle(r, tur, x)) }
+  satir(ekle(t, 'thead'), kolonlar, 'th')
+  const g = ekle(t, 'tbody'); satirlar.forEach((x) => satir(g, x, 'td')); satir(g, alt, 'td'); (g.lastChild as HTMLElement).style.fontWeight = '700'
+  f.contentWindow!.onafterprint = () => setTimeout(() => f.remove(), 500)
+  f.contentWindow!.focus(); f.contentWindow!.print()
+}

@@ -1,0 +1,1 @@
+-- Stok Satış Raporu satır listesi: stok_satis_detay(p_bas, p_bit). Veritabanına uygulandı.

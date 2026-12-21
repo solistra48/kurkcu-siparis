@@ -4,6 +4,7 @@ import { saat, hataMetni, tl, tarih } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import YonetimRaporu from './YonetimRaporu'
 import TahsilatRaporu from './TahsilatRaporu'
+import StokSatis from './StokSatis'
 import MusteriAramalari from './MusteriAramalari'
 
 type Satis = { grup: string; urun_id: number; urun: string; adet: number; tutar: number; siparis_sayisi: number; bos_alinan: number; depozitli: number; emanet: number; arizali: number }
@@ -25,8 +26,9 @@ const adetYaz = (x: unknown) => n(x).toLocaleString('tr-TR', { maximumFractionDi
 export default function Raporlar({ yonetici, alt, setAlt }: { yonetici: boolean; alt: string; setAlt: (s: string) => void }) {
   const sekme = ['tahsilat', 'satis', 'personel', 'arama'].includes(alt) ? alt : 'yonetim'
   const setSekme = setAlt
+  const [ozet, setOzet] = useState(false)
   return (
-    <main className="sayfa" style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
+    <main className="sayfa" style={{ maxWidth: sekme === 'satis' && !ozet ? 1800 : 1200, margin: '0 auto', width: '100%' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Raporlar</h1>
         <div className="secim" style={{ minWidth: 760 }}>
@@ -37,12 +39,13 @@ export default function Raporlar({ yonetici, alt, setAlt }: { yonetici: boolean;
           <button className={sekme === 'arama' ? 'acik' : ''} onClick={() => setSekme('arama')}>Müşteri aramaları</button>
         </div>
       </div>
-      {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'tahsilat' ? <TahsilatRaporu /> : sekme === 'satis' ? <StokSatis /> : sekme === 'arama' ? <MusteriAramalari /> : <PersonelRaporu />}
+      {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'tahsilat' ? <TahsilatRaporu /> : sekme === 'satis' ? (ozet ? <UrunToplamlari listeyeDon={() => setOzet(false)} /> : <StokSatis ozeteGec={() => setOzet(true)} />) : sekme === 'arama' ? <MusteriAramalari /> : <PersonelRaporu />}
     </main>
   )
 }
 
-function StokSatis() {
+// Aynı satışların ürün başına toplamı; boş, depozitli, emanet ve arızalı adetleriyle
+function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
   const [bas, setBas] = useState(bugun().slice(0, 8) + '01')
   const [bit, setBit] = useState(bugun())
   const [plasiyer, setPlasiyer] = useState<number | ''>('')
@@ -78,7 +81,8 @@ function StokSatis() {
         <select className="giris-kutu" style={{ width: 'auto' }} value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')} aria-label="Plasiyer">
           <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
         </select>
-        <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!veri?.length} onClick={excel}>Excel</button>
+        <button className="dugme" style={{ marginLeft: 'auto' }} onClick={listeyeDon}>← Satış listesi</button>
+        <button className="dugme ana" disabled={!veri?.length} onClick={excel}>Excel</button>
       </div>
       <p className="soluk" style={{ margin: 0 }}>Teslim edilen siparişlerden, teslim tarihine göre.</p>
       {hata && <div className="uyari kirmizi">{hata}</div>}
