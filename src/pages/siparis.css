@@ -128,3 +128,4 @@
 .k-siparis.k-sade .k-tablo tbody td, .k-siparis.k-sade .k-tablo tbody tr:nth-child(even) td, .k-magaza.k-sade .k-tablo tbody tr:nth-child(even) td { background: #fff; }
 .k-siparis.k-sade .k-tablo tr.tikla.tikla:hover td { background: #C4DDF7; }
 .k-son-farkli { color: #C2410C; } .k-urunler small { color: #5B6472; font-weight: 400; }
+.k-sade .k-btn.k-tah { background: #15803D; color: #fff; font-weight: 700; } .k-sade .k-btn.k-tah:hover { background: #166534; }

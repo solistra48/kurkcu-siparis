@@ -14,6 +14,7 @@ import { sb } from '../lib/supabase'
 import { tl2, adSoyad, tarih, telefonGoster, telefonMu } from '../lib/format'
 import { type AdresYazi, type SiparisDurumu, type SonUrun, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
+import { TahsilatEkle } from './TahsilatYonetimi'
 import Ekstre from '../components/Ekstre'
 import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -37,7 +38,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [yeniAcik, setYeniAcik] = useState(false)
   const [yonetici, setYonetici] = useState(false)
   const ileriSayisi = useIleriListe().liste?.length ?? 0
-  const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri' | 'musteri'>('')
+  const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri' | 'musteri' | 'tahsilat'>('')
+  const [tahMesaj, setTahMesaj] = useState('')
   const [duzenlenen, setDuzenlenen] = useState<number | null>(null) // adres listesinden düzeltilen adres
   const [adresAcik, setAdresAcik] = useState(false)
   // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
@@ -80,7 +82,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   })
 
   useEffect(() => setVurgu(0), [s.sonuclar])
-  useEffect(() => { setUrunAra(null); setSonSec(null) }, [musteri?.id])
+  useEffect(() => { setUrunAra(null); setSonSec(null); setTahMesaj('') }, [musteri?.id])
   // Sepeti dolu kutuda başka müşteri açmak girilenleri sileceği için sorulur
   const ac = (id: number) => { if (!musteri || !s.satirlar.length || confirm('Bu kutudaki sipariş silinip seçtiğiniz müşteri açılsın mı?')) void s.musteriAc(id) }
   const emanetler = useEmanetler([musteri?.id])
@@ -141,6 +143,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <div className="k-ic" style={{ position: 'relative' }}>
               <input ref={s.aramaRef} autoFocus className={`k-kutu ${telGoster ? 'k-ara-tel' : ''}`} value={telGoster ? telefonlar[0]?.numara ?? '' : s.arama} onFocus={(e) => e.target.select()} onMouseDown={(e) => { if (telGoster) { e.preventDefault(); e.currentTarget.focus(); e.currentTarget.select() } }} onBlur={(e) => { if (musteri && !e.target.value.trim()) setYaziyor(false) }} onChange={(e) => { setYaziyor(true); s.setGelenArama(null); s.setArama(e.target.value) }} onKeyDown={aramaTusu} aria-label="Ara" placeholder="Telefon ya da isim yazın, Enter'a basın" autoComplete="off" />
               {telGoster ? <b className="k-ara-ad" title={musteri!.mava_kodu ? `Müşteri no: ${musteri!.mava_kodu}` : undefined}>{adSoyad(musteri!)}</b> : s.araniyor && <span className="k-tur">Aranıyor…</span>}
+              {telGoster && <button className="k-btn k-tah" style={{ flex: 'none' }} onClick={() => { setTahMesaj(''); setPencere('tahsilat') }} title="Bu müşteriden alınan parayı gir">+ Tahsilat Ekle</button>}
               {s.sonuclar.length > 0 && (
                 <div className="k-sonuclar">
                   {s.sonuclar.map((r, i) => (
@@ -289,12 +292,14 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       </div>
 
       {islemHata && <div className="k-mesaj hata">{islemHata}</div>}
+      {tahMesaj && <div className="k-mesaj tamam" role="status" onClick={() => setTahMesaj('')}>✓ {tahMesaj}</div>}
       {arizaMesaj && <div className="k-mesaj" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler} semttekiler={s.secilecekler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
       {pencere === 'ileri' && <IleriPencere s={s} kapat={() => setPencere('')} adresSor={() => setAdresAcik(true)} />}
       {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} aranan={aranan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} degisti={s.yenile} />}
+      {musteri && pencere === 'tahsilat' && <TahsilatEkle musteri={{ id: musteri.id, ad: adSoyad(musteri) }} kapat={() => setPencere('')} bitti={(m) => { setPencere(''); setTahMesaj(m); s.yenile() }} />}
       {pencere === 'musteri' && <MusteriPencere ilk={musteri?.id} yonetici={yonetici} kapat={() => { setPencere(''); s.yenile() }} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}
       {musteri && (pencere === 'yeniAdres' || pencere === 'adresDuzenle') && <AdresPencere musteri={musteri} adres={pencere === 'adresDuzenle' ? musteri.adresler.find((a) => a.id === duzenlenen) ?? adres : null} kapat={() => { setPencere(''); setDuzenlenen(null) }}
