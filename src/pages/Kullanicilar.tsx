@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
-import { YETKI_SAYFALARI } from '../lib/yetki'
 import './klasik.css'
 import './kullanicilar.css'
 
-type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null; sayfalar: string[] | null }
+type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null }
 type Pl = { id: number; ad: string; depo_id: number | null; telefon: string | null; tur: string; aktif: boolean }
 type Dp = { id: number; ad: string; tur: string; aktif: boolean }
-const ROL: Record<string, string> = { yonetici: 'Yönetici (her şey)', personel: 'Ofis (seçilen sayfalar)', plasiyer: 'Plasiyer (sadece telefon)' }
+const ROL: Record<string, string> = { plasiyer: 'Plasiyer', yonetici: 'Müdür' }
 const DEPARTMAN = ['TESLİMAT', 'MUHASEBE', 'MÜDÜR', 'TAHSİLAT', 'DÜKKAN']
 const sade = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR')
 const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
@@ -47,7 +46,7 @@ export default function Kullanicilar() {
     { k: 'departman', ad: 'Departman', deger: (x) => x.departman ?? '' },
     { k: 'tel', ad: 'Tel', deger: (x) => x.telefon ?? plas(x)?.telefon ?? '' },
     { k: 'kullanici', ad: 'Kullanıcı Adı', deger: (x) => x.kullanici },
-    { k: 'yetki', ad: 'Yetki', deger: (x) => (x.rol === 'personel' ? `Ofis · ${x.sayfalar ? `${x.sayfalar.length} sayfa` : 'bütün sayfalar'}` : x.rol === 'yonetici' ? 'Yönetici' : 'Plasiyer') },
+    { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[x.rol] ?? x.rol },
     { k: 'depo', ad: 'Depo', deger: (x) => dp.find((d) => d.id === plas(x)?.depo_id)?.ad ?? '' },
     { k: 'son', ad: 'Son Giriş', deger: (x) => (x.son_giris ? `${tarih(x.son_giris)} ${saat(x.son_giris)}` : 'Hiç girmedi'), sira: (x) => x.son_giris ?? '' },
   ]
@@ -86,15 +85,12 @@ export default function Kullanicilar() {
   )
 }
 
-const HEPSI = YETKI_SAYFALARI.map((x) => x.k)
 function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; liste: Kisi[]; pl: Pl[]; dp: Dp[]; kapat: () => void; bitti: (m: string) => void }) {
   const bol = (k?.ad ?? '').trim().split(/\s+/)
   const kendi = pl.find((p) => p.id === k?.plasiyer_id)
   const [y, setY] = useState({ adi: bol.length > 1 ? bol.slice(0, -1).join(' ') : bol[0], soyadi: bol.length > 1 ? bol[bol.length - 1] : '', telefon: k?.telefon ?? kendi?.telefon ?? '', kullanici: k?.kullanici ?? '', sifre: '',
     departman: k?.departman ?? '', rol: k?.rol ?? 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? '') })
-  const [sayfa, setSayfa] = useState(() => new Set(k?.sayfalar ?? HEPSI))
   const [elle, setElle] = useState(!!k)
-  const [ara, setAra] = useState('')
   const [hata, setHata] = useState('')
   const [mesgul, setMesgul] = useState(false)
   const yaz = (a: Partial<typeof y>) => { setHata(''); setY((o) => ({ ...o, ...a, ...(!elle && a.adi != null ? { kullanici: sadeKullanici(a.adi.trim().split(/\s+/)[0]) } : {}) })) }
@@ -102,17 +98,12 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
   const plasiyerMi = y.rol === 'plasiyer'
   const bos = useMemo(() => pl.filter((p) => p.aktif && !liste.some((x) => x.plasiyer_id === p.id && x.user_id !== k?.user_id)), [pl, liste, k]) // girişi olmayan plasiyer kayıtları
   const secilen = pl.find((p) => String(p.id) === y.plasiyer) ?? (plasiyerMi ? bos.find((p) => sade(p.ad) === sade(ad)) : undefined)
-  const gorunen = YETKI_SAYFALARI.filter((x) => sade(`${x.modul} ${x.ad}`).includes(sade(ara)))
-  const hepsi = gorunen.length > 0 && gorunen.every((x) => sayfa.has(x.k))
-  const cevir = (l: string[], ac: boolean) => setSayfa((s) => { const n = new Set(s); for (const x of l) if (ac) n.add(x); else n.delete(x); return n })
-
   const kaydet = async () => {
     if (mesgul) return
     if (ad.length < 2) return setHata('Adını yazın.')
     if (y.kullanici.length < 2) return setHata('Kullanıcı adı yazın.')
     if (liste.some((x) => x.kullanici === y.kullanici && x.user_id !== k?.user_id)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var.`)
     if (k ? y.sifre && y.sifre.length < 6 : y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
-    if (y.rol === 'personel' && !sayfa.size) return setHata('En az bir sayfa işaretleyin.')
     if (plasiyerMi && !secilen && pl.some((p) => sade(p.ad) === sade(ad))) return setHata(`${ad} adlı plasiyerin zaten girişi var.`)
     if (plasiyerMi && !y.depo && secilen?.tur !== 'tahsilatci' && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
     setMesgul(true); setHata('')
@@ -124,8 +115,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
         if (error) throw error
         id = data.id; yeniAcildi = true
       }
-      // Bütün sayfalar işaretliyse sınır konmaz; ileride eklenen sayfaları da görür
-      const ortak = { ad, rol: y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman, sayfalar: y.rol === 'personel' && sayfa.size < HEPSI.length ? HEPSI.filter((x) => sayfa.has(x)) : null }
+      const ortak = { ad, rol: y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman }
       if (k) await personelIslem({ islem: 'guncelle', user_id: k.user_id, ...ortak, ...(y.kullanici !== k.kullanici ? { kullanici: y.kullanici } : {}), ...(y.sifre ? { sifre: y.sifre } : {}) })
       else await personelIslem({ islem: 'ekle', kullanici: y.kullanici, sifre: y.sifre, ...ortak })
       if (plasiyerMi && id && !yeniAcildi && (secilen?.depo_id !== depo || (secilen?.telefon ?? null) !== telefon)) { const { error } = await sb.from('plasiyer').update({ depo_id: depo, telefon }).eq('id', id); if (error) throw error }
@@ -152,16 +142,8 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             {plasiyerMi && <label>Depo<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
             {plasiyerMi && <label>Plasiyer kaydı<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
-          {y.rol === 'yonetici' && <p className="ku-not">Yönetici bütün sayfaları görür ve her şeyi değiştirebilir.</p>}
+          {y.rol === 'yonetici' && <p className="ku-not">Müdür bütün sayfaları görür ve her şeyi yapabilir; kullanıcı ekleyip kapatabilir.</p>}
           {plasiyerMi && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}
-          {y.rol === 'personel' && <>
-            <label className="ku-ara">Sayfa Ara: <input className="k-kutu" value={ara} onChange={(e) => setAra(e.target.value)} /></label>
-            <div className="ku-sayfalar"><table className="k-tablo">
-              <thead><tr><th><input type="checkbox" aria-label="Hepsi" checked={hepsi} onChange={(e) => cevir(gorunen.map((x) => x.k), e.target.checked)} /></th><th>Modül</th><th>Sayfa</th></tr></thead>
-              <tbody>{gorunen.map((x) => <tr key={x.k} className="tikla" onClick={() => cevir([x.k], !sayfa.has(x.k))}><td><input type="checkbox" aria-label={x.ad} checked={sayfa.has(x.k)} onClick={(e) => e.stopPropagation()} onChange={(e) => cevir([x.k], e.target.checked)} /></td><td>{x.modul}</td><td>{x.ad}</td></tr>)}</tbody>
-            </table></div>
-            <p className="ku-not">{sayfa.size} / {HEPSI.length} sayfa işaretli. İşaretsiz sayfalar bu kişinin menüsünde çıkmaz.</p>
-          </>}
           {hata && <div className="uyari kirmizi" role="alert">{hata}</div>}
         </div>
         <footer><button className="k-btn turuncu" disabled={mesgul} onClick={kaydet}>{mesgul ? 'Kaydediliyor…' : 'Kaydet'}</button></footer>

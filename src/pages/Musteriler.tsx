@@ -202,7 +202,7 @@ function OzelFiyatlar({ m, yonetici }: { m: Kart; yonetici: boolean }) {
   return (
     <>
       <p className="soluk" style={{ margin: 0 }}>Sipariş alırken önce özel fiyat, yoksa grup fiyatı ({m.grup?.ad ?? 'grup yok'}), yoksa normal fiyat kullanılır. Özel fiyatı yazıp kutudan çıkınca kaydedilir; kutuyu boşaltırsanız kalkar.</p>
-      {!yonetici && <div className="uyari">Özel fiyatı sadece yönetici değiştirebilir.</div>}
+      {!yonetici && <div className="uyari">Özel fiyatı sadece müdür değiştirebilir.</div>}
       {mesaj && <div className={`uyari ${mesaj.t}`}>{mesaj.m}</div>}
       <table className="liste">
         <thead><tr><th>Ürün</th><th style={sag}>Normal</th><th style={sag}>Grup fiyatı</th><th style={sag}>Özel fiyat</th><th style={sag}>Geçerli</th></tr></thead>

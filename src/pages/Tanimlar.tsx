@@ -30,7 +30,7 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
           {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
         </div>
       </div>
-      {!yonetici && sekme !== 'cep' && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için yönetici girişi gerekir.</div>}
+      {!yonetici && sekme !== 'cep' && <div className="uyari">Tanımları görebilirsiniz; değiştirmek için müdür girişi gerekir.</div>}
       {sekme === 'stok' ? <StokKartlari yonetici={yonetici} />
         : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} />
         : sekme === 'fiyat' ? <GrupFiyatlari yonetici={yonetici} />
@@ -38,7 +38,7 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
         : sekme === 'semtpl' ? <SemtKullanici yonetici={yonetici} />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
         : sekme === 'cep' ? <CepAyari />
-        : sekme === 'personel' ? <p className="soluk">Bu bölümü sadece yönetici görebilir.</p>
+        : sekme === 'personel' ? <p className="soluk">Bu bölümü sadece müdür görebilir.</p>
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
             <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
             <BasitListe tablo="pos" baslik="POS cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />

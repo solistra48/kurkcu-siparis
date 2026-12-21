@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sayfa } from '../App'
-import { GRUPLAR, ILK_SEKME, sayfaIzni, type Madde, type Yetki } from '../lib/yetki'
+import { GRUPLAR, ILK_SEKME, type Madde } from '../lib/yetki'
 import { IleriDugme } from './IleriListe'
 
 
@@ -14,13 +14,12 @@ const IKON: Record<string, ReactNode> = {
   'Raporlar': ciz('M4 20V10M10 20V4M16 20v-7M22 20H2'),
 }
 
-export default function UstMenu({ sayfa, alt, git, yetki, bekleyenTalep, acikSiparis, kullanici, komut, whatsapp, mola, molada, islemler }: {
-  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yetki: Yetki; bekleyenTalep: number; acikSiparis: number; kullanici: string
+export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acikSiparis, kullanici, komut, whatsapp, mola, molada, islemler }: {
+  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; acikSiparis: number; kullanici: string
   komut: () => void; whatsapp: ReactNode; mola: () => void; molada: number; islemler: (readonly [string, () => void])[]
 }) {
   const [acik, setAcik] = useState('')
-  const yonetici = yetki.rol === 'yonetici', izin = (s: Sayfa, a?: string) => sayfaIzni(yetki, s, a)
-  const gruplar = GRUPLAR.map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => (!m.yonetici || yonetici) && izin(m.sayfa, m.alt)) })).filter((g) => g.maddeler.length)
+  const gruplar = GRUPLAR.map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => !m.yonetici || yonetici) }))
   const kok = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!acik) return
@@ -38,7 +37,7 @@ export default function UstMenu({ sayfa, alt, git, yetki, bekleyenTalep, acikSip
     <header className="ust" ref={kok}>
       <div className="logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
       <nav className="menu">
-        {izin('pano') && <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => { git('pano'); setAcik('') }}>{ciz('M3 11l9-8 9 8M5 9v12h5v-6h4v6h5V9')}<span>Anasayfa</span></button>}
+        <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => { git('pano'); setAcik('') }}>{ciz('M3 11l9-8 9 8M5 9v12h5v-6h4v6h5V9')}<span>Anasayfa</span></button>
         {gruplar.map((g) => (
           <div key={g.ad} className="menu-grup">
             {grupDugme(g.ad, <>{IKON[g.ad]}<span>{g.ad} ▾{g.ad === 'Depo' && bekleyenTalep > 0 && <i className="menu-sayi">{bekleyenTalep}</i>}{g.ad === 'Sipariş' && acikSiparis > 0 && sayfa !== 'siparis' && <i className="menu-sayi">{acikSiparis}</i>}</span></>, g.maddeler.some(burada))}
@@ -47,11 +46,11 @@ export default function UstMenu({ sayfa, alt, git, yetki, bekleyenTalep, acikSip
             ))}</div>}
           </div>
         ))}
-        {izin('magaza') && <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>}
-        {izin('kasa') && <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => { git('kasa'); setAcik('') }}>{ciz('M3 7h18v12H3zM3 11h18M7 15h4')}<span>Günlük Kasa</span></button>}
+        <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>
+        <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => { git('kasa'); setAcik('') }}>{ciz('M3 7h18v12H3zM3 11h18M7 15h4')}<span>Günlük Kasa</span></button>
       </nav>
       <nav className="menu menu-sag">
-        {izin('siparis') && <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>}
+        <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>
         <IleriDugme ikon={ciz('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M5 3L2 6M19 3l3 3')} tikla={() => setAcik('')} />
         {whatsapp}
         <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek molası{molada ? ` (${molada})` : ''}</span></button>

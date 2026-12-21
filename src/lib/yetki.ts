@@ -46,17 +46,3 @@ export const GRUPLAR: Grup[] = [
   ] },
 ]
 export const ILK_SEKME: Partial<Record<Sayfa, string>> = { tanim: 'stok', rapor: 'yonetim' }
-// Menüde doğrudan duran sayfalar
-export const TEK_SAYFALAR: Madde[] = [{ ad: 'Anasayfa', sayfa: 'pano' }, { ad: 'Mağaza Satış', sayfa: 'magaza' }, { ad: 'Günlük Kasa', sayfa: 'kasa' }]
-
-export type Yetki = { rol: string; sayfalar?: string[] | null }
-export const anahtar = (m: { sayfa: Sayfa; alt?: string }) => (m.alt ? `${m.sayfa}/${m.alt}` : m.sayfa)
-/** Kullanıcı Tanımla penceresindeki liste: yalnız yöneticinin gördüğü sayfalar yok */
-export const YETKI_SAYFALARI = [...TEK_SAYFALAR.map((m) => ({ modul: 'Ana menü', ad: m.ad, k: anahtar(m) })), ...GRUPLAR.flatMap((g) => g.maddeler.filter((m) => !m.yonetici).map((m) => ({ modul: g.ad, ad: m.ad, k: anahtar(m) })))]
-const BILINEN = new Set(YETKI_SAYFALARI.map((x) => x.k))
-/** Yönetici ve sınırı olmayan kullanıcı her sayfayı açar; diğeri yalnız işaretli olanları */
-export function sayfaIzni(y: Yetki | null, sayfa: Sayfa, alt = '') {
-  if (!y || y.rol !== 'personel' || !y.sayfalar) return true
-  const s = sayfa === 'gunsonu' ? 'plasiyer' : sayfa, tam = `${s}/${alt || ILK_SEKME[s] || ''}` // adresteki gün gibi ekler sayfanın kendisi sayılır
-  return y.sayfalar.includes(BILINEN.has(tam) ? tam : s)
-}
