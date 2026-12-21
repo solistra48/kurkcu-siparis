@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, hataMetni, tarih, tl } from '../lib/format'
-import { AKTARICI_AYAR, AktariciYok, PERAKENDE_SATIS, adaylar, arnivaVeri, cariAc, irsaliyeGonder, yeniKimlik, type ACari, type AStok, type AVeri } from '../lib/arniva'
+import { AKTARICI_AYAR, AktariciYok, adaylar, arnivaVeri, cariAc, siparisGonder, yeniKimlik, type ACari, type AStok, type AVeri } from '../lib/arniva'
 import './arniva.css'
 
 type S = {
@@ -16,7 +16,7 @@ const SECIM = 'id, fis_no, durum, tip, olusturuldu, teslim_zamani, odeme_yontemi
 const tutar = (x: S) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const yerel = (z: string) => new Date(+new Date(z) + 3 * 3600e3).toISOString()
 const kontrol = <T,>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data }
-const depoOku = (f: string) => { try { return localStorage.getItem(`arniva_depo_${f}`) ?? '' } catch { return '' } }
+const subeOku = (f: string) => { try { return localStorage.getItem(`arniva_sube_${f}`) ?? '' } catch { return '' } }
 
 export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat: (gonderildi: boolean) => void }) {
   const [veri, setVeri] = useState<AVeri | null>(null)
@@ -26,7 +26,7 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
   const [giden, setGiden] = useState<Record<number, Gonderim>>({})
   const [banka, setBanka] = useState<Set<number>>(new Set())
   const [cikar, setCikar] = useState<Set<number>>(new Set())
-  const [depo, setDepo] = useState('')
+  const [sube, setSube] = useState('')
   const [hata, setHata] = useState(''), [yok, setYok] = useState(false)
   const [is, setIs] = useState(''), [oldu, setOldu] = useState(false)
 
@@ -50,8 +50,8 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
       l.sort((x, y) => x.id - y.id)
       setListe(l); setGiden(Object.fromEntries(g.map((x) => [x.siparis_id, x]))); setCari(c); setBanka(b)
       setStok(Object.fromEntries(st.map((x) => [x.urun_id, { id: x.stok_id, kodu: x.kodu, adi: x.adi }])))
-      const d = depoOku(v.firma)
-      setDepo(v.depolar.some((x) => x.id === d) ? d : v.depolar.length === 1 ? v.depolar[0].id : '')
+      const d = subeOku(v.firma)
+      setSube(v.subeler.some((x) => x.id === d) ? d : (v.subeler.length === 1 ? v.subeler[0] : v.subeler.find((x) => x.merkez))?.id ?? '')
       setVeri(v)
     } catch (e) { hataKaydet(e); setYok(e instanceof AktariciYok); setHata(hataMetni(e)) }
   }, [idler])
@@ -73,6 +73,7 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
     for (const x of liste) for (const s of x.satirlar) if (s.urun) m.set(s.urun_id, s.urun)
     return [...m]
   }, [liste])
+  const kart = (urun: number) => veri?.stoklar.find((k) => k.id === stok[urun]?.id)
   /** Sipariş neden gönderilemez; boşsa hazırdır */
   const engel = (x: S) => x.durum !== 'teslim' || !x.teslim_zamani ? 'Teslim edilmemiş'
     : x.tip === 'ariza' ? 'Arıza kaydı'
@@ -80,26 +81,28 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
     : x.satirlar.some((s) => Number(s.adet) <= 0 || Number(s.birim_fiyat) < 0) ? 'İade içeriyor, Arniva’ya elle girin'
     : x.satirlar.some((s) => s.urun?.kdv == null) ? 'Üründe KDV oranı yok'
     : !x.musteri_id || !cari[x.musteri_id] ? 'Cari seçilmedi'
-    : x.satirlar.some((s) => !stok[s.urun_id]) ? 'Ürün eşleşmedi' : ''
+    : x.satirlar.some((s) => !stok[s.urun_id]) ? 'Ürün eşleşmedi'
+    : x.satirlar.some((s) => !kart(s.urun_id)) ? 'Eşleşen stok kartı Arniva’da yok' : ''
   const gidecek = liste.filter((x) => giden[x.id]?.durum !== 'gitti' && !cikar.has(x.id) && !engel(x))
 
   const gonder = async () => {
-    if (!veri || !depo || !gidecek.length) return
-    if (!confirm(`Arniva firma ${veri.firma} içine ${gidecek.length} perakende satış irsaliyesi yazılacak.\nToplam: ${tl(gidecek.reduce((t, x) => t + tutar(x), 0))}\n\nGönderilsin mi?`)) return
+    if (!veri || !sube || !gidecek.length) return
+    if (!confirm(`Arniva firma ${veri.firma} · Alınan Siparişler’e ${gidecek.length} sipariş yazılacak.\nToplam: ${tl(gidecek.reduce((t, x) => t + tutar(x), 0))}\n\nGönderilsin mi?`)) return
     setHata('')
     for (const [i, x] of gidecek.entries()) {
       setIs(`Gönderiliyor: ${i + 1} / ${gidecek.length}`)
       let g: Gonderim | undefined
       try {
-        // Kimlik önce kaydedilir: bağlantı koparsa yeniden denemede aynı irsaliye aranır, ikincisi oluşmaz
+        // Kimlik önce kaydedilir: bağlantı koparsa yeniden denemede aynı sipariş aranır, ikincisi oluşmaz
         kontrol(await sb.from('arniva_gonderim').upsert({ firma: veri.firma, siparis_id: x.id, irsaliye_id: yeniKimlik() }, { onConflict: 'firma,siparis_id', ignoreDuplicates: true }))
         g = kontrol(await sb.from('arniva_gonderim').select('siparis_id, irsaliye_id, durum, fisno, mesaj').eq('firma', veri.firma).eq('siparis_id', x.id).single()) as Gonderim
         if (g.durum !== 'gitti') {
           const z = yerel(x.teslim_zamani!)
-          const c = await irsaliyeGonder(veri.firma, {
-            id: g.irsaliye_id, tip: PERAKENDE_SATIS, tarih: z.slice(0, 10), saat: z.slice(11, 19), cari_id: cari[x.musteri_id!].id, depo_id: depo,
-            siparisno: String(x.fis_no), aciklama: `Sipariş fişi ${x.fis_no}`,
-            kalemler: x.satirlar.map((s) => ({ id: yeniKimlik(), tip: 1, kart_id: stok[s.urun_id].id, miktar: Number(s.adet), fiyatdov: Number(s.birim_fiyat), kdv: Number(s.urun!.kdv), kdvdahil: 1 })),
+          const gun = z.slice(0, 10)
+          const c = await siparisGonder(veri.firma, {
+            id: g.irsaliye_id, belgeno: `KT-${x.fis_no}`, tarih: gun, saat: z.slice(11, 19), opsiyongun: 0, opsiyontarih: gun, teslimatgun: 0, teslimattarih: gun, sube_id: sube, cari_id: cari[x.musteri_id!].id, indirimkdvdahil: 0,
+            aciklama: `Kürkçü sipariş fişi ${x.fis_no}`,
+            kalemler: x.satirlar.map((s) => ({ id: yeniKimlik(), tip: 1, kart_id: stok[s.urun_id].id, birim_id: kart(s.urun_id)!.birim_id, miktar: Number(s.adet), fiyatdov: Number(s.birim_fiyat), kdv: Number(s.urun!.kdv), kdvdahil: 1 })),
           })
           const fark = c.tutar != null && Math.abs(c.tutar - tutar(x)) > 0.05 ? `Tutar farklı: bizde ${tl(tutar(x))}, Arniva’da ${tl(c.tutar)}` : null
           g = { ...g, durum: 'gitti', fisno: c.fisno, mesaj: fark }
@@ -125,7 +128,7 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
   return (
     <div className="pencere-arka">
       <div className="pencere arniva" role="dialog" aria-label="Arniva'ya gönder">
-        <header><h2>Arniva'ya irsaliye gönder</h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
+        <header><h2>Arniva'ya sipariş gönder <small style={{ fontWeight: 400 }}>(Alınan Siparişler)</small></h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
         <div className="ic">
           {hata && <div className="k-mesaj hata" style={{ margin: '0 0 12px' }}>{hata} {yok && <>Aktarıcı kuruluysa <a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfasını</a> açıp kontrol edin. </>}{!is && <button className="baglanti" onClick={yukle}>Yeniden dene</button>}</div>}
           {!veri ? !hata && <p>Arniva'dan cari ve stok listesi alınıyor…</p> : <>
@@ -148,18 +151,18 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
                     acildi={(y) => { setVeri((v) => v && { ...v, cariler: [...v.cariler, y] }); return cariYaz(x.musteri_id!, y) }} />}</td>
                   <td>{x.satirlar.map((s) => <div key={s.id}>{Number(s.adet)} × {s.urun?.ad}</div>)}</td>
                   <td className="sag">{tl(tutar(x))}</td>
-                  <td>{gitti ? <span className="tamam-yazi">✓ Arniva fiş {g.fisno}</span> : n || (g?.durum === 'hata' ? '' : cikar.has(x.id) ? 'Gönderilmeyecek' : 'Hazır')}{g?.mesaj && <div className="hata-yazi">{g.mesaj}</div>}</td>
+                  <td>{gitti ? <span className="tamam-yazi">✓ Arniva sipariş {g.fisno}</span> : n || (g?.durum === 'hata' ? '' : cikar.has(x.id) ? 'Gönderilmeyecek' : 'Hazır')}{g?.mesaj && <div className="hata-yazi">{g.mesaj}</div>}</td>
                 </tr>
               })}
             </tbody></table>
           </>}
         </div>
         <footer>
-          {veri && <label>Arniva deposu <select className="k-kutu" value={depo} disabled={!!is} onChange={(e) => { setDepo(e.target.value); try { localStorage.setItem(`arniva_depo_${veri.firma}`, e.target.value) } catch { /* hatırlanmasa da olur */ } }}>
-            <option value="">Seçin…</option>{veri.depolar.map((d) => <option key={d.id} value={d.id}>{d.adi}</option>)}</select></label>}
+          {veri && <label>Arniva şubesi <select className="k-kutu" value={sube} disabled={!!is} onChange={(e) => { setSube(e.target.value); try { localStorage.setItem(`arniva_sube_${veri.firma}`, e.target.value) } catch { /* hatırlanmasa da olur */ } }}>
+            <option value="">Seçin…</option>{veri.subeler.map((d) => <option key={d.id} value={d.id}>{d.adi}</option>)}</select></label>}
           <span className="bosluk">{is || (veri && `${gidecek.length} sipariş · ${tl(gidecek.reduce((t, x) => t + tutar(x), 0))}`)}</span>
           <button className="k-btn beyaz" disabled={!!is} onClick={() => kapat(oldu)}>Kapat</button>
-          <button className="k-btn yesil" disabled={!veri || !depo || !gidecek.length || !!is} onClick={gonder}>Arniva'ya gönder</button>
+          <button className="k-btn yesil" disabled={!veri || !sube || !gidecek.length || !!is} onClick={gonder}>Arniva'ya gönder</button>
         </footer>
       </div>
     </div>

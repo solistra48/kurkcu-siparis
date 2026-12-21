@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const surum = "1.1"
+const surum = "1.2"
 
 var (
 	port    = flag.String("port", "8791", "")
@@ -41,7 +41,7 @@ type ayar struct {
 
 var (
 	kilit   sync.Mutex // ayar ve token
-	gonderK sync.Mutex // irsaliyeler sırayla yazılır
+	gonderK sync.Mutex // siparişler sırayla yazılır
 	a       = ayar{Adres: "http://192.168.1.222:1453", Firma: "2", Donem: "1"}
 	token   string
 )
@@ -317,7 +317,7 @@ func veri() (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, err := hepsi("/warehouses", false)
+	d, err := hepsi("/branches", false)
 	if err != nil {
 		return nil, err
 	}
@@ -332,35 +332,38 @@ func veri() (any, error) {
 		if k == nil {
 			k = al(x, "kdvsatis")
 		}
-		sl = append(sl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "kdv": k})
+		sl = append(sl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "kdv": k, "birim_id": metin(al(x, "birim_id"))})
 	}
 	for _, x := range d {
-		dl = append(dl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi"))})
+		dl = append(dl, nesne{"id": metin(al(x, "id")), "adi": metin(al(x, "adi")), "merkez": metin(al(x, "merkez")) == "1"})
 	}
-	return nesne{"firma": firma, "cariler": cl, "stoklar": sl, "depolar": dl}, nil
+	return nesne{"firma": firma, "cariler": cl, "stoklar": sl, "subeler": dl}, nil
 }
 
 var kimlikK = regexp.MustCompile(`^\{[0-9A-F-]{36}\}$`)
 
-// Aynı kimlikli irsaliye Arniva'da var mı. Yoksa nil; emin olunamıyorsa hata döner.
-func irsaliyeBul(id string) (nesne, error) {
-	v, n, err := istek("GET", "/waybills/"+url.PathEscape(id), nil)
-	if err != nil {
-		if n != nil && metin(al(n, "code")) == "1" { // iş kuralı: kayıt yok
-			return nil, nil
-		}
-		return nil, err
-	}
-	if l, ok := v.([]any); ok && len(l) > 0 {
-		v = l[0]
-	}
-	if x, ok := v.(nesne); ok && strings.EqualFold(strings.Trim(metin(al(x, "id")), "{}"), strings.Trim(id, "{}")) {
-		return x, nil
-	}
-	return nil, nil
+const alinanSiparis = "67"
+
+func ayniKimlik(x, y string) bool {
+	return x != "" && strings.EqualFold(strings.Trim(x, "{}"), strings.Trim(y, "{}"))
 }
 
-func irsaliyeCevap(x nesne, vardi bool) nesne {
+// Sipariş Arniva'da var mı: kimliğe ve belge numarasına bakılır, çünkü Arniva kendi kimliğini verebilir.
+// Bütün liste de döner; yeni fiş numarası ondan bulunur.
+func siparisBul(id, belge string) (nesne, []nesne, error) {
+	l, err := hepsi("/orders", false)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, x := range l {
+		if ayniKimlik(metin(al(x, "id")), id) || (metin(al(x, "tip")) == alinanSiparis && metin(al(x, "belgeno")) == belge) {
+			return x, l, nil
+		}
+	}
+	return nil, l, nil
+}
+
+func siparisCevap(x nesne, vardi bool) nesne {
 	var t any
 	if n, ok := al(x, "nettoplam").(json.Number); ok {
 		t = n
@@ -368,37 +371,97 @@ func irsaliyeCevap(x nesne, vardi bool) nesne {
 	return nesne{"fisno": metin(al(x, "fisno")), "tutar": t, "vardi": vardi}
 }
 
-func irsaliye(i nesne) (any, error) {
-	id := metin(i["id"])
-	if !kimlikK.MatchString(id) {
-		return nil, errors.New("İrsaliye kimliği hatalı.")
+// Alınan siparişlerin son numarasından sonraki. Son 3 hanesi şube no olan düzen varsa korunur.
+func sonrakiFis(l []nesne, sube int64) int64 {
+	var son int64
+	for _, x := range l {
+		if n, ok := al(x, "fisno").(json.Number); ok && metin(al(x, "tip")) == alinanSiparis {
+			if k, err := n.Int64(); err == nil && k > son {
+				son = k
+			}
+		}
+	}
+	if sube > 0 && sube < 1000 && (son == 0 || son%1000 == sube) {
+		return (son/1000+1)*1000 + sube
+	}
+	return son + 1
+}
+
+func siparis(i nesne) (any, error) {
+	id, belge := metin(i["id"]), metin(i["belgeno"])
+	kalemler, _ := i["kalemler"].([]any)
+	if !kimlikK.MatchString(id) || belge == "" || len(kalemler) == 0 {
+		return nil, errors.New("Sipariş bilgisi eksik.")
 	}
 	gonderK.Lock()
 	defer gonderK.Unlock()
-	x, err := irsaliyeBul(id)
+	x, l, err := siparisBul(id, belge)
 	if err != nil {
 		return nil, err
 	}
 	if x != nil {
-		return irsaliyeCevap(x, true), nil
+		return siparisCevap(x, true), nil
 	}
-	_, _, yazHata := istek("POST", "/waybills", i)
+	dovizler, err := hepsi("/currencies", false)
+	if err != nil {
+		return nil, err
+	}
+	doviz := ""
+	for _, d := range dovizler {
+		switch strings.ToUpper(metin(al(d, "kodu"))) {
+		case "TL", "TRY", "TRL", "YTL":
+			doviz = metin(al(d, "id"))
+		}
+	}
+	if doviz == "" {
+		return nil, errors.New("Arniva'da TL para birimi bulunamadı.")
+	}
+	subeler, err := hepsi("/branches", false)
+	if err != nil {
+		return nil, err
+	}
+	var subeNo int64 = -1
+	for _, s := range subeler {
+		if ayniKimlik(metin(al(s, "id")), metin(i["sube_id"])) {
+			if n, ok := al(s, "kodu").(json.Number); ok {
+				subeNo, _ = n.Int64()
+			}
+		}
+	}
+	i["tip"], i["fisno"], i["tutardoviz_id"], i["tutarkur"] = 67, sonrakiFis(l, subeNo), doviz, 1
+	for k, v := range kalemler {
+		if n, ok := v.(nesne); ok {
+			n["siparis_id"], n["oncelik"], n["doviz_id"], n["kur"] = id, k+1, doviz, 1
+		}
+	}
+	d, _, yazHata := istek("POST", "/orders", i)
+	islemYaz(i, d, yazHata)
 	var b belirsiz
 	if yazHata != nil && !errors.As(yazHata, &b) {
 		return nil, yazHata
 	}
 	// Yazıldığı Arniva'dan geri okunarak doğrulanır
-	x, err = irsaliyeBul(id)
+	x, _, err = siparisBul(id, belge)
 	if err != nil {
-		return nil, fmt.Errorf("İrsaliyenin yazıldığı doğrulanamadı (%v). Yeniden gönderince önce Arniva'da aranır, ikincisi oluşmaz.", err)
+		return nil, fmt.Errorf("Siparişin yazıldığı doğrulanamadı (%v). Yeniden gönderince önce Arniva'da aranır, ikincisi oluşmaz.", err)
 	}
 	if x == nil {
 		if yazHata != nil {
 			return nil, yazHata
 		}
-		return nil, errors.New("Arniva kabul etti ama irsaliye orada bulunamadı.")
+		return nil, errors.New("Arniva kabul etti ama sipariş listesinde görünmüyor. Yeniden göndermeyin.")
 	}
-	return irsaliyeCevap(x, false), nil
+	return siparisCevap(x, false), nil
+}
+
+// Son gönderimin Arniva ile konuşması; sorun çıkarsa ayar sayfasındaki bağlantıdan bakılır. Şifre ve oturum anahtarı yazılmaz.
+func islemYaz(giden, gelen any, err error) {
+	h := ""
+	if err != nil {
+		h = err.Error()
+	}
+	b, _ := json.MarshalIndent(nesne{"zaman": time.Now().Format("2006-01-02 15:04:05"), "giden": giden, "gelen": gelen, "hata": h}, "", "  ")
+	os.WriteFile(filepath.Join(*klasor, "son-islem.json"), b, 0o600)
 }
 
 func cariAc(c nesne) (any, error) {
@@ -513,7 +576,7 @@ h1{font-size:20px;margin:0 0 6px}label{display:block;margin:12px 0 0;font-weight
 <label>Şifre<input name="sifre" type="password" autocomplete="new-password" placeholder="{{if .A.Sifre}}Kayıtlı, değişmeyecekse boş bırakın{{end}}"></label>
 <div class="iki"><label>Firma no<input name="firma" required inputmode="numeric" pattern="[0-9]+" value="{{.A.Firma}}"></label><label>Dönem no<input name="donem" required inputmode="numeric" pattern="[0-9]+" value="{{.A.Donem}}"></label></div>
 <label><input type="checkbox" name="otomatik" {{if .A.Otomatik}}checked{{end}}> Windows açılınca kendiliğinden başlasın</label>
-<button>Kaydet ve bağlantıyı dene</button></form></main></html>`))
+<button>Kaydet ve bağlantıyı dene</button></form><p><small>Sürüm {{.Surum}} · <a href="/son-islem">Son gönderimin ayrıntısı</a></small></p></main></html>`))
 
 func sayfaYaz(w http.ResponseWriter, tamam string, err error) {
 	kilit.Lock()
@@ -597,7 +660,7 @@ func sayfaYaz2(w http.ResponseWriter, k ayar, o *onay, tamam string, err error) 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Cache-Control", "no-store")
-	sayfa.Execute(w, map[string]any{"A": k, "Hata": h, "Tamam": tamam, "Onay": o})
+	sayfa.Execute(w, map[string]any{"A": k, "Hata": h, "Tamam": tamam, "Onay": o, "Surum": surum})
 }
 
 func ayarKaydet(w http.ResponseWriter, r *http.Request) {
@@ -690,12 +753,28 @@ func main() {
 		}
 		return
 	}
+	if a.Otomatik { // sürüm değişince başlangıç kaydı yeni dosyayı göstersin
+		otomatikBaslat(true)
+	}
 	m := http.NewServeMux()
 	m.HandleFunc("/veri", kapi("GET", func(nesne) (any, error) { return veri() }))
-	m.HandleFunc("/irsaliye", kapi("POST", func(g nesne) (any, error) { i, _ := g["irsaliye"].(nesne); return irsaliye(i) }))
+	m.HandleFunc("/siparis", kapi("POST", func(g nesne) (any, error) { i, _ := g["siparis"].(nesne); return siparis(i) }))
 	m.HandleFunc("/cari", kapi("POST", func(g nesne) (any, error) { c, _ := g["cari"].(nesne); return cariAc(c) }))
 	m.HandleFunc("/ayar", ayarKaydet)
 	m.HandleFunc("/onay", onayla)
+	m.HandleFunc("/son-islem", func(w http.ResponseWriter, r *http.Request) {
+		if !yerelMi(r.Host) {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Frame-Options", "DENY")
+		b, err := os.ReadFile(filepath.Join(*klasor, "son-islem.json"))
+		if err != nil {
+			b = []byte("Henüz gönderim yok.")
+		}
+		w.Write(b)
+	})
 	m.HandleFunc("/surum", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, surum) })
 	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" || !yerelMi(r.Host) {

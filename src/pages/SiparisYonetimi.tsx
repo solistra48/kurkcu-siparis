@@ -128,7 +128,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     if (!l.length) return
     const teslim = l.filter((x) => x.durum === 'teslim').length
     const ad = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} siparişi (fiş ${l[0].fis_no})` : `Seçili ${l.length} sipariş`
-    if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki irsaliye kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
+    if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki kayıt kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen

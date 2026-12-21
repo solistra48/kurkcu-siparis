@@ -3,13 +3,13 @@ const ADRES = 'http://127.0.0.1:8791'
 export const AKTARICI_AYAR = `${ADRES}/`
 
 export type ACari = { id: string; kodu: string; adi: string; unvan: string; vno: string }
-export type AStok = { id: string; kodu: string; adi: string; kdv: number | null }
-export type ADepo = { id: string; kodu: string; adi: string }
-export type AVeri = { firma: string; cariler: ACari[]; stoklar: AStok[]; depolar: ADepo[] }
-export type AIrsaliye = { id: string; tip: number; tarih: string; saat: string; cari_id: string; depo_id: string; siparisno: string; aciklama: string
-  kalemler: { id: string; tip: 1; kart_id: string; miktar: number; fiyatdov: number; kdv: number; kdvdahil: 1 }[] }
+export type AStok = { id: string; kodu: string; adi: string; kdv: number | null; birim_id: string }
+export type ASube = { id: string; adi: string; merkez: boolean }
+export type AVeri = { firma: string; cariler: ACari[]; stoklar: AStok[]; subeler: ASube[] }
+// Türü (Alınan Sipariş), fiş numarasını ve para birimini aktarıcı doldurur
+export type ASiparis = { id: string; belgeno: string; tarih: string; saat: string; opsiyongun: 0; opsiyontarih: string; teslimatgun: 0; teslimattarih: string; sube_id: string; cari_id: string; indirimkdvdahil: 0; aciklama: string
+  kalemler: { id: string; tip: 1; kart_id: string; birim_id: string; miktar: number; fiyatdov: number; kdv: number; kdvdahil: 1 }[] }
 
-export const PERAKENDE_SATIS = 12
 export class AktariciYok extends Error {}
 
 async function cagir<T>(yol: string, govde?: unknown): Promise<T> {
@@ -21,8 +21,12 @@ async function cagir<T>(yol: string, govde?: unknown): Promise<T> {
   if (!c.ok) throw new Error(j?.hata ?? `Aktarıcı hatası (${c.status})`)
   return j as T
 }
-export const arnivaVeri = () => cagir<AVeri>('/veri')
-export const irsaliyeGonder = (firma: string, irsaliye: AIrsaliye) => cagir<{ fisno: string; tutar: number | null; vardi: boolean }>('/irsaliye', { firma, irsaliye })
+export async function arnivaVeri() {
+  const v = await cagir<AVeri>('/veri')
+  if (!v.subeler) throw new Error('Aktarıcı eski sürüm. ArnivaAktarici-1.2.exe dosyasını çalıştırıp yeniden deneyin.')
+  return v
+}
+export const siparisGonder = (firma: string, siparis: ASiparis) => cagir<{ fisno: string; tutar: number | null; vardi: boolean }>('/siparis', { firma, siparis })
 export const cariAc = (firma: string, cari: { id: string; kodu: string; adi: string; unvan: string; vno: string; vdairesi: string }) => cagir<ACari>('/cari', { firma, cari })
 
 export const yeniKimlik = () => `{${crypto.randomUUID().toUpperCase()}}`
