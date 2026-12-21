@@ -93,23 +93,23 @@
 .k-magaza.k-sade .k-odeme-tipi button { background: var(--z); border-color: var(--k); color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button:hover:not(.acik) { background: var(--z); border-color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button.acik { background: var(--y); border-color: var(--y); color: #fff; }
 .k-magaza.k-sade .adet-kutusu button { background: #E6F0FC; border-color: #B7D0F2; color: #1D4ED8; } .k-magaza.k-sade .adet-kutusu button:first-child { background: #FDECEC; border-color: #F0B4B4; color: #B91C1C; }
 
-/* Sipariş Al gri tonu: beyaz yüzeyler göz yormasın diye açık gri; yazılan kutular panelden biraz açık kalır */
-.k-siparis.k-sade { background: #C9D0D8; }
-.k-siparis.k-sade > .k-baslik, .k-siparis.k-sade .kutu-serit { background: #D6DCE3; border-bottom-color: #B9C2CC; }
-.k-siparis.k-sade .k-form, .k-siparis.k-sade .k-alt .k-cubuk, .k-siparis.k-sade .k-sekmeler { background: #DCE1E7; border-color: #B9C2CC; }
-.k-siparis.k-sade .k-tablo-kutu, .k-siparis.k-sade .k-sepet { background: #DCE1E7; border-color: #B9C2CC; }
-.k-siparis.k-sade .k-satir.k-bolum { border-top-color: #C3CBD4; }
+/* Sipariş Al açık mavi tonu (İleri Tarihli penceresindeki Otomatik gönder kutusunun mavisi); yazılan kutular panelden biraz açık kalır */
+.k-siparis.k-sade { background: #DCEAF8; }
+.k-siparis.k-sade > .k-baslik, .k-siparis.k-sade .kutu-serit { background: #E4EFFA; border-bottom-color: #A9CBEB; }
+.k-siparis.k-sade .k-form, .k-siparis.k-sade .k-alt .k-cubuk, .k-siparis.k-sade .k-sekmeler { background: #EDF5FD; border-color: #A9CBEB; }
+.k-siparis.k-sade .k-tablo-kutu, .k-siparis.k-sade .k-sepet { background: #EDF5FD; border-color: #A9CBEB; }
+.k-siparis.k-sade .k-satir.k-bolum { border-top-color: #C6DCF0; }
 .k-siparis.k-sade .k-satir > label, .k-siparis.k-sade .k-ic label.ara { color: #3B4859; }
-.k-siparis.k-sade .k-kutu:not(.degisti):not(.elle), .k-siparis.k-sade .k-adres-sec:not(.sor), .k-siparis.k-sade .k-sekmeler button.k-urun-ara { background-color: #EBEEF2; border-color: #8794A4; }
-.k-siparis.k-sade .k-kutu.salt, .k-siparis.k-sade .k-kutu:disabled { background-color: #D0D7DF; border-color: #BCC5CF; }
+.k-siparis.k-sade .k-kutu:not(.degisti):not(.elle), .k-siparis.k-sade .k-adres-sec:not(.sor), .k-siparis.k-sade .k-sekmeler button.k-urun-ara { background-color: #F9FCFF; border-color: #86A5C4; }
+.k-siparis.k-sade .k-kutu.salt, .k-siparis.k-sade .k-kutu:disabled { background-color: #DFEBF6; border-color: #BCD3E9; }
 .k-siparis.k-sade .k-kutu:focus:not(.salt) { border-color: #2563EB; }
-.k-siparis.k-sade .kutu-serit .kutu:not(.acik):not(.yeni), .k-siparis.k-sade .kutu-ekle { background: #EBEEF2; border-color: #8794A4; }
-.k-siparis.k-sade .k-tablo thead th { background: #CBD3DC; color: #3B4859; border-bottom-color: #A9B4C0; }
-.k-siparis.k-sade .k-tablo tbody td { background: #E1E6EB; border-bottom-color: #CDD4DC; } .k-siparis.k-sade .k-tablo tbody tr:nth-child(even) td { background: #D8DEE5; }
-.k-siparis.k-sade .k-tablo tr.tikla:hover td { background: #C5D7F0; }
-.k-siparis.k-sade .k-cubuk .k-btn:not(.kirmizi):not(.yesil):not(.k-wa), .k-siparis.k-sade .k-form .k-btn.beyaz, .k-siparis.k-sade .k-cubuk .k-btn:disabled { background: #E8ECF0; border-color: #A9B4C0; }
-.k-siparis.k-sade .k-cubuk .k-btn:disabled { color: #64717F; border-color: #C3CBD4; background: #D8DEE5; }
-.k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #F3F5F8; border-color: #64748B; }
+.k-siparis.k-sade .kutu-serit .kutu:not(.acik):not(.yeni), .k-siparis.k-sade .kutu-ekle { background: #F9FCFF; border-color: #86A5C4; }
+.k-siparis.k-sade .k-tablo thead th { background: #D3E5F6; color: #3B4859; border-bottom-color: #A3C2E0; }
+.k-siparis.k-sade .k-tablo tbody td { background: #F3F9FE; border-bottom-color: #D0E2F3; } .k-siparis.k-sade .k-tablo tbody tr:nth-child(even) td { background: #E6F1FB; }
+.k-siparis.k-sade .k-tablo tr.tikla:hover td { background: #C4DDF7; }
+.k-siparis.k-sade .k-cubuk .k-btn:not(.kirmizi):not(.yesil):not(.k-wa), .k-siparis.k-sade .k-form .k-btn.beyaz, .k-siparis.k-sade .k-cubuk .k-btn:disabled { background: #F7FBFF; border-color: #A3C2E0; }
+.k-siparis.k-sade .k-cubuk .k-btn:disabled { color: #64717F; border-color: #C6DCF0; background: #E6F1FB; }
+.k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #FFFFFF; border-color: #64748B; }
 
 .k-magaza.k-sade .k-kategori .k-ara { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 340px; font-weight: 400; }
 
