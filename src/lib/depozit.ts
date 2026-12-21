@@ -17,3 +17,9 @@ export function depozitDagit(tupler: { id: number; ad: string; adet: number }[],
   }
   return pay
 }
+
+// Tüpün depozito ürünü: aynı boy, varsa aynı cins (izomax, marin), yoksa düz olan
+export function depozitBul<T extends { ad: string }>(tup: string, urunler: T[]): T | undefined {
+  const l = urunler.filter((x) => depozitMi(x.ad) && tupBoyu(x.ad) !== '' && tupBoyu(x.ad) === tupBoyu(tup))
+  return l.find((x) => tupCinsi(x.ad) === tupCinsi(tup)) ?? l.find((x) => !tupCinsi(x.ad))
+}

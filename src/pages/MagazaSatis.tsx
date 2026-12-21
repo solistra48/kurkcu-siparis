@@ -2,6 +2,7 @@ import { istekBitti, istekNo } from '../lib/istek'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tl2 } from '../lib/format'
+import { depozitBul } from '../lib/depozit'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import type { Fiyat } from '../lib/useSiparis'
 import './klasik.css'
@@ -13,11 +14,15 @@ type Tup = 'bos' | 'depozitli' | 'emanet'
 type Satir = { adet: number; fiyat?: number; tup: Tup }
 const ODEME = [['nakit', 'Nakit'], ['kart', 'Kredi Kartı'], ['havale', 'Banka']] as const
 
+// Her satış GEL-AL kategorisiyle başlar
+const gelAl = (l: { id: number; ad: string }[]) => l.find((k) => k.ad === 'GEL-AL')?.id ?? null
+
 export default function MagazaSatis() {
   const [urunler, setFiyatlar] = useState<Fiyat[] | null>(null)
   const [kategoriler, setKategoriler] = useState<{ id: number; ad: string }[]>([])
   const [grupFiyat, setGrupFiyat] = useState<Record<string, number>>({}) // `${grup_id}-${urun_id}` → fiyat
   const [kategori, setKategori] = useState<number | null>(null) // null = NORMAL
+  const [kategoriHazir, setKategoriHazir] = useState(false) // kategori gelmeden NORMAL fiyattan satılmasın
   const [tupler, setTupler] = useState<Set<number>>(new Set())
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   const [sekme, setSekme] = useState('')
@@ -41,26 +46,44 @@ export default function MagazaSatis() {
     })()
     void (async () => {
       const [g, f] = await Promise.all([sb.from('musteri_grubu').select('id, ad').order('id'), sb.from('grup_fiyat').select('grup_id, urun_id, fiyat')])
-      if (g.error || f.error) { hataKaydet(g.error ?? f.error); setHata(hataMetni(g.error ?? f.error)); return }
-      setKategoriler((g.data ?? []).filter((x) => x.ad !== 'NORMAL'))
-      setGrupFiyat(Object.fromEntries((f.data ?? []).map((x) => [`${x.grup_id}-${x.urun_id}`, Number(x.fiyat)])))
+      if (g.error || f.error) { hataKaydet(g.error ?? f.error); setHata(hataMetni(g.error ?? f.error)); setKategoriHazir(true); return }
+      const k = (g.data ?? []).filter((x) => x.ad !== 'NORMAL')
+      setKategoriler(k); setKategori(gelAl(k))
+      setGrupFiyat(Object.fromEntries((f.data ?? []).map((x) => [`${x.grup_id}-${x.urun_id}`, Number(x.fiyat)]))); setKategoriHazir(true)
     })()
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
   }, [])
 
   // Seçili kategoride özel fiyatı olan ürün o fiyattan, diğerleri normal fiyattan satılır
   const kategoriFiyati = (id: number) => (kategori == null ? undefined : grupFiyat[`${kategori}-${id}`])
-  const fiyatlar = urunler && urunler.map((f) => ({ ...f, fiyat: kategoriFiyati(f.urun_id) ?? Number(f.fiyat), eski: Number(f.fiyat) }))
+  const fiyatlar = !urunler || !kategoriHazir ? null : urunler.map((f) => ({ ...f, fiyat: kategoriFiyati(f.urun_id) ?? Number(f.fiyat), eski: Number(f.fiyat) }))
   const gruplar = useMemo(() => [...new Set((urunler ?? []).map((f) => f.grup ?? 'Diğer'))], [urunler])
-  const satirlar = (fiyatlar ?? []).filter((f) => sepet[f.urun_id]).map((f) => ({ f, s: sepet[f.urun_id], fiyat: sepet[f.urun_id].fiyat ?? Number(f.fiyat) }))
+  // "Depozitli" seçilen tüplerin depozitosu satışa kendiliğinden girer: { depozito ürünü: adet }
+  const depozitolar = (l: Record<number, Satir>) => {
+    const d: Record<number, number> = {}
+    for (const u of urunler ?? []) {
+      const x = l[u.urun_id], dep = x?.adet && x.tup === 'depozitli' && tupler.has(u.urun_id) ? depozitBul(u.ad, urunler ?? []) : undefined
+      if (dep) d[dep.urun_id] = (d[dep.urun_id] ?? 0) + x.adet
+    }
+    return d
+  }
+  const oto = depozitolar(sepet)
+  // Depozito elle de eklendiyse iki kez yazılmaz, büyük olan geçerlidir
+  const adet = (id: number) => Math.max(sepet[id]?.adet ?? 0, oto[id] ?? 0)
+  const satirlar = (fiyatlar ?? []).filter((f) => adet(f.urun_id) > 0).map((f) => {
+    const s: Satir = { ...(sepet[f.urun_id] ?? { tup: 'bos' as const }), adet: adet(f.urun_id) }
+    return { f, s, fiyat: s.fiyat ?? Number(f.fiyat) }
+  })
   const toplam = satirlar.reduce((t, x) => t + x.fiyat * x.s.adet, 0)
   const yaz = (id: number, a: Partial<Satir>) => setSepet((s) => {
     const y: Satir = { ...(s[id] ?? { adet: 0, tup: 'bos' as const }), ...a }
     const c = { ...s }
-    if (y.adet > 0) c[id] = y; else delete c[id]
+    c[id] = y
+    const d = depozitolar(c)
+    for (const k of Object.keys(c).map(Number)) if (c[k].adet <= 0 && !d[k]) delete c[k] // adedi tüpten gelen depozitonun elle fiyatı kalır
     return c
   })
-  const temizle = () => { setSepet({}); setKategori(null); setOdeme('nakit'); setPos(''); setVerilen(''); setNotu(''); setHata('') }
+  const temizle = () => { setSepet({}); setKategori(gelAl(kategoriler)); setOdeme('nakit'); setPos(''); setVerilen(''); setNotu(''); setHata('') }
   const kategoriAd = kategoriler.find((k) => k.id === kategori)?.ad
   const nakitVerilen = Number(verilen.replace(/\./g, '').replace(',', '.')) || 0
 
@@ -72,7 +95,8 @@ export default function MagazaSatis() {
     setBekle(true); setHata(''); setMesaj('')
     const govde = {
       grup_id: kategori ?? '', yontem: odeme, pos_id: odeme !== 'nakit' ? pos : '', notlar: notu.trim(),
-      satirlar: satirlar.map(({ f, s }) => ({ urun_id: f.urun_id, adet: s.adet, ...(s.fiyat != null ? { elle_fiyat: s.fiyat } : {}), tup: s.tup })),
+      // depozitli tüpler önce: sunucu aynı boydaki depozitoyu ilk satırdan başlayarak eşler
+      satirlar: [...satirlar].sort((a, b) => Number(b.s.tup === 'depozitli') - Number(a.s.tup === 'depozitli')).map(({ f, s }) => ({ urun_id: f.urun_id, adet: s.adet, ...(s.fiyat != null ? { elle_fiyat: s.fiyat } : {}), tup: s.tup })),
     }
     const { data, error } = await sb.rpc('magaza_satis', { p: { ...govde, istek: istekNo('magaza', govde) } })
     setBekle(false)
@@ -88,17 +112,19 @@ export default function MagazaSatis() {
       {hata && <div className="k-mesaj hata">{hata}</div>}
       <div className="k-govde">
         <section className="k-sag">
-          <div className="k-kategori" role="group" aria-label="Satış kategorisi">
+          <label className="k-kategori">
             <b>KATEGORİ</b>
-            <button className={kategori == null ? 'acik' : ''} aria-pressed={kategori == null} onClick={() => setKategori(null)}>NORMAL</button>
-            {kategoriler.map((k) => <button key={k.id} className={kategori === k.id ? 'acik' : ''} aria-pressed={kategori === k.id} onClick={() => setKategori(k.id)}>{k.ad}</button>)}
-          </div>
-          <div className="k-sekmeler">{gruplar.map((g, i) => <button key={g} className={`renk${i % 8} ${sekme === g ? 'acik' : ''}`} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
-          <div className={`k-magaza-urunler renk${Math.max(0, gruplar.indexOf(sekme)) % 8}`}>
+            <select className="k-kutu" value={kategori ?? ''} disabled={!kategoriHazir} onChange={(e) => setKategori(Number(e.target.value) || null)}>
+              {[...kategoriler].sort((x, y) => Number(y.ad === 'GEL-AL') - Number(x.ad === 'GEL-AL')).map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+              <option value="">NORMAL</option>
+            </select>
+          </label>
+          <div className="k-sekmeler">{gruplar.map((g) => <button key={g} className={sekme === g ? 'acik' : ''} onClick={() => setSekme(g)}>{g.toLocaleUpperCase('tr-TR')}</button>)}</div>
+          <div className="k-magaza-urunler">
             {!fiyatlar && !hata && <p>Yükleniyor…</p>}
             {(fiyatlar ?? []).filter((f) => (f.grup ?? 'Diğer') === sekme).map((f) => (
-              <button key={f.urun_id} className={sepet[f.urun_id] ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: (sepet[f.urun_id]?.adet ?? 0) + 1 }) }}>
-                <span>{f.ad}</span><b>{tl2(f.fiyat)}{f.fiyat !== f.eski && <s>{tl2(f.eski)}</s>}</b>{sepet[f.urun_id] && <i>{sepet[f.urun_id].adet}</i>}
+              <button key={f.urun_id} className={adet(f.urun_id) ? 'secili' : ''} onClick={() => { setMesaj(''); yaz(f.urun_id, { adet: adet(f.urun_id) + 1 }) }}>
+                <span>{f.ad}</span><b>{tl2(f.fiyat)}{f.fiyat !== f.eski && <s>{tl2(f.eski)}</s>}</b>{adet(f.urun_id) > 0 && <i>{adet(f.urun_id)}</i>}
               </button>
             ))}
           </div>
@@ -111,10 +137,10 @@ export default function MagazaSatis() {
                 {satirlar.map(({ f, s, fiyat }) => (
                   <tr key={f.urun_id}>
                     <td>{f.ad}</td>
-                    <td><AdetKutusu ad={f.ad} adet={s.adet} yaz={(n) => yaz(f.urun_id, { adet: n })} /></td>
+                    <td>{s.adet === oto[f.urun_id] ? <span title="Depozitli seçilen tüpten geldi"><b>{s.adet}</b> <small className="soluk">otomatik</small></span> : <AdetKutusu ad={f.ad} adet={s.adet} yaz={(n) => yaz(f.urun_id, { adet: n })} />}</td>
                     <td><FiyatKutusu ad={f.ad} fiyat={fiyat} listeFiyati={Number(f.fiyat)} elle={s.fiyat != null} yaz={(n) => yaz(f.urun_id, { fiyat: n ?? undefined })} /></td>
                     <td><b>{tl2(fiyat * s.adet)}</b></td>
-                    <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => yaz(f.urun_id, { tup: e.target.value as Tup })}><option value="bos">Boş alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
+                    <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => { const tup = e.target.value as Tup; setHata(tup === 'depozitli' && !depozitBul(f.ad, urunler ?? []) ? `${f.ad} için depozito ürünü tanımlı değil, elle ekleyin.` : ''); yaz(f.urun_id, { tup }) }}><option value="bos">Boş alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
                   </tr>
                 ))}
                 {!satirlar.length && <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center' }}>Soldan ürüne dokunarak ekleyin.</td></tr>}
@@ -131,7 +157,7 @@ export default function MagazaSatis() {
         </section>
       </div>
       <div className="k-alt"><div className="k-cubuk">
-        <button className="k-btn kirmizi" disabled={!satirlar.length && kategori == null} onClick={temizle}>Temizle</button>
+        <button className="k-btn kirmizi" disabled={!satirlar.length && kategori === gelAl(kategoriler)} onClick={temizle}>Temizle</button>
         <button className="k-btn yesil" disabled={!satirlar.length || bekle} onClick={tamamla}>✓ {bekle ? 'Kaydediliyor…' : `Satışı Tamamla${toplam ? ` · ${tl2(toplam)}` : ''}`}</button>
       </div></div>
     </main>
