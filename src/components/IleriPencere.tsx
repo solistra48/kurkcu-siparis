@@ -1,22 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { sb, hataKaydet } from '../lib/supabase'
-import { adSoyad, hataMetni, saat, tarih } from '../lib/format'
+import { useEffect, useRef, useState } from 'react'
+import { adSoyad, tarih } from '../lib/format'
+import { dkSonra, gecmis, gunAdi, gunEkle, iki, para } from '../lib/ileriSaat'
+import { useIleriListe } from '../lib/ileriListe'
+import IleriListe, { IleriCerceve } from './IleriListe'
 import type { SiparisDurumu } from '../lib/useSiparis'
-import './ileri.css'
 
-type Kayit = {
-  id: number; fis_no: number; ileri_tarih: string; ileri_otomatik: boolean; mola_bekliyor: boolean; notlar: string | null
-  musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null; plasiyer: { ad: string } | null
-  satirlar: { adet: number; birim_fiyat: number; urun: { ad: string } | null }[]
-}
-const iki = (n: number) => String(n).padStart(2, '0')
-const gunYaz = (d: Date) => `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`
-const yerel = (d: Date) => `${gunYaz(d)}T${iki(d.getHours())}:${iki(d.getMinutes())}`
-const dkSonra = (dk: number) => yerel(new Date(Date.now() + dk * 60_000))
-const gunEkle = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return gunYaz(d) }
-const gunAdi = (z: string) => new Date(z).toLocaleDateString('tr-TR', { weekday: 'long' })
-const para = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const gecmis = (v: string) => !(new Date(v).getTime() > Date.now())
 // "2022" → 20:22, "930" → 09:30, "9" → 09:00, "13:37" → 13:37; olmayan saat → null
 const saatOku = (v: string) => {
   const p = v.trim().match(/^(\d{1,2})\s*[:.,\s]\s*(\d{1,2})$/), d = v.replace(/\D/g, '')
@@ -52,7 +40,7 @@ function Tekerlek({ ad, deger, adim, son, sec }: { ad: string; deger: number; ad
 }
 
 // "Yeni sipariş": ekrandaki siparişin açılacağı gün ve saat seçilip kaydedilir. "Bekleyenler": saati gelmemiş siparişler.
-export default function IleriPencere({ s, kapat, adresSor, degisti }: { s: SiparisDurumu; kapat: () => void; adresSor: () => void; degisti: () => void }) {
+export default function IleriPencere({ s, kapat, adresSor }: { s: SiparisDurumu; kapat: () => void; adresSor: () => void }) {
   const { musteri, adres } = s
   const [sekme, setSekme] = useState<'yeni' | 'bekleyen'>(musteri ? 'yeni' : 'bekleyen')
   const [ilk] = useState(() => s.ileri || dkSonra(60))
@@ -60,21 +48,8 @@ export default function IleriPencere({ s, kapat, adresSor, degisti }: { s: Sipar
   const [saati, setSaati] = useState(ilk.slice(11, 16))
   const [yazi, setYazi] = useState<string | null>(null) // saat kutusuna yazılan, daha işlenmedi
   const [oto, setOto] = useState(!s.ileriElle)
-  const [liste, setListe] = useState<Kayit[] | null>(null)
-  const [duzen, setDuzen] = useState<{ id: number; v: string } | null>(null)
+  const { liste } = useIleriListe()
   const [hata, setHata] = useState('')
-  const kapatSon = useRef(kapat); kapatSon.current = kapat
-  useEffect(() => {
-    const t = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); kapatSon.current() } }
-    addEventListener('keydown', t, true); return () => removeEventListener('keydown', t, true)
-  }, [])
-  const yukle = useCallback(() => {
-    sb.from('siparis').select('id, fis_no, ileri_tarih, ileri_otomatik, mola_bekliyor, notlar, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satirlar:siparis_satir(adet, birim_fiyat, urun:urun_id(ad))')
-      .eq('ileri_bekliyor', true).in('durum', ['yeni']).order('ileri_tarih').then(({ data, error }) => {
-        if (error) { hataKaydet(error); setHata(hataMetni(error)); setListe([]) } else setListe((data ?? []) as unknown as Kayit[])
-      })
-  }, [])
-  useEffect(yukle, [yukle])
 
   const okunan = yazi === null ? saati : saatOku(yazi)
   const secilen = gun && okunan ? `${gun}T${okunan}` : ''
@@ -90,32 +65,19 @@ export default function IleriPencere({ s, kapat, adresSor, degisti }: { s: Sipar
     if (await s.ileriKaydet(secilen, !oto)) kapat()
   }
 
-  const guncelle = async (k: Kayit, alan: Record<string, unknown>) => {
-    setHata('')
-    const { error } = await sb.from('siparis').update(alan).eq('id', k.id)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    setDuzen(null); yukle(); degisti()
-  }
-  const gonder = async (k: Kayit) => {
-    setHata('')
-    const { error } = await sb.rpc('ileri_siparis_gonder', { p_siparis: k.id })
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    yukle(); degisti()
-  }
-  const tarihKaydet = (k: Kayit) => {
-    if (!duzen?.v || gecmis(duzen.v)) return setHata('Şu andan sonraki bir gün ve saat seçin.')
-    void guncelle(k, { ileri_tarih: new Date(duzen.v).toISOString() })
-  }
   const telefon = [...(musteri?.telefonlar ?? [])].sort((a, b) => Number(b.numara === s.arayan) - Number(a.numara === s.arayan) || Number(b.ana) - Number(a.ana))[0]?.numara
   const plasiyer = s.plasiyerler.find((p) => p.id === s.plasiyerId)?.ad
   const semt = s.semtler.find((x) => x.id === s.yer.semt)?.ad
   const uyari = hata || (s.kayit.durum === 'hata' ? s.kayit.mesaj : '')
 
   return (
-    <div className="pencere-arka" onPointerDown={(e) => { if (e.target === e.currentTarget && !bekle) kapat() }}>
-      <div className="it" role="dialog" aria-label="İleri Tarihli Sipariş">
-        <header><h2><span>⏰</span> İleri Tarihli Sipariş</h2><button onClick={kapat} disabled={bekle} aria-label="Kapat">×</button></header>
-        <div className="it-govde">
+    <IleriCerceve baslik="İleri Tarihli Sipariş" kapat={kapat} mesgul={bekle} alt={<>
+        {uyari && sekme === 'yeni' && <div className="it-hata" role="alert">{uyari}</div>}
+        <footer>
+          <button className="it-vazgec" onClick={kapat} disabled={bekle}>{sekme === 'yeni' && musteri ? 'Vazgeç' : 'Kapat'}</button>
+          {sekme === 'yeni' && musteri && <button className="it-kaydet" disabled={bekle} onClick={() => void kaydet()}>{bekle ? 'Kaydediliyor…' : bosSepet ? 'Saati Ayarla' : oto ? 'Otomatik Gönderilecek Kaydet' : 'Kaydet'}</button>}
+        </footer>
+    </>}>
           <div className="it-sekme" role="tablist">
             <button role="tab" aria-selected={sekme === 'yeni'} onClick={() => { setHata(''); setSekme('yeni') }}>Yeni sipariş</button>
             <button role="tab" aria-selected={sekme === 'bekleyen'} onClick={() => { setHata(''); setSekme('bekleyen') }}>Bekleyenler{!!liste?.length && <i>{liste.length}</i>}</button>
@@ -158,35 +120,7 @@ export default function IleriPencere({ s, kapat, adresSor, degisti }: { s: Sipar
               <span><b>⚡ Otomatik gönder</b><small>{oto ? 'Zamanı gelince sipariş arka planda kendiliğinden plasiyere gönderilir, bilgisayar kapalı olsa da gider.' : 'Zamanı gelince sipariş ekranda açılır, plasiyere siz gönderirsiniz.'}</small></span></label>
           </>}
 
-          {sekme === 'bekleyen' && <div className="it-liste">
-            {!liste && <p className="it-bos">Yükleniyor…</p>}
-            {liste && !liste.length && <p className="it-bos">Bekleyen ileri tarihli sipariş yok.</p>}
-            {liste?.map((k) => { const ad = adSoyad(k.musteri ?? {}); return (
-              <section key={k.id} className="it-ozet">
-                <div className="it-kbas"><div className="it-ad"><b>{ad}</b> fiş {k.fis_no}</div><span className="it-zmn">{k.mola_bekliyor ? '🍽 Yemek molası bitince' : <><b>{tarih(k.ileri_tarih)} {saat(k.ileri_tarih)}</b> {gunAdi(k.ileri_tarih)}</>}</span></div>
-                {k.satirlar.map((x, i) => <div key={i} className="it-urun"><b>{Number(x.adet)} x</b><span>{x.urun?.ad}</span><span>{para(Number(x.adet) * Number(x.birim_fiyat))}</span></div>)}
-                <div className="it-bilgi">Plasiyer: {k.plasiyer ? <b>{k.plasiyer.ad.toLocaleUpperCase('tr-TR')}</b> : <b className="yok">SEÇİLMEDİ</b>} · Toplam: <b>{para(k.satirlar.reduce((t, x) => t + Number(x.adet) * Number(x.birim_fiyat), 0))}</b></div>
-                {k.notlar && <div className="it-not"><span>📝</span> {k.notlar}</div>}
-                <div className="it-tus">
-                  {duzen?.id === k.id ? <>
-                    <input type="datetime-local" className="it-tarih" aria-label="Yeni tarih" value={duzen.v} onChange={(e) => setDuzen({ id: k.id, v: e.target.value })} />
-                    <button className="it-hap acik" onClick={() => tarihKaydet(k)}>Kaydet</button><button className="it-hap" onClick={() => setDuzen(null)}>Vazgeç</button>
-                  </> : <>
-                    {!k.mola_bekliyor && <label><input type="checkbox" checked={k.ileri_otomatik} onChange={(e) => void guncelle(k, { ileri_otomatik: e.target.checked })} /> ⚡ Otomatik gönder</label>}
-                    <button className="it-hap" onClick={() => { setHata(''); setDuzen({ id: k.id, v: yerel(new Date(k.ileri_tarih)) }) }}>Tarihi değiştir</button>
-                    <button className="it-hap acik" onClick={() => confirm(`${ad} siparişi hemen plasiyere gönderilsin mi?`) && void gonder(k)}>Şimdi gönder</button>
-                    <button className="it-hap sil" onClick={() => confirm(`${ad} siparişi (fiş ${k.fis_no}) iptal edilsin mi?`) && void guncelle(k, { durum: 'iptal' })}>İptal</button>
-                  </>}
-                </div>
-              </section>) })}
-          </div>}
-        </div>
-        {uyari && <div className="it-hata" role="alert">{uyari}</div>}
-        <footer>
-          <button className="it-vazgec" onClick={kapat} disabled={bekle}>{sekme === 'yeni' && musteri ? 'Vazgeç' : 'Kapat'}</button>
-          {sekme === 'yeni' && musteri && <button className="it-kaydet" disabled={bekle} onClick={() => void kaydet()}>{bekle ? 'Kaydediliyor…' : bosSepet ? 'Saati Ayarla' : oto ? 'Otomatik Gönderilecek Kaydet' : 'Kaydet'}</button>}
-        </footer>
-      </div>
-    </div>
+          {sekme === 'bekleyen' && <IleriListe />}
+    </IleriCerceve>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sayfa } from '../App'
+import { IleriDugme } from './IleriListe'
 
 type Madde = { ad: string; sayfa: Sayfa; alt?: string; yonetici?: boolean }
 type Grup = { ad: string; ikon: ReactNode; maddeler: Madde[] }
@@ -86,6 +87,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>
+        <IleriDugme ikon={ciz('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M5 3L2 6M19 3l3 3')} tikla={() => setAcik('')} />
         {whatsapp}
         <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek molası{molada ? ` (${molada})` : ''}</span></button>
         <div className="menu-grup">

@@ -42,3 +42,4 @@
 .it-liste { display: flex; flex-direction: column; gap: 10px; } .it-kbas { display: flex; justify-content: space-between; gap: 10px; } .it-zmn { flex: none; color: #6B4715; }
 .it-tus { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 10px; } .it-tus label { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 12.5px; }
 @media (max-width: 560px) { .it-zaman { flex-direction: column; } .it-sag { align-self: center; } }
+.it-liste .it-hata { margin: 0; }

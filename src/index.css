@@ -31,6 +31,8 @@ h1, h2, h3 { margin: 0; }
 .menu-liste button.acik { box-shadow: inset 4px 0 #1ABB9C; }
 .menu-sayi { font-style: normal; background: #DC2626; color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 6px; font-size: 11px; }
 .menu-sag { margin-left: auto; }
+@media (min-width: 761px) and (max-width: 1520px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
+@media (min-width: 761px) and (max-width: 1340px) { .menu > button, .menu-grup > button { padding-inline: 5px; font-size: 12.5px; } }
 
 .sayfa { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
 .uc-kolon { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }

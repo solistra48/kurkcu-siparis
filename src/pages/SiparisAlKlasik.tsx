@@ -2,6 +2,7 @@ import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
+import { useIleriListe } from '../lib/ileriListe'
 import { cep10, kodOnayla, milangazKapat, sifreIste, useMilangaz } from '../lib/milangaz'
 import MusteriPencere from '../components/MusteriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
@@ -26,10 +27,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [urunAra, setUrunAra] = useState<string | null>(null) // null = arama kapalı
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [ekstreAcik, setEkstreAcik] = useState(false)
-  const [ileriSurum, setIleriSurum] = useState(0)
   const [yeniAcik, setYeniAcik] = useState(false)
   const [yonetici, setYonetici] = useState(false)
-  const [ileriSayisi, setIleriSayisi] = useState(0)
+  const ileriSayisi = useIleriListe().liste?.length ?? 0
   const [pencere, setPencere] = useState<'' | 'yeniAdres' | 'adresDuzenle' | 'telefon' | 'whatsapp' | 'ileri' | 'musteri'>('')
   const [duzenlenen, setDuzenlenen] = useState<number | null>(null) // adres listesinden düzeltilen adres
   const [adresAcik, setAdresAcik] = useState(false)
@@ -59,9 +59,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
     sb.auth.getUser().then(({ data }) => {
       if (data.user) sb.from('personel').select('rol').eq('user_id', data.user.id).maybeSingle().then((p) => setYonetici(p.data?.rol === 'yonetici'))
     })
-    sb.from('siparis').select('id', { count: 'exact', head: true }).eq('ileri_bekliyor', true).in('durum', ['yeni'])
-      .then(({ count }) => setIleriSayisi(count ?? 0))
-  }, [s.kayit.durum, ileriSurum])
+  }, [s.kayit.durum])
 
   useEffect(() => {
     if (!aktif) return
@@ -282,7 +280,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       {musteri && arizaAcik && <ArizaPencere musteriId={musteri.id} musteriAd={adSoyad(musteri)} adresId={s.adresId} plasiyerId={s.plasiyerId} plasiyerler={s.plasiyerler} semttekiler={s.secilecekler}
         kapat={() => setArizaAcik(false)} bitti={(m) => { setArizaAcik(false); setArizaMesaj(m) }} />}
       {musteri && ekstreAcik && <Ekstre musteri={musteri} kapat={() => setEkstreAcik(false)} />}
-      {pencere === 'ileri' && <IleriPencere s={s} kapat={() => setPencere('')} adresSor={() => setAdresAcik(true)} degisti={() => setIleriSurum((x) => x + 1)} />}
+      {pencere === 'ileri' && <IleriPencere s={s} kapat={() => setPencere('')} adresSor={() => setAdresAcik(true)} />}
       {musteri && pencere === 'whatsapp' && <WhatsappPencere musteri={musteri} arayan={s.arayan} aranan={aranan} toplam={s.toplam} yonetici={yonetici} kapat={() => setPencere('')} degisti={s.yenile} />}
       {pencere === 'musteri' && <MusteriPencere ilk={musteri?.id} yonetici={yonetici} kapat={() => { setPencere(''); s.yenile() }} />}
       {musteri && pencere === 'telefon' && <TelefonPencere musteri={musteri} kapat={() => setPencere('')} degisti={s.yenile} />}

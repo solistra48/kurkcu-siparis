@@ -1,4 +1,5 @@
 import { istekBitti, istekNo } from './istek'
+import { ileriYenile } from './ileriListe'
 import { molada, useMolalar } from './mola'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from './supabase'
@@ -215,6 +216,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     const { data, error } = await sb.rpc('siparis_kaydet', { p: { ...govde, istek: istekNo(yer, govde) } })
     if (error) { hataKaydet(error); setKayit({ durum: 'hata', mesaj: hataMetni(error) }); return false }
     istekBitti(yer)
+    if (ileri) void ileriYenile()
     const fis = (data as { fis_no: number }[])?.[0]?.fis_no
     const p = plasiyerler.find((x) => x.id === plasiyerId)
     const mesaj = `${ileri ? `İleri tarihli sipariş kaydedildi (${new Date(ileri).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : 'Sipariş kaydedildi'} · fiş ${fis}${p ? ` · ${p.ad}` : ''}${!ileri && molaBitisi(plasiyerId) ? ` yemekte, ${molaBitisi(plasiyerId)} olunca gidecek` : ''}`
