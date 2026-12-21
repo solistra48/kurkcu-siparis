@@ -11,8 +11,8 @@ import { pencereVar, useTuslar, yaziyiBitir } from '../lib/tus'
 import AdresSecPencere from '../components/AdresSecPencere'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
-import { tl2, adSoyad, telefonGoster, telefonMu } from '../lib/format'
-import { type AdresYazi, type SiparisDurumu, type Yontem } from '../lib/useSiparis'
+import { tl2, adSoyad, tarih, telefonGoster, telefonMu } from '../lib/format'
+import { type AdresYazi, type SiparisDurumu, type SonUrun, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import Ekstre from '../components/Ekstre'
 import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
@@ -21,11 +21,17 @@ import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
 import './siparis.css'
 
+// Fiyatı bugünkünden farklıysa turuncu yazılır; sepete her zaman bugünkü fiyat girer
+function SonAlis({ x, bugun }: { x: SonUrun; bugun: number }) {
+  return <><td>{x.kez}</td><td title={`${tarih(x.tarih)} · ${x.adet} adet`}><b className={x.fiyat !== bugun ? 'k-son-farkli' : ''}>{tl2(x.fiyat)}</b> <small>{tarih(x.tarih)}</small></td></>
+}
+
 // MAVA'daki Sipariş Al düzeni: solda form, sağda ürün sekmeleri ve sepet, altta düğme çubukları
 export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: SiparisDurumu; aktif: boolean; serit: ReactNode; iptal?: () => void; yeni: () => void }) {
   const { musteri, adres } = s
   const [vurgu, setVurgu] = useState(0) // ok tuşlarıyla gezilen müşteri
   const [urunAra, setUrunAra] = useState<string | null>(null) // null = arama kapalı
+  const [sonSec, setSonSec] = useState<boolean | null>(null) // null = seçilmedi: alışı olan müşteri Son Ürünler'le açılır
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [ekstreAcik, setEkstreAcik] = useState(false)
   const [yeniAcik, setYeniAcik] = useState(false)
@@ -74,7 +80,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   })
 
   useEffect(() => setVurgu(0), [s.sonuclar])
-  useEffect(() => setUrunAra(null), [musteri?.id])
+  useEffect(() => { setUrunAra(null); setSonSec(null) }, [musteri?.id])
   // Sepeti dolu kutuda başka müşteri açmak girilenleri sileceği için sorulur
   const ac = (id: number) => { if (!musteri || !s.satirlar.length || confirm('Bu kutudaki sipariş silinip seçtiğiniz müşteri açılsın mı?')) void s.musteriAc(id) }
   const emanetler = useEmanetler([musteri?.id])
@@ -95,7 +101,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   }
   // "kizilay", "sisman" gibi Türkçe harfsiz yazılan da bulunur
   const sade = (v: string) => v.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
-  const urunler = urunAra?.trim()
+  const son = new Map(s.sonUrunler.map((x) => [x.urun_id, x]))
+  const sonAcik = !!musteri && !urunAra?.trim() && (sonSec ?? s.sonUrunler.length > 0)
+  const urunler = sonAcik ? s.sonUrunler.flatMap((x) => s.fiyatlar.find((f) => f.urun_id === x.urun_id) ?? []) : urunAra?.trim()
     ? s.fiyatlar.filter((f) => sade(urunAra).trim().split(/\s+/).every((k) => sade(f.ad).includes(k)))
     : s.fiyatlar.filter((f) => (f.grup ?? 'Diğer') === s.sekme)
   // Adres kutuları açık müşterinin üzerinden yazılarak düzeltilir; kaydedilmemiş alan turuncu durur
@@ -204,7 +212,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         {/* SAĞ: ürünler ve sepet */}
         <section className="k-sag">
           <div className="k-sekmeler">
-            {s.gruplar.map((g) => <button key={g} className={s.sekme === g && !urunAra?.trim() ? 'acik' : ''} onClick={() => { setUrunAra(null); s.setSekme(g) }}>{g.toLocaleUpperCase('tr-TR')}</button>)}
+            {musteri && <button className={sonAcik ? 'acik' : ''} title="Müşterinin son siparişlerinde en sık aldığı ürünler" onClick={() => { setUrunAra(null); setSonSec(true) }}>SON ÜRÜNLER</button>}
+            {s.gruplar.map((g) => <button key={g} className={s.sekme === g && !sonAcik && !urunAra?.trim() ? 'acik' : ''} onClick={() => { setUrunAra(null); setSonSec(false); s.setSekme(g) }}>{g.toLocaleUpperCase('tr-TR')}</button>)}
             {musteri && (urunAra === null
               ? <button className="k-urun-ara" onClick={() => setUrunAra('')}>🔍 ÜRÜN ARA <kbd>F4</kbd></button>
               : <span className="k-urun-ara"><input autoFocus className="k-kutu" aria-label="Ürün ara" placeholder="Ürün adı yazın" value={urunAra} onChange={(e) => setUrunAra(e.target.value)}
@@ -214,14 +223,16 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div>
           <div className="k-tablo-kutu">
             <table className="k-tablo k-urunler">
-              <thead><tr><th>ADI</th><th>FİYATI</th></tr></thead>
+              <thead><tr><th>ADI</th>{sonAcik && <><th>KAÇ KEZ</th><th>SON ALDIĞI FİYAT</th></>}<th>{sonAcik ? 'BUGÜNKÜ FİYATI' : 'FİYATI'}</th></tr></thead>
               <tbody>
                 {urunler.map((f) => (
                   <tr key={f.urun_id} className="tikla" onClick={() => s.ekle(f.urun_id)} title="Sepete eklemek için tıklayın">
                     <td>{f.ad}</td>
+                    {sonAcik && <SonAlis x={son.get(f.urun_id)!} bugun={Number(f.fiyat)} />}
                     <td>{f.kaynak !== 'normal' && <span className={`k-rozet ${f.kaynak}`}>{f.kaynak === 'ozel' ? 'özel' : 'grup'}</span>}{tl2(f.fiyat)}</td>
                   </tr>
                 ))}
+                {sonAcik && !urunler.length && <tr><td colSpan={4}>Bu müşterinin yeni programda alışı yok.</td></tr>}
                 {musteri && urunAra?.trim() && !urunler.length && <tr><td colSpan={2}>Bu isimde ürün yok.</td></tr>}
               </tbody>
             </table>

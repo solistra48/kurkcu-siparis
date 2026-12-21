@@ -118,3 +118,13 @@
 /* Mağaza Satış: üstteki grup düğmelerinin hepsi mavi, alttaki ürün kutularının hepsi krem */
 .k-magaza.k-sade .k-sekmeler button { --z: #D3E3F8; --k: #94B6E3; --y: #1F3A5F; }
 .k-magaza.k-sade .k-magaza-urunler button { --z: #FFF4DC; --k: #E6C98F; --y: #7A4A0A; }
+
+/* Yazı yazılan ve okunan yerler beyaz (iki ekranda da); renkli düğme ve kutular, seçili kutunun koyu rengi değişmez */
+.k-siparis.k-sade > .k-baslik, .k-siparis.k-sade .kutu-serit, .k-siparis.k-sade .k-form, .k-siparis.k-sade .k-alt .k-cubuk, .k-siparis.k-sade .k-sekmeler,
+.k-siparis.k-sade .k-tablo-kutu, .k-siparis.k-sade .k-sepet { background: #fff; }
+.k-siparis.k-sade .k-kutu:not(.degisti):not(.elle), .k-siparis.k-sade .k-kutu.salt, .k-siparis.k-sade .k-kutu:disabled, .k-siparis.k-sade .k-adres-sec:not(.sor), .k-siparis.k-sade .k-sekmeler button.k-urun-ara,
+.k-magaza.k-sade .k-kutu:not(.elle) { background-color: #fff; }
+.k-siparis.k-sade .k-tablo thead th, .k-magaza.k-sade .k-tablo thead th { background: #fff; }
+.k-siparis.k-sade .k-tablo tbody td, .k-siparis.k-sade .k-tablo tbody tr:nth-child(even) td, .k-magaza.k-sade .k-tablo tbody tr:nth-child(even) td { background: #fff; }
+.k-siparis.k-sade .k-tablo tr.tikla.tikla:hover td { background: #C4DDF7; }
+.k-son-farkli { color: #C2410C; } .k-urunler small { color: #5B6472; font-weight: 400; }
