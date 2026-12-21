@@ -9,8 +9,8 @@ export function AdetKutusu({ ad, adet, yaz }: { ad: string; adet: number; yaz: (
     <span className="adet-kutusu">
       <button type="button" aria-label={`${ad} azalt`} title={adet <= 1 ? 'Ürünü çıkar' : 'Azalt'} onClick={() => yaz(adet - 1)}>−</button>
       <input className="k-kutu" inputMode={kusuratliMi(ad) ? 'decimal' : 'numeric'} aria-label={`${ad} miktarı`} value={metin ?? adetMetni(adet)} onFocus={(e) => e.target.select()}
-        onChange={(e) => { const v = adetTemizle(e.target.value, ad); setMetin(v); if (adetOku(v) > 0) yaz(adetOku(v)) }}
-        onBlur={() => { if (metin !== null && metin !== '' && adetOku(metin) === 0) yaz(0); setMetin(null) }}
+        onChange={(e) => { const v = adetTemizle(e.target.value); setMetin(v); if (adetOku(v, ad) > 0) yaz(adetOku(v, ad)) }}
+        onBlur={() => { if (metin !== null && metin !== '' && adetOku(metin, ad) === 0) yaz(0); setMetin(null) }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} />
       <button type="button" aria-label={`${ad} artır`} onClick={() => yaz(adet + 1)}>+</button>
     </span>
