@@ -33,6 +33,10 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'siparis', ad: 'Sipariş Al', ikon: 'arti' },
 ]
 
+// Tahsilatçının uygulaması: sipariş ve depo işi yok, yalnız bu ekranlar bu sırayla
+const TAHSILATCI: Ekran[] = ['liste', 'tahsilat', 'ekstre', 'kasa']
+const TUR = 'tahsilatci_mi' // bağlantı yokken de doğru menü açılsın diye telefonda durur
+
 // Eski 'Gün Sonu' adresi Kasa Raporu'nu açar
 const mEkran = () => { const e = location.hash.slice(3); return (e === 'gunsonu' ? 'kasa' : e) as Ekran }
 
@@ -44,13 +48,16 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const [plasiyer, setPlasiyer] = useState<number | null>(() => ben.plasiyer_id ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string; talep_verir: boolean; depo?: { id: number; ad: string }[] }[]>([])
   const [benimAdim, setBenimAdim] = useState('')
-  const [tahsilatci, setTahsilatci] = useState<boolean | null>(null) // null: henüz bilinmiyor
+  const [tahsilatci, setTahsilatci] = useState<boolean | null>(() => (plasiyerMi && localStorage.getItem(`${TUR}:${ben.plasiyer_id}`) === '1' ? true : null)) // null: henüz bilinmiyor
 
   useEffect(() => {
     sb.from('plasiyer').select('id, ad, talep_verir, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => {
       setPlasiyerler((data ?? []) as unknown as typeof plasiyerler)
     })
-    if (ben.plasiyer_id) sb.from('plasiyer').select('ad, tur').eq('id', ben.plasiyer_id).maybeSingle().then(({ data }) => { setBenimAdim(data?.ad ?? ''); setTahsilatci(plasiyerMi && data?.tur === 'tahsilatci') })
+    if (ben.plasiyer_id) sb.from('plasiyer').select('ad, tur').eq('id', ben.plasiyer_id).maybeSingle().then(({ data }) => { if (!data) return
+      const t = plasiyerMi && data.tur === 'tahsilatci'
+      setBenimAdim(data.ad ?? ''); setTahsilatci(t); localStorage.setItem(`${TUR}:${ben.plasiyer_id}`, t ? '1' : '0')
+    })
   }, [ben.plasiyer_id, plasiyerMi])
   useEffect(() => { if (plasiyer && !tekHesap) localStorage.setItem('plasiyer_ekrani', String(plasiyer)) }, [plasiyer, tekHesap])
 
@@ -82,7 +89,9 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
   const depoVar = !plasiyerMi || (!!secili && secili.depo?.[0]?.id !== MERKEZ_DEPO)
 
-  if (ekran === 'menu') {
+  const menu = tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'talep' || secili?.talep_verir))
+
+  if (ekran === 'menu' || (tahsilatci && ekran !== 'zrapor' && !TAHSILATCI.includes(ekran))) {
     return (
       <div className="m-ana">
         <button className="m-kose sag" aria-label="Çıkış" onClick={() => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()}>
@@ -98,7 +107,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <Bekleyenler />
         <nav className="m-menu">
-          {MENU.filter((m) => (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'liste' || tahsilatci)).filter((m) => m.ekran !== 'talep' || plasiyerler.find((p) => p.id === plasiyer)?.talep_verir).map((m) => (
+          {menu.map((m) => (
             <button key={m.ekran} onClick={() => ac(m.ekran)}>
               <span className="m-ikon"><Ikon ad={m.ikon} /></span>{m.ad}
             </button>

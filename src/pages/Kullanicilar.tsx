@@ -7,7 +7,9 @@ import './kullanicilar.css'
 type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null }
 type Pl = { id: number; ad: string; depo_id: number | null; telefon: string | null; tur: string; aktif: boolean }
 type Dp = { id: number; ad: string; tur: string; aktif: boolean }
-const ROL: Record<string, string> = { plasiyer: 'Plasiyer', yonetici: 'Müdür' }
+const ROL: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', yonetici: 'Müdür' }
+// Tahsilatçı da telefon kullanıcısıdır (rol plasiyer); farkı bağlı olduğu kaydın türüdür, telefondaki menü ona göre açılır
+const yetkiBul = (rol: string, p?: Pl) => (rol === 'plasiyer' && p?.tur === 'tahsilatci' ? 'tahsilatci' : rol)
 const DEPARTMAN = ['TESLİMAT', 'MUHASEBE', 'MÜDÜR', 'TAHSİLAT', 'DÜKKAN']
 const sade = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR')
 const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
@@ -46,7 +48,7 @@ export default function Kullanicilar() {
     { k: 'departman', ad: 'Departman', deger: (x) => x.departman ?? '' },
     { k: 'tel', ad: 'Tel', deger: (x) => x.telefon ?? plas(x)?.telefon ?? '' },
     { k: 'kullanici', ad: 'Kullanıcı Adı', deger: (x) => x.kullanici },
-    { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[x.rol] ?? x.rol },
+    { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[yetkiBul(x.rol, plas(x))] ?? x.rol },
     { k: 'depo', ad: 'Depo', deger: (x) => dp.find((d) => d.id === plas(x)?.depo_id)?.ad ?? '' },
     { k: 'son', ad: 'Son Giriş', deger: (x) => (x.son_giris ? `${tarih(x.son_giris)} ${saat(x.son_giris)}` : 'Hiç girmedi'), sira: (x) => x.son_giris ?? '' },
   ]
@@ -89,13 +91,13 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
   const bol = (k?.ad ?? '').trim().split(/\s+/)
   const kendi = pl.find((p) => p.id === k?.plasiyer_id)
   const [y, setY] = useState({ adi: bol.length > 1 ? bol.slice(0, -1).join(' ') : bol[0], soyadi: bol.length > 1 ? bol[bol.length - 1] : '', telefon: k?.telefon ?? kendi?.telefon ?? '', kullanici: k?.kullanici ?? '', sifre: '',
-    departman: k?.departman ?? '', rol: k?.rol ?? 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? '') })
+    departman: k?.departman ?? '', rol: k ? yetkiBul(k.rol, kendi) : 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? '') })
   const [elle, setElle] = useState(!!k)
   const [hata, setHata] = useState('')
   const [mesgul, setMesgul] = useState(false)
   const yaz = (a: Partial<typeof y>) => { setHata(''); setY((o) => ({ ...o, ...a, ...(!elle && a.adi != null ? { kullanici: sadeKullanici(a.adi.trim().split(/\s+/)[0]) } : {}) })) }
   const ad = `${y.adi} ${y.soyadi}`.trim().replace(/\s+/g, ' ')
-  const plasiyerMi = y.rol === 'plasiyer'
+  const tahsilatci = y.rol === 'tahsilatci', plasiyerMi = y.rol === 'plasiyer' || tahsilatci
   const bos = useMemo(() => pl.filter((p) => p.aktif && !liste.some((x) => x.plasiyer_id === p.id && x.user_id !== k?.user_id)), [pl, liste, k]) // girişi olmayan plasiyer kayıtları
   const secilen = pl.find((p) => String(p.id) === y.plasiyer) ?? (plasiyerMi ? bos.find((p) => sade(p.ad) === sade(ad)) : undefined)
   const kaydet = async () => {
@@ -105,20 +107,20 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
     if (liste.some((x) => x.kullanici === y.kullanici && x.user_id !== k?.user_id)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var.`)
     if (k ? y.sifre && y.sifre.length < 6 : y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
     if (plasiyerMi && !secilen && pl.some((p) => sade(p.ad) === sade(ad))) return setHata(`${ad} adlı plasiyerin zaten girişi var.`)
-    if (plasiyerMi && !y.depo && secilen?.tur !== 'tahsilatci' && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
+    if (plasiyerMi && !tahsilatci && !y.depo && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
     setMesgul(true); setHata('')
     let id = plasiyerMi ? secilen?.id ?? null : k?.plasiyer_id ?? null, yeniAcildi = false
-    const depo = Number(y.depo) || null, telefon = y.telefon.trim() || null
+    const depo = tahsilatci ? null : Number(y.depo) || null, tur = tahsilatci ? 'tahsilatci' : secilen?.tur === 'arac' ? 'arac' : 'plasiyer', telefon = y.telefon.trim() || null
     try {
       if (plasiyerMi && !id) {
-        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: depo, telefon }).select('id').single()
+        const { data, error } = await sb.from('plasiyer').insert({ ad, depo_id: depo, telefon, tur }).select('id').single()
         if (error) throw error
         id = data.id; yeniAcildi = true
       }
-      const ortak = { ad, rol: y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman }
+      const ortak = { ad, rol: plasiyerMi ? 'plasiyer' : y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman }
       if (k) await personelIslem({ islem: 'guncelle', user_id: k.user_id, ...ortak, ...(y.kullanici !== k.kullanici ? { kullanici: y.kullanici } : {}), ...(y.sifre ? { sifre: y.sifre } : {}) })
       else await personelIslem({ islem: 'ekle', kullanici: y.kullanici, sifre: y.sifre, ...ortak })
-      if (plasiyerMi && id && !yeniAcildi && (secilen?.depo_id !== depo || (secilen?.telefon ?? null) !== telefon)) { const { error } = await sb.from('plasiyer').update({ depo_id: depo, telefon }).eq('id', id); if (error) throw error }
+      if (plasiyerMi && id && !yeniAcildi && (secilen?.tur !== tur || secilen?.depo_id !== depo || (secilen?.telefon ?? null) !== telefon)) { const { error } = await sb.from('plasiyer').update({ depo_id: depo, telefon, tur }).eq('id', id); if (error) throw error }
       bitti(`${ad} kaydedildi.${!k || y.kullanici !== k.kullanici ? ` Giriş adı: ${y.kullanici}` : ''}${k && y.sifre ? ' Şifresi değişti.' : ''}`)
     } catch (e) {
       if (yeniAcildi) await sb.from('plasiyer').delete().eq('id', id!) // kullanıcı açılamadıysa yarım kayıt kalmasın
@@ -139,11 +141,12 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             <label>Tel<input className="k-kutu" inputMode="tel" value={y.telefon} onChange={(e) => yaz({ telefon: e.target.value })} /></label>
             <label>Departman<select className="k-kutu" value={y.departman} onChange={(e) => yaz({ departman: e.target.value })}><option value=""></option>{dep.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label>Yetki<select className="k-kutu" value={y.rol} onChange={(e) => yaz({ rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
-            {plasiyerMi && <label>Depo<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
-            {plasiyerMi && <label>Plasiyer kaydı<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+            {plasiyerMi && !tahsilatci && <label>Depo<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
+            {plasiyerMi && <label>{tahsilatci ? 'Hesap kaydı' : 'Plasiyer kaydı'}<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
           {y.rol === 'yonetici' && <p className="ku-not">Müdür bütün sayfaları görür ve her şeyi yapabilir; kullanıcı ekleyip kapatabilir.</p>}
-          {plasiyerMi && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}
+          {tahsilatci && <p className="ku-not">Tahsilatçı telefonda yalnız Tahsilat Listesi, Tahsilat, Hesap Ekstresi ve Kasa Raporu · Masraf ekranlarını görür. Sipariş ve depo ekranları çıkmaz.</p>}
+          {plasiyerMi && !tahsilatci && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}
           {hata && <div className="uyari kirmizi" role="alert">{hata}</div>}
         </div>
         <footer><button className="k-btn turuncu" disabled={mesgul} onClick={kaydet}>{mesgul ? 'Kaydediliyor…' : 'Kaydet'}</button></footer>
