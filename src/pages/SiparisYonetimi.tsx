@@ -4,6 +4,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import ArnivaPencere from '../components/ArnivaPencere'
 import { EmanetBirak } from '../components/Emanet'
 import FisStokAra from '../components/FisStokAra'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
@@ -16,6 +17,7 @@ type Ham = {
   musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null
   plasiyer: { ad: string } | null; depo: { ad: string } | null
   satirlar: { id: number; adet: number; birim_fiyat: number; urun_id: number; urun: { kod: string | null; ad: string } | null }[]
+  arniva: { firma: string; durum: string; fisno: string | null }[]
 }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: Ham) => string; sira?: (x: Ham) => number }
 
@@ -26,7 +28,7 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
 const tutar = (x: Ham) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const sure = (x: Ham) => (x.durum === 'teslim' && x.teslim_zamani ? Math.max(0, Math.round((+new Date(x.teslim_zamani) - +new Date(x.olusturuldu)) / 60000)) : null)
-const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad))'
+const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad)), arniva:arniva_gonderim(firma, durum, fisno)'
 const SAYFA = 1000
 type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
 
@@ -42,6 +44,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const [acik, setAcik] = useState<number | null>(null)
   const [duzenle, setDuzenle] = useState<Ham | null>(null)
   const [birak, setBirak] = useState<Ham | null>(null)
+  const [arniva, setArniva] = useState<number[] | null>(null)
   const [kisiler, setKisiler] = useState<Record<string, string>>({})
   const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
   const [hata, setHata] = useState('')
@@ -93,6 +96,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     { k: 'musteri', ad: 'MÜŞTERİ', deger: (x) => (x.musteri ? adSoyad(x.musteri) : '') },
     { k: 'tutar', ad: 'TUTAR', sag: true, deger: (x) => tl(tutar(x)), sira: tutar },
     { k: 'belge', ad: 'BELGE TÜRÜ', deger: (x) => BELGE[x.belge_tipi] ?? x.belge_tipi },
+    { k: 'arniva', ad: 'ARNİVA', deger: (x) => x.arniva.map((a) => (a.durum === 'gitti' ? `✓ ${a.fisno ?? ''}` : 'Gitmedi')).join(', ') },
     { k: 'tzaman', ad: 'T. TARİH-SAAT', deger: (x) => (x.durum === 'teslim' && x.teslim_zamani ? `${tarih(x.teslim_zamani)} ${saat(x.teslim_zamani)}` : x.durum === 'iptal' ? '' : 'Daha teslim edilmedi'), sira: (x) => +new Date(x.teslim_zamani ?? 0) },
     { k: 'sure', ad: 'T. SÜRESİ', sag: true, deger: (x) => { const s = sure(x); return s == null ? '' : `${s} dk` }, sira: (x) => sure(x) ?? -1 },
   ], [kisiler])
@@ -124,7 +128,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     if (!l.length) return
     const teslim = l.filter((x) => x.durum === 'teslim').length
     const ad = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} siparişi (fiş ${l[0].fis_no})` : `Seçili ${l.length} sipariş`
-    if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
+    if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki irsaliye kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen
@@ -151,6 +155,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => setDuzenle(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
         <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet kaldı</button>
+        <button className="k-btn turuncu" disabled={!secilenler.some((x) => x.durum === 'teslim' && x.tip !== 'ariza')} onClick={() => setArniva(secilenler.filter((x) => x.durum === 'teslim' && x.tip !== 'ariza').map((x) => x.id))}>Arniva'ya gönder</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
         <select className="k-kutu" aria-label="Belge türünü değiştir" disabled={bekle || !secilenler.length} value="" onChange={(e) => e.target.value && guncelle(secilenler.map((x) => x.id), { belge_tipi: e.target.value })}>
@@ -194,6 +199,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         </table>
       </div>
       <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}</span><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
+      {arniva && <ArnivaPencere idler={arniva} kapat={(g) => { setArniva(null); if (g) yenile() }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
     </main>

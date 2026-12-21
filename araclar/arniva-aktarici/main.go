@@ -1,0 +1,558 @@
+// Arniva aktarıcısı: Kürkçü programı ile dükkân ağındaki Arniva arasında köprü.
+// Yalnız bu bilgisayardan (127.0.0.1) ve yalnız Kürkçü programının sayfasından gelen istekleri kabul eder.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"html/template"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+const surum = "1.0"
+
+var (
+	port    = flag.String("port", "8791", "")
+	izinli  = flag.String("izinli", "https://kurkcu-ticaret.web.app", "izin verilen sayfa adresi")
+	klasor  = flag.String("klasor", "", "ayar klasörü")
+	sessiz  = flag.Bool("sessiz", false, "ayar sayfasını açma")
+	istemci = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+)
+
+type ayar struct {
+	Adres, Kullanici, Firma, Donem string
+	Sifre                          []byte // korunmuş hâli
+	Otomatik                       bool
+}
+
+var (
+	kilit   sync.Mutex // ayar ve token
+	gonderK sync.Mutex // irsaliyeler sırayla yazılır
+	a       = ayar{Adres: "http://192.168.1.222:1453", Firma: "2", Donem: "1"}
+	token   string
+)
+
+func ayarYolu() string { return filepath.Join(*klasor, "ayar.json") }
+func firmaAdi() string { kilit.Lock(); defer kilit.Unlock(); return a.Firma + "/" + a.Donem }
+
+type nesne = map[string]any
+
+func metin(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return strings.TrimSpace(x)
+	}
+	return fmt.Sprint(v)
+}
+
+// Arniva'nın cevabında alan adlarının büyük/küçük harfi değişebilir
+func al(n nesne, k string) any {
+	if v, ok := n[k]; ok {
+		return v
+	}
+	for y, v := range n {
+		if strings.EqualFold(y, k) {
+			return v
+		}
+	}
+	return nil
+}
+
+func coz(b []byte) (any, error) {
+	d := json.NewDecoder(bytes.NewReader(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf"))))
+	d.UseNumber()
+	var v any
+	return v, d.Decode(&v)
+}
+
+func giris(ay ayar) (string, error) {
+	s, err := ac(ay.Sifre)
+	if err != nil {
+		return "", err
+	}
+	r, err := http.NewRequest("POST", ay.Adres+"/system/login", nil)
+	if err != nil {
+		return "", err
+	}
+	for k, v := range map[string]string{"usercode": ay.Kullanici, "password": string(s), "firmno": ay.Firma, "periodno": ay.Donem} {
+		r.Header[k] = []string{v}
+	}
+	c, err := istemci.Do(r)
+	if err != nil {
+		return "", errors.New("Arniva'ya ulaşılamadı. Arniva açık mı, bu bilgisayar dükkân ağında mı?")
+	}
+	defer c.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(c.Body, 1<<20))
+	v, err := coz(b)
+	if err == nil {
+		if t := tokenBul(v); t != "" {
+			return strings.TrimSpace(strings.TrimPrefix(t, "Bearer ")), nil
+		}
+		if n, ok := v.(nesne); ok && metin(al(n, "message")) != "" {
+			return "", errors.New("Arniva girişi kabul etmedi: " + metin(al(n, "message")))
+		}
+	}
+	return "", fmt.Errorf("Arniva girişi kabul etmedi (%d). Kullanıcı adı, şifre, firma ve dönemi kontrol edin.", c.StatusCode)
+}
+
+func tokenBul(v any) string {
+	n, ok := v.(nesne)
+	if !ok {
+		return ""
+	}
+	if t, ok := al(n, "token").(string); ok && t != "" {
+		return t
+	}
+	return tokenBul(al(n, "data"))
+}
+
+var errYetki = errors.New("Arniva oturumu geçersiz")
+
+// belirsiz: istek gitmiş olabilir ama cevabı alınamadı
+type belirsiz struct{ error }
+
+func istek(yontem, yol string, govde any) (any, nesne, error) {
+	for deneme := 0; ; deneme++ {
+		v, n, err := tekIstek(yontem, yol, govde)
+		if errors.Is(err, errYetki) && deneme == 0 {
+			kilit.Lock()
+			token = ""
+			kilit.Unlock()
+			continue
+		}
+		return v, n, err
+	}
+}
+
+func tekIstek(yontem, yol string, govde any) (any, nesne, error) {
+	kilit.Lock()
+	if a.Kullanici == "" {
+		kilit.Unlock()
+		return nil, nil, errors.New("Aktarıcının ayarı yapılmamış. Ayar sayfasında Arniva kullanıcı adını ve şifresini girin.")
+	}
+	if token == "" {
+		t, err := giris(a)
+		if err != nil {
+			kilit.Unlock()
+			return nil, nil, err
+		}
+		token = t
+	}
+	adres, t := a.Adres, token
+	kilit.Unlock()
+	var g io.Reader
+	if govde != nil {
+		b, err := json.Marshal(govde)
+		if err != nil {
+			return nil, nil, err
+		}
+		g = bytes.NewReader(b)
+	}
+	r, err := http.NewRequest(yontem, adres+yol, g)
+	if err != nil {
+		return nil, nil, err
+	}
+	r.Header.Set("Authorization", "Bearer "+t)
+	r.Header.Set("Accept", "application/json")
+	if govde != nil {
+		r.Header.Set("Content-Type", "application/json; charset=utf-8")
+	}
+	c, err := istemci.Do(r)
+	if err != nil {
+		return nil, nil, belirsiz{errors.New("Arniva cevap vermedi.")}
+	}
+	defer c.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(c.Body, 64<<20))
+	if err != nil {
+		return nil, nil, belirsiz{errors.New("Arniva'nın cevabı yarıda kesildi.")}
+	}
+	if c.StatusCode == 401 || c.StatusCode == 403 {
+		return nil, nil, errYetki
+	}
+	v, err := coz(b)
+	n, tamam := v.(nesne)
+	if err != nil || !tamam {
+		if c.StatusCode == 404 {
+			return nil, nil, nil
+		}
+		return nil, nil, belirsiz{fmt.Errorf("Arniva'dan anlaşılmayan cevap geldi (%d).", c.StatusCode)}
+	}
+	if kod := al(n, "code"); kod != nil {
+		if metin(kod) != "0" {
+			m := metin(al(n, "message"))
+			if m == "" {
+				m = "kod " + metin(kod)
+			}
+			return nil, n, errors.New("Arniva: " + m)
+		}
+		return al(n, "data"), n, nil
+	}
+	if c.StatusCode >= 400 {
+		return nil, n, fmt.Errorf("Arniva hatası (%d) %s", c.StatusCode, metin(al(n, "message")))
+	}
+	return v, n, nil
+}
+
+func hepsi(yol string, sayfali bool) ([]nesne, error) {
+	var l []nesne
+	const adim = 500
+	for ofset := 0; ; {
+		y := yol
+		if sayfali {
+			y = fmt.Sprintf("%s?limit=%d&offset=%d", yol, adim, ofset)
+		}
+		v, n, err := istek("GET", y, nil)
+		if err != nil {
+			return nil, err
+		}
+		d, _ := v.([]any)
+		for _, x := range d {
+			if m, ok := x.(nesne); ok {
+				l = append(l, m)
+			}
+		}
+		ofset += len(d)
+		if !sayfali || len(d) == 0 {
+			return l, nil
+		}
+		// Sunucu istenen sayfa boyunu kısabilir; toplam bildirmişse ona bakılır
+		if p, ok := al(n, "pagenation").(nesne); ok {
+			if t, ok := al(p, "count").(json.Number); ok {
+				if k, _ := t.Int64(); int64(ofset) >= k {
+					return l, nil
+				}
+				continue
+			}
+		}
+		if len(d) < adim {
+			return l, nil
+		}
+	}
+}
+
+func bosDegil(l ...string) string {
+	for _, x := range l {
+		if x != "" {
+			return x
+		}
+	}
+	return ""
+}
+
+func cariKisa(x nesne) nesne {
+	return nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "unvan": bosDegil(metin(al(x, "unvanı")), metin(al(x, "unvani"))), "vno": bosDegil(metin(al(x, "vno")), metin(al(x, "kimlikno")))}
+}
+
+func veri() (any, error) {
+	firma := firmaAdi()
+	c, err := hepsi("/current_accounts", true)
+	if err != nil {
+		return nil, err
+	}
+	s, err := hepsi("/products", true)
+	if err != nil {
+		return nil, err
+	}
+	d, err := hepsi("/warehouses", false)
+	if err != nil {
+		return nil, err
+	}
+	cl, sl, dl := []nesne{}, []nesne{}, []nesne{}
+	for _, x := range c {
+		if t := metin(al(x, "tip")); t == "" || t == "1" || t == "3" { // müşteri, müşteri + satıcı
+			cl = append(cl, cariKisa(x))
+		}
+	}
+	for _, x := range s {
+		k := al(x, "kdvpsatis")
+		if k == nil {
+			k = al(x, "kdvsatis")
+		}
+		sl = append(sl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "kdv": k})
+	}
+	for _, x := range d {
+		dl = append(dl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi"))})
+	}
+	return nesne{"firma": firma, "cariler": cl, "stoklar": sl, "depolar": dl}, nil
+}
+
+var kimlikK = regexp.MustCompile(`^\{[0-9A-F-]{36}\}$`)
+
+// Aynı kimlikli irsaliye Arniva'da var mı. Yoksa nil; emin olunamıyorsa hata döner.
+func irsaliyeBul(id string) (nesne, error) {
+	v, n, err := istek("GET", "/waybills/"+url.PathEscape(id), nil)
+	if err != nil {
+		if n != nil && metin(al(n, "code")) == "1" { // iş kuralı: kayıt yok
+			return nil, nil
+		}
+		return nil, err
+	}
+	if l, ok := v.([]any); ok && len(l) > 0 {
+		v = l[0]
+	}
+	if x, ok := v.(nesne); ok && strings.EqualFold(strings.Trim(metin(al(x, "id")), "{}"), strings.Trim(id, "{}")) {
+		return x, nil
+	}
+	return nil, nil
+}
+
+func irsaliyeCevap(x nesne, vardi bool) nesne {
+	var t any
+	if n, ok := al(x, "nettoplam").(json.Number); ok {
+		t = n
+	}
+	return nesne{"fisno": metin(al(x, "fisno")), "tutar": t, "vardi": vardi}
+}
+
+func irsaliye(i nesne) (any, error) {
+	id := metin(i["id"])
+	if !kimlikK.MatchString(id) {
+		return nil, errors.New("İrsaliye kimliği hatalı.")
+	}
+	gonderK.Lock()
+	defer gonderK.Unlock()
+	x, err := irsaliyeBul(id)
+	if err != nil {
+		return nil, err
+	}
+	if x != nil {
+		return irsaliyeCevap(x, true), nil
+	}
+	_, _, yazHata := istek("POST", "/waybills", i)
+	var b belirsiz
+	if yazHata != nil && !errors.As(yazHata, &b) {
+		return nil, yazHata
+	}
+	// Yazıldığı Arniva'dan geri okunarak doğrulanır
+	x, err = irsaliyeBul(id)
+	if err != nil {
+		return nil, fmt.Errorf("İrsaliyenin yazıldığı doğrulanamadı (%v). Yeniden gönderince önce Arniva'da aranır, ikincisi oluşmaz.", err)
+	}
+	if x == nil {
+		if yazHata != nil {
+			return nil, yazHata
+		}
+		return nil, errors.New("Arniva kabul etti ama irsaliye orada bulunamadı.")
+	}
+	return irsaliyeCevap(x, false), nil
+}
+
+func cariAc(c nesne) (any, error) {
+	if !kimlikK.MatchString(metin(c["id"])) || metin(c["kodu"]) == "" || metin(c["adi"]) == "" {
+		return nil, errors.New("Cari kodu ve adı gerekli.")
+	}
+	// Grup şirketi zorunlu alan: var olan bir müşteriden alınır
+	ornek, _, err := istek("GET", "/current_accounts?limit=20&offset=0", nil)
+	if err != nil {
+		return nil, err
+	}
+	grup := ""
+	l, _ := ornek.([]any)
+	for _, x := range l {
+		if n, ok := x.(nesne); ok && grup == "" {
+			grup = metin(al(n, "grupsirket_id"))
+		}
+	}
+	if grup == "" {
+		return nil, errors.New("Arniva'da örnek alınacak cari yok. İlk cariyi Arniva'da elle açın.")
+	}
+	g := nesne{"id": c["id"], "kodu": c["kodu"], "adi": c["adi"], "unvanı": c["unvan"], "tip": 1, "grupsirket_id": grup, "durum": 1}
+	if v := metin(c["vno"]); len(v) == 11 {
+		g["kimlikno"] = v
+	} else if v != "" {
+		g["vno"] = v
+	}
+	if v := metin(c["vdairesi"]); v != "" {
+		g["vdairesi"] = v
+	}
+	if _, _, err := istek("POST", "/current_accounts", g); err != nil {
+		return nil, err
+	}
+	v, _, err := istek("GET", "/current_accounts/"+url.PathEscape(metin(c["id"])), nil)
+	if err != nil {
+		return nil, err
+	}
+	if l, ok := v.([]any); ok && len(l) > 0 {
+		v = l[0]
+	}
+	x, ok := v.(nesne)
+	if !ok || metin(al(x, "id")) == "" {
+		return nil, errors.New("Cari Arniva'da açılmadı.")
+	}
+	return cariKisa(x), nil
+}
+
+func yaz(w http.ResponseWriter, v any, err error) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if err != nil {
+		w.WriteHeader(502)
+		v = nesne{"hata": err.Error()}
+	}
+	json.NewEncoder(w).Encode(v)
+}
+
+func yerelMi(h string) bool { return h == "127.0.0.1:"+*port || h == "localhost:"+*port }
+
+// Başka bir internet sayfası aktarıcıyı kullanamasın
+func kapi(yontem string, f func(nesne) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !yerelMi(r.Host) || r.Header.Get("Origin") != *izinli {
+			http.Error(w, "izin yok", 403)
+			return
+		}
+		h := w.Header()
+		h.Set("Access-Control-Allow-Origin", *izinli)
+		h.Set("Vary", "Origin")
+		if r.Method == "OPTIONS" {
+			h.Set("Access-Control-Allow-Methods", "GET, POST")
+			h.Set("Access-Control-Allow-Headers", "Content-Type")
+			h.Set("Access-Control-Allow-Private-Network", "true")
+			w.WriteHeader(204)
+			return
+		}
+		if r.Method != yontem {
+			http.Error(w, "yöntem", 405)
+			return
+		}
+		var g nesne
+		if yontem == "POST" {
+			b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+			v, err := coz(b)
+			if g, _ = v.(nesne); err != nil || g == nil {
+				yaz(w, nil, errors.New("İstek okunamadı."))
+				return
+			}
+			if f := firmaAdi(); metin(g["firma"]) != f {
+				yaz(w, nil, fmt.Errorf("Aktarıcıdaki firma değişmiş (%s). Pencereyi kapatıp yeniden açın.", f))
+				return
+			}
+		}
+		v, err := f(g)
+		yaz(w, v, err)
+	}
+}
+
+var sayfa = template.Must(template.New("").Parse(`<!doctype html><html lang="tr"><meta charset="utf-8"><title>Arniva aktarıcısı</title>
+<style>body{font:15px Arial,sans-serif;background:#F1F3F5;color:#2C3E50;margin:0}main{max-width:440px;margin:40px auto;background:#fff;border:1px solid #D5DAE0;padding:24px}
+h1{font-size:20px;margin:0 0 6px}label{display:block;margin:12px 0 0;font-weight:700;font-size:13px}input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:8px;border:1px solid #C8CED5;border-radius:3px;font-size:15px;margin-top:4px}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{margin-top:18px;background:#337AB7;color:#fff;border:0;border-radius:3px;padding:10px 16px;font-size:15px}
+.t{background:#E7F5EC;color:#166534;padding:10px;margin-top:12px}.h{background:#FDE8E8;color:#991B1B;padding:10px;margin-top:12px}small{color:#5B6472}</style>
+<main><h1>Arniva aktarıcısı</h1><small>Şifre yalnız bu bilgisayarda, Windows korumasıyla saklanır.</small>
+{{if .Hata}}<div class="h">{{.Hata}}</div>{{else if .Tamam}}<div class="t">{{.Tamam}}</div>{{end}}
+<form method="post" action="/ayar" autocomplete="off">
+<label>Arniva adresi<input name="adres" required value="{{.A.Adres}}"></label>
+<label>Kullanıcı adı<input name="kullanici" required value="{{.A.Kullanici}}"></label>
+<label>Şifre<input name="sifre" type="password" autocomplete="new-password" placeholder="{{if .A.Sifre}}Kayıtlı, değişmeyecekse boş bırakın{{end}}"></label>
+<div class="iki"><label>Firma no<input name="firma" required inputmode="numeric" pattern="[0-9]+" value="{{.A.Firma}}"></label><label>Dönem no<input name="donem" required inputmode="numeric" pattern="[0-9]+" value="{{.A.Donem}}"></label></div>
+<label><input type="checkbox" name="otomatik" {{if .A.Otomatik}}checked{{end}}> Windows açılınca kendiliğinden başlasın</label>
+<button>Kaydet ve bağlantıyı dene</button></form></main></html>`))
+
+func sayfaYaz(w http.ResponseWriter, tamam string, err error) {
+	kilit.Lock()
+	k := a
+	kilit.Unlock()
+	h := ""
+	if err != nil {
+		h = err.Error()
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Cache-Control", "no-store")
+	sayfa.Execute(w, map[string]any{"A": k, "Hata": h, "Tamam": tamam})
+}
+
+func ayarKaydet(w http.ResponseWriter, r *http.Request) {
+	if o := r.Header.Get("Origin"); r.Method != "POST" || !yerelMi(r.Host) || o != "http://"+r.Host {
+		http.Error(w, "izin yok", 403)
+		return
+	}
+	kilit.Lock()
+	y := a
+	kilit.Unlock()
+	u, err := url.Parse(strings.TrimSpace(r.FormValue("adres")))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		sayfaYaz(w, "", errors.New("Arniva adresi http:// ile başlamalı."))
+		return
+	}
+	adres := u.Scheme + "://" + u.Host
+	if s := r.FormValue("sifre"); s != "" {
+		if y.Sifre, err = koru([]byte(s)); err != nil {
+			sayfaYaz(w, "", err)
+			return
+		}
+	} else if adres != y.Adres {
+		y.Sifre = nil // kayıtlı şifre başka bir adrese gönderilmez
+	}
+	y.Adres, y.Kullanici, y.Firma, y.Donem, y.Otomatik = adres, strings.TrimSpace(r.FormValue("kullanici")), r.FormValue("firma"), r.FormValue("donem"), r.FormValue("otomatik") != ""
+	t, err := giris(y)
+	if err != nil {
+		sayfaYaz(w, "", fmt.Errorf("Kaydedilmedi. %v", err))
+		return
+	}
+	b, _ := json.Marshal(y)
+	if err := os.WriteFile(ayarYolu(), b, 0o600); err != nil {
+		sayfaYaz(w, "", err)
+		return
+	}
+	kilit.Lock()
+	a, token = y, t
+	kilit.Unlock()
+	if err := otomatikBaslat(y.Otomatik); err != nil {
+		sayfaYaz(w, "", errors.New("Bağlandı ve kaydedildi, ama Windows başlangıcına eklenemedi."))
+		return
+	}
+	sayfaYaz(w, "Bağlandı ve kaydedildi. Firma "+y.Firma+", dönem "+y.Donem+". Bu sayfayı kapatabilirsiniz.", nil)
+}
+
+func main() {
+	flag.Parse()
+	if *klasor == "" {
+		k, err := os.UserCacheDir()
+		if err != nil {
+			k = "."
+		}
+		*klasor = filepath.Join(k, "KurkcuArniva")
+	}
+	os.MkdirAll(*klasor, 0o700)
+	if b, err := os.ReadFile(ayarYolu()); err == nil {
+		json.Unmarshal(b, &a)
+	}
+	adres := "http://127.0.0.1:" + *port + "/"
+	d, err := net.Listen("tcp", "127.0.0.1:"+*port)
+	if err != nil { // zaten çalışıyor
+		if !*sessiz {
+			tarayiciAc(adres)
+		}
+		return
+	}
+	m := http.NewServeMux()
+	m.HandleFunc("/veri", kapi("GET", func(nesne) (any, error) { return veri() }))
+	m.HandleFunc("/irsaliye", kapi("POST", func(g nesne) (any, error) { i, _ := g["irsaliye"].(nesne); return irsaliye(i) }))
+	m.HandleFunc("/cari", kapi("POST", func(g nesne) (any, error) { c, _ := g["cari"].(nesne); return cariAc(c) }))
+	m.HandleFunc("/ayar", ayarKaydet)
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" || !yerelMi(r.Host) {
+			http.NotFound(w, r)
+			return
+		}
+		sayfaYaz(w, "", nil)
+	})
+	if !*sessiz {
+		tarayiciAc(adres)
+	}
+	http.Serve(d, m)
+}
