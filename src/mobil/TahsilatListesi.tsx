@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, telefonGoster, tarih, tl } from '../lib/format'
 import { bugunIst } from '../lib/depoKuyruk'
 import { sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 
-type M = { musteri_id: number; ad: string; gsm: string | null; semt: string | null; adres: string | null; bakiye: number | null; soz: string | null; secili: boolean; hazir: boolean }
+type M = { musteri_id: number; ad: string; gsm: string | null; semt: string | null; adres: string | null; bakiye: number | null; soz: string | null; secili: boolean; hazir: boolean; notu?: string | null }
 const sade = (s: string) => s.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
 
 // Tahsilatçı gideceği borçluları işaretler ve merkeze gönderir; merkez faturaları hazırlar. Gönderilen çıkarılamaz, yenisi eklenebilir.
 export default function TahsilatListesi() {
   const [l, setL] = useState<M[] | null>(null)
   const [isaret, setIsaret, sil] = useTaslak<number[]>(`tahsilatSecim:${bugunIst()}`, [])
+  const [notlar, setNotlar, notSil] = useTaslak<Record<string, string>>(`tahsilatNot:${bugunIst()}`, {})
   const [ara, setAra] = useState('')
   const [semt, setSemt] = useState('')
   const [yalniz, setYalniz] = useState(false)
@@ -31,10 +32,10 @@ export default function TahsilatListesi() {
   const gonder = async () => {
     if (!yeni.length) return
     setBekle(true)
-    const { error } = await sb.rpc('tahsilat_listesi_gonder', { p_musteriler: yeni.map((x) => x.musteri_id) })
+    const { error } = await sb.rpc('tahsilat_listesi_notlu_gonder', { p_musteriler: yeni.map((x) => x.musteri_id), p_notlar: Object.fromEntries(yeni.map((x) => [x.musteri_id, (notlar[x.musteri_id] ?? '').trim()]).filter(([, n]) => n)) })
     setBekle(false)
     if (error) { hataKaydet(error); setMesaj(['kirmizi', hataMetni(error)]); return }
-    setMesaj(['yesil', `${yeni.length} müşteri merkeze gönderildi.`]); sil(); void yukle()
+    setMesaj(['yesil', `${yeni.length} müşteri merkeze gönderildi.`]); sil(); notSil(); void yukle()
   }
   if (!l) return mesaj ? <div className={`m-uyari ${mesaj[0]}`}>{mesaj[1]}</div> : <p className="m-bos">Yükleniyor…</p>
   return (
@@ -49,13 +50,17 @@ export default function TahsilatListesi() {
         {gorunen.map((x) => {
           const sec = x.secili || isaret.includes(x.musteri_id)
           return (
-            <label key={x.musteri_id} className={`m-tsatir m-tl ${x.secili ? 'giden' : sec ? 'sec' : ''}`}>
+            <Fragment key={x.musteri_id}>
+            <label className={`m-tsatir m-tl ${x.secili ? 'giden' : sec ? 'sec' : ''}`}>
               <input type="checkbox" checked={sec} disabled={x.secili} onChange={() => setIsaret(sec ? isaret.filter((i) => i !== x.musteri_id) : [...isaret, x.musteri_id])} />
               <div><b>{x.ad}</b><small>{[x.semt, x.gsm && telefonGoster(x.gsm)].filter(Boolean).join(' · ')}</small>
                 {x.soz && <small style={{ color: x.soz <= bugunIst() ? '#B91C1C' : undefined, fontWeight: 700 }}>{x.soz === bugunIst() ? 'Bugün ödeyecek' : x.soz < bugunIst() ? `${tarih(x.soz)} günü ödeyecekti` : `${tarih(x.soz)} günü ödeyecek`}</small>}
-                {x.secili && <small style={{ color: '#15803D', fontWeight: 700 }}>{x.hazir ? '✓ Faturası hazır' : 'Merkeze gönderildi'}</small>}</div>
+                {x.secili && <small style={{ color: '#15803D', fontWeight: 700 }}>{x.hazir ? '✓ Faturası hazır' : 'Merkeze gönderildi'}</small>}
+                {x.secili && x.notu && <small className="m-tl-notu">Not: {x.notu}</small>}</div>
               <div className="sag"><b>{x.bakiye == null ? '' : tl(x.bakiye)}</b></div>
             </label>
+            {sec && !x.secili && <div className="m-tl-not"><input value={notlar[x.musteri_id] ?? ''} maxLength={300} onChange={(e) => setNotlar({ ...notlar, [x.musteri_id]: e.target.value })} placeholder="Not yaz (isteğe bağlı)" aria-label={`${x.ad} için not`} /></div>}
+            </Fragment>
           )
         })}
         {!gorunen.length && <p className="m-bos">Müşteri bulunamadı.</p>}

@@ -180,6 +180,7 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 /* Tahsilat listesi */
 .m-tl { align-items: center; gap: 12px; } .m-tl input { width: 24px; height: 24px; flex: none; accent-color: #15803D; } .m-tl > div:nth-child(2) { flex: 1; min-width: 0; } .m-tl small { display: block; }
 .m-tl.sec { background: #E3F5E9; } .m-tl.giden { background: #F1F5F9; } .m-dugme-ince.acik { background: #E8F0FB; border-color: var(--m-mavi); color: var(--m-mavi); font-weight: 700; }
+.m-tl-not { background: #E3F5E9; padding: 0 14px 12px 50px; border-bottom: 1px solid #E5E7EB; } .m-tl-not input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #86D9A0; border-radius: 10px; background: #fff; } .m-tl .m-tl-notu { color: #92400E; font-weight: 700; overflow-wrap: anywhere; }
 .m-tl-suz { display: flex; gap: 8px; } .m-tl-suz > * { flex: 1 1 0; width: 0; min-width: 0; }
 /* İnternet bekleyen kayıtlar */
 .m-bekleyenler { display: flex; flex-direction: column; gap: 8px; width: min(100%, 420px); margin: 0 auto; } .m-icerik .m-bekleyenler { width: 100%; }

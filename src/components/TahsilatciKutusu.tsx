@@ -6,7 +6,7 @@ import { bugunIst } from '../lib/depoKuyruk'
 import Ekstre from './Ekstre'
 import SagPanel from './SagPanel'
 
-type S = { liste_id: number; tahsilatci: string; gonderildi: string; notu: string | null; musteri_id: number; ad: string; gsm: string | null; semt: string | null; bakiye: number; hazir: boolean; alinan: number; son_odeme: string | null }
+type S = { liste_id: number; tahsilatci: string; gonderildi: string; notu: string | null; musteri_id: number; ad: string; gsm: string | null; semt: string | null; bakiye: number; hazir: boolean; alinan: number; son_odeme: string | null; satir_notu?: string | null }
 
 // Ana sayfa: tahsilatçının gönderdiği liste. Faturası çıkan tiklenir, satır yeşile döner; liste verilince kapatılır.
 export default function TahsilatciKutusu() {
@@ -32,7 +32,7 @@ export default function TahsilatciKutusu() {
             {s.map((x) => (
               <div key={x.musteri_id} className={`tl-satir ${x.hazir ? 'hazir' : ''}`}>
                 <input type="checkbox" checked={x.hazir} onChange={() => tik(x)} aria-label={`${x.ad} faturası hazır`} />
-                <button onClick={() => setEkstre(x)} title="Ekstresini aç"><b>{x.ad}</b><small>{[x.semt, Number(x.alinan) > 0 && `${tl(x.alinan)} ödedi`].filter(Boolean).join(' · ')}</small></button>
+                <button onClick={() => setEkstre(x)} title="Ekstresini aç"><b>{x.ad}</b><small>{[x.semt, Number(x.alinan) > 0 && `${tl(x.alinan)} ödedi`].filter(Boolean).join(' · ')}</small>{x.satir_notu && <small className="tl-not">Not: {x.satir_notu}</small>}</button>
                 <b className="tutar">{tl(x.bakiye)}</b>
                 <button className="cikar" aria-label={`${x.ad} listeden çıkar`} onClick={() => confirm(`${x.ad} listeden çıkarılsın mı?`) && void islem(sb.from('tahsilat_listesi_satir').delete().eq('liste_id', id).eq('musteri_id', x.musteri_id))}>✕</button>
               </div>
