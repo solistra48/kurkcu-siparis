@@ -53,8 +53,9 @@ public class MainActivity extends BridgeActivity {
     private void bildirimKanallari() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager y = getSystemService(NotificationManager.class);
-        kanal(y, "siparis_su", "Yeni sipariş ve arıza", R.raw.su_damlasi);
-        kanal(y, "tekrar_arp", "Müşteri tekrar aradı", R.raw.arp);
+        // Kimlikler eski adlarıyla kaldı, kullanımları yer değiştirdi: yeni sipariş arp, tekrar arayan su damlası
+        kanal(y, "siparis_su", "Müşteri tekrar aradı", R.raw.su_damlasi);
+        kanal(y, "tekrar_arp", "Yeni sipariş ve arıza", R.raw.arp);
     }
 
     private void kanal(NotificationManager y, String kimlik, String ad, int ses) {

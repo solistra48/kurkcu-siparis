@@ -19,7 +19,8 @@ export type SesTuru = 'su_damlasi' | 'arp' // yeni kayıt · müşteri tekrar ar
 // Sürüm 2 ve sonrası APK'da bu sesler telefonun bildirim kanallarında var; sesi bildirim kendisi çalar
 export const APK_SURUMU = Number(/KurkcuTicaret\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 1)
 const KENDI_SESI = UYGULAMA && APK_SURUMU >= 2
-const kanalAdi = (t: SesTuru) => (!KENDI_SESI ? 'siparis' : t === 'arp' ? 'tekrar_arp' : 'siparis_su')
+// Uygulamada iki sesin yeri değişik: yeni kayıt arp, tekrar arayan su damlası çalar. Kanalın sesi telefonda değişmediği için kanallar çapraz kullanılır (bildirim-gonder de aynı).
+const kanalAdi = (t: SesTuru) => (!KENDI_SESI ? 'siparis' : t === 'arp' ? 'siparis_su' : 'tekrar_arp')
 const sesler = new Map<SesTuru, Promise<AudioBuffer>>()
 function cal(ac: AudioContext, t: SesTuru) {
   let b = sesler.get(t)
