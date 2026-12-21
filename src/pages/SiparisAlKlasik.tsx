@@ -144,7 +144,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <div className="k-satir k-bolum"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
               onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
               {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
-            </select></div></div>
+            </select><button className="k-btn beyaz" style={{ flex: 'none' }} onClick={() => setPencere('musteri')} title="Müşteri kartı: bilgiler, özel fiyatlar, adres ve telefon">Müşteri Yönetimi</button></div></div>
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl2(s.bakiye) : ''} /><label className={`k-onay ${musteri && !musteri.bakiye_goster ? 'kapali' : ''}`} title="Kapalıysa bu müşterinin bakiyesi plasiyerin telefonunda görünmez. Müşteride saklanır, sonraki siparişlerde de geçerlidir.">
               <input type="checkbox" disabled={!musteri} checked={musteri?.bakiye_goster ?? true} onChange={(e) => void musteriGuncelle({ bakiye_goster: e.target.checked })} />Plasiyer bakiyeyi görsün</label>{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir k-bolum"><label>TELEFON</label><div className="k-ic k-teller">
@@ -245,7 +245,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       <div className="k-alt">
         <div className="k-cubuk">
           <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
-          <button className="k-btn mavi" onClick={() => setPencere('musteri')} title="Müşteri kartı: bilgiler, özel fiyatlar, adres ve telefon">Müşteri Yönetimi</button>
           <button className="k-btn turuncu" onClick={() => setPencere('ileri')}>İleri Tarihli <span className={`k-sayi ${ileriSayisi ? 'var' : ''}`}>{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
           <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>

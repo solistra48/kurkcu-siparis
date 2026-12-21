@@ -76,7 +76,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   }, [musteri.id])
   useEffect(() => { setV(null); setAdet(300); setSecili(null); setAcik(null); setAra(''); void yukle(300) }, [yukle])
   useEffect(() => {
-    const t = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.pencere-arka')) kapat() }
+    const t = (e: KeyboardEvent) => { if (e.key === 'Escape' && ![...document.querySelectorAll('.pencere-arka')].some((p) => !p.querySelector('.ekstre'))) kapat() }
     addEventListener('keydown', t); return () => removeEventListener('keydown', t)
   }, [kapat])
   const satirlar = useMemo(() => (v?.id === musteri.id ? v.satirlar : []), [v, musteri.id])

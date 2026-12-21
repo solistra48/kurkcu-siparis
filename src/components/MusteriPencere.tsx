@@ -6,7 +6,7 @@ export default function MusteriPencere({ ilk, yonetici, kapat }: { ilk?: number;
   const ic = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const t = (e: KeyboardEvent) => { // içinde açılan pencere (ekstre, adres) varken Esc yalnız onu kapatır
-      if (e.key === 'Escape' && !ic.current?.querySelector('.pencere-arka, [role=dialog]')) { e.stopPropagation(); kapat() }
+      if (e.key === 'Escape' && !ic.current?.querySelector('.pencere-arka, [role=dialog], .ekstre')) { e.stopPropagation(); kapat() }
     }
     addEventListener('keydown', t, true); return () => removeEventListener('keydown', t, true)
   }, [kapat])

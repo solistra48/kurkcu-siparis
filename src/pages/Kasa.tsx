@@ -80,7 +80,6 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
       <div className="k-baslik">Günlük Kasa</div>
       <div style={{ padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <GunSeridi gun={gun} tetik={bilgi} depolara={() => anaDepo(gun)} siparislere={siparisler} kasa={hesap && kasaOzet} kasaAcik={kasaAcik} kasaAc={kasaAcKapa} />
-        {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
             <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -92,7 +91,8 @@ export default function Kasa({ ilkGun, tupHesabi, anaDepo, siparisler }: { sipar
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}
 
-        <div id="plasiyer-hesaplari" style={{ overflowX: 'auto', background: '#fff' }}>
+        {hesap && <KasaBolumu gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} personel={gorunen} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
+        <div style={{ overflowX: 'auto', background: '#fff' }}>
           <table className="k-tablo kasa hesapli">
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
