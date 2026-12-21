@@ -9,7 +9,7 @@ create table if not exists public.arniva_stok (
   primary key (firma, urun_id));
 -- Sipariş başına tek satır ve tek irsaliye_id: yarıda kalan gönderim aynı kimlikle yinelenir, ikinci irsaliye oluşmaz
 create table if not exists public.arniva_gonderim (
-  firma text not null, siparis_id bigint not null references public.siparis(id),
+  firma text not null, siparis_id bigint not null references public.siparis(id) on delete cascade,
   irsaliye_id text not null unique, durum text not null default 'gonderiliyor' check (durum in ('gonderiliyor','gitti','hata')),
   fisno text, tutar numeric, mesaj text, gonderen uuid default auth.uid(), zaman timestamptz not null default now(),
   primary key (firma, siparis_id));
@@ -22,3 +22,5 @@ alter table public.arniva_gonderim enable row level security;
 create policy yonetici on public.arniva_cari for all to authenticated using ((select yonetici_mi())) with check ((select yonetici_mi()));
 create policy yonetici on public.arniva_stok for all to authenticated using ((select yonetici_mi())) with check ((select yonetici_mi()));
 create policy yonetici on public.arniva_gonderim for all to authenticated using ((select yonetici_mi())) with check ((select yonetici_mi()));
+revoke all on public.arniva_cari, public.arniva_stok, public.arniva_gonderim from anon;
+grant select, insert, update, delete on public.arniva_cari, public.arniva_stok, public.arniva_gonderim to authenticated;
