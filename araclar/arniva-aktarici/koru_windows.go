@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strconv"
 	"syscall"
 	"unsafe"
 )
@@ -56,3 +57,7 @@ func otomatikBaslat(ac bool) error {
 	return gizli(exec.Command("reg", "add", runAnahtar, "/v", "KurkcuArniva", "/t", "REG_SZ", "/d", `"`+e+`" -sessiz`, "/f")).Run()
 }
 func tarayiciAc(u string) { gizli(exec.Command("rundll32", "url.dll,FileProtocolHandler", u)).Start() }
+
+func eskiyiKapat() {
+	gizli(exec.Command("taskkill", "/F", "/FI", "IMAGENAME eq ArnivaAktarici*", "/FI", "PID ne "+strconv.Itoa(os.Getpid()))).Run()
+}
