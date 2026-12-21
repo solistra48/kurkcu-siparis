@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih, tl } from '../lib/format'
-import { pdfIndir, type Borclu } from '../lib/borclu'
-import { bugunIst } from '../lib/depoKuyruk'
 import Ekstre from './Ekstre'
 import SagPanel from './SagPanel'
 
@@ -25,7 +23,6 @@ export default function TahsilatciKutusu() {
     <>
       {[...new Set(l.map((x) => x.liste_id))].map((id) => {
         const s = l.filter((x) => x.liste_id === id), b = s[0], hazir = s.filter((x) => x.hazir).length
-        const pdf = () => void pdfIndir(s.map((x): Borclu => ({ musteri_id: x.musteri_id, ad: x.ad, gsm: x.gsm, bakiye: Number(x.bakiye), semt: x.semt, plasiyer_id: null, son_odeme: x.son_odeme })), `tahsilat-listesi-${bugunIst()}`, `TAHSİLAT LİSTESİ`)
         return (
           <SagPanel key={id} ad="Tahsilat listesi" ozet={`${tarih(b.gonderildi)} ${saat(b.gonderildi)} · ${hazir} / ${s.length} fatura hazır`} renk={hazir === s.length ? 'yesil' : undefined} anahtar="panel:tahsilat">
             {b.notu && <p className="soluk" style={{ margin: 0 }}>{b.notu}</p>}
@@ -38,8 +35,7 @@ export default function TahsilatciKutusu() {
               </div>
             ))}
             <div className="soz-toplam"><span>Toplam</span><b>{tl(s.reduce((t, x) => t + Number(x.bakiye), 0))}</b></div>
-            <div style={{ display: 'flex', gap: 6 }}><button className="dugme" style={{ flex: 1 }} onClick={pdf}>PDF</button>
-              <button className="dugme ana" style={{ flex: 2 }} onClick={() => confirm(`Tahsilat listesi kapatılsın mı? Faturaları verdiyseniz kapatın; yeni liste gönderebilir.`) && void islem(sb.from('tahsilat_listesi').update({ kapandi: new Date().toISOString() }).eq('id', id))}>Verdim, listeyi kapat</button></div>
+            <div style={{ display: 'flex', gap: 6 }}><button className="dugme ana" style={{ flex: 2 }} onClick={() => confirm(`Tahsilat listesi kapatılsın mı? Faturaları verdiyseniz kapatın; yeni liste gönderebilir.`) && void islem(sb.from('tahsilat_listesi').update({ kapandi: new Date().toISOString() }).eq('id', id))}>Verdim, listeyi kapat</button></div>
           </SagPanel>
         )
       })}

@@ -1,1 +1,1 @@
--- Tahsilat listesinde müşteriye not: tahsilat_listesi_satir.notu, tahsilat_listesi_notlu_gonder; tahsilat_musterileri ve tahsilat_listeleri notu da döndürür. Yayınlanırken veritabanına uygulanır.
+-- Tahsilat listesinde müşteriye not: tahsilat_listesi_satir.notu, tahsilat_listesi_notlu_gonder; tahsilat_musterileri ve tahsilat_listeleri notu da döndürür. Veritabanına uygulandı.
