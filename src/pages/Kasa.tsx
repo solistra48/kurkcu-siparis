@@ -10,6 +10,7 @@ import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/av
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
+import TopluHesap from '../components/TopluHesap'
 import GunSeridi, { type KasaOzet } from '../components/GunSeridi'
 import Depolar, { type DepoBolum } from './Depolar'
 import DepoRapor, { HER_AKSAM, SECMELI } from '../components/DepoRapor'
@@ -65,7 +66,8 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
   const [bilgi, setBilgi] = useState<HesapBilgi>(BOS_BILGI) // hesabı alınanlar ve depo sayımları
   const kutular = bilgi.kutu
   const [acId, setAcId] = useState<number | null>(null)
-  const acildi = useCallback(() => setAcId(null), [])
+  const [acToplu, setAcToplu] = useState(false) // "gün vermedi" uyarısından: bu günün hesabı alınmış olsa da önceki açık günler
+  const acildi = useCallback(() => { setAcId(null); setAcToplu(false) }, [])
   useEffect(() => setBilgi(BOS_BILGI), [gun])
   const hesapSil = async (id: number) => {
     if (!confirm('Bu hesap teslimi silinsin mi?')) return
@@ -111,7 +113,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
-                  <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} guneGit={setGun} sil={hesapSil} />
+                  <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} topluAc={(id) => { setAcToplu(true); setAcId(id) }} sil={hesapSil} />
                 </tr>
               ))}
               {satirlar && listelenen.length === 0 && <tr><td colSpan={17 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
@@ -125,9 +127,9 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
         </div>
         {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
         <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap günlüktür; eksik ya da fazla başka güne geçmez.</span>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap alınana kadar günler birikir, toplu alınır; para yine her günün kendi kasasına yazılır.</span>
 
-        <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acildi={acildi} tetik={bilgi.yenile} />
+        <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acToplu={acToplu} acildi={acildi} tetik={bilgi.yenile} />
       </div>
       {tahsilatAcik && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat:${gun}`} kapat={() => setTahsilatAcik(false)} bitti={() => { setTahsilatAcik(false); yukle() }} />}
     </div>
@@ -397,7 +399,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
   )
 }
 
-type HesapDurum = { plasiyer_id: number; plasiyer: string; son_hesap: string | null; son_tutar: number | null; acik_gun: number; ilk_acik_gun: string | null; teslim_etmeli: number }
+type HesapDurum = { plasiyer_id: number; plasiyer: string; son_hesap: string | null; son_tutar: number | null; acik_gun: number; ilk_acik_gun: string | null; teslim_etmeli: number; acik_tutar: number }
 type HesapGun = { gun: string; nakit: number; masraf: number; teslim: number }
 type Teslim = { plasiyer_id: number; kart_fark: number; id: number; zaman: string; tutar: number; kart: Record<string, number> | null; aciklama: string | null; plasiyer: { ad: string } | null }
 
@@ -410,14 +412,14 @@ const HesapKutu = ({ k }: { k: Kutu }) => <i className={`hk-kutu ${k.renk}`} tit
 type HesapBilgi = { kutu: Record<number, Kutu>; depo: Record<number, DepoBilgi>; durum: Record<number, HesapDurum>; alinan: Record<number, Teslim[]>; kart: Record<number, number>; avans: Record<number, number>; yenile: number }
 const BOS_BILGI: HesapBilgi = { kutu: {}, depo: {}, durum: {}, alinan: {}, kart: {}, avans: {}, yenile: 0 }
 
-function HesapHucreleri({ id, b, gun, nakit, ac, guneGit, sil }: { id: number; b: HesapBilgi; gun: string; nakit: number; ac: (id: number) => void; guneGit: (g: string) => void; sil: (id: number) => void }) {
+function HesapHucreleri({ id, b, gun, nakit, ac, topluAc, sil }: { id: number; b: HesapBilgi; gun: string; nakit: number; ac: (id: number) => void; topluAc: (id: number) => void; sil: (id: number) => void }) {
   const d = b.durum[id], l = b.alinan[id] ?? [], kalan = Number(d?.teslim_etmeli ?? 0)
   const hesapli = !!d && (kalan || nakit || d.acik_gun || l.length || b.kart[id] || b.depo[id]?.zaman)
   return <>
     <td className="hk-teslim">
       {l.map((t) => <div key={t.id}><b>{sayi(t.tutar)}</b> <small>{saat(t.zaman)}</small><button className="hk-sil" onClick={() => sil(t.id)} aria-label="Hesap teslimini sil" title="Hesap teslimini sil">✕</button></div>)}
       {l.length > 0 && Math.abs(kalan) >= 0.01 && <div className="hk-kalan">{sayi(Math.abs(kalan))} {kalan > 0 ? 'kaldı' : 'fazla'}</div>}
-      {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="O güne git" onClick={() => guneGit(d.ilk_acik_gun!)}>{d.acik_gun} gün vermedi · <u>{new Date(d.ilk_acik_gun!).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}</u></button>}
+      {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="Açık günlerin hesabını birlikte al" onClick={() => topluAc(id)}>{d.acik_gun} gün birikti · <u>{sayi(d.acik_tutar)}</u></button>}
     </td>
     <td className="hk-depo">{b.depo[id] && <button className="db-git" onClick={() => ac(id)}><DepoOzet d={b.depo[id]} /></button>}</td>
     <td className="hk-dugme">{hesapli && <button className={`k-btn ${l.length ? 'beyaz' : 'mavi'}`} onClick={() => ac(id)}>{l.length ? 'Düzelt' : 'Hesap al'}</button>}</td>
@@ -425,10 +427,11 @@ function HesapHucreleri({ id, b, gun, nakit, ac, guneGit, sil }: { id: number; b
 }
 
 // Hesapları ve sayımları okur, Hesap al penceresini açar; kendi tablosu yoktur
-function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, tetik }: { tetik: number; gun: string; yenile: () => void; bildir: (f: (b: HesapBilgi) => HesapBilgi) => void; acId: number | null; acildi: () => void }) {
+function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }: { acToplu: boolean; tetik: number; gun: string; yenile: () => void; bildir: (f: (b: HesapBilgi) => HesapBilgi) => void; acId: number | null; acildi: () => void }) {
   const [liste, setListe] = useState<HesapDurum[]>([])
   const [bugunAlinan, setBugunAlinan] = useState<Teslim[]>([])
   const [secili, setSecili] = useState<HesapDurum | null>(null)
+  const [toplu, setToplu] = useState(false)
   const [depo, setDepo] = useState<Record<number, DepoBilgi>>({})
   const [herkes, setHerkes] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
@@ -479,15 +482,16 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acildi, tetik }: { tetik
   useEffect(() => {
     if (acId == null) return
     const ad = herkes.find((x) => x.id === acId)?.ad ?? ''
-    setSecili(liste.find((x) => x.plasiyer_id === acId) ?? { plasiyer_id: acId, plasiyer: ad, son_hesap: null, son_tutar: null, acik_gun: 0, ilk_acik_gun: null, teslim_etmeli: 0 })
+    setSecili(liste.find((x) => x.plasiyer_id === acId) ?? { plasiyer_id: acId, plasiyer: ad, son_hesap: null, son_tutar: null, acik_gun: 0, ilk_acik_gun: null, teslim_etmeli: 0, acik_tutar: 0 })
+    setToplu(acToplu)
     acildi()
-  }, [acId, liste, herkes, acildi])
+  }, [acId, acToplu, liste, herkes, acildi])
   const bitti = () => { setSecili(null); yukle(); yenile() }
   if (!hata && !secili) return null
   return (
     <>
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
-      {secili && <HesapAlPencere key={secili.plasiyer_id} eski={[...bugunAlinan].reverse().find((t) => t.plasiyer_id === secili.plasiyer_id)} gun={gun} d={secili} depo={depo[secili.plasiyer_id]} sadeceDepo={!liste.some((x) => x.plasiyer_id === secili.plasiyer_id)} yenile={yukle} kapat={() => setSecili(null)} bitti={bitti} />}
+      {secili && <HesapAlPencere key={secili.plasiyer_id} toplu={toplu} eski={[...bugunAlinan].reverse().find((t) => t.plasiyer_id === secili.plasiyer_id)} gun={gun} d={secili} depo={depo[secili.plasiyer_id]} sadeceDepo={!liste.some((x) => x.plasiyer_id === secili.plasiyer_id)} yenile={yukle} kapat={() => setSecili(null)} bitti={bitti} />}
     </>
   )
 }
@@ -504,7 +508,9 @@ function DepoOzet({ d }: { d?: DepoBilgi }) {
 
 type PosKart = { id: number; ad: string; sistem: number }
 // eski: bu gün alınmış hesap varsa yenisi eklenmez, o düzeltilir
-function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
+// toplu: uyarıdan açıldı, yalnız açık günler; önceki açık günü olan ve bu günü alınmamış hesapta da günler birlikte gelir
+function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { toplu: boolean; eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
+  const birlikte = !sadeceDepo && !!d.ilk_acik_gun && d.ilk_acik_gun < gun && (toplu || !eski)
   const [gunler, setGunler] = useState<(HesapGun & { kart: number })[] | null>(null)
   const [kartlar, setKartlar] = useState<PosKart[]>([])
   const [avanslar, setAvanslar] = useState<Avans[]>([])
@@ -584,12 +590,12 @@ function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }
     <div className="pencere-arka">
       <div className="pencere hesap-al" role="dialog" aria-label="Hesap al">
         <div className="ho-ust">
-          <div><h2>{d.plasiyer.toLocaleUpperCase('tr-TR')}</h2><span>{eski ? `${saat(eski.zaman)}’de alınan hesap düzeltiliyor · ` : ''}{depo ? `${depo.ad} · ` : ''}{new Date(gun).toLocaleDateString('tr-TR')}</span></div>
-          {depo && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya dön' : depo.zaman ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
+          <div><h2>{d.plasiyer.toLocaleUpperCase('tr-TR')}</h2><span>{eski && !birlikte ? `${saat(eski.zaman)}’de alınan hesap düzeltiliyor · ` : ''}{depo ? `${depo.ad} · ` : ''}{new Date(gun).toLocaleDateString('tr-TR')}</span></div>
+          {depo && !(toplu && birlikte) && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya dön' : depo.zaman ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
           <button onClick={yenile}>Yenile</button><button onClick={kapat} aria-label="Kapat">✕</button>
         </div>
 
-        {depo && <>
+        {depo && !(toplu && birlikte) && <>
           <h3>Depo stoğu</h3>
           {say ? <DepoRapor depo={depo} kisi={depo.kisi} plasiyer={d.plasiyer_id} gun={gun} gonderildi={() => { setSay(false); yenile() }}
             beklenen={depo.satirlar.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! }))} />
@@ -598,7 +604,7 @@ function HesapAlPencere({ eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }
           {depo.ortak && <p className="ho-bilgi">Bu depoyu {depo.kisi} birlikte kullanıyor; fark deponun tamamına ait.</p>}
         </>}
 
-        {sadeceDepo ? <p className="ho-bilgi">Dükkan hesabından ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : <>
+        {sadeceDepo ? <p className="ho-bilgi">Dükkan hesabından ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} /> : <>
         {gunler && gunler.length > 1 && (
           <table className="ho-odeme gunler">
             <thead><tr><th>Gün</th><th>Nakit</th><th>Masraf</th><th>Teslim</th><th>Kredi kartı</th></tr></thead>

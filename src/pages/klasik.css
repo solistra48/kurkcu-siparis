@@ -276,6 +276,7 @@
 .ho-odeme.gunler td:last-child { font-size: 14px; width: auto; }
 .ho-odeme input { width: 170px; padding: 7px 9px; font-size: 16px; font-weight: 700; text-align: right; }
 .ho-odeme .iyi { color: #166534; }
+.ho-odeme.ho-gunler th:not(:first-child), .ho-odeme.ho-gunler td:not(:first-child) { text-align: right; } .ho-odeme.ho-gunler td:last-child { width: auto; font-size: 14px; white-space: nowrap; } .ho-gunler label { display: flex; align-items: center; gap: 8px; cursor: pointer; } .ho-odeme.ho-gunler input { width: 18px; height: 18px; } .ho-gunler .haric td { color: #94A3B8; } .ho-odeme.ho-gunler .ho-top td { background: #DCEBFA; border-bottom: 0; }
 .hk-toplam { width: 170px; text-align: right; font-size: 14px; font-weight: 700; color: #1E3A8A; padding-top: 3px; }
 .ho-alt { display: flex; gap: 8px; position: sticky; bottom: -18px; background: #fff; padding: 10px 0; margin-bottom: -8px; z-index: 2; }
 .ho-kapat { background: #1F7A5C; color: #fff; border: 0; border-radius: 6px; padding: 11px 20px; font-size: 15px; font-weight: 700; } .ho-kapat:disabled { opacity: .5; }
