@@ -83,7 +83,7 @@
 .k-magaza.k-sade .k-tablo td, .k-magaza.k-sade .k-tablo th { padding-inline: 7px; } .k-magaza.k-sade .k-tablo tr > :first-child { width: auto !important; padding-left: 12px; } .k-magaza.k-sade .k-tablo .k-kutu[aria-label$="tüp durumu"] { width: 112px; padding-inline: 5px; }
 @media (max-width: 1400px) { .k-magaza.k-sade .adet-kutusu button { width: 28px; } .k-magaza.k-sade .adet-kutusu .k-kutu { width: 42px; } .k-magaza.k-sade .fiyat-kutusu .k-kutu { width: 82px; padding-inline: 6px; } }
 
-/* Mağaza Satış renkleri: her ürün grubunun kendi yumuşak rengi var, ürün kutuları açık grubun rengini alır */
+/* Mağaza Satış renkleri: ürün kutuları beyaz, vurgu lacivert */
 .k-magaza.k-sade { --z: #fff; --k: #C3CDD7; --y: #2C3E50; }
 .k-magaza.k-sade .k-sekmeler { gap: 5px; padding: 7px; } .k-magaza.k-sade .k-sekmeler button { background: var(--z); color: var(--y); border: 1px solid var(--k); } .k-magaza.k-sade .k-sekmeler button:hover:not(.acik) { border-color: var(--y); background: var(--z); } .k-magaza.k-sade .k-sekmeler button.acik { background: var(--y); border-color: var(--y); color: #fff; }
 .k-magaza.k-sade .k-magaza-urunler button { background: var(--z); border-color: var(--k); } .k-magaza.k-sade .k-magaza-urunler button:hover { border-color: var(--y); background: var(--z); } .k-magaza.k-sade .k-magaza-urunler button b { color: var(--y); }
@@ -114,3 +114,15 @@
 .k-magaza.k-sade .k-kategori .k-ara { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 340px; font-weight: 400; }
 
 .k-mesaj.k-mg { background: #E8F0FB; color: #1E3A8A; }
+
+/* Mağaza Satış: üstteki her ürün grubunun kendi rengi var, açık olan grup aynı rengin koyusuyla dolar; ürün kutuları sade kalır */
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+1) { --z: #CFE0FA; --k: #8FB4EC; --y: #1D4ED8; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+2) { --z: #FFDDB8; --k: #F2AE66; --y: #9A3F06; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+3) { --z: #C5EEF5; --k: #74CCDC; --y: #0E6478; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+4) { --z: #FBCFCF; --k: #EE9A9A; --y: #B91C1C; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+5) { --z: #E6D5C6; --k: #C4A286; --y: #6B3F1D; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+6) { --z: #E2D5FA; --k: #B99BEE; --y: #6D28D9; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+7) { --z: #FACFE5; --k: #EC96C1; --y: #A8175F; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+8) { --z: #CBEFD3; --k: #82CD95; --y: #166534; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+9) { --z: #FBEBA0; --k: #DDBF3C; --y: #6F5200; }
+.k-magaza.k-sade .k-sekmeler button:nth-child(10n+10) { --z: #D5DBE3; --k: #9DA9B8; --y: #334155; }
