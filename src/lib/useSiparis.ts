@@ -1,4 +1,5 @@
 import { istekBitti, istekNo } from './istek'
+import { adetDuzelt } from './kusurat'
 import { ileriYenile } from './ileriListe'
 import { molada, useMolalar } from './mola'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -183,9 +184,9 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   })
   const toplam = satirlar.reduce((s, x) => s + Number(x.f.fiyat) * x.adet, 0)
   const bekleyen = gecmis.filter((g) => g.durum === 'yeni')
-  // Miktar birer birer artar; sıfıra inen ürün sepetten (elle yazılan fiyatıyla birlikte) çıkar
+  // Miktar tam sayıdır, yalnız hortumda küsurat olur; sıfıra inen ürün sepetten (elle yazılan fiyatıyla birlikte) çıkar
   const adetYaz = (id: number, n: number) => {
-    const adet = Math.round(n)
+    const adet = adetDuzelt(n, fiyatMap[id]?.ad)
     setSepet((s) => { const c = { ...s }; if (!(adet > 0)) delete c[id]; else c[id] = adet; return c })
     if (!(adet > 0)) fiyatYaz(id, null)
   }

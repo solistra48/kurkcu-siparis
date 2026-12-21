@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { sayiOku } from '../lib/format'
+import { adetMetni, adetOku, adetTemizle, kusuratliMi } from '../lib/kusurat'
 
-// Miktar: − ve + birer birer değiştirir, 1'den aşağı inince ürün sepetten çıkar. Yazarken boş kalması ürünü silmez.
+// Miktar: − ve + birer birer değiştirir, 1'den aşağı inince ürün sepetten çıkar. Yazarken boş kalması ürünü silmez. Hortumda küsurat yazılır (2,5).
 export function AdetKutusu({ ad, adet, yaz }: { ad: string; adet: number; yaz: (n: number) => void }) {
   const [metin, setMetin] = useState<string | null>(null)
   return (
     <span className="adet-kutusu">
       <button type="button" aria-label={`${ad} azalt`} title={adet <= 1 ? 'Ürünü çıkar' : 'Azalt'} onClick={() => yaz(adet - 1)}>−</button>
-      <input className="k-kutu" inputMode="numeric" aria-label={`${ad} miktarı`} value={metin ?? String(adet)} onFocus={(e) => e.target.select()}
-        onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setMetin(v); if (Number(v) > 0) yaz(Number(v)) }}
-        onBlur={() => { if (metin !== null && metin !== '' && Number(metin) === 0) yaz(0); setMetin(null) }}
+      <input className="k-kutu" inputMode={kusuratliMi(ad) ? 'decimal' : 'numeric'} aria-label={`${ad} miktarı`} value={metin ?? adetMetni(adet)} onFocus={(e) => e.target.select()}
+        onChange={(e) => { const v = adetTemizle(e.target.value, ad); setMetin(v); if (adetOku(v) > 0) yaz(adetOku(v)) }}
+        onBlur={() => { if (metin !== null && metin !== '' && adetOku(metin) === 0) yaz(0); setMetin(null) }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey) e.currentTarget.blur() }} />
       <button type="button" aria-label={`${ad} artır`} onClick={() => yaz(adet + 1)}>+</button>
     </span>
