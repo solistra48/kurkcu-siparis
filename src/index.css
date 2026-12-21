@@ -235,3 +235,6 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .wp-gizle:hover, .wp-alt:hover { background: #F1F5F9; color: #1F2937; }
 
 .mp-ic { background: #EEF0F4; border-radius: 14px; padding: 12px; width: 100%; max-width: 1300px; height: 92vh; overflow: auto; } .mp-ic > .dugme { display: block; margin: 0 0 8px auto; } .mp-ic > .sayfa { padding: 0; }
+
+/* Seçilmemiş banka kutusu göze çarpsın */
+select[data-banka-bos] { border: 2px solid #D9480F !important; background-color: #FFF4E5 !important; }

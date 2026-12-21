@@ -1,3 +1,4 @@
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { benzerSor, istekBitti, istekNo } from '../lib/istek'
 import { bankali, yontemCoz } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -279,7 +280,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
       if (!((sayiOku(s.tutar) ?? 0) > 0)) return setHata('Her satıra sıfırdan büyük bir tutar yazın.')
       const yer = !t && s.yontem === 'indirim' ? acikSiparis.find((x) => String(x.id) === indirimYeri(s)) : undefined
       if (yer && (sayiOku(s.tutar) ?? 0) > Number(yer.kalan) + 0.009) return setHata(`Fiş ${yer.fis_no} için en çok ${tl(yer.kalan)} indirim yapılabilir.`)
-      if (bankali(s.yontem) && !s.pos) return setHata('Kredi kartı ve banka satırında hangi banka olduğunu seçin.')
+      if (bankali(s.yontem) && !s.pos) return bankaUyar(() => setHata('Kredi kartı ve banka satırında hangi banka olduğunu seçin.'))
     }
     const ilkGun = t ? gunu(t.zaman) : bugun()
     if ((gun < bugun() || ilkGun < bugun()) && !confirm(`Bu kayıt ${tarih(gun)} gününün kasasını değiştirir. Devam edilsin mi?`)) return
@@ -337,7 +338,7 @@ function TahsilatFormu({ t, plasiyerler, poslar, kapat, bitti }: { t: T | null; 
             <tr key={s.no}>
               <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => (k !== 'iade' || t?.yontem === 'iade') && (!t?.siparis_id || (t.yontem === 'indirim' ? k === 'indirim' : ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem))).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><input className="k-kutu" aria-label="Tutar" inputMode="decimal" disabled={kilitli} value={s.tutar} onChange={(e) => yaz(s.no, { tutar: e.target.value })} style={{ textAlign: 'right' }} /></td>
-              <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
+              <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" {...bankaBos(s.pos)} disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
                 : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} />
                 : s.yontem === 'indirim' && !t && acikSiparis.length ? <select className="k-kutu" aria-label="İndirim yapılan sipariş" value={indirimYeri(s)} onChange={(e) => yaz(s.no, { siparis: e.target.value })}>{acikSiparis.map((x) => <option key={x.id} value={x.id}>Fiş {x.fis_no} · {tarih(x.teslim_zamani)} · kalan {tl(x.kalan)}</option>)}<option value="">Eski borçtan</option></select> : '—'}</td>
               <td><input className="k-kutu" aria-label="Açıklama" disabled={kilitli} value={s.aciklama} onChange={(e) => yaz(s.no, { aciklama: e.target.value })} /></td>

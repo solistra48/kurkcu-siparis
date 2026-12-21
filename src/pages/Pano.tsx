@@ -1,3 +1,4 @@
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetBirak } from '../components/Emanet'
 import ParaTesti from '../components/ParaTesti'
 import Tel from '../components/Tel'
@@ -219,7 +220,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
     if (tur === 'para' && !parasiz) {
       if (odemeler.some((o) => !((sayiOku(o.tutar) ?? 0) > 0))) return setHata('Her ödemeye tutar yazın. Kullanmadığınız satırı ✕ ile silin.')
       if (odemeler.every((o) => o.yontem === 'indirim')) return setHata('Yalnız indirimle kapatılamaz, alınan ödemeyi de yazın.')
-      if (odemeler.some((o) => bankaIster(o.yontem) && !o.pos)) return setHata('Kart ve banka için hangi banka olduğunu seçin.')
+      if (odemeler.some((o) => bankaIster(o.yontem) && !o.pos)) return bankaUyar(() => setHata('Kart ve banka için hangi banka olduğunu seçin.'))
       if (durum.engel) return setHata(durum.engel)
       if (durum.uyari && !confirm(`DİKKAT: ${durum.uyari}\n\nTeslim onaylansın mı?`)) return
     }
@@ -256,7 +257,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
               </div>}
               <div style={{ display: 'flex', gap: 8 }}>
                 <label className="alan" style={{ flex: 1 }}>{tekli ? 'Alınan tutar' : `${ODEME_AD[o.yontem]} tutarı`}<input className="giris-kutu" inputMode="decimal" value={o.tutar} aria-label={`${i + 1}. ödeme tutarı`} onFocus={(e) => e.target.select()} onChange={(e) => yaz(i, { tutar: e.target.value })} /></label>
-                {bankaIster(o.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={o.pos} aria-label={`${i + 1}. ödeme bankası`} onChange={(e) => yaz(i, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+                {bankaIster(o.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(o.pos)} value={o.pos} aria-label={`${i + 1}. ödeme bankası`} onChange={(e) => yaz(i, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
               </div>
             </div>
           ))}

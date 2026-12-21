@@ -1,3 +1,4 @@
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
@@ -35,7 +36,8 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [adresAcik, setAdresAcik] = useState(false)
   // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
   useEffect(() => setAdresAcik(s.adresSor), [s.adresSor, musteri?.id])
-  const kaydet = () => { if (s.adresSor) setAdresAcik(true); else void s.kaydet() }
+  // Ödeme "Banka" ise hangi banka olduğu seçilmeden sipariş kaydedilmez (kartta POS'u plasiyer belirler, boş kalabilir)
+  const kaydet = () => { if (s.adresSor) setAdresAcik(true); else if (s.satirlar.length && s.bankaEksik) bankaUyar(); else void s.kaydet() }
   const kaydetSon = useRef(kaydet); kaydetSon.current = kaydet
   const sonSiparis = s.gecmis.find((g) => g.tip !== 'ariza' && g.satirlar.length)
   const tekrarla = () => { if (sonSiparis && (!s.satirlar.length || confirm('Sepettekiler silinip son sipariş yazılsın mı?'))) s.tekrarla(sonSiparis) }
@@ -186,7 +188,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <select className="k-kutu" aria-label="Ödeme şekli" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
               <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option>
             </select>
-            {s.yontem === 'kart' && <select className={`k-kutu ${s.posId ? '' : 'degisti'}`} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="POS">
+            {(s.yontem === 'kart' || s.yontem === 'havale') && <select className={`k-kutu ${s.posId ? '' : 'degisti'}`} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="Banka" {...(s.bankaEksik ? bankaBos(s.posId) : {})}>
               <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
             </select>}
             <label className="ara">DURUMU</label>

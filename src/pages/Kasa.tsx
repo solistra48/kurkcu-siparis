@@ -1,3 +1,4 @@
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { benzerSor, istekBitti, istekNo } from '../lib/istek'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -361,7 +362,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
-    if (bankali(f.yontem) && !f.pos) return setHata('Hangi banka olduğunu seçin.')
+    if (bankali(f.yontem) && !f.pos) return plasiyer ? setHata('Hangi banka olduğunu seçin.') : bankaUyar(() => setHata('Hangi banka olduğunu seçin.'))
     setBekle(true)
     if (plasiyer) { // plasiyerin telefonu: internet yoksa telefonda bekler, aynı tahsilat iki kez yazılmaz
       const r = await gonder('tahsilat', { musteri_id: musteri.id, tutar, ...yontemCoz(f.yontem), pos_id: bankali(f.yontem) ? f.pos : '', plasiyer_id: plasiyer, aciklama: f.aciklama }, `${adSoyad(musteri)} · tahsilat · ${tl(tutar)} ${{ nakit: 'nakit', kart: 'kart', avans: 'avans (kart)', havale: 'banka', cek: 'çek/senet', indirim: 'indirim' }[f.yontem] ?? ''}`)
@@ -395,7 +396,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
             <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option><option value="cek">Çek / senet</option>{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(f.pos)} value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">Merkez / Ofis</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>

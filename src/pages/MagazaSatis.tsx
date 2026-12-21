@@ -1,3 +1,4 @@
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { istekBitti, istekNo } from '../lib/istek'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { pencereVar, useTuslar } from '../lib/tus'
@@ -94,7 +95,7 @@ export default function MagazaSatis() {
     if (!satirlar.length || bekle) return
     if (toplam < 0 && odeme !== 'nakit') { setHata('Depozito iadesi nakit verilir. Ödemeyi Nakit seçin.'); return }
     if (toplam < 0 && !confirm(`Müşteriye ${tl(-toplam)} NAKİT verilecek ve kasadan düşülecek. Onaylıyor musunuz?`)) return
-    if (odeme !== 'nakit' && !pos) { setHata('Hangi banka olduğunu seçin.'); return }
+    if (odeme !== 'nakit' && !pos) { bankaUyar(() => setHata('Hangi banka olduğunu seçin.')); return }
     setBekle(true); setHata(''); setMesaj('')
     const govde = {
       grup_id: kategori ?? '', yontem: odeme, pos_id: odeme !== 'nakit' ? pos : '', notlar: notu.trim(),
@@ -161,7 +162,7 @@ export default function MagazaSatis() {
           <div className="k-toplam">{kategoriAd && <span className="k-kategori-ad">{kategoriAd} fiyatı</span>}<span>Toplam</span><b>{tl2(toplam)}</b></div>
           <div className="k-magaza-odeme">
             <div className="k-odeme-tipi">{ODEME.map(([k, v]) => <button key={k} className={odeme === k ? 'acik' : ''} aria-pressed={odeme === k} onClick={() => setOdeme(k)}>{v}</button>)}</div>
-            {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
+            {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" {...bankaBos(pos)} value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
             {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl2(nakitVerilen - toplam)}` : ''}</b></label>}
             <input className="k-kutu" placeholder="Not (isteğe bağlı)" aria-label="Not" value={notu} onChange={(e) => setNotu(e.target.value)} />
           </div>

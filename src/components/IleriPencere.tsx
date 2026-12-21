@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { adSoyad, tarih } from '../lib/format'
+import { bankaUyar } from '../lib/bankaUyari'
 import { dkSonra, gecmis, gunAdi, gunEkle, iki, para } from '../lib/ileriSaat'
 import { useIleriListe } from '../lib/ileriListe'
 import IleriListe, { IleriCerceve, ileriSutun } from './IleriListe'
@@ -62,6 +63,8 @@ export default function IleriPencere({ s, kapat, adresSor }: { s: SiparisDurumu;
     if (gecmis(secilen)) return setHata('Seçtiğiniz saat geçmiş. Şu andan sonraki bir saat seçin.')
     setHata('')
     if (bosSepet || s.adresSor) { s.setIleri(secilen); s.setIleriElle(!oto); kapat(); if (s.adresSor) adresSor(); return }
+    // Banka Sipariş Al'da seçilir: saat saklanır, pencere kapanır, uyarıdan sonra banka kutusu seçili gelir
+    if (s.bankaEksik) { s.setIleri(secilen); s.setIleriElle(!oto); bankaUyar(kapat); return }
     if (await s.ileriKaydet(secilen, !oto)) kapat()
   }
 
