@@ -1,7 +1,5 @@
-// Yeni sürüm yayınlandıysa sayfayı yeniler. Telefonda uygulama arka planda kalıp
-// tekrar açıldığında da (görünür olunca) kontrol eder.
-// Telefon uygulaması kullanılırken yenilenmez (istenen bu): yeni sürüm yalnız uygulama açılırken
-// ya da en az bir saat arka planda kaldıktan sonra öne gelince alınır.
+// Yeni sürümün alınması. Kullanılırken sayfa kendini yenilemez (istenen bu).
+// Telefon uygulaması yeni sürümü açılırken ya da en az bir saat arka planda kaldıktan sonra öne gelince alır.
 import { Capacitor } from '@capacitor/core'
 const UYGULAMA = Capacitor.isNativePlatform()
 
@@ -45,9 +43,7 @@ function uygulamadaIzle() {
 
 export function guncellemeyiIzle() {
   if (import.meta.env.DEV) return
-  if (UYGULAMA) { uygulamadaIzle(); return } // açılışta sayfa zaten sunucudan taze gelir (index.html no-cache)
-  void kontrol()
-  document.addEventListener('visibilitychange', kontrol)
-  addEventListener('focus', kontrol)
-  setInterval(kontrol, 2 * 60 * 1000)
+  // Bilgisayarda sayfa hiç kendini yenilemez (istenen bu): yeni sürüm F5'e basınca ya da site yeniden açılınca gelir.
+  // Açılışta sayfa zaten sunucudan taze gelir (index.html no-cache).
+  if (UYGULAMA) uygulamadaIzle()
 }

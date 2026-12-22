@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-// Her derlemenin kendi sürüm numarası olur; açık kalan sayfalar yeni sürümü görünce kendini yeniler
+// Her derlemenin kendi sürüm numarası olur; telefon uygulaması uzun aradan sonra öne gelince buna bakar (src/lib/guncelleme.ts)
 const SURUM = String(Date.now())
 const surumDosyasi = (): Plugin => ({
   name: 'surum-dosyasi',
