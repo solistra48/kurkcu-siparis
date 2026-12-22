@@ -317,7 +317,7 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 /* Günlük Kasa: depo seçilince MAVA'daki Stok Raporu */
 .stok-baslik { text-align: center; color: #2C3E50; font-size: 20px; font-weight: 500; margin: 4px 0 10px; }
 .stok-rapor { width: 100%; } .stok-rapor th button { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; } .stok-rapor th:first-child { min-width: 230px; }
-.k-tablo.stok-rapor tr.suz th { background: #fff; padding: 2px 4px; border: 1px solid #E0E4E8; } .stok-rapor tr.suz input { width: 100%; box-sizing: border-box; border: 0; background: none; font-size: 12.5px; padding: 4px 2px; color: #1F3350; }
+.k-tablo.stok-rapor tr.suz th { background: #fff; padding: 2px 4px; border: 1px solid #E0E4E8; } .stok-rapor tr.suz input { width: 100%; box-sizing: border-box; border: 0; background: #fff; font-size: 12.5px; padding: 4px 2px; color: #1F3350; }
 .k-tablo.kasa.hesapli tbody tr.depolu td { background: #FFF3D6; }
 .kh-haric { background: #FFF4E5; border: 1px solid #F5C892; color: #7A4A0B; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
 
@@ -333,7 +333,7 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 /* Sipariş Yönetimi tablosu MAVA'daki gibi: çizgili hücreler, sola yaslı tek satır, beyaz zemin; Arniva'ya gidenler yeşil, seçili satır mavi */
 .k-liste > .k-mava { font-size: 13.5px; } .k-mava > thead th { text-align: left; vertical-align: bottom; border: 1px solid #fff; border-top: 0; white-space: normal; padding: 7px 7px 9px; }
 .k-mava > thead th button { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; gap: 6px; text-align: left; white-space: normal; } .k-mava > thead th i { font-style: normal; font-weight: 400; font-size: 12px; color: #7F93A8; } .k-mava > thead th i.var { color: #fff; }
-.k-mava > thead .k-suz th { background: #fff; padding: 0; border: 1px solid #1F2D3A; } .k-mava .k-suz .k-kutu { width: 100%; box-sizing: border-box; height: 30px; border: 0; border-radius: 0; background: none; font-size: 13px; padding: 2px 4px; min-width: 40px; } .k-mava .k-suz .k-kutu:not(:placeholder-shown) { background: #FFF4E5; font-weight: 700; }
+.k-mava > thead .k-suz th { background: #fff; padding: 0; border: 1px solid #1F2D3A; } .k-mava .k-suz .k-kutu { width: 100%; box-sizing: border-box; height: 30px; border: 0; border-radius: 0; background: #fff; font-size: 13px; padding: 2px 4px; min-width: 40px; } .k-mava .k-suz .k-kutu:not(:placeholder-shown) { background: #FFF4E5; font-weight: 700; }
 .k-mava > tbody > tr > td { text-align: left; border: 1px solid #1F2D3A; padding: 2px 4px; color: #1F2D3A; background: #fff; } .k-mava > tbody > tr.tikla:hover > td { background: #EAF2FB; }
 .k-mava > tbody > tr.d-teslim > td { background: #fff; } .k-mava > tbody > tr.d-iptal > td { color: #8A929C; } .k-mava > tbody > tr.secili.secili.secili > td { background: #80CFFF; }
 .k-mava > tbody > tr.k-detay > td { background: #F1F5F9; padding: 6px; }
