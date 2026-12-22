@@ -1,4 +1,3 @@
--- HENÜZ UYGULANMADI: yöneticinin onayı bekleniyor.
 -- Araması kapalı plasiyer müşteri tablolarını da okuyamaz; yalnız kendi siparişlerinin ve tahsilatlarının müşterilerini görür (kısıtlayıcı kural, öteki kurallara ek).
 create or replace function public.benim_musterilerim() returns setof bigint language sql stable security definer set search_path to '' as $$
   with ben as (select k.plasiyer_id id from public.personel k where k.user_id = auth.uid() and k.aktif)
@@ -31,6 +30,11 @@ begin
   y := replace(d, 'if plasiyer_mi() then -- plasiyer yalnız kendine', 'if plasiyer_mi() and not musteri_arayabilir() then raise exception ''Sipariş alma yetkiniz kapalı. Merkezi arayın.''; end if;
   if plasiyer_mi() then -- plasiyer yalnız kendine');
   if y = d then raise exception 'siparis_kaydet beklenen gibi değil'; end if;
+  execute y;
+  -- Müşteri ekstresini yalnız yetki verilen plasiyer görür
+  d := pg_get_functiondef('public.musteri_ekstre_ayrinti(bigint,integer)'::regprocedure);
+  y := replace(d, 'case when bakiye_gizli(p_musteri) then null', 'case when bakiye_gizli(p_musteri) or (plasiyer_mi() and not musteri_arayabilir()) then null');
+  if y = d then raise exception 'musteri_ekstre_ayrinti beklenen gibi değil'; end if;
   execute y;
 end $$;
 

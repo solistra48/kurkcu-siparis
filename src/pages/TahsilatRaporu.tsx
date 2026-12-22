@@ -4,14 +4,13 @@ import { hataMetni, tl, tarih, saat } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import AlacakGrafigi from '../components/AlacakGrafigi'
 
-type Satir = { id: number; zaman: string; musteri: string; musteri_id: number; plasiyer: string | null; yontem: string; pos: string | null; aciklama: string | null; tutar: number; durum: string; fis_no: number | null; satis: boolean }
+type Satir = { id: number; zaman: string; musteri: string; musteri_id: number; plasiyer: string | null; yontem: string; pos: string | null; aciklama: string | null; tutar: number; fis_no: number | null; satis: boolean }
 type Veri = {
   liste: Satir[]; yontem: { yontem: string; pos: string; tutar: number; adet: number }[]
   kisi: { kisi: string; tutar: number; cariden: number; adet: number; musteri: number }[]
-  ozet: { toplam: number; satis: number; cariden: number; indirim: number; veresiye: number; veresiye_musteri: number; cariden_musteri: number; onaysiz: number }
+  ozet: { toplam: number; satis: number; cariden: number; indirim: number; veresiye: number; veresiye_musteri: number; cariden_musteri: number }
 }
 const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka / havale', cek: 'Çek / senet', indirim: 'İndirim', iade: 'Depozito iadesi' }
-const DURUM: Record<string, string> = { islemde: 'Onay bekliyor', onaylandi: 'Onaylandı', muhasebelesti: 'Muhasebeleşti' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const n = (x: unknown) => Number(x ?? 0)
 const sag = { textAlign: 'right' as const }
@@ -37,8 +36,8 @@ export default function TahsilatRaporu() {
   const o = veri?.ozet
   const alacakDegisim = o ? n(o.veresiye) - n(o.cariden) : 0
   const excel = () => tabloExcel(`tahsilat-raporu-${bas}-${bit}`, `Tahsilat raporu ${tarih(bas)} – ${tarih(bit)}`,
-    ['Tarih', 'Müşteri', 'Tahsilat yapan', 'Ödeme tipi', 'Banka / POS', 'Tür', 'Fiş', 'Açıklama', 'Durum', 'Tutar'],
-    liste.map((x) => [`${tarih(x.zaman)} ${saat(x.zaman)}`, x.musteri, x.plasiyer ?? 'Merkez / ofis', YONTEM[x.yontem] ?? x.yontem, x.pos, x.satis ? 'Satışta' : 'Cariden', x.fis_no, x.aciklama, DURUM[x.durum] ?? x.durum, n(x.tutar)]))
+    ['Tarih', 'Müşteri', 'Tahsilat yapan', 'Ödeme tipi', 'Banka / POS', 'Tür', 'Fiş', 'Açıklama', 'Tutar'],
+    liste.map((x) => [`${tarih(x.zaman)} ${saat(x.zaman)}`, x.musteri, x.plasiyer ?? 'Merkez / ofis', YONTEM[x.yontem] ?? x.yontem, x.pos, x.satis ? 'Satışta' : 'Cariden', x.fis_no, x.aciklama, n(x.tutar)]))
   const Kutu = ({ baslik, deger, alt, renk }: { baslik: string; deger: string; alt?: string; renk?: string }) => (
     <div className="kart" style={{ gap: 4, padding: 14 }}>
       <span className="soluk" style={{ fontSize: 13 }}>{baslik}</span><b style={{ fontSize: 20, color: renk }}>{deger}</b>{alt && <small className="soluk">{alt}</small>}
@@ -74,7 +73,6 @@ export default function TahsilatRaporu() {
           <Kutu baslik="Verilen veresiye" deger={tl(o.veresiye)} alt={`${o.veresiye_musteri} müşteriye`} />
           <Kutu baslik="Piyasadaki alacak" deger={`${alacakDegisim > 0 ? '+' : ''}${tl(alacakDegisim)}`} renk={alacakDegisim > 0 ? 'var(--kirmizi)' : 'var(--yesil)'}
             alt={alacakDegisim > 0 ? 'veresiye, tahsilattan fazla: alacak büyüyor' : 'tahsilat, veresiyeden fazla: alacak eriyor'} />
-          {n(o.onaysiz) > 0 && <Kutu baslik="Onay bekleyen" deger={tl(o.onaysiz)} alt="Günlük Kasa'da onaylanmadı" renk="var(--turuncu)" />}
           {n(o.indirim) > 0 && <Kutu baslik="İndirim" deger={tl(o.indirim)} alt="toplama katılmadı" />}
         </div>
         <AlacakGrafigi bas={bas} bit={bit} plasiyer={plasiyer || null} />
@@ -104,19 +102,19 @@ export default function TahsilatRaporu() {
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="liste">
-              <thead><tr><th>Tarih</th><th>Müşteri</th><th>Tahsilat yapan</th><th>Ödeme tipi</th><th>Banka / POS</th><th>Tür</th><th>Açıklama</th><th>Durum</th><th style={sag}>Tutar</th></tr></thead>
+              <thead><tr><th>Tarih</th><th>Müşteri</th><th>Tahsilat yapan</th><th>Ödeme tipi</th><th>Banka / POS</th><th>Tür</th><th>Açıklama</th><th style={sag}>Tutar</th></tr></thead>
               <tbody>
                 {liste.map((x) => (
                   <tr key={x.id}>
                     <td>{tarih(x.zaman)} <small className="soluk">{saat(x.zaman)}</small></td><td><b>{x.musteri}</b></td><td>{x.plasiyer ?? 'Merkez / ofis'}</td>
                     <td>{YONTEM[x.yontem] ?? x.yontem}</td><td>{x.pos ?? ''}</td>
                     <td>{x.satis ? <span className="etiket">Satışta{x.fis_no ? ` · fiş ${x.fis_no}` : ''}</span> : <span className="etiket mavi">Cariden</span>}</td>
-                    <td>{x.aciklama}</td><td style={{ color: x.durum === 'islemde' ? 'var(--turuncu)' : undefined }}>{DURUM[x.durum] ?? x.durum}</td>
+                    <td>{x.aciklama}</td>
                     <td style={{ ...sag, fontWeight: 700 }}>{tl(x.tutar)}</td>
                   </tr>
                 ))}
-                {!liste.length && <tr><td colSpan={9} className="soluk">Veri bulunamadı.</td></tr>}
-                <tr style={{ background: '#1F3350', color: '#fff', fontWeight: 700 }}><td colSpan={8}>TOPLAM</td><td style={sag}>{tl(liste.filter((x) => x.yontem !== 'indirim').reduce((t, x) => t + n(x.tutar), 0))}</td></tr>
+                {!liste.length && <tr><td colSpan={8} className="soluk">Veri bulunamadı.</td></tr>}
+                <tr style={{ background: '#1F3350', color: '#fff', fontWeight: 700 }}><td colSpan={7}>TOPLAM</td><td style={sag}>{tl(liste.filter((x) => x.yontem !== 'indirim').reduce((t, x) => t + n(x.tutar), 0))}</td></tr>
               </tbody>
             </table>
           </div>

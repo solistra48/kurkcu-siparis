@@ -17,7 +17,7 @@ type Ad = { id: number; ad: string }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: T) => string; sira?: (x: T) => number }
 
 const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans', havale: 'Banka', cek: 'Çek Senet', indirim: 'İndirim', iade: 'Nakit İade' }
-const DURUM: Record<string, string> = { islemde: 'İşlemde', onaylandi: 'Onaylandı', muhasebelesti: 'Muhasebeleşti', silindi: 'Silindi' }
+const DURUM: Record<string, string> = { islemde: 'İşlemde', silindi: 'Silindi' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunu = (z: string) => new Date(new Date(z).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
@@ -126,7 +126,6 @@ export default function TahsilatYonetimi() {
     const gecmis = l.some((x) => gunu(x.zaman) < bugun())
     // Teslimde alınan ödeme tek başına silinmez: sipariş de bekleyenlere döner, yoksa mal teslim görünüp parası eksik kalır
     const teslimli = d === 'silindi' ? l.filter((x) => x.siparis?.durum === 'teslim') : [], oteki = l.filter((x) => !teslimli.includes(x))
-    if (teslimli.some((x) => x.durum !== 'islemde')) return setHata('Onaylanmış tahsilat silinemez. Önce "İşleme al" deyin.')
     const fisler = new Map(teslimli.map((x) => [x.siparis_id!, x.siparis!.fis_no]))
     const son = gecmis ? ' Geçmiş günün kasası da değişir.' : ''
     const soru = fisler.size
@@ -143,7 +142,7 @@ export default function TahsilatYonetimi() {
     if (!error && oteki.length) { const s = await sb.rpc('tahsilat_durum', { p_idler: oteki.map((x) => x.id), p_durum: d }); error = s.error; adet += Number(s.data ?? 0) }
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); yenile(); return }
-    setHata(''); setMesaj(`${adet} tahsilat: ${DURUM[d]}${fisler.size ? ` · fiş ${[...fisler.values()].join(', ')} yeniden bekleyenlerde` : ''}`); setSecili(new Set()); yenile()
+    setHata(''); setMesaj(`${adet} tahsilat ${d === 'silindi' ? 'silindi' : 'geri getirildi'}${fisler.size ? ` · fiş ${[...fisler.values()].join(', ')} yeniden bekleyenlerde` : ''}`); setSecili(new Set()); yenile()
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen
@@ -161,9 +160,7 @@ export default function TahsilatYonetimi() {
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'silindi')} onClick={() => durumYap('silindi', secilenler.filter((x) => x.durum !== 'silindi'))}>Sil</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
-        <button className="k-btn turuncu" disabled={bekle || !secilenler.length} onClick={() => durumYap('onaylandi', secilenler)}>Onayla</button>
-        <button className="k-btn turuncu" disabled={bekle || !secilenler.length} onClick={() => durumYap('muhasebelesti', secilenler)}>Muhasebeleştir</button>
-        <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => x.durum !== 'islemde')} onClick={() => durumYap('islemde', secilenler.filter((x) => x.durum !== 'islemde'))} title="Onayı kaldırır ya da silineni geri getirir">İşleme al</button>
+        <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => x.durum !== 'islemde')} onClick={() => durumYap('islemde', secilenler.filter((x) => x.durum !== 'islemde'))} title="Silinen tahsilatı geri getirir">Geri getir</button>
         {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(secilenler.reduce((t, x) => t + Number(x.tutar), 0))}</b>}
       </div>
       <div className="k-arac">
@@ -320,7 +317,7 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
     <div className="pencere-arka">
       <div className="pencere tah-pencere" role="dialog" aria-label="Tahsilat" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat() } if (e.key === 'F9') { e.preventDefault(); if (!e.repeat) void kaydet() } }}>
         <h2 style={{ fontSize: 18 }}>{t ? 'Tahsilat Düzenle' : 'Tahsilat'}</h2>
-        {kilitli && <div className="uyari turuncu">Bu tahsilat "{DURUM[t.durum]}". Değiştirmek için listede seçip önce <b>İşleme al</b> deyin.</div>}
+        {kilitli && <div className="uyari turuncu">Bu tahsilat "{DURUM[t.durum]}". Değiştirmek için listede seçip önce <b>Geri getir</b> deyin.</div>}
         {t?.siparis_id && t.yontem === 'indirim' && <div className="uyari">Bu indirim fiş {t.siparis?.fis_no} için yapılmış.</div>}
         {t?.siparis_id && t.yontem !== 'indirim' && <div className="uyari">Bu ödeme fiş {t.siparis?.fis_no} teslim edilirken alınmış. Ödeme tipini değiştirirseniz siparişte de değişir.</div>}
         {!musteri ? (
