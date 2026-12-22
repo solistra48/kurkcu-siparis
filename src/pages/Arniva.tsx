@@ -117,7 +117,6 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
     { k: 'fis', ad: 'FİŞ NO', deger: (x) => String(x.fis_no) },
     { k: 'teslim', ad: 'TESLİM', deger: (x) => `${tarih(x.teslim_zamani)} ${saat(x.teslim_zamani)}` },
     { k: 'musteri', ad: 'MÜŞTERİ', deger: (x) => adSoyad(x.musteri ?? {}) },
-    { k: 'urunler', ad: 'ÜRÜNLER', deger: (x) => x.satirlar.map((s) => `${Number(s.adet)} ${s.urun?.ad ?? ''}`).join(', ') },
     { k: 'eden', ad: 'TESLİM EDEN', deger: (x) => buyuk(x.plasiyer?.ad ?? 'Merkez') },
     { k: 'odeme', ad: 'ÖDEME', deger: (x) => ODEME[x.odeme_yontemi ?? ''] ?? 'Cari' },
     { k: 'tutar', ad: 'TUTAR', sag: true, deger: (x) => tl(tutar(x)) },
@@ -153,7 +152,7 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
             return <Fragment key={x.id}>
               <tr className={`tikla ${g?.durum === 'gitti' ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => tikla(x, e)}>
                 <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik.has(x.id)} onClick={() => ac(x.id)}>{acik.has(x.id) ? '▾' : '▸'}</button></td>
-                {kolonlar.map((c) => <td key={c.k} className={c.k === 'urunler' ? 'k-arniva-urun' : c.k === 'arniva' ? (g?.durum === 'gitti' ? 'k-yesil-yazi' : g?.durum === 'hata' ? 'k-kirmizi-yazi' : '') : ''} style={c.sag ? { textAlign: 'right', fontWeight: 700 } : undefined}>{c.deger(x)}</td>)}
+                {kolonlar.map((c) => <td key={c.k} className={c.k === 'arniva' ? (g?.durum === 'gitti' ? 'k-yesil-yazi' : g?.durum === 'hata' ? 'k-kirmizi-yazi' : '') : ''} style={c.sag ? { textAlign: 'right', fontWeight: 700 } : undefined}>{c.deger(x)}</td>)}
               </tr>
               {acik.has(x.id) && <tr className="k-detay"><td className="k-isaret" /><td colSpan={kolonlar.length}><div className="k-icerik"><table><tbody>
                 {x.satirlar.map((s) => <tr key={s.id}><td className="ki-adet">{Number(s.adet)}</td><td className="ki-urun">{s.urun?.ad}</td><td className="ki-birim">× {tl(s.birim_fiyat)}</td><td className="ki-tutar">{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}
