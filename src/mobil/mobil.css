@@ -100,8 +100,8 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-icerik .kart, .m-icerik .tablo-sarma { overflow-x: auto; }
 /* Ana menü ekran yüksekliğine sığar: düğmeler boşluğa göre uzar/kısalır */
 .m-ana { min-height: 100dvh; }
-.m-menu { flex: 1 1 auto; justify-content: flex-end; }
-.m-menu button { flex: 1 1 0; min-height: 44px; max-height: 72px; padding-top: 0; padding-bottom: 0; }
+.m-menu { flex: 1 1 auto; justify-content: center; gap: 12px; }
+.m-menu button { flex: 1 1 0; min-height: 44px; max-height: 88px; padding-top: 0; padding-bottom: 0; }
 .m-alt-linkler { margin-top: 0; }
 @media (max-height: 760px) {
   .m-logo { width: min(calc(100vw - 168px), 190px); padding: 8px 14px; }
