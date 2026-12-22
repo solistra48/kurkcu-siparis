@@ -1,7 +1,7 @@
 import { sb } from './supabase'
 import { gunAvansi, avansTopla } from './avans'
 
-// Akşam hesabına yalnız hesabı alınan plasiyerler girer; hesap vermeyenler (dükkan, ofis) her gün girer.
+// Akşam hesabına yalnız hesabı alınan plasiyerler girer; hesap vermeyenler (Merkez / Ofis) her gün girer.
 // Birikmiş günler birlikte alındıysa hepsi paranın alındığı akşama sayılır.
 type Kisi = { plasiyer_id: number; personel: string; nakit: number; banka: number; masraf: number; teslim_nakit: number; pos: Record<string, number> }
 type Masraf = { odeme: string; plasiyer_id: number | null }

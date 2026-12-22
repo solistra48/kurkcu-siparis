@@ -256,8 +256,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
         <h3 className="kh-ad">KASA HESABI</h3>
         <div className="kh-ic" onKeyDown={enterleIlerle}>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Dükkan nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Plasiyerlerden alınan hesap</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Merkez / Ofis nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
+        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Alınan hesaplar (plasiyer, dükkan)</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
         {aksam.haric.length > 0 && <div className="kh-haric"><b>Hesabı alınmadı, bu akşama dahil değil:</b> {aksam.haric.map((x) => `${x.ad} (${sayi(x.nakit)})`).join(', ')}</div>}
         {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
         <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
@@ -613,7 +613,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
           {depo.ortak && <p className="ho-bilgi">Bu depoyu {depo.kisi} birlikte kullanıyor; fark deponun tamamına ait.</p>}
         </>}
 
-        {sadeceDepo ? <p className="ho-bilgi">Dükkan hesabından ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} /> : <>
+        {sadeceDepo ? <p className="ho-bilgi">Bu hesaptan ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} /> : <>
         {gunler && gunler.length > 1 && (
           <table className="ho-odeme gunler">
             <thead><tr><th>Gün</th><th>Nakit</th><th>Masraf</th><th>Teslim</th><th>Kredi kartı</th></tr></thead>
