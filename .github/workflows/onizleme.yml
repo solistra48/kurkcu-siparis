@@ -4,7 +4,7 @@ on:
   push:
     branches: [onizleme-ana-menu]
 permissions:
-  contents: read
+  contents: write
 jobs:
   cek:
     runs-on: ubuntu-latest
@@ -17,5 +17,8 @@ jobs:
       - run: cp dist/assets/index-*.css araclar/onizleme/app.css && cp public/logo.png araclar/onizleme/
       - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
       - run: cp araclar/onizleme/cek.mjs /tmp/pw/ && cd /tmp/pw && node cek.mjs $GITHUB_WORKSPACE/araclar/onizleme
-      - uses: actions/upload-artifact@v4
-        with: { name: ekranlar, path: araclar/onizleme/*.png }
+      - name: Görüntüleri ayrı dala koy
+        run: |
+          mkdir /tmp/e && cp araclar/onizleme/*.png /tmp/e/ && cd /tmp/e && git init -q -b onizleme-ekranlar && git add . \
+            && git -c user.name=bot -c user.email=bot@example.com commit -qm ekranlar \
+            && git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} onizleme-ekranlar
