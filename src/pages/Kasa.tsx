@@ -497,12 +497,14 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
     setToplu(acToplu)
     acildi()
   }, [acId, acToplu, liste, herkes, acildi])
-  const bitti = () => { setSecili(null); yukle(); yenile() }
+  // Pencere yeniden kurulunca rakamlar baştan okunur; yazılan tutarlar taslakta kalır
+  const [tazelik, setTazelik] = useState<{ n: number; mesaj?: string }>({ n: 0 })
+  const bitti = () => { setSecili(null); setTazelik((t) => ({ n: t.n + 1 })); yukle(); yenile() }
   if (!hata && !secili) return null
   return (
     <>
       {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
-      {secili && <HesapAlPencere key={secili.plasiyer_id} toplu={toplu} eski={[...bugunAlinan].reverse().find((t) => t.plasiyer_id === secili.plasiyer_id)} gun={gun} d={secili} depo={depo[secili.plasiyer_id]} sadeceDepo={!liste.some((x) => x.plasiyer_id === secili.plasiyer_id)} yenile={yukle} kapat={() => setSecili(null)} bitti={bitti} />}
+      {secili && <HesapAlPencere key={`${secili.plasiyer_id}-${tazelik.n}`} bilgi={tazelik.mesaj} tazele={(mesaj) => { yukle(); setTazelik((t) => ({ n: t.n + 1, mesaj })) }} toplu={toplu} eski={[...bugunAlinan].reverse().find((t) => t.plasiyer_id === secili.plasiyer_id)} gun={gun} d={secili} depo={depo[secili.plasiyer_id]} sadeceDepo={!liste.some((x) => x.plasiyer_id === secili.plasiyer_id)} yenile={yukle} kapat={() => { setSecili(null); setTazelik((t) => ({ n: t.n + 1 })) }} bitti={bitti} />}
     </>
   )
 }
@@ -520,7 +522,7 @@ function DepoOzet({ d }: { d?: DepoBilgi }) {
 type PosKart = { id: number; ad: string; sistem: number }
 // eski: bu gün alınmış hesap varsa yenisi eklenmez, o düzeltilir
 // toplu: uyarıdan açıldı, yalnız açık günler; önceki açık günü olan ve bu günü alınmamış hesapta da günler birlikte gelir
-function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti }: { toplu: boolean; eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
+function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti, bilgi, tazele }: { bilgi?: string; tazele: (mesaj: string) => void; toplu: boolean; eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
   const birlikte = !sadeceDepo && !!d.ilk_acik_gun && d.ilk_acik_gun < gun && (toplu || !eski)
   const [gunler, setGunler] = useState<(HesapGun & { kart: number })[] | null>(null)
   const [kartlar, setKartlar] = useState<PosKart[]>([])
@@ -539,6 +541,28 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
   const [aciklama, setAciklama] = useState(taslak?.aciklama ?? eski?.aciklama ?? '')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  // Üstünde teslim edilmemiş sipariş varken hesap kapatılmaz (veritabanı da engeller); hesabı düzeltmek serbest.
+  // Siparişler onaylandıktan sonra ilk basışta hesap kapanmaz: rakamlar yenilenir, kontrol edilip yeniden basılır.
+  const [bekleyen, setBekleyen] = useState<number[] | null>(null)
+  const [beklendi, setBeklendi] = useState(false)
+  const bekleyenGetir = useCallback(async () => {
+    const son = new Date(new Date(`${gun}T00:00:00+03:00`).getTime() + 864e5).toISOString()
+    const { data, error } = await sb.from('siparis').select('fis_no').eq('plasiyer_id', d.plasiyer_id).eq('durum', 'yeni').lt('olusturuldu', son).or(`ileri_tarih.is.null,ileri_tarih.lt.${son}`).order('fis_no')
+    if (error) { hataKaydet(error); return null }
+    const l = (data ?? []).map((x) => x.fis_no as number)
+    setBekleyen(l); if (l.length) setBeklendi(true)
+    return l
+  }, [d.plasiyer_id, gun])
+  useEffect(() => { if (!eski && !sadeceDepo) void bekleyenGetir() }, [bekleyenGetir, eski, sadeceDepo])
+  // true: hesap kapatılabilir
+  const siparisKontrol = async () => {
+    if (eski) return true
+    const l = await bekleyenGetir()
+    if (l == null) { setHata('Bekleyen siparişler kontrol edilemedi. Yeniden deneyin.'); return false }
+    if (l.length) { setHata('Plasiyerde teslim edilmemiş sipariş var, lütfen siparişleri onaylayınız.'); return false }
+    if (beklendi) { tazele('Siparişler onaylandı, rakamlar güncellendi. Şimdi kontrol edip tekrar hesabı kapatınız.'); return false }
+    return true
+  }
   useEffect(() => {
     let iptal = false
     ;(async () => {
@@ -588,6 +612,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
     if (!tutar.trim() || !(girilen >= 0)) return setHata('Saydığınız nakdi yazın; nakit yoksa 0 yazın.')
     if (yazili.some((p) => !(p.v >= 0))) return setHata('Kart tutarlarını kontrol edin.')
     setBekle(true)
+    if (!(await siparisKontrol())) { setBekle(false); return }
     const kayit = { tutar: girilen, nakit_fark: Math.round(fark * 100) / 100, aciklama: aciklama || null, ...(yazili.length ? { kart: Object.fromEntries(yazili.map((p) => [p.id, p.v])), kart_fark: posFark } : { kart: null, kart_fark: 0 }) }
     const { error } = eski ? await sb.from('hesap_teslim').update(kayit).eq('id', eski.id) : await sb.from('hesap_teslim').insert({ plasiyer_id: d.plasiyer_id, gun, ...kayit })
     setBekle(false)
@@ -616,7 +641,9 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
           {depo.ortak && <p className="ho-bilgi">Bu depoyu {depo.kisi} birlikte kullanıyor; fark deponun tamamına ait.</p>}
         </>}
 
-        {sadeceDepo ? <p className="ho-bilgi">Bu hesaptan ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} /> : <>
+        {!sadeceDepo && !eski && !!bekleyen?.length && <div className="uyari kirmizi" role="alert"><b>Plasiyerde teslim edilmemiş sipariş var, lütfen siparişleri onaylayınız.</b> {d.plasiyer.toLocaleUpperCase('tr-TR')} · {bekleyen.length} sipariş (fiş {bekleyen.slice(0, 10).join(', ')}{bekleyen.length > 10 ? '…' : ''})</div>}
+        {!sadeceDepo && bilgi && !bekleyen?.length && <div className="uyari turuncu" role="status"><b>{bilgi}</b></div>}
+        {sadeceDepo ? <p className="ho-bilgi">Bu hesaptan ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} kontrol={siparisKontrol} /> : <>
         {gunler && gunler.length > 1 && (
           <table className="ho-odeme gunler">
             <thead><tr><th>Gün</th><th>Nakit</th><th>Masraf</th><th>Teslim</th><th>Kredi kartı</th></tr></thead>

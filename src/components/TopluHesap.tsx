@@ -12,7 +12,7 @@ const kartT = (g: AcikGun) => Object.values(g.kart).reduce((a, b) => a + Number(
 const Fark = ({ n }: { n: number | null }) => <b style={{ color: n == null ? '#94A3B8' : Math.abs(n) < 0.01 ? '#166534' : n < 0 ? '#B91C1C' : '#B45309' }}>{n == null || Number.isNaN(n) ? '—' : Math.abs(n) < 0.01 ? 'Tam' : `${sayi(Math.abs(n))} ${n < 0 ? 'eksik' : 'fazla'}`}</b>
 
 // Birkaç gün hesap vermeyen plasiyer: açık günler alt alta, para bir kez yazılır, her gün kendi tarihine kaydedilir
-export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti }: { plasiyer: number; gun: string; gunAlindi: boolean; kapat: () => void; bitti: () => void }) {
+export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti, kontrol }: { plasiyer: number; gun: string; gunAlindi: boolean; kapat: () => void; bitti: () => void; kontrol?: () => Promise<boolean> }) {
   const ad = `ofisTaslak:topluHesap:${plasiyer}:${gun}`
   const [taslak] = useState(() => sakliOku<{ tutar: string; aciklama: string; fis: Record<number, string>; haric: string[] }>(ad))
   const [gunler, setGunler] = useState<AcikGun[] | null>(null)
@@ -45,6 +45,7 @@ export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti }: {
     if (nakit == null) return setHata('Saydığınız nakdi yazın; nakit yoksa 0 yazın.')
     if (bozuk) return setHata('Yazdığınız tutarları kontrol edin.')
     setBekle(true); setHata('')
+    if (kontrol && !(await kontrol())) { setBekle(false); setHata('Plasiyerde teslim edilmemiş sipariş var ya da rakamlar yenilendi; yukarıdaki uyarıya bakın.'); return }
     const g = pay.map((p) => p.gun)
     const v = await sb.from('hesap_teslim').select('gun').eq('plasiyer_id', plasiyer).in('gun', g)
     // Tek seferde yazılır: ya bütün günler kaydolur ya hiçbiri
