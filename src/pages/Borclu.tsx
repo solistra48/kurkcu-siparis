@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { bakiyeGetir, dosyaAdi, excelIndir, pdfIndir, type Borclu } from '../lib/borclu'
 import { sb } from '../lib/supabase'
 import Tel from '../components/Tel'
@@ -55,6 +55,16 @@ export default function BorcluListesi() {
   // Dosyaya bir tek taraf yazılır: Durum'dan A süzülmüşse alacaklılar, yoksa borçlular. Diğer süzgeçler de geçerlidir
   const durum = buyuk(suz.durum ?? ''), alacakli = durum === 'A', cikacak = alacakli ? alacaklilar : borclular
   const dosya = dosyaAdi() + (alacakli ? '-alacakli' : '')
+  // Az satır olsa da toplam satırı pencerenin en altında dursun diye araya boşluk konur
+  const kay = useRef<HTMLDivElement>(null), bosluk = useRef<HTMLTableSectionElement>(null)
+  useLayoutEffect(() => {
+    const k = kay.current, b = bosluk.current
+    if (!k || !b) return
+    const ayarla = () => { b.style.display = 'none'; const h = k.clientHeight - k.firstElementChild!.getBoundingClientRect().height; b.style.display = h > 1 ? '' : 'none'; (b.firstElementChild as HTMLElement).style.height = `${Math.floor(h)}px` }
+    ayarla()
+    const o = new ResizeObserver(ayarla); o.observe(k)
+    return () => o.disconnect()
+  }, [liste, gorunen.length])
   const disa = async (t: 'excel' | 'pdf') => {
     setHazirlaniyor(t)
     try { await (t === 'excel' ? excelIndir(cikacak, dosya, alacakli ? 'Alacaklı Cari' : 'Borçlu Cari') : pdfIndir(cikacak, dosya, alacakli ? 'ALACAKLI CARİ LİSTESİ' : 'BORÇLU CARİ LİSTESİ')) } catch (e) { setHata(hataMetni(e)) } finally { setHazirlaniyor('') }
@@ -65,7 +75,7 @@ export default function BorcluListesi() {
     return <button className={`soz-dg ${s?.durum ?? ''}`} title={s?.notu ?? undefined} onClick={() => setSozAc(x)}>{!s ? '+ Söz yaz' : s.durum === 'odedi' ? '✓ Ödedi' : `${s.durum === 'bugun' ? 'Bugün' : tarih(s.tarih)} · ${tl(s.tutar)}${s.durum === 'gecikti' ? ' · tutmadı' : ''}`}</button>
   }
   return (
-    <div className="sayfa">
+    <div className="sayfa bk-sayfa">
       <div className="kart">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <h2 style={{ fontSize: 20, margin: 0, flex: 1 }}>Müşteri Bakiyesi</h2>
@@ -89,11 +99,10 @@ export default function BorcluListesi() {
         </div>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!liste ? !hata && <p>Yükleniyor…</p> : (
-          <table className="tablo bk-tablo">
+          <div className="bk-kay" ref={kay}><table className="tablo bk-tablo">
             <thead><tr style={{ textAlign: 'left' }}><th>Müşteri adı</th><th>GSM</th><th>Semt</th><th>Son satış</th><th>Son ödeme</th><th style={{ textAlign: 'right' }}>Bakiye</th><th>Ödeme sözü</th><th>Durum</th></tr>
               <tr className="k-suz">{KOLON.map(([k, ad]) => <Fragment key={k}>{k === 'durum' && <th />}<th><input className={`k-kutu ${suz[k]?.trim() ? 'k-suzulu' : ''}`} style={k === 'bakiye' ? { textAlign: 'right' } : undefined} placeholder={k === 'bakiye' ? 'En az' : k === 'durum' ? 'A / B' : 'Ara'} aria-label={k === 'bakiye' ? 'En az bakiye' : `${ad} ara`} value={suz[k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [k]: e.target.value }))} /></th></Fragment>)}</tr></thead>
             <tbody>
-              <tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td colSpan={4}><span className="bk-ozet"><span>Borç (B): <b className="b">{para(topla(borclular))}</b></span><span>Alacak (A): <b className="a">{para(Math.abs(topla(alacaklilar)))}</b></span></span></td><td style={{ textAlign: 'right' }}>{para(topla(gorunen))}</td><td /><td /></tr>
               {gorunen.map((x) => (
                 <tr key={x.musteri_id}>
                   <td>{x.ad?.toLocaleUpperCase('tr-TR')}</td><td><Tel no={x.gsm} bitisik /></td><td>{(x.semt ?? '').toLocaleUpperCase('tr-TR')}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
@@ -103,7 +112,9 @@ export default function BorcluListesi() {
               ))}
               {gorunen.length === 0 && <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: '#5B6472' }}>Kayıt yok.</td></tr>}
             </tbody>
-          </table>
+            <tbody ref={bosluk} aria-hidden="true"><tr className="bk-bosluk"><td colSpan={8} /></tr></tbody>
+            <tfoot><tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td colSpan={4}><span className="bk-ozet"><span>Borç (B): <b className="b">{para(topla(borclular))}</b></span><span>Alacak (A): <b className="a">{para(Math.abs(topla(alacaklilar)))}</b></span></span></td><td style={{ textAlign: 'right' }}>{para(topla(gorunen))}</td><td /><td>{gorunen.length > 0 && (topla(gorunen) < 0 ? 'A' : 'B')}</td></tr></tfoot>
+          </table></div>
         )}
       </div>
       {sozAc && <SozPencere musteri={{ id: sozAc.musteri_id, ad: sozAc.ad, bakiye: Number(sozAc.bakiye) }} soz={sozler[sozAc.musteri_id]} kapat={() => setSozAc(null)} bitti={() => { setSozAc(null); sozYukle() }} />}
