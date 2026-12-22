@@ -187,6 +187,7 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 .as-dugme { background: #fff; color: #5B2323; border: 1px solid #D9B3B3; border-radius: 6px; padding: 6px 12px; font-size: 13px; }
 .as-dugme.ana { background: #D9342B; border-color: #B91C1C; color: #fff; font-weight: 700; }
 .as-dugme.ana:disabled { background: #E7F5EC; border-color: #9BD3AE; color: #166534; opacity: 1; }
+.arayan-siparis.kapandi { background: #E7F5EC; border-color: #15803D; color: #166534; font-size: 16px; }
 .as-dugme.duzelt { background: #1F5FA8; border-color: #174A85; color: #fff; font-weight: 700; }
 .as-dugme.iptal { margin-left: auto; border: 2px solid #B91C1C; color: #B91C1C; font-weight: 700; }
 /* Teslimde ödeme satırları */

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sb, hataKaydet } from '../lib/supabase'
+import { siparisIzle } from '../lib/canli'
 import { tl, saat, tarih, dakikaGecti, hataMetni } from '../lib/format'
 import { SECIM, type Ham, type Plasiyer as DPlasiyer } from '../lib/siparisDuzen'
 import SiparisDuzenle from './SiparisDuzenle'
@@ -35,35 +36,34 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
   const [, setTik] = useState(0)
   useEffect(() => { const t = setInterval(() => setTik((x) => x + 1), 30_000); return () => clearInterval(t) }, [])
 
-  const yukle = useCallback(async () => {
+  // true: hâlâ bekliyor, false: teslim ya da iptal edilmiş, null: bilgi alınamadı
+  const yukle = useCallback(async (): Promise<boolean | null> => {
     const [s, u] = await Promise.all([
       sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni']).maybeSingle(),
       sb.from('siparis_uyari').select('zaman').eq('siparis_id', id).order('zaman'),
     ])
-    if (s.error || u.error) { hataKaydet(s.error ?? u.error); setHata(hataMetni(s.error ?? u.error)); return }
+    if (s.error || u.error) { hataKaydet(s.error ?? u.error); setHata(hataMetni(s.error ?? u.error)); return null }
     const d = s.data as Detay | null
-    if (!d) { setV(null); return } // teslim ya da iptal edildi
+    if (!d) { setHata(''); setV(null); return false } // teslim ya da iptal edildi
     let pl: Plasiyer | null = null, bekleyen = 0, sira = 0
     if (d.plasiyer_id) {
       const [p, l] = await Promise.all([
         sb.from('plasiyer').select('ad, telefon').eq('id', d.plasiyer_id).maybeSingle(),
         sb.from('plasiyer_siparisleri').select('id, olusturuldu, ileri_tarih').eq('plasiyer_id', d.plasiyer_id).in('durum', ['yeni']),
       ])
-      if (p.error || l.error) { hataKaydet(p.error ?? l.error); setHata(hataMetni(p.error ?? l.error)); return }
+      if (p.error || l.error) { hataKaydet(p.error ?? l.error); setHata(hataMetni(p.error ?? l.error)); return null }
       pl = p.data as Plasiyer | null
       const liste = (l.data ?? []) as { id: number; olusturuldu: string; ileri_tarih: string | null }[]
       liste.sort((a, b) => +new Date(baslangic(a)) - +new Date(baslangic(b)) || a.id - b.id)
       bekleyen = liste.length; sira = liste.findIndex((x) => x.id === id) + 1
     }
     setHata(''); setV({ d, pl, aramalar: (u.data ?? []).map((x) => x.zaman as string), bekleyen, sira, kontrol: new Date() })
+    return true
   }, [id])
+  // Canlı bağlantı kopsa da sipariş kısa aralıklarla yoklanır: teslim edilince kutu kendiliğinden kalkar
   useEffect(() => {
-    yukle()
-    const k = sb.channel(`bekleyen-${id}-${Math.random()}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'siparis_uyari', filter: `siparis_id=eq.${id}` }, () => yukle())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'siparis', filter: `id=eq.${id}` }, () => yukle())
-      .subscribe()
-    return () => { sb.removeChannel(k) }
+    void yukle()
+    return siparisIzle({ ilgili: (o) => o.id === id, yenile: () => void yukle() })
   }, [id, yukle])
 
   const tekrarAradi = async () => {
@@ -74,6 +74,20 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
     setBildirildi(new Date().toISOString()); yukle()
   }
 
+  // Elle kontrol: sonucu düğmede yazar; sipariş kapanmışsa ne olduğunu gösterip kutuyu kaldırır
+  const [kontrol, setKontrol] = useState<'' | 'bakiliyor' | 'bekliyor'>('')
+  const [kapanis, setKapanis] = useState('')
+  useEffect(() => { if (kontrol !== 'bekliyor') return; const t = setTimeout(() => setKontrol(''), 4000); return () => clearTimeout(t) }, [kontrol])
+  const degistiSon = useRef(degisti); degistiSon.current = degisti
+  useEffect(() => { if (!kapanis) return; const t = setTimeout(() => { setKapanis(''); degistiSon.current?.() }, 5000); return () => clearTimeout(t) }, [kapanis])
+  const kontrolEt = async () => {
+    setKontrol('bakiliyor')
+    const bekliyor = await yukle()
+    setKontrol(bekliyor ? 'bekliyor' : '')
+    if (bekliyor !== false) return
+    const { data } = await sb.from('siparis').select('durum, teslim_zamani').eq('id', id).maybeSingle()
+    setKapanis(data?.durum === 'teslim' ? `Sipariş teslim edilmiş${data.teslim_zamani ? ` · ${saat(data.teslim_zamani)}` : ''}` : data?.durum === 'iptal' ? 'Sipariş iptal edilmiş' : 'Sipariş artık beklemiyor')
+  }
   const kapandi = () => { alert('Bu sipariş az önce teslim ya da iptal edilmiş, değişmedi.'); yukle(); degisti?.() }
   const duzeltAc = async () => {
     setBekle(true); setHata('')
@@ -97,7 +111,8 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
   }
 
   if (kapali) return null
-  if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={yukle}>Tekrar dene</button></div> : null
+  if (kapanis) return <div className="arayan-siparis kapandi" role="status"><b>✓ {kapanis}</b></div>
+  if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={() => void yukle()}>Tekrar dene</button></div> : null
   const { d, pl, aramalar } = v
   const dk = dakikaGecti(baslangic(d))
   const bugun = new Date(d.olusturuldu).toDateString() === new Date().toDateString()
@@ -129,7 +144,7 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
       </div>
       {hata && <b>{hata}</b>}
       <div className="as-dugmeler">
-        <button className="as-dugme" onClick={yukle}>Tekrar kontrol et</button>
+        <button className="as-dugme" disabled={kontrol === 'bakiliyor'} onClick={kontrolEt}>{kontrol === 'bakiliyor' ? 'Kontrol ediliyor…' : kontrol === 'bekliyor' ? '✓ Bakıldı, daha teslim edilmedi' : 'Tekrar kontrol et'}</button>
         {degisti && <button className="as-dugme duzelt" disabled={bekle} onClick={duzeltAc}>{d.tip === 'ariza' ? 'Kaydı düzelt' : 'Siparişi düzelt'}</button>}
         <button className="as-dugme ana" disabled={bekle || yeniGitti || !pl} onClick={tekrarAradi}>{!pl ? 'Plasiyer atanmamış' : bekle ? 'Gönderiliyor…' : yeniGitti ? `✓ Plasiyere bildirildi · ${saat(son!)}` : '📞 Tekrar aradı, plasiyere bildir'}</button>
         {degisti && <button className="as-dugme iptal" disabled={bekle} onClick={iptalEt}>{d.tip === 'ariza' ? 'Kaydı iptal et' : 'Sipariş iptal'}</button>}
