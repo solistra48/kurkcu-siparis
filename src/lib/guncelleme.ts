@@ -1,5 +1,10 @@
 // Yeni sürüm yayınlandıysa sayfayı yeniler. Telefonda uygulama arka planda kalıp
 // tekrar açıldığında da (görünür olunca) kontrol eder.
+// Telefon uygulaması kullanılırken yenilenmez (istenen bu): yeni sürüm yalnız uygulama açılırken
+// ya da en az bir saat arka planda kaldıktan sonra öne gelince alınır.
+import { Capacitor } from '@capacitor/core'
+const UYGULAMA = Capacitor.isNativePlatform()
+
 declare const __SURUM__: string
 
 let kontrolEdiliyor = false
@@ -26,8 +31,21 @@ async function kontrol() {
   } catch { /* çevrimdışı: sonra tekrar denenir */ } finally { kontrolEdiliyor = false }
 }
 
+const UZUN_ARA = 60 * 60 * 1000
+function uygulamadaIzle() {
+  let gizlendi = 0
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { gizlendi = Date.now(); return }
+    const ara = gizlendi ? Date.now() - gizlendi : 0
+    gizlendi = 0
+    // Yarım kalmış ödeme ya da açık pencere varsa dokunma
+    if (ara >= UZUN_ARA && !document.querySelector('.m-perde, .m-odeme, .m-odeme-form, dialog[open]')) void kontrol()
+  })
+}
+
 export function guncellemeyiIzle() {
   if (import.meta.env.DEV) return
+  if (UYGULAMA) { uygulamadaIzle(); return } // açılışta sayfa zaten sunucudan taze gelir (index.html no-cache)
   void kontrol()
   document.addEventListener('visibilitychange', kontrol)
   addEventListener('focus', kontrol)
