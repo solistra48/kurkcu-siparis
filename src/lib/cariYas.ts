@@ -1,14 +1,14 @@
-import { cariDagit, gunu, type ESatir } from './ekstre'
+import { gunu, type ESatir } from './ekstre'
 
 // Cari Yaşlandırma: yalnız hesap yapar, cariye hiçbir şey yazmaz.
 export type YUrun = { ad: string; normal: number }
 export type Kalem = { ad: string; adet: number }
 export type YSatir = {
   no: number; tarih: string; gun: number; islem: ESatir['islem']; fis: string | null; anahtar: string
-  urunler: Kalem[]; tahmini: boolean; elle: boolean; bilinmiyor: boolean; duzeltilir: boolean; aciklama: string
-  borc: number; alacak: number; acik: number; guncel: number; bakiye: number
+  urunler: Kalem[]; satir: (Kalem & { birim: number })[]; tahmini: boolean; elle: boolean; bilinmiyor: boolean; duzeltilir: boolean; aciklama: string
+  borc: number; alacak: number; guncel: number; bakiye: number
 }
-export type YSonuc = { baslangic: string | null; hicSifirlanmadi: boolean; satirlar: YSatir[]; kayitli: number; guncel: number; fark: number; tahminiAcik: number; bilinmeyenAcik: number }
+export type YSonuc = { baslangic: string | null; hicSifirlanmadi: boolean; satirlar: YSatir[]; kayitli: number; guncel: number; fark: number; tahmini: number; bilinmeyen: number }
 
 export const SU = 'BOZDOĞAN MADRAN 19 LT. DAMACANA SU', TUP = '12 KG LPG ŞİŞMAN TÜP'
 // MAVA'dan aktarılan satışlarda ürün yok. 2026 satış tutarlarından çıkarılan fiyat günleri: [başladığı gün, fiyat]
@@ -39,29 +39,29 @@ export const satirAnahtari = (s: ESatir) => `${s.tarih}|${s.fis ?? ''}|${Number(
 
 // l: musteri_ekstre_ayrinti satırları, en yeni üstte ve baştan sona
 export function yaslandir(l: ESatir[], urunler: Map<string, YUrun>, elle: Record<string, Kalem[]>, bugun: string): YSonuc {
-  const { kalan } = cariDagit(l)
   const sifir = l.findIndex((s) => Number(s.bakiye) <= 0.005) // en son sıfırlandığı (ya da alacaklı olduğu) hareket
   const son = sifir < 0 ? l.length : sifir, satirlar: YSatir[] = []
   let bakiye = sifir < 0 ? 0 : k2(Number(l[sifir].bakiye))
-  if (bakiye < -0.005) satirlar.push({ no: -1, tarih: l[sifir].tarih, gun: 0, islem: 'Devir', fis: null, anahtar: '', urunler: [], tahmini: false, elle: false, bilinmiyor: false, duzeltilir: false, aciklama: 'Önceden kalan alacak', borc: 0, alacak: -bakiye, acik: 0, guncel: 0, bakiye })
+  if (bakiye < -0.005) satirlar.push({ no: -1, tarih: l[sifir].tarih, gun: 0, islem: 'Devir', fis: null, anahtar: '', urunler: [], satir: [], tahmini: false, elle: false, bilinmiyor: false, duzeltilir: false, aciklama: 'Önceden kalan alacak', borc: 0, alacak: -bakiye, guncel: 0, bakiye })
   for (let i = son - 1; i >= 0; i--) {
-    const s = l[i], borc = Number(s.borc), alacak = Number(s.alacak), acik = (kalan.get(i) ?? 0) / 100, anahtar = satirAnahtari(s)
-    let kalem: Kalem[] = [], tam: number | null = null, tahmini = false, elleMi = false
+    const s = l[i], borc = Number(s.borc), alacak = Number(s.alacak), anahtar = satirAnahtari(s)
+    let satir: (Kalem & { birim: number })[] = [], kalem: Kalem[] = [], tahmini = false, elleMi = false
     const satis = s.islem === 'Sipariş' && borc > 0, urunVar = !!s.satirlar?.length
     if (urunVar) {
-      kalem = s.satirlar!.map((u) => ({ ad: u.ad, adet: Number(u.adet) }))
-      tam = s.satirlar!.reduce((t, u) => { const f = Number(u.fiyat), n = urunler.get(u.ad)?.normal; return t + Number(u.adet) * (f && n ? Math.sign(f) * n : f) }, 0)
+      // bedelsiz satır bedelsiz, iade eksi kalır; diğerleri bugünkü normal birim fiyatla
+      satir = s.satirlar!.map((u) => { const f = Number(u.fiyat), n = urunler.get(u.ad)?.normal; return { ad: u.ad, adet: Number(u.adet), birim: f && n ? Math.sign(f) * n : f } })
+      kalem = satir.map(({ ad, adet }) => ({ ad, adet }))
     } else if (satis) {
       const d = elle[anahtar]?.length ? elle[anahtar] : null
       elleMi = !!d; kalem = d ?? tahminEt(s.tarih, borc) ?? []; tahmini = !d && kalem.length > 0
-      if (kalem.length && kalem.every((x) => urunler.get(x.ad))) tam = kalem.reduce((t, x) => t + x.adet * urunler.get(x.ad)!.normal, 0)
+      if (kalem.length && kalem.every((x) => urunler.get(x.ad))) satir = kalem.map((x) => ({ ...x, birim: urunler.get(x.ad)!.normal }))
     }
-    // Ödenen kısım ödendiği fiyattan kalır; yalnız açık kalan kısım bugünkü fiyata çekilir
-    const guncel = satis && acik > 0 && tam != null ? k2(borc - acik + (acik / borc) * tam) : borc
+    // Ödenmiş olsun olmasın bütün alışlar güncel fiyatla; tahsilatlar alındığı tutarla düşülür
+    const guncel = satir.length ? k2(satir.reduce((t, x) => t + x.adet * x.birim, 0)) : borc
     bakiye = k2(bakiye + guncel - alacak)
-    satirlar.push({ no: s.no, tarih: s.tarih, gun: Math.max(0, Math.round((Date.parse(bugun) - Date.parse(gunu(s))) / 86400_000)), islem: s.islem, fis: s.fis, anahtar, urunler: kalem, tahmini, elle: elleMi, bilinmiyor: satis && tam == null, duzeltilir: satis && !urunVar, aciklama: s.islem === 'Sipariş' ? '' : s.aciklama ?? '', borc, alacak, acik, guncel, bakiye })
+    satirlar.push({ no: s.no, tarih: s.tarih, gun: Math.max(0, Math.round((Date.parse(bugun) - Date.parse(gunu(s))) / 86400_000)), islem: s.islem, fis: s.fis, anahtar, urunler: kalem, satir, tahmini, elle: elleMi, bilinmiyor: satis && !satir.length, duzeltilir: satis && !urunVar, aciklama: s.islem === 'Sipariş' ? '' : s.aciklama ?? '', borc, alacak, guncel, bakiye })
   }
   const kayitli = l.length ? Number(l[0].bakiye) : 0
   return { baslangic: l.length && son > 0 ? gunu(l[son - 1]) : null, hicSifirlanmadi: sifir < 0, satirlar: son > 0 ? satirlar : [], kayitli, guncel: bakiye, fark: k2(bakiye - kayitli),
-    tahminiAcik: satirlar.filter((x) => x.tahmini && x.acik > 0).length, bilinmeyenAcik: satirlar.filter((x) => x.bilinmiyor && x.acik > 0).length }
+    tahmini: satirlar.filter((x) => x.tahmini).length, bilinmeyen: satirlar.filter((x) => x.bilinmiyor).length }
 }
