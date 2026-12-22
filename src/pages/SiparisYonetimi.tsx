@@ -32,6 +32,8 @@ const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_
 const SAYFA = 1000
 type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
 
+const depoBul = (l: Plasiyer[], p: number | '' | null) => Math.min(...(l.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity])) // plasiyerin kendi deposu
+
 export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }) {
   const [bas, setBas] = useState(bugun())
   const [bit, setBit] = useState(bugun())
@@ -145,6 +147,25 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     const ad = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} siparişi (fiş ${l[0].fis_no})` : `Seçili ${l.length} sipariş`
     if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki kayıt kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
   }
+  // Seçili siparişler başka plasiyere verilir. Teslim ya da iptal olanlar değişmez; depo eski plasiyerinkiyse yenisininkine geçer, elle seçilmişse kalır
+  const plasiyerVer = async (p: number) => {
+    const ad = plasiyerler.find((y) => y.id === p)?.ad ?? '', acik = secilenler.filter((x) => x.durum === 'yeni'), l = acik.filter((x) => x.plasiyer_id !== p), kapali = secilenler.length - acik.length
+    if (!l.length) return setHata(acik.length ? `Seçili siparişler zaten ${ad} üzerinde.` : 'Teslim edilmiş ya da iptal siparişin plasiyeri değişmez.')
+    if (!confirm(`${l.length} sipariş ${ad} üzerine geçsin mi?\n\n${l.slice(0, 12).map((x) => `${x.fis_no} · ${adSoyad(x.musteri ?? {})} (${x.plasiyer?.ad ?? 'atanmamış'})`).join('\n')}${l.length > 12 ? `\n… ve ${l.length - 12} sipariş daha` : ''}${kapali ? `\n\n${kapali} teslim edilmiş/iptal sipariş değişmeyecek.` : ''}`)) return
+    const yeniDepo = depoBul(plasiyerler, p), gecer = (x: Ham) => Number.isFinite(yeniDepo) && (!x.depo_id || x.depo_id === depoBul(plasiyerler, x.plasiyer_id))
+    setBekle(true); setHata('')
+    let degisen = 0, e: unknown = null
+    for (const [grup, alan] of [[l.filter(gecer), { plasiyer_id: p, depo_id: yeniDepo }], [l.filter((x) => !gecer(x)), { plasiyer_id: p }]] as const) {
+      for (let i = 0; i < grup.length && !e; i += 200) {
+        const { data, error } = await sb.from('siparis').update(alan).in('id', grup.slice(i, i + 200).map((x) => x.id)).eq('durum', 'yeni').select('id') // o arada teslim edilen değişmez
+        if (error) e = error; else degisen += data?.length ?? 0
+      }
+    }
+    setBekle(false); yenile()
+    if (e) { hataKaydet(e); setHata(`${hataMetni(e)}${degisen ? ` ${degisen} sipariş değişti, kalanlar değişmedi.` : ''}`) }
+    else if (degisen < l.length) setHata(`${l.length - degisen} sipariş o arada teslim ya da iptal edildiği için değişmedi.`)
+    else setSecili(new Set())
+  }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen
     tabloExcel(`siparisler-${bas}-${bit}`, `Siparişler ${tarih(bas)} – ${tarih(bit)}`, kolonlar.map((c) => c.ad), l.map((x) => kolonlar.map((c) => (c.k === 'tutar' ? tutar(x) : c.deger(x)))))
@@ -173,6 +194,9 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <button className="k-btn turuncu" disabled={!secilenler.some((x) => x.durum === 'teslim' && x.tip !== 'ariza')} onClick={() => setArniva(secilenler.filter((x) => x.durum === 'teslim' && x.tip !== 'ariza').map((x) => x.id))}>Arniva'ya gönder</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
+        <select className="k-btn mavi k-secmeli" title="Önce listeden siparişleri seçin" aria-label="Seçili siparişlerin plasiyerini değiştir" disabled={bekle || !secilenler.some((x) => x.durum === 'yeni')} value="" onChange={(e) => e.target.value && plasiyerVer(Number(e.target.value))}>
+          <option value="">Plasiyer değiştir ▾</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+        </select>
         <select className="k-kutu" aria-label="Belge türünü değiştir" disabled={bekle || !secilenler.length} value="" onChange={(e) => e.target.value && guncelle(secilenler.map((x) => x.id), { belge_tipi: e.target.value })}>
           <option value="">Belge Türü…</option>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -238,7 +262,7 @@ function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: P
   const [depolar, setDepolar] = useState<{ id: number; ad: string; tur: string }[]>([])
   useEffect(() => { sb.from('depo').select('id, ad, tur').eq('aktif', true).order('ad').then(({ data }) => setDepolar((data ?? []).filter((d) => d.tur !== 'arac' || d.id === x.depo_id))) }, [x.depo_id])
   // Depo plasiyerinkiyse plasiyerle birlikte değişir; elle seçilmişse kalır
-  const ilkDepo = (p: number | '') => Math.min(...(plasiyerler.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity]))
+  const ilkDepo = (p: number | '') => depoBul(plasiyerler, p)
   const plasiyerSec = (p: number | '') => { if (depo === '' || depo === ilkDepo(plasiyer)) { const d = ilkDepo(p); setDepo(Number.isFinite(d) ? d : '') } setPlasiyer(p) }
   const [notu, setNotu] = useState(x.notlar ?? '')
   const [fiyatlar, setFiyatlar] = useState<Fiyat[]>([])
