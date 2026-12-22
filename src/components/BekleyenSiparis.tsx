@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { sb, hataKaydet } from '../lib/supabase'
 import { tl, saat, tarih, dakikaGecti, hataMetni } from '../lib/format'
+import { SECIM, type Ham, type Plasiyer as DPlasiyer } from '../lib/siparisDuzen'
+import SiparisDuzenle from './SiparisDuzenle'
 import Tel from './Tel'
 
 type Detay = {
@@ -17,16 +20,18 @@ const baslangic = (d: { olusturuldu: string; ileri_tarih: string | null }) => (d
 const sure = (dk: number) => [dk >= 1440 && `${Math.floor(dk / 1440)} gün`, dk >= 60 && `${Math.floor((dk % 1440) / 60)} saat`, `${dk % 60} dk`].filter(Boolean).join(' ')
 
 // Müşteri tekrar aradığında: bekleyen siparişi ne zaman alınmış, kim götürüyor, plasiyerin kaçıncı sırasında
-export function BekleyenSiparisler({ idler, arayan }: { idler: number[]; arayan?: string | null }) {
-  return <>{idler.map((id) => <Panel key={id} id={id} arayan={arayan} />)}</>
+// degisti verilirse (yalnız merkez ekranı) sipariş buradan düzeltilir ve iptal edilir; plasiyer telefonunda bu düğmeler çıkmaz
+export function BekleyenSiparisler({ idler, arayan, degisti }: { idler: number[]; arayan?: string | null; degisti?: () => void }) {
+  return <>{idler.map((id) => <Panel key={id} id={id} arayan={arayan} degisti={degisti} />)}</>
 }
 
-function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
+function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; degisti?: () => void }) {
   const [v, setV] = useState<Veri | null>(null)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const [bildirildi, setBildirildi] = useState<string | null>(null)
   const [kapali, setKapali] = useState(false)
+  const [duzen, setDuzen] = useState<{ x: Ham; plasiyerler: DPlasiyer[] } | null>(null)
   const [, setTik] = useState(0)
   useEffect(() => { const t = setInterval(() => setTik((x) => x + 1), 30_000); return () => clearInterval(t) }, [])
 
@@ -69,6 +74,28 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
     setBildirildi(new Date().toISOString()); yukle()
   }
 
+  const kapandi = () => { alert('Bu sipariş az önce teslim ya da iptal edilmiş, değişmedi.'); yukle(); degisti?.() }
+  const duzeltAc = async () => {
+    setBekle(true); setHata('')
+    const [s, p] = await Promise.all([
+      sb.from('siparis').select(SECIM).eq('id', id).eq('durum', 'yeni').maybeSingle(),
+      sb.from('plasiyer').select('id, ad, depo:kendi_depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad'),
+    ])
+    setBekle(false)
+    if (s.error || p.error) { hataKaydet(s.error ?? p.error); setHata(hataMetni(s.error ?? p.error)); return }
+    if (!s.data) return kapandi()
+    setDuzen({ x: s.data as unknown as Ham, plasiyerler: (p.data ?? []) as DPlasiyer[] })
+  }
+  const iptalEt = async () => {
+    if (!v || !confirm(`${v.d.musteri} ${v.d.tip === 'ariza' ? 'arıza kaydı' : 'siparişi'} (fiş ${v.d.fis_no}) iptal edilsin mi?${v.d.urunler ? `\n\n${v.d.urunler} · ${tl(v.d.tutar)}` : ''}`)) return
+    setBekle(true); setHata('')
+    const { data, error } = await sb.from('siparis').update({ durum: 'iptal' }).eq('id', id).eq('durum', 'yeni').select('id') // o arada teslim edilen iptal olmaz
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    if (!data?.length) return kapandi()
+    setV(null); degisti?.()
+  }
+
   if (kapali) return null
   if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={yukle}>Tekrar dene</button></div> : null
   const { d, pl, aramalar } = v
@@ -103,9 +130,12 @@ function Panel({ id, arayan }: { id: number; arayan?: string | null }) {
       {hata && <b>{hata}</b>}
       <div className="as-dugmeler">
         <button className="as-dugme" onClick={yukle}>Tekrar kontrol et</button>
+        {degisti && <button className="as-dugme duzelt" disabled={bekle} onClick={duzeltAc}>{d.tip === 'ariza' ? 'Kaydı düzelt' : 'Siparişi düzelt'}</button>}
         <button className="as-dugme ana" disabled={bekle || yeniGitti || !pl} onClick={tekrarAradi}>{!pl ? 'Plasiyer atanmamış' : bekle ? 'Gönderiliyor…' : yeniGitti ? `✓ Plasiyere bildirildi · ${saat(son!)}` : '📞 Tekrar aradı, plasiyere bildir'}</button>
+        {degisti && <button className="as-dugme iptal" disabled={bekle} onClick={iptalEt}>{d.tip === 'ariza' ? 'Kaydı iptal et' : 'Sipariş iptal'}</button>}
       </div>
       <small>Sıra, alınma saatine göredir; teslimat rotası değişebilir. Son kontrol: {v.kontrol.toLocaleTimeString('tr-TR')}</small>
+      {duzen && createPortal(<SiparisDuzenle x={duzen.x} plasiyerler={duzen.plasiyerler} kapat={() => setDuzen(null)} kaydedildi={() => { setDuzen(null); yukle(); degisti?.() }} />, document.body)}
     </section>
   )
 }
