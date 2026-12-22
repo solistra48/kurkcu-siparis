@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo'
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
@@ -65,7 +66,7 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
   return (
     <main className="sayfa" style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
       <div className="ds dy">
-        <div className="ds-ust"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /><div><h2>{ofis ? 'DEPO YÖNETİM' : 'DEPO'}</h2><p>{ofis ? 'Depo sayımı girişi ve izleme' : 'Gün sonu depo sayımı'}</p></div></div>
+        <div className="ds-ust"><Logo /><div><h2>{ofis ? 'DEPO YÖNETİM' : 'DEPO'}</h2><p>{ofis ? 'Depo sayımı girişi ve izleme' : 'Gün sonu depo sayımı'}</p></div></div>
         {ofis && <>
           <div className="dy-sekme">
             <button type="button" className={sekme === 'sayim' ? 'acik' : undefined} onClick={() => setSekme('sayim')}>Depo Girişi</button>

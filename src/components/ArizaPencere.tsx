@@ -5,7 +5,7 @@ import { molada, useMolalar } from '../lib/mola'
 
 // Arıza kaydı: sipariş gibi plasiyere düşer, telefonda farklı renkte görünür
 const HAZIR = ['Gaz kaçırıyor', 'Dedantör arızalı', 'Hortum değişecek', 'Vana açılmıyor / sıkışmış', 'Tüp boş ya da eksik geldi', 'Ocak yanmıyor']
-export const ARIZA_RENK = '#7C3AED'
+export const ARIZA_RENK = 'var(--ariza)'
 
 export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiyerler, semttekiler, kapat, bitti }: {
   musteriId: number; musteriAd: string; adresId: number | null; plasiyerId: number | null

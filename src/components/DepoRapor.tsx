@@ -176,7 +176,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       <td><input id={`ds-${k}-${u.id}`} aria-label={`${u.ad} ${k === 'dolu' ? 'dolu' : 'boş'}`} type="text" inputMode="numeric" placeholder={ana ? '0' : 'Adet'} autoComplete="off" value={v}
         className={yanlis === `${k}-${u.id}` ? 'yanlis' : v !== '' ? 'kayitli' : undefined} onKeyDown={(e) => { if (e.key === 'Enter') toplaYaz(k, u.id, e.currentTarget.value); sonraki(e) }}
         onFocus={(e) => e.target.select()} onBlur={(e) => toplaYaz(k, u.id, e.target.value)} onChange={(e) => { setYanlis(''); sakla({ [k]: { ...t[k], [u.id]: e.target.value } }) }} />
-        {bek != null && <small>{es.length > 0 && '12 KG '}beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? '#a93b32' : '#247b61' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</td>
+        {bek != null && <small>{es.length > 0 && '12 KG '}beklenen {bek}{fark !== 0 && <b style={{ color: fark < 0 ? 'var(--kirmizi)' : 'var(--yesil)' }}> · {fark > 0 ? '+' : ''}{fark}</b>}</small>}</td>
     )
   }
   const ikili = () => {
@@ -224,7 +224,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
           <button type="button" className="ds-gon" disabled={bekle} onClick={() => gonder(true)}>Notla raporu gönder</button>
         </>}
         <div style={{ marginTop: 16 }}><button type="button" className="sessiz" disabled={bekle} onClick={() => soru.current?.close()}>Vazgeç</button></div>
-        {soruHata && <p role="status" style={{ color: '#a93b32', margin: '12px 0 0' }}>{soruHata}</p>}
+        {soruHata && <p role="status" style={{ color: 'var(--kirmizi)', margin: '12px 0 0' }}>{soruHata}</p>}
       </dialog>
 
       <dialog ref={urunPen}>

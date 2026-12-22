@@ -72,9 +72,9 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {Number(kasa?.banka) > 0 && satir('Banka / havale', Number(kasa?.banka))}
             {Number(kasa?.cek) > 0 && satir('Çek / senet', Number(kasa?.cek))}
             {Number(kasa?.indirim) > 0 && satir('İndirim', Number(kasa?.indirim))}
-            {satir('Veresiye (cari) verilen', Number(kasa?.veresiye ?? 0), '#1E3A8A')}
+            {satir('Veresiye (cari) verilen', Number(kasa?.veresiye ?? 0), 'var(--mavi-yazi)')}
             {Number(kasa?.cariden_tahsil) > 0 && satir('Cariden tahsilat', Number(kasa?.cariden_tahsil))}
-            {satir('Cebimden masraf', -Number(kasa?.masraf ?? 0), '#991B1B')}
+            {satir('Cebimden masraf', -Number(kasa?.masraf ?? 0), 'var(--kirmizi-yazi)')}
           </div>
 
           <Masraflarim key={`${secili}-${gun}`} plasiyer={secili} gun={gun} silebilir={yonetici} degisti={yukle} />

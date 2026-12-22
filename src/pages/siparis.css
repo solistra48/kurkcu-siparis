@@ -90,7 +90,7 @@
 .k-magaza.k-sade .k-magaza-urunler button.secili { border-color: var(--y); background: #fff; box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--k) 45%, transparent); } .k-magaza.k-sade .k-magaza-urunler button i { background: var(--y); }
 .k-magaza.k-sade .k-kategori { display: flex; align-items: center; gap: 10px; } .k-magaza.k-sade .k-kategori .k-kutu { width: 240px; max-width: 100%; height: 38px; font-size: 15px; font-weight: 700; }
 .k-magaza.k-sade .k-odeme-tipi button:nth-child(1) { --z: #E5F5E9; --k: #B0DBBB; --y: #166534; } .k-magaza.k-sade .k-odeme-tipi button:nth-child(2) { --z: #E6F0FC; --k: #B7D0F2; --y: #1D4ED8; } .k-magaza.k-sade .k-odeme-tipi button:nth-child(3) { --z: #FDF2DC; --k: #EBCF95; --y: #92400E; }
-.k-magaza.k-sade .k-odeme-tipi button { background: var(--z); border-color: var(--k); color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button:hover:not(.acik) { background: var(--z); border-color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button.acik { background: var(--y); border-color: var(--y); color: #fff; }
+.k-magaza.k-sade .k-odeme-tipi button { background: var(--z); border-color: var(--k); color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button:hover:not(.acik) { background: var(--z); border-color: var(--y); } .k-magaza.k-sade .k-odeme-tipi button.acik { background: var(--y); border-color: var(--y); color: light-dark(#fff, #11161D); }
 .k-magaza.k-sade .adet-kutusu button { background: #E6F0FC; border-color: #B7D0F2; color: #1D4ED8; } .k-magaza.k-sade .adet-kutusu button:first-child { background: #FDECEC; border-color: #F0B4B4; color: #B91C1C; }
 
 /* Sipariş Al açık mavi tonu (İleri Tarihli penceresindeki Otomatik gönder kutusunun mavisi); yazılan kutular panelden biraz açık kalır */

@@ -1,3 +1,4 @@
+import { useGunaydin } from '../lib/gunaydin'
 import { useCallback, useEffect, useState } from 'react'
 import { sb, sorunBildir } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
@@ -111,6 +112,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const [aramaAcik, setAramaAcik] = useState(false)
   useYeniKayitUyarisi(plasiyer)
   usePushBildirim(plasiyer, () => ac('gelen'))
+  useGunaydin(plasiyerMi ? ben.plasiyer_id : null)
   const { izin, iste } = useBildirimIzni()
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
   const baslik = ekran === 'zrapor' ? 'Z Raporu' : MENU.find((m) => m.ekran === ekran)?.ad ?? ''

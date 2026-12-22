@@ -208,7 +208,7 @@ function YeniFis({ gizli, setIslem, depolar, urunler }: { gizli: boolean; setIsl
     </select>
   )
   const salt = (v: string, ad: string) => <input className="k-kutu salt" readOnly value={v} aria-label={ad} />
-  const mevcutYaz = (n: number | null) => n == null ? '' : <span style={n < 0 ? { color: '#B91C1C', fontWeight: 700 } : undefined}>{n.toLocaleString('tr-TR')}</span>
+  const mevcutYaz = (n: number | null) => n == null ? '' : <span style={n < 0 ? { color: 'var(--kirmizi)', fontWeight: 700 } : undefined}>{n.toLocaleString('tr-TR')}</span>
   const miktarKutu = (u: Urun, a: 'dolu' | 'arizali') => (
     <input ref={a === 'dolu' ? (e) => { kutular.current[u.id] = e } : undefined} className={`k-kutu ${asan(u, a) ? 'asan' : ''}`} inputMode="numeric" value={adet[`${u.id}-${a}`] ?? ''} aria-label={`${u.ad} ${a === 'dolu' ? 'miktar' : 'arızalı'}`}
       title={asan(u, a) ? `Çıkan depoda ${varMi(cikisVar, u, a)} var` : undefined} onFocus={(e) => e.target.select()} onChange={(e) => yaz(u.id, a, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); aramaKutusu.current?.focus() } }} />

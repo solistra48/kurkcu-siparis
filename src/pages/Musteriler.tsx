@@ -51,9 +51,9 @@ export default function Musteriler({ yonetici, ilk }: { yonetici: boolean; ilk?:
         <button className="dugme" onClick={ozelleriGoster}>Özel fiyatı olan müşteriler</button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: '70vh', overflow: 'auto' }}>
           {ozelliler ? ozelliler.map((o) => (
-            <button key={o.id} className="sonuc" style={secili === o.id ? { background: '#E8F0FB' } : undefined} onClick={() => setSecili(o.id)}><span>{o.ad}</span><span className="soluk">{o.adet} özel fiyat</span></button>
+            <button key={o.id} className="sonuc" style={secili === o.id ? { background: 'var(--mavi-acik)' } : undefined} onClick={() => setSecili(o.id)}><span>{o.ad}</span><span className="soluk">{o.adet} özel fiyat</span></button>
           )) : sonuc.map((x) => (
-            <button key={x.id} className="sonuc" style={{ flexDirection: 'column', alignItems: 'flex-start', ...(secili === x.id ? { background: '#E8F0FB' } : {}) }} onClick={() => setSecili(x.id)}>
+            <button key={x.id} className="sonuc" style={{ flexDirection: 'column', alignItems: 'flex-start', ...(secili === x.id ? { background: 'var(--mavi-acik)' } : {}) }} onClick={() => setSecili(x.id)}>
               <span><b>{adSoyad(x)}</b>{x.grup && x.grup !== 'NORMAL' ? <small className="soluk"> · {x.grup}</small> : null}</span>
               <small className="soluk">{[telefonGoster(x.telefon), x.semt, x.adres].filter(Boolean).join(' · ')}</small>
             </button>
@@ -207,7 +207,7 @@ function OzelFiyatlar({ m, yonetici }: { m: Kart; yonetici: boolean }) {
       <table className="liste">
         <thead><tr><th>Ürün</th><th style={sag}>Normal</th><th style={sag}>Grup fiyatı</th><th style={sag}>Özel fiyat</th><th style={sag}>Geçerli</th></tr></thead>
         <tbody>{liste.map((u, i) => [
-          i === 0 || liste[i - 1].grup !== u.grup ? <tr key={`g${u.urun_id}`}><td colSpan={5} style={{ background: '#EEF2F7', fontWeight: 700 }}>{u.grup ?? 'Diğer'}</td></tr> : null,
+          i === 0 || liste[i - 1].grup !== u.grup ? <tr key={`g${u.urun_id}`}><td colSpan={5} style={{ background: 'var(--zemin2)', fontWeight: 700 }}>{u.grup ?? 'Diğer'}</td></tr> : null,
           <tr key={u.urun_id}>
             <td>{u.ad}</td>
             <td style={sag}>{tl(u.normal_fiyat)}</td>
@@ -237,7 +237,7 @@ function Gecmis({ id }: { id: number }) {
       <tbody>{liste.map((s) => (
         <tr key={s.id} style={{ opacity: s.durum === 'iptal' ? 0.5 : 1 }}>
           <td>{tarih(s.olusturuldu)} {saat(s.olusturuldu)}</td><td>{s.fis_no}</td>
-          <td>{s.tip === 'ariza' ? <span style={{ color: '#7C3AED' }}><b>Arıza:</b> {s.notlar}{s.cozum ? ` → ${s.cozum}` : ''}</span> : s.satirlar.map((x) => `${x.urun?.ad ?? ''} ×${Number(x.adet)}`).join(', ')}</td>
+          <td>{s.tip === 'ariza' ? <span style={{ color: 'var(--ariza)' }}><b>Arıza:</b> {s.notlar}{s.cozum ? ` → ${s.cozum}` : ''}</span> : s.satirlar.map((x) => `${x.urun?.ad ?? ''} ×${Number(x.adet)}`).join(', ')}</td>
           <td style={{ textAlign: 'right' }}>{s.tip === 'ariza' ? '' : tl(s.satirlar.reduce((t, x) => t + Number(x.adet) * Number(x.birim_fiyat), 0))}</td>
           <td>{DURUM[s.durum] ?? s.durum}</td>
         </tr>

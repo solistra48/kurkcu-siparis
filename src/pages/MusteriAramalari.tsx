@@ -77,7 +77,7 @@ export default function MusteriAramalari() {
             <tr className="k-suz">{KOLON.map((k, i) => <th key={k}><input className="k-kutu" placeholder="Ara" aria-label={`${k} ara`} value={suz[i]} onChange={(e) => setSuz((s) => s.map((v, j) => (j === i ? e.target.value : v)))} /></th>)}</tr>
           </thead>
           <tbody>
-            {gorunen.map((x) => <tr key={x.id}>{x.hucre.map((h, i) => <td key={i} style={i === 0 && x.kayitsiz ? { color: '#B91C1C' } : undefined}>{i === 2 ? <Tel no={h.replace(/\D/g, '')} /> : h}</td>)}</tr>)}
+            {gorunen.map((x) => <tr key={x.id}>{x.hucre.map((h, i) => <td key={i} style={i === 0 && x.kayitsiz ? { color: 'var(--kirmizi)' } : undefined}>{i === 2 ? <Tel no={h.replace(/\D/g, '')} /> : h}</td>)}</tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length} style={{ padding: 18 }}>{liste ? (liste.length ? 'Aramaya uyan kayıt yok.' : 'Bu tarihlerde kayıtlı arama yok.') : hata ? 'Liste alınamadı.' : 'Yükleniyor…'}</td></tr>}
           </tbody>
         </table>

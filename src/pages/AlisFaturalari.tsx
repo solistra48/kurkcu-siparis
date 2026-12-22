@@ -63,7 +63,7 @@ export default function AlisFaturalari({ yonetici }: { yonetici: boolean }) {
                   <td style={sag}>{acik === f.id ? '▲' : '▼'}</td>
                 </tr>,
                 acik === f.id ? (
-                  <tr key={`d${f.id}`}><td colSpan={8} style={{ background: '#F8FAFC' }}>
+                  <tr key={`d${f.id}`}><td colSpan={8} style={{ background: 'var(--zemin2)' }}>
                     <table className="liste">
                       <thead><tr><th>Ürün</th><th style={sag}>Adet</th><th style={sag}>Birim fiyat</th><th style={sag}>KDV %</th><th style={sag}>Tutar</th></tr></thead>
                       <tbody>{[...f.satirlar].sort((a, b) => a.sira - b.sira).map((s) => <tr key={s.sira}><td>{s.urun?.ad}</td><td style={sag}>{Number(s.adet)}</td><td style={sag}>{tl(s.birim_fiyat)}</td><td style={sag}>%{Number(s.kdv)}</td><td style={sag}>{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}</tbody>

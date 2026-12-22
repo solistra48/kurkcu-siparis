@@ -72,7 +72,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
                 {musteri.cari_verilir ? <span className="etiket yesil">Veresiye verilir</span> : <span className="etiket kirmizi">Cari verilmez · peşin</span>}
                 {musteri.adresler.length > 1 && <span className="etiket">{musteri.adresler.length} adres</span>}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F6F7F9', borderRadius: 10, padding: '8px 10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--zemin2)', borderRadius: 10, padding: '8px 10px' }}>
                 <span className="soluk kucuk">Bakiye<b style={{ display: 'block', fontSize: 17, color: bakiye && bakiye > 0 ? 'var(--kirmizi)' : 'var(--yazi)' }}>{bakiye != null ? tl(bakiye) : '—'}</b></span>
                 <button className="dugme" onClick={() => setEkstreAcik(true)}>Ekstre</button>
               </div>
@@ -192,7 +192,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           </label>
 
           {kayit.durum === 'hata' && <div className="uyari kirmizi">{kayit.mesaj}</div>}
-          {arizaMesaj && <div className="uyari" style={{ background: '#F3E8FF', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
+          {arizaMesaj && <div className="uyari" style={{ background: 'var(--ariza-acik)', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
           <button className="dugme ana buyuk" disabled={!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor'} onClick={kaydet}>
             {kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Siparişi kaydet (Ctrl+Enter)'}
           </button>

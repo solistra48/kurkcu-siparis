@@ -63,11 +63,11 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
               const m = suren(p.id), hepsi = molalar.filter((x) => x.plasiyer_id === p.id), once = hepsi.filter((x) => !molada(x) && molaSn(x) >= 60).reverse(), kalan = kalanDk(hepsi)
               const sec = !m && cikis?.id === p.id ? cikis : null, son = sec?.saat ? new Date(+anla(sec.saat) + (kalan < 1 ? 60 : kalan) * 60000) : null
               return (
-                <tr key={p.id} style={m || sec ? { background: '#FFF4E5' } : undefined}>
+                <tr key={p.id} style={m || sec ? { background: 'var(--turuncu-acik)' } : undefined}>
                   <td><b>{p.ad}</b></td>
-                  <td>{m ? <><b style={{ color: '#B45309' }}>🍽 {dkOnce(m.basladi) < 1 ? 'Şimdi çıktı' : `${sureYaz(dkOnce(m.basladi))} önce çıktı`}</b><br /><small>{saat(m.basladi)} – {saat(m.bitis)}</small></> : <span className="soluk">Çalışıyor</span>}
+                  <td>{m ? <><b style={{ color: 'var(--turuncu)' }}>🍽 {dkOnce(m.basladi) < 1 ? 'Şimdi çıktı' : `${sureYaz(dkOnce(m.basladi))} önce çıktı`}</b><br /><small>{saat(m.basladi)} – {saat(m.bitis)}</small></> : <span className="soluk">Çalışıyor</span>}
                     {once.length > 0 && <div className="soluk kucuk">Bugün: {once.map((x) => `${saat(x.basladi)}–${saat(x.bitti ?? x.bitis)} (${Math.floor(molaSn(x) / 60)} dk)`).join(', ')}{m ? '' : kalan < 1 ? ' · 1 saati doldu' : ` · kalan ${kalan} dk`}</div>}
-                    {sec && son && <div className="kucuk" style={{ marginTop: 4 }}>{kalan < 1 && 'Bugünkü 1 saatini kullandı, 1 saat daha yazılır. '}{+anla(sec.saat) > Date.now() ? <b style={{ color: '#B91C1C' }}>Saat şu andan ileri olamaz.</b> : <><b>{sec.saat} – {saat(son.toISOString())}</b>{+son <= Date.now() ? ' · süresi dolmuş, yalnız kayda geçer' : ' · bu saate kadar sipariş düşmez'}</>}</div>}</td>
+                    {sec && son && <div className="kucuk" style={{ marginTop: 4 }}>{kalan < 1 && 'Bugünkü 1 saatini kullandı, 1 saat daha yazılır. '}{+anla(sec.saat) > Date.now() ? <b style={{ color: 'var(--kirmizi)' }}>Saat şu andan ileri olamaz.</b> : <><b>{sec.saat} – {saat(son.toISOString())}</b>{+son <= Date.now() ? ' · süresi dolmuş, yalnız kayda geçer' : ' · bu saate kadar sipariş düşmez'}</>}</div>}</td>
                   <td>{bekleyen[p.id] ? <b>{bekleyen[p.id]}</b> : ''}</td>
                   <td style={{ textAlign: 'right' }}>{m
                     ? <button className="dugme" disabled={mesgul != null} onClick={() => iptal(p.id)}>Molayı iptal et</button>

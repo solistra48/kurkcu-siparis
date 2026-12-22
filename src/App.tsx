@@ -28,6 +28,7 @@ import Tanimlar from './pages/Tanimlar'
 import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
+import { useTema } from './lib/tema'
 import UstMenu from './components/UstMenu'
 import CariAktarim from './pages/CariAktarim'
 import SaatiGelen from './components/SaatiGelen'
@@ -110,6 +111,7 @@ export default function App() {
     })
   }, [oturum?.user.id])
   const sadecePlasiyer = ben?.rol === 'plasiyer'
+  const [karanlik, temaDegistir] = useTema(!!ben && !sadecePlasiyer && !mobil)
 
   useEffect(() => { history.replaceState(null, '', `${location.pathname}${location.search}#${sayfa}${alt ? `/${alt}` : ''}`) }, [sayfa, alt])
 
@@ -128,7 +130,7 @@ export default function App() {
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
         komut={() => setKomutAcik(true)} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon görünümü', () => mobilSec(true)],
@@ -223,13 +225,13 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
         <h2 style={{ fontSize: 18 }}>Para hesabı kontrolü</h2>
         <ParaTesti />
         <h2 style={{ fontSize: 18 }}>Gece yedekleri</h2>
-        <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda ya da USB bellekte saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
+        <p style={{ margin: 0, color: 'var(--soluk)', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda ya da USB bellekte saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!dosyalar ? !hata && <p>Yükleniyor…</p> : dosyalar.length === 0 ? <p>Henüz yedek yok.</p> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflow: 'auto' }}>
             {dosyalar.map((d) => (
-              <div key={d.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid #EEF0F3' }}>
-                <span><b>{tarih(d.name)}</b> <small style={{ color: '#5B6472' }}>{(d.boyut / 1048576).toFixed(1)} MB</small></span>
+              <div key={d.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid var(--cizgi2)' }}>
+                <span><b>{tarih(d.name)}</b> <small style={{ color: 'var(--soluk)' }}>{(d.boyut / 1048576).toFixed(1)} MB</small></span>
                 <button className="dugme" onClick={() => indir(d.name)}>İndir</button>
               </div>
             ))}

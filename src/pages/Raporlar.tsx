@@ -93,7 +93,7 @@ function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
             {gruplar.map(([g, l]) => {
               const gt = l.reduce((t, s) => t + n(s.tutar), 0), ga = l.reduce((t, s) => t + n(s.adet), 0)
               return [
-                <tr key={g} style={{ background: '#EEF2F7', fontWeight: 700 }}><td>{g}</td><td style={{ textAlign: 'right' }}>{adetYaz(ga)}</td><td style={{ textAlign: 'right' }}>{tl(gt)}</td><td colSpan={6} /></tr>,
+                <tr key={g} style={{ background: 'var(--zemin2)', fontWeight: 700 }}><td>{g}</td><td style={{ textAlign: 'right' }}>{adetYaz(ga)}</td><td style={{ textAlign: 'right' }}>{tl(gt)}</td><td colSpan={6} /></tr>,
                 ...l.map((s) => (
                   <tr key={s.urun_id}>
                     <td style={{ paddingLeft: 18 }}>{s.urun}</td>
@@ -109,7 +109,7 @@ function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
                 )),
               ]
             })}
-            <tr style={{ fontWeight: 800, borderTop: '2px solid #0F1B2D' }}><td>TOPLAM</td><td /><td style={{ textAlign: 'right' }}>{tl(toplam)}</td><td colSpan={6} /></tr>
+            <tr style={{ fontWeight: 800, borderTop: '2px solid var(--yazi)' }}><td>TOPLAM</td><td /><td style={{ textAlign: 'right' }}>{tl(toplam)}</td><td colSpan={6} /></tr>
           </tbody>
         </table>
       )}
@@ -158,11 +158,53 @@ function YemekMolalari({ ay }: { ay: string }) {
           <div style={{ maxHeight: 420, overflow: 'auto' }}>
             <table className="liste">
               <thead><tr><th>Tarih</th><th>Personel</th><th style={sag}>Başladı</th><th style={sag}>Bitti</th><th style={sag}>Süre</th><th style={sag}>Biriken sipariş</th></tr></thead>
-              <tbody>{l.map((m) => <tr key={m.id}><td>{tarih(m.basladi)}</td><td>{m.plasiyer?.ad}</td><td style={sag}>{saat(m.basladi)}</td><td style={sag}>{suruyor(m) ? <b style={{ color: '#B45309' }}>Sürüyor</b> : iptal(m) ? <span className="soluk">İptal</span> : saat(m.bitti ?? m.bitis)}</td><td style={sag}>{saatDk(sure(m))}</td><td style={sag}>{m.biriken ?? ''}</td></tr>)}</tbody>
+              <tbody>{l.map((m) => <tr key={m.id}><td>{tarih(m.basladi)}</td><td>{m.plasiyer?.ad}</td><td style={sag}>{saat(m.basladi)}</td><td style={sag}>{suruyor(m) ? <b style={{ color: 'var(--turuncu)' }}>Sürüyor</b> : iptal(m) ? <span className="soluk">İptal</span> : saat(m.bitti ?? m.bitis)}</td><td style={sag}>{saatDk(sure(m))}</td><td style={sag}>{m.biriken ?? ''}</td></tr>)}</tbody>
             </table>
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+type Giris = { plasiyer_id: number; gun: string; ilk: string }
+// Plasiyerlerin uygulamaya her gün ilk girdiği saat: satırlar günler, sütunlar kişiler
+function IlkGirisler({ ay }: { ay: string }) {
+  const [liste, setListe] = useState<Giris[] | null>(null)
+  const [kisiler, setKisiler] = useState<{ id: number; ad: string }[]>([])
+  const [hata, setHata] = useState('')
+  useEffect(() => {
+    let iptal = false
+    const [b, e] = ayAraligi(ay)
+    setListe(null); setHata('')
+    Promise.all([sb.from('uygulama_giris').select('plasiyer_id, gun, ilk').gte('gun', b).lte('gun', e).order('gun', { ascending: false }), sb.from('plasiyer').select('id, ad').order('ad')]).then(([g, p]) => {
+      if (iptal) return
+      const err = g.error ?? p.error
+      if (err) { hataKaydet(err); setHata(hataMetni(err)) }
+      setListe((g.data ?? []) as Giris[]); setKisiler((p.data ?? []) as { id: number; ad: string }[])
+    })
+    return () => { iptal = true }
+  }, [ay])
+  const l = liste ?? [], gunler = [...new Set(l.map((x) => x.gun))], kim = kisiler.filter((k) => l.some((x) => x.plasiyer_id === k.id))
+  const ilk = (g: string, id: number) => { const x = l.find((y) => y.gun === g && y.plasiyer_id === id); return x ? saat(x.ilk) : '–' }
+  const gunAd = (g: string) => new Date(`${g}T12:00:00+03:00`).toLocaleDateString('tr-TR', { weekday: 'short' })
+  const orta = { textAlign: 'center' as const, whiteSpace: 'nowrap' as const }
+  return (
+    <div className="kart">
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <h2 style={{ fontSize: 16, margin: 0 }}>☀ Uygulamaya ilk giriş · {ayAdi(ay)}</h2>
+        <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!l.length} onClick={() => tabloExcel(`ilk-girisler-${ay}`, `Uygulamaya ilk giriş · ${ayAdi(ay)}`, ['Tarih', ...kim.map((k) => k.ad)], gunler.map((g) => [tarih(g), ...kim.map((k) => ilk(g, k.id))]))}>Excel</button>
+      </div>
+      {hata && <div className="uyari kirmizi">{hata}</div>}
+      {!liste ? <p>Yükleniyor…</p> : !l.length ? !hata && <p className="soluk">Bu ay giriş kaydı yok.</p> : (
+        <div style={{ overflow: 'auto', maxHeight: 420 }}>
+          <table className="liste">
+            <thead><tr><th>Tarih</th>{kim.map((k) => <th key={k.id} style={orta}>{k.ad}</th>)}</tr></thead>
+            <tbody>{gunler.map((g) => <tr key={g}><td style={{ whiteSpace: 'nowrap' }}>{tarih(g)} <span className="soluk">{gunAd(g)}</span></td>{kim.map((k) => <td key={k.id} style={orta}>{ilk(g, k.id)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <small className="soluk">Sabah 05:00'ten sonraki ilk açılış yazılır.</small>
     </div>
   )
 }
@@ -230,7 +272,7 @@ function PersonelRaporu() {
                       <td style={sag}>{tl(p.tahsilat)}</td><td style={sag}>{tl(p.masraf)}</td>
                       <td style={{ ...sag, fontWeight: 700 }}>{tl(n(p.ciro) - n(p.masraf))}</td>
                       <td style={sag}>{p.ort_dk != null ? `${p.ort_dk} dk` : ''}</td><td style={sag}>{p.gec_45 || ''}</td>
-                      <td style={{ ...sag, color: f == null ? undefined : f >= 0 ? '#15803D' : '#B91C1C' }}>{f == null ? '–' : `${f >= 0 ? '▲' : '▼'} %${Math.abs(f)}`}</td>
+                      <td style={{ ...sag, color: f == null ? undefined : f >= 0 ? 'var(--yesil)' : 'var(--kirmizi)' }}>{f == null ? '–' : `${f >= 0 ? '▲' : '▼'} %${Math.abs(f)}`}</td>
                     </tr>
                   )
                 })}
@@ -241,6 +283,7 @@ function PersonelRaporu() {
         )}
         <small className="soluk">Ciro: teslim edilen siparişler. Net katkı: ciro eksi plasiyerin girdiği masraflar. Önceki ay: ciroya göre değişim.</small>
       </div>
+      <IlkGirisler ay={ay} />
       <YemekMolalari ay={ay} />
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Sipariş alan personel · {ayAdi(ay)}</h2>

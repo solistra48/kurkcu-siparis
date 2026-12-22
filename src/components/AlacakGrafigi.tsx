@@ -4,7 +4,7 @@ import { tl, tarih } from '../lib/format'
 
 type Nokta = { donem: string; veresiye: number; cariden: number; toplam_alacak: number }
 const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
-const KIRMIZI = '#DC2626', YESIL = '#16A34A', LACIVERT = '#1F3350'
+const KIRMIZI = 'var(--kirmizi)', YESIL = '#16A34A', LACIVERT = 'var(--baslik)'
 const kisa = (x: number) => Math.abs(x) >= 1e6 ? `${(x / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} B` : Math.round(x).toLocaleString('tr-TR')
 // 4 aralıklı eksen için yuvarlak adım
 const adimBul = (aralik: number) => { if (aralik <= 0) return 1; const ham = aralik / 4, k = 10 ** Math.floor(Math.log10(ham)); return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10].find((m) => m * k >= ham) ?? 10) * k }
@@ -65,17 +65,17 @@ export default function AlacakGrafigi({ bas, bit, plasiyer }: { bas: string; bit
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Veresiye, tahsilat ve toplam alacak grafiği" onMouseLeave={() => setSecili(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((o) => (
           <g key={o}>
-            <line x1={sol} x2={W - sagB} y1={ust + gh * (1 - o)} y2={ust + gh * (1 - o)} stroke="#E5E7EB" />
-            <text x={sol - 6} y={ust + gh * (1 - o) + 4} textAnchor="end" fontSize="11" fill="#6B7280">{kisa(ustCubuk * o)}</text>
+            <line x1={sol} x2={W - sagB} y1={ust + gh * (1 - o)} y2={ust + gh * (1 - o)} stroke="var(--cizgi)" />
+            <text x={sol - 6} y={ust + gh * (1 - o) + 4} textAnchor="end" fontSize="11" fill="var(--soluk)">{kisa(ustCubuk * o)}</text>
             <text x={W - sagB + 6} y={ust + gh * (1 - o) + 4} fontSize="11" fill={LACIVERT} fontWeight="600">{kisa(cizgiMin + (cizgiUst - cizgiMin) * o)}</text>
           </g>
         ))}
         {veri.map((d, i) => (
           <g key={d.donem} onMouseEnter={() => setSecili(i)} onClick={() => setSecili(i)}>
-            <rect x={sol + adim * i} y={ust} width={adim} height={gh} fill={secili === i ? '#F3F4F6' : 'transparent'} />
+            <rect x={sol + adim * i} y={ust} width={adim} height={gh} fill={secili === i ? 'var(--zemin2)' : 'transparent'} />
             <rect x={x(i) - cw - 1} y={yC(d.veresiye)} width={cw} height={Math.max(0, ust + gh - yC(d.veresiye))} fill={KIRMIZI} rx="2" />
             <rect x={x(i) + 1} y={yC(d.cariden)} width={cw} height={Math.max(0, ust + gh - yC(d.cariden))} fill={YESIL} rx="2" />
-            {i % etiketAdim === 0 && <text x={x(i)} y={H - 12} textAnchor="middle" fontSize="11" fill="#6B7280">{etiket(d.donem)}</text>}
+            {i % etiketAdim === 0 && <text x={x(i)} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--soluk)">{etiket(d.donem)}</text>}
           </g>
         ))}
         <polyline points={veri.map((d, i) => `${x(i)},${yL(d.toplam_alacak)}`).join(' ')} fill="none" stroke={LACIVERT} strokeWidth="2.5" strokeLinejoin="round" pointerEvents="none" />

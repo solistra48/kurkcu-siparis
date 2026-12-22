@@ -98,7 +98,7 @@ export default function Pano() {
       )}
       {(() => {
         const l = (molalar ?? []).filter(molada)
-        return l.length > 0 && <div className="uyari" style={{ background: '#FFF4E5', color: '#7A4100', fontWeight: 600 }}>🍽 Yemek molasında: {l.map((m) => `${plasiyerler.find((p) => p.id === m.plasiyer_id)?.ad ?? ''} (${saat(m.bitis)}'e kadar)`).join(', ')}</div>
+        return l.length > 0 && <div className="uyari" style={{ background: 'var(--turuncu-acik)', color: 'var(--turuncu-yazi)', fontWeight: 600 }}>🍽 Yemek molasında: {l.map((m) => `${plasiyerler.find((p) => p.id === m.plasiyer_id)?.ad ?? ''} (${saat(m.bitis)}'e kadar)`).join(', ')}</div>
       })()}
       {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri aç (başka pencerede olsanız da uyarı gelsin)</button>}
 
@@ -298,7 +298,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
   const renk = bekleRengi(dk)
   const [et, er] = odemeEtiket(s)
   if (s.tip === 'ariza') return (
-    <div className="pano-kart" style={{ borderLeftColor: ARIZA_RENK, background: '#F5F0FF' }}>
+    <div className="pano-kart" style={{ borderLeftColor: ARIZA_RENK, background: 'var(--ariza-acik)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 13 }}>{s.musteri}</b><b style={{ color: renk, whiteSpace: 'nowrap' }}>{sureYaz(dk)}</b></div>
       {!bugunMu(beklemeBasi(s)) && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>{tarih(beklemeBasi(s))} gününden kaldı</span>}
       <span className="etiket" style={{ alignSelf: 'flex-start', background: ARIZA_RENK, color: '#fff' }}>ARIZA KAYDI</span>
@@ -325,7 +325,7 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
       {s.ileri_tarih && <span className="etiket" style={{ alignSelf: 'flex-start', background: '#F0AD4E', color: '#3B2600' }}>İleri tarihli · {saat(s.ileri_tarih)}</span>}
       <span className="soluk">{s.semt ?? ''}{s.adres ? ` · ${s.adres}` : ''}</span>
       <span>{s.urunler}</span>
-      {s.baska_depo && <span className="etiket" style={{ alignSelf: 'flex-start', background: '#E0ECFF', color: '#1E3A8A' }}>Depo: {s.depo_ad}</span>}
+      {s.baska_depo && <span className="etiket" style={{ alignSelf: 'flex-start', background: 'var(--mavi-acik)', color: 'var(--mavi-yazi)' }}>Depo: {s.depo_ad}</span>}
       {s.notlar && <span style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</span>}
       {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama ?? null)}</span>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className={`etiket ${er}`}>{et}</span><b>{tl(s.tutar)}</b></div>

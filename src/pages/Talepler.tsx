@@ -108,7 +108,7 @@ function TalepKarti({ t, depolar, bitti }: { t: Talep; depolar: Depo[]; bitti: (
 }
 
 function TalepOzet({ t }: { t: Talep }) {
-  const [d, renk] = TALEP_DURUM[t.durum] ?? [t.durum, '#374151']
+  const [d, renk] = TALEP_DURUM[t.durum] ?? [t.durum, 'var(--koyu)']
   return (
     <div className="kart" style={{ borderLeft: `6px solid ${renk}`, gap: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>

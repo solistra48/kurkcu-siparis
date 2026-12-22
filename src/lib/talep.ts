@@ -7,8 +7,8 @@ export type Talep = {
   plasiyer: { ad: string } | null; depo: { ad: string } | null; satirlar: TalepSatir[]
 }
 export const TALEP_DURUM: Record<string, [string, string]> = {
-  bekliyor: ['Bekliyor', '#B45309'], karsilandi: ['Karşılandı', '#15803D'], kismi: ['Kısmen karşılandı', '#0057A8'],
-  reddedildi: ['Reddedildi', '#B91C1C'], iptal: ['İptal', '#6B7280'],
+  bekliyor: ['Bekliyor', 'var(--turuncu)'], karsilandi: ['Karşılandı', 'var(--yesil)'], kismi: ['Kısmen karşılandı', 'var(--mavi)'],
+  reddedildi: ['Reddedildi', 'var(--kirmizi)'], iptal: ['İptal', 'var(--soluk)'],
 }
 export const TALEP_SECIM = 'id, plasiyer_id, depo_id, gun, durum, acil, notu, zaman, cevap_notu, karsilama_zamani, plasiyer(ad), depo(ad), satirlar:talep_satir(urun_id, istenen, verilen, urun(ad, sira))'
 export const talepSirala = (t: Talep) => ({ ...t, satirlar: [...t.satirlar].sort((a, b) => (a.urun?.sira ?? 0) - (b.urun?.sira ?? 0)) })

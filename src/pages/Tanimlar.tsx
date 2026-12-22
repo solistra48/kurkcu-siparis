@@ -302,7 +302,7 @@ function GrupFiyatlari({ yonetici }: { yonetici: boolean }) {
         <table className="liste">
           <thead><tr><th>Ürün</th><th style={{ textAlign: 'right' }}>Normal</th>{mgruplar.filter((g) => g.ad !== 'NORMAL').map((g) => <th key={g.id} style={{ textAlign: 'right' }}>{g.ad}</th>)}</tr></thead>
           <tbody>{aktif.map((u, i) => [
-            i === 0 || aktif[i - 1].grup_id !== u.grup_id ? <tr key={`g${u.id}`}><td colSpan={mgruplar.length + 1} style={{ background: '#EEF2F7', fontWeight: 700 }}>{grupAd(u.grup_id)}</td></tr> : null,
+            i === 0 || aktif[i - 1].grup_id !== u.grup_id ? <tr key={`g${u.id}`}><td colSpan={mgruplar.length + 1} style={{ background: 'var(--zemin2)', fontWeight: 700 }}>{grupAd(u.grup_id)}</td></tr> : null,
             <tr key={u.id}>
               <td>{u.ad}</td><td style={{ textAlign: 'right' }}>{u.normal_fiyat != null ? tl(u.normal_fiyat) : ''}</td>
               {mgruplar.filter((g) => g.ad !== 'NORMAL').map((g) => {
@@ -451,7 +451,7 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
         <table className="liste">
           <thead><tr><th>Semt</th><th>Kullanıcı</th></tr></thead>
           <tbody>{semtler.map((x) => (
-            <tr key={x.id} style={!pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: '#FFF7ED' } : undefined}>
+            <tr key={x.id} style={!pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: 'var(--turuncu-acik)' } : undefined}>
               <td><b>{x.ad}</b></td>
               <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}>
                 <option value="">Boş</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.aktif ? '' : ' (pasif)'}</option>)}
@@ -483,7 +483,7 @@ function DepoSecimi() {
       <table className="liste">
         <thead><tr><th>Kullanıcı</th><th>Depo</th></tr></thead>
         <tbody>{pl.map((p) => (
-          <tr key={p.id} style={!p.depo_id ? { background: '#FFF7ED' } : undefined}>
+          <tr key={p.id} style={!p.depo_id ? { background: 'var(--turuncu-acik)' } : undefined}>
             <td><b>{p.ad}</b></td>
             <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${p.ad} deposu`} value={p.depo_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ depo_id: Number(e.target.value) || null }).eq('id', p.id))}>
               <option value="">Depo seçilmedi</option>{dp.filter((y) => y.aktif || y.id === p.depo_id).map((y) => <option key={y.id} value={y.id}>{y.ad}</option>)}

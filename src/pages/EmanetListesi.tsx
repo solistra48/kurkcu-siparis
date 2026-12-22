@@ -83,7 +83,7 @@ export default function EmanetListesi() {
             <tr className="k-suz">{KOLON.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => { const v = e.target.value; setSuz((s) => ({ ...s, [c.k]: v })) }} /></th>)}<th /></tr>
           </thead>
           <tbody>
-            {gorunen.map((x) => <tr key={x.id}>{KOLON.map((c) => <td key={c.k} style={c.k === 'adet' ? { textAlign: 'right' } : c.k === 'durum' ? { color: x.alindi ? '#166534' : '#B45309', fontWeight: 700 } : undefined}>{c.yaz(x)}</td>)}
+            {gorunen.map((x) => <tr key={x.id}>{KOLON.map((c) => <td key={c.k} style={c.k === 'adet' ? { textAlign: 'right' } : c.k === 'durum' ? { color: x.alindi ? 'var(--yesil-yazi)' : 'var(--turuncu)', fontWeight: 700 } : undefined}>{c.yaz(x)}</td>)}
               <td>{!x.alindi && <button className="k-btn yesil el-al" onClick={() => setAl(x)}>Emaneti aldım</button>}</td></tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length + 1} style={{ textAlign: 'center' }}>{veri ? 'Emanet kaydı yok' : hata ? 'Liste alınamadı' : 'Yükleniyor…'}</td></tr>}
           </tbody>

@@ -13,10 +13,10 @@ export default function GonderimHatalari() {
   useEffect(() => { void yukle(); const t = setInterval(() => { if (!document.hidden) void yukle() }, 60000); return () => clearInterval(t) }, [yukle])
   if (!l.length) return null
   return (
-    <aside className="kart soz-kutu" aria-label="Kaydedilemeyen plasiyer kayıtları" style={{ border: '2px solid #DC2626' }}>
-      <h2 style={{ fontSize: 18, color: '#B91C1C' }}>Plasiyerden gelip kaydedilemeyen ({l.length})</h2>
-      {l.map((x) => <div key={x.no} style={{ border: '1px solid #FCA5A5', background: '#FEF2F2', borderRadius: 8, padding: '8px 10px' }}>
-        <b>{x.plasiyer?.ad ?? ''}</b> <span className="soluk">{tarih(x.geldi)} {saat(x.geldi)}</span><div>{x.ozet}</div><div style={{ color: '#B91C1C', fontWeight: 600 }}>{x.hata}</div>
+    <aside className="kart soz-kutu" aria-label="Kaydedilemeyen plasiyer kayıtları" style={{ border: '2px solid var(--kirmizi)' }}>
+      <h2 style={{ fontSize: 18, color: 'var(--kirmizi)' }}>Plasiyerden gelip kaydedilemeyen ({l.length})</h2>
+      {l.map((x) => <div key={x.no} style={{ border: '1px solid var(--kirmizi)', background: 'var(--kirmizi-acik)', borderRadius: 8, padding: '8px 10px' }}>
+        <b>{x.plasiyer?.ad ?? ''}</b> <span className="soluk">{tarih(x.geldi)} {saat(x.geldi)}</span><div>{x.ozet}</div><div style={{ color: 'var(--kirmizi)', fontWeight: 600 }}>{x.hata}</div>
         <button className="dugme" style={{ padding: '4px 10px', marginTop: 4 }} onClick={async () => { const { error } = await sb.from('gonderim').update({ goruldu: new Date().toISOString() }).eq('no', x.no); if (error) hataKaydet(error); void yukle() }}>Hallettim</button>
       </div>)}
     </aside>

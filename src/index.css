@@ -4,10 +4,13 @@
   --vurgu: #C2410C; --vurgu-acik: #FFF7F2; --vurgu-yazi: #9A3412;
   --mavi: #1D4ED8; --mavi-acik: #E8EEFC; --mavi-yazi: #1E3A8A;
   --yesil: #15803D; --yesil-acik: #E7F5EC; --yesil-yazi: #166534;
-  --turuncu: #B45309; --kirmizi: #B91C1C; --kirmizi-acik: #FDE8E8; --kirmizi-yazi: #991B1B;
+  --turuncu: #B45309; --turuncu-acik: #FFF4E5; --turuncu-yazi: #7A4100; --ariza: light-dark(#7C3AED, #8B5CF6); --ariza-acik: #F5F0FF; --zemin2: #EEF2F7; --baslik: #2C3E50; --kirmizi: #B91C1C; --kirmizi-acik: #FDE8E8; --kirmizi-yazi: #991B1B;
+  color-scheme: light;
   font-family: Arial, 'Helvetica Neue', sans-serif;
   color: var(--yazi); background: var(--zemin); font-variant-numeric: tabular-nums;
 }
+/* Karanlık mod: renkler derlemede araclar/karanlik.ts ile çiftlenir, burada yalnız hangisinin geçeceği seçilir. Çıktı hep açık renk basılır. */
+@media screen { :root[data-tema="karanlik"] { color-scheme: dark; } }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -17,8 +20,11 @@ a { color: var(--mavi); }
 h1, h2, h3 { margin: 0; }
 
 .ust { background: #2A3F54; color: #fff; display: flex; align-items: stretch; gap: 12px; padding: 0 12px; height: 54px; position: sticky; top: 0; z-index: 30; }
-.logo { background: #fff; border-radius: 6px; padding: 3px 8px; align-self: center; flex: none; }
+.logo { background: light-dark(#fff, transparent); border-radius: 6px; padding: 3px 8px; align-self: center; flex: none; }
 .logo img { height: 34px; display: block; }
+/* Karanlıkta yazısı beyaz olan logo görünür */
+img.logo-koyu { display: none !important; }
+@media screen { :root[data-tema="karanlik"] img.logo-koyu { display: block !important; } :root[data-tema="karanlik"] img.logo-acik { display: none !important; } }
 .menu { display: flex; }
 .menu > button, .menu-grup > button { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: none; color: #fff; padding: 0 16px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .menu > button:hover, .menu-grup > button:hover, .menu .basili { background: #1F3042; }
@@ -31,7 +37,9 @@ h1, h2, h3 { margin: 0; }
 .menu-liste button.acik { box-shadow: inset 4px 0 #1ABB9C; }
 .menu-sayi { font-style: normal; background: #DC2626; color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 6px; font-size: 11px; }
 .menu-sag { margin-left: auto; }
-@media (min-width: 761px) and (max-width: 1520px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
+@media (min-width: 761px) and (max-width: 1660px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
+@media (min-width: 761px) and (max-width: 1660px) { .tema-ad { display: none; } }
+@media (min-width: 761px) and (max-width: 1400px) { .ust { gap: 6px; padding-inline: 6px; } .menu > button, .menu-grup > button { padding-inline: 6px; } }
 @media (min-width: 761px) and (max-width: 1340px) { .menu > button, .menu-grup > button { padding-inline: 5px; font-size: 12.5px; } }
 
 .sayfa { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }

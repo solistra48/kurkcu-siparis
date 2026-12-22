@@ -89,7 +89,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
   const listelenen = satirlar ?? [] // bütün personel, MAVA'daki gibi; depo seçimi yalnız alttaki Stok Raporu'nu açar
   const toplam = (k: keyof Satir) => gorunen.reduce((x, s) => x + Number(s[k] ?? 0), 0)
   const posToplam = (ad: string) => gorunen.reduce((x, s) => x + Number(s.pos?.[ad] ?? 0), 0)
-  const renk = (n: number) => (n < 0 ? '#B91C1C' : n > 0 ? '#166534' : undefined)
+  const renk = (n: number) => (n < 0 ? 'var(--kirmizi)' : n > 0 ? 'var(--yesil-yazi)' : undefined)
 
   return (
     <div className="klasik">
@@ -109,7 +109,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
 
         {depoAcik && gun && <Depolar key={`${gun}-${depoAcik}`} ilkGun={gun} bolum={depoAcik} kapat={() => setDepoAcik(null)} degisti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} />}
         {hesap && aksam?.gun === gun && <KasaBolumu aksam={aksam} gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
-        <div style={{ overflowX: 'auto', background: '#fff' }}>
+        <div style={{ overflowX: 'auto', background: 'var(--kart)' }}>
           <table className="k-tablo kasa hesapli">
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
@@ -123,7 +123,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}{Number(s.fazla) > 0 && <small className="avans">teslimde {sayi(s.fazla)}</small>}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
-                  <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
+                  <td style={{ color: Number(s.masraf) ? 'var(--kirmizi-yazi)' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
                   <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} topluAc={(id) => { setAcToplu(true); setAcId(id) }} sil={hesapSil} />
                 </tr>
               ))}
@@ -138,7 +138,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
         </div>
         {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
         <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye her siparişte ayrı hesaplanır. Cariden tahsil = müşterinin eski borcundan alınan; teslimde sipariş tutarından fazla alınan da buraya yazılır ("teslimde" olarak gösterilir). Balans = toplam tahsilat − ciro = cariden tahsil − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap alınana kadar günler birikir, toplu alınır; rakamlar kendi gününde kalır, nakit alındığı akşamın kasasına girer.</span>
+        <span style={{ fontSize: 12, color: 'var(--baslik)' }}>Ciro = o gün teslim edilen siparişler. Veresiye her siparişte ayrı hesaplanır. Cariden tahsil = müşterinin eski borcundan alınan; teslimde sipariş tutarından fazla alınan da buraya yazılır ("teslimde" olarak gösterilir). Balans = toplam tahsilat − ciro = cariden tahsil − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap alınana kadar günler birikir, toplu alınır; rakamlar kendi gününde kalır, nakit alındığı akşamın kasasına girer.</span>
 
         <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acToplu={acToplu} acildi={acildi} tetik={bilgi.yenile} />
       </div>
@@ -172,12 +172,12 @@ function DepoStok({ depo, ad, gun, tetik }: { ad: string; depo: number; gun: str
   return (
     <section>
       <h3 className="stok-baslik">STOK RAPORU · {ad}</h3>
-      {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : <div style={{ overflowX: 'auto', background: '#fff' }}>
+      {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : <div style={{ overflowX: 'auto', background: 'var(--kart)' }}>
         <table className="k-tablo kasa stok-rapor">
           <thead><tr>{STOK_KOLON.map(([ad], i) => <th key={ad} aria-sort={sirala?.k === i ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: i, ters: s?.k === i ? !s.ters : i > 0 }))}>{ad}{sirala?.k === i ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}</tr>
             <tr className="suz">{STOK_KOLON.map(([ad], i) => <th key={ad}><input placeholder="Ara" aria-label={`${ad} ara`} value={suz[i] ?? ''} onChange={(e) => setSuz((x) => ({ ...x, [i]: e.target.value }))} /></th>)}</tr></thead>
           <tbody>
-            {l.map((x) => <tr key={x.urun_id}>{STOK_KOLON.map(([ad, f], i) => { const n = f(x); return <td key={ad} style={typeof n === 'number' && n < 0 ? { color: '#B91C1C' } : undefined}>{i === 9 ? <b>{n.toLocaleString('tr-TR')}</b> : n.toLocaleString('tr-TR')}</td> })}</tr>)}
+            {l.map((x) => <tr key={x.urun_id}>{STOK_KOLON.map(([ad, f], i) => { const n = f(x); return <td key={ad} style={typeof n === 'number' && n < 0 ? { color: 'var(--kirmizi)' } : undefined}>{i === 9 ? <b>{n.toLocaleString('tr-TR')}</b> : n.toLocaleString('tr-TR')}</td> })}</tr>)}
             {!l.length && <tr><td colSpan={10} style={{ textAlign: 'center' }}>{!v ? 'Yükleniyor…' : v.length ? 'Aramaya uyan stok yok' : 'Bu depoda stok kaydı yok'}</td></tr>}
           </tbody>
         </table>
@@ -258,18 +258,18 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
         <h3 className="kh-ad">KASA HESABI</h3>
         <div className="kh-ic" onKeyDown={enterleIlerle}>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Merkez / Ofis nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
-        <div className="k-hesap" style={{ color: '#166534' }}><span>+ Alınan hesaplar (plasiyer, dükkan)</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
+        <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Merkez / Ofis nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
+        <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Alınan hesaplar (plasiyer, dükkan)</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
         {aksam.haric.length > 0 && <div className="kh-haric"><b>Hesabı alınmadı, bu akşama dahil değil:</b> {aksam.haric.map((x) => `${x.ad} (${sayi(x.nakit)})`).join(', ')}</div>}
-        {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: '#166534' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
-        <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
-        {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: '#991B1B' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
-        <div className="k-hesap" style={{ borderTop: '1px solid #D5DAE0', paddingTop: 6 }}><span>Bankaya yatması gereken</span><b style={{ fontSize: 16 }}>{sayi(hesap.olmasi_gereken)}</b></div>
-        <div className="k-hesap" style={{ color: '#991B1B', alignItems: 'center' }}><span>− Bankaya yatan</span>
+        {Number(hesap.diger_giris) > 0 && <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Satış dışı giriş</span><b>{sayi(hesap.diger_giris)}</b></div>}
+        <div className="k-hesap" style={{ color: 'var(--kirmizi-yazi)' }}><span>− Kasadan nakit masraf</span><b>{sayi(hesap.nakit_masraf)}</b></div>
+        {Number(hesap.diger_cikis) > 0 && <div className="k-hesap" style={{ color: 'var(--kirmizi-yazi)' }}><span>− Satış dışı çıkış</span><b>{sayi(hesap.diger_cikis)}</b></div>}
+        <div className="k-hesap" style={{ borderTop: '1px solid var(--cizgi)', paddingTop: 6 }}><span>Bankaya yatması gereken</span><b style={{ fontSize: 16 }}>{sayi(hesap.olmasi_gereken)}</b></div>
+        <div className="k-hesap" style={{ color: 'var(--kirmizi-yazi)', alignItems: 'center' }}><span>− Bankaya yatan</span>
           <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" disabled={kapali} placeholder="0" value={banka} onChange={(e) => setBanka(e.target.value)} onBlur={bankaKaydet} aria-label="Bankaya yatan" /></div>
         <div className="k-hesap"><span>Ertesi güne devir</span><b style={{ fontSize: 18 }}>{sayi(kapali ? Number(hesap.sayilan) : kalmasiGereken)}</b></div>
-        <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
-        {avans > 0 && <div className="k-hesap" style={{ fontSize: 12, color: '#5B6B7C' }}><span>· bunun avansı</span><span>{sayi(avans)}</span></div>}
+        <div className="k-hesap" style={{ fontSize: 12, color: 'var(--soluk)' }}><span>Bilgi: kredi kartı ile giren (bankaya geçer)</span><span>{sayi(kartToplam)}</span></div>
+        {avans > 0 && <div className="k-hesap" style={{ fontSize: 12, color: 'var(--soluk)' }}><span>· bunun avansı</span><span>{sayi(avans)}</span></div>}
         <div style={{ fontWeight: 700, marginTop: 6 }}>Günün nakdi · küpür sayımı</div>
         <div className="k-hesap"><span>Nakit kasaya giren (masraf düşülmüş)</span><b>{sayi(nakitGiren)}</b></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '6px 10px' }}>
@@ -289,7 +289,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
         </div>
       </section>
       <section className="kh-masraf" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h3 style={{ color: '#2C3E50', fontSize: 16 }}>MASRAFLAR</h3>
+        <h3 style={{ color: 'var(--baslik)', fontSize: 16 }}>MASRAFLAR</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }} onKeyDown={enterleIlerle}>
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
             <option value="">Kalem seçin</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
@@ -306,7 +306,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
           )}
           <button className="k-btn turuncu" onClick={masrafEkle}>Ekle</button>
         </div>
-        <div style={{ background: '#fff' }}>
+        <div style={{ background: 'var(--kart)' }}>
           <table className="k-tablo sol">
             <thead><tr><th>SAAT</th><th>KALEM</th><th>AÇIKLAMA</th><th>ÖDEME</th><th>TUTAR</th><th></th></tr></thead>
             <tbody>
@@ -518,11 +518,11 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
 type DepoBilgi = { id: number; ad: string; zaman: string | null; notu: string | null; kisi: string; ortak: boolean; satirlar: Kontrol[] }
 function DepoOzet({ d }: { d?: DepoBilgi }) {
   if (!d) return <>—</>
-  if (!d.zaman) return <span style={{ color: '#B45309' }}>Göndermedi</span>
+  if (!d.zaman) return <span style={{ color: 'var(--turuncu)' }}>Göndermedi</span>
   const s = kontrolSonucu(d.satirlar)
   if (!s) return <>Gönderdi {saat(d.zaman)} · ilk sayım</>
-  if (!s.dolu.length && !s.toplam.length) return <b style={{ color: '#166534' }}>✓ Tutuyor</b>
-  return <span style={{ color: '#B91C1C', fontWeight: 700, fontSize: 12 }}>{s.dolu.length > 0 && <>Dolu: {s.dolu.join(', ')}<br /></>}{s.toplam.length > 0 && <>Dolu + boş: {s.toplam.join(', ')}</>}</span>
+  if (!s.dolu.length && !s.toplam.length) return <b style={{ color: 'var(--yesil-yazi)' }}>✓ Tutuyor</b>
+  return <span style={{ color: 'var(--kirmizi)', fontWeight: 700, fontSize: 12 }}>{s.dolu.length > 0 && <>Dolu: {s.dolu.join(', ')}<br /></>}{s.toplam.length > 0 && <>Dolu + boş: {s.toplam.join(', ')}</>}</span>
 }
 
 type PosKart = { id: number; ad: string; sistem: number }
@@ -627,7 +627,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else { sakliSil(hesapAd); bitti() }
   }
-  const farkH = (f: number | null) => <b style={{ color: f == null ? '#94A3B8' : Math.abs(f) < 0.01 ? '#166534' : f < 0 ? '#B91C1C' : '#B45309' }}>{f == null || Number.isNaN(f) ? '—' : `${sayi(f)} TL`}</b>
+  const farkH = (f: number | null) => <b style={{ color: f == null ? '#94A3B8' : Math.abs(f) < 0.01 ? 'var(--yesil-yazi)' : f < 0 ? 'var(--kirmizi)' : 'var(--turuncu)' }}>{f == null || Number.isNaN(f) ? '—' : `${sayi(f)} TL`}</b>
   const kutu = (v: string, yaz: (s: string) => void, ad: string, odak = false) => (
     <><input className="giris-kutu" inputMode="tel" autoFocus={odak} aria-label={ad} value={v} onChange={(e) => { setHata(''); yaz(e.target.value) }} />
       {toplamli(v) && <div className="hk-toplam">{Number.isNaN(oku(v)) ? 'Kontrol edin' : `= ${sayi(oku(v))}`}</div>}</>
@@ -707,7 +707,7 @@ function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
   }
   return (
     <>
-      <h3 style={{ color: '#2C3E50', fontSize: 16, marginTop: 8 }}>SATIŞ DIŞI NAKİT GİRİŞ / ÇIKIŞ</h3>
+      <h3 style={{ color: 'var(--baslik)', fontSize: 16, marginTop: 8 }}>SATIŞ DIŞI NAKİT GİRİŞ / ÇIKIŞ</h3>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
         <select className="k-kutu" style={{ flex: '1 1 120px' }} value={f.yon} onChange={(e) => setF({ ...f, yon: e.target.value })} aria-label="Yön">
           <option value="giris">Kasaya giren</option><option value="cikis">Kasadan çıkan</option>
@@ -716,11 +716,11 @@ function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
         <input className="k-kutu" style={{ flex: '1 1 100px', textAlign: 'right' }} placeholder="Tutar" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && ekle()} />
         <button className="k-btn turuncu" onClick={ekle}>Ekle</button>
       </div>
-      <div style={{ background: '#fff' }}>
+      <div style={{ background: 'var(--kart)' }}>
         <table className="k-tablo sol">
           <thead><tr><th>SAAT</th><th>YÖN</th><th>AÇIKLAMA</th><th>TUTAR</th><th></th></tr></thead>
           <tbody>
-            {liste.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td style={{ color: x.yon === 'giris' ? '#166534' : '#991B1B', fontWeight: 700 }}>{x.yon === 'giris' ? 'Giren' : 'Çıkan'}</td><td>{x.aciklama}</td><td>{x.yon === 'cikis' ? '−' : ''}{sayi(x.tutar)}</td>
+            {liste.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td style={{ color: x.yon === 'giris' ? 'var(--yesil-yazi)' : 'var(--kirmizi-yazi)', fontWeight: 700 }}>{x.yon === 'giris' ? 'Giren' : 'Çıkan'}</td><td>{x.aciklama}</td><td>{x.yon === 'cikis' ? '−' : ''}{sayi(x.tutar)}</td>
               <td><button className="k-btn kirmizi" style={{ padding: '2px 8px' }} onClick={() => sil(x.id)} aria-label="Kaydı sil">✕</button></td></tr>)}
             {liste.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center' }}>Kayıt yok</td></tr>}
           </tbody>
@@ -735,8 +735,8 @@ function KalemOzeti({ kalemler, masraflar }: { kalemler: { id: number; ad: strin
   const toplam = (ad: string) => masraflar.filter((m) => m.kalem?.ad === ad).reduce((x, m) => x + Number(m.tutar), 0)
   const adlar = Array.from(new Set([...kalemler.map((k) => k.ad), ...masraflar.map((m) => m.kalem?.ad ?? '')])).filter(Boolean)
   return (
-    <div style={{ background: '#fff', padding: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '2px 18px', fontSize: 13, color: '#2C3E50' }}>
-      {adlar.map((ad) => { const t = toplam(ad); return <div key={ad} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted #D5DAE0', opacity: t ? 1 : 0.55 }}><span>{ad}</span><b>{t ? sayi(t) : '–'}</b></div> })}
+    <div style={{ background: 'var(--kart)', padding: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '2px 18px', fontSize: 13, color: 'var(--baslik)' }}>
+      {adlar.map((ad) => { const t = toplam(ad); return <div key={ad} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dotted var(--cizgi)', opacity: t ? 1 : 0.55 }}><span>{ad}</span><b>{t ? sayi(t) : '–'}</b></div> })}
     </div>
   )
 }

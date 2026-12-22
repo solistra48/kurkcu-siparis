@@ -85,7 +85,7 @@ export default function BorcluListesi() {
           <button className="dugme ana" disabled={!cikacak.length || !!hazirlaniyor} onClick={() => disa('excel')}>{hazirlaniyor === 'excel' ? 'Hazırlanıyor…' : `Excel · ${alacakli ? 'alacaklılar' : 'borçlular'} (${dosyaAdi()})`}</button>
           <button className="dugme koyu" disabled={!cikacak.length || !!hazirlaniyor} onClick={() => disa('pdf')}>{hazirlaniyor === 'pdf' ? 'Hazırlanıyor…' : `PDF · ${alacakli ? 'alacaklılar' : 'borçlular'} (${dosyaAdi()})`}</button>
         </div>
-        <p style={{ margin: 0, color: '#5B6472', fontSize: 14 }}>Açılış bakiyesi, siparişler ve tahsilatlara göre. B: müşteri bize borçlu. A: fazla ödeme yapmış, bizden alacaklı. Excel ve PDF'e borçlular çıkar; Durum'dan A seçilirse alacaklılar çıkar. Dosya adı yarının tarihidir.</p>
+        <p style={{ margin: 0, color: 'var(--soluk)', fontSize: 14 }}>Açılış bakiyesi, siparişler ve tahsilatlara göre. B: müşteri bize borçlu. A: fazla ödeme yapmış, bizden alacaklı. Excel ve PDF'e borçlular çıkar; Durum'dan A seçilirse alacaklılar çıkar. Dosya adı yarının tarihidir.</p>
         <div className="secim" style={{ maxWidth: 760 }} role="group" aria-label="Ödeme sözü">
           {([['', 'Hepsi'], ['bugun', `Bugün ödeyecek (${sozSay(['bugun'])})`], ['gecikti', `Sözünü tutmadı (${sozSay(['gecikti'])})`], ['soz', `Söz verenler (${sozSay(['bugun', 'gecikti', 'ileri'])})`]] as const).map(([k, a]) => <button key={k} className={sozSuz === k ? 'acik' : ''} onClick={() => setSozSuz(k)}>{a}</button>)}
         </div>
@@ -102,7 +102,7 @@ export default function BorcluListesi() {
                   <td>{soz(x)}</td><td className={`bk-durum ${durumu(x)}`}>{durumu(x)}</td>
                 </tr>
               ))}
-              {gorunen.length === 0 && <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: '#5B6472' }}>Kayıt yok.</td></tr>}
+              {gorunen.length === 0 && <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: 'var(--soluk)' }}>Kayıt yok.</td></tr>}
             </tbody>
             <tbody ref={bosluk} aria-hidden="true"><tr className="bk-bosluk"><td colSpan={8} /></tr></tbody>
             <tfoot><tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td colSpan={4}><span className="bk-ozet"><span>Borç (B): <b className="b">{para(topla(borclular))}</b></span><span>Alacak (A): <b className="a">{para(Math.abs(topla(alacaklilar)))}</b></span></span></td><td style={{ textAlign: 'right' }}>{para(topla(gorunen))}</td><td /><td>{gorunen.length > 0 && (topla(gorunen) < 0 ? 'A' : 'B')}</td></tr></tfoot>

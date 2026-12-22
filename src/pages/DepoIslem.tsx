@@ -104,7 +104,7 @@ export default function DepoIslem({ islem, setIslem, depolar, urunler }: { islem
               <td>{u.kod}</td><td className="sol">{u.ad}</td>{KUTULAR.map(([k, v]) => <td key={k}>{kutu(`${u.id}-${k}`, `${u.ad} ${v}`, k === 'vb' ? `${u.id}-ab` : k === 'vd' ? `${u.id}-vb` : k === 'ad' ? `${u.id}-ab` : undefined)}</td>)}
               <td>{f ? farkYaz(f) : ''}</td><td><button className="k-btn kirmizi" onClick={() => { setAdet((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith(`${u.id}-`)))); setEk((x) => x.filter((y) => y !== u.id)) }} aria-label={`${u.ad} sil`}>Sil</button></td></tr> })}
             {acikHesap.length > 0 && <><tr className="k-bolum"><td colSpan={8}>TAKAS HESABI: denk olmayanlar</td></tr>
-              {acikHesap.map((x) => <tr key={`${x.kim}-${x.boy}`}><td>{tarih(x.son_gun)}</td><td className="sol">{x.kim}</td><td colSpan={2}>{x.boy} KG</td><td colSpan={4} style={{ fontWeight: 700, color: x.fark > 0 ? '#166534' : '#B91C1C' }}>{farkYaz(x.fark)}{x.fark > 0 ? ', onlardan alacağımız var' : ', onlara vereceğimiz var'}</td></tr>)}</>}
+              {acikHesap.map((x) => <tr key={`${x.kim}-${x.boy}`}><td>{tarih(x.son_gun)}</td><td className="sol">{x.kim}</td><td colSpan={2}>{x.boy} KG</td><td colSpan={4} style={{ fontWeight: 700, color: x.fark > 0 ? 'var(--yesil-yazi)' : 'var(--kirmizi)' }}>{farkYaz(x.fark)}{x.fark > 0 ? ', onlardan alacağımız var' : ', onlara vereceğimiz var'}</td></tr>)}</>}
           </tbody>
         </table> : <table className="k-tablo k-fis-tablo">
           <thead><tr><th className="sol">Müşteri</th><th className="sol">Tüp</th><th>Emanette</th><th>Gelen</th></tr></thead>

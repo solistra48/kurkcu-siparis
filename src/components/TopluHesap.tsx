@@ -9,7 +9,7 @@ import { enterleIlerle } from '../lib/tus'
 const sayi = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const gunYaz = (g: string) => new Date(g).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', weekday: 'short' })
 const kartT = (g: AcikGun) => Object.values(g.kart).reduce((a, b) => a + Number(b), 0)
-const Fark = ({ n }: { n: number | null }) => <b style={{ color: n == null ? '#94A3B8' : Math.abs(n) < 0.01 ? '#166534' : n < 0 ? '#B91C1C' : '#B45309' }}>{n == null || Number.isNaN(n) ? '—' : Math.abs(n) < 0.01 ? 'Tam' : `${sayi(Math.abs(n))} ${n < 0 ? 'eksik' : 'fazla'}`}</b>
+const Fark = ({ n }: { n: number | null }) => <b style={{ color: n == null ? '#94A3B8' : Math.abs(n) < 0.01 ? 'var(--yesil-yazi)' : n < 0 ? 'var(--kirmizi)' : 'var(--turuncu)' }}>{n == null || Number.isNaN(n) ? '—' : Math.abs(n) < 0.01 ? 'Tam' : `${sayi(Math.abs(n))} ${n < 0 ? 'eksik' : 'fazla'}`}</b>
 
 // Birkaç gün hesap vermeyen plasiyer: açık günler alt alta, para bir kez yazılır, her gün kendi tarihine kaydedilir
 export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti, kontrol }: { plasiyer: number; gun: string; gunAlindi: boolean; kapat: () => void; bitti: () => void; kontrol?: () => Promise<boolean> }) {

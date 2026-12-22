@@ -58,7 +58,7 @@ export default function DigerStok({ depo, depolar, sec }: { depo: number | ''; d
             <tbody>{gorunen.flatMap((u) => {
               const t = adet(u.id), v = depo ? adet(u.id, depo) : 0, s = oku(u, giris[u.id]), yazili = !!giris[u.id]?.trim(), g = u.grup?.ad ?? 'DİĞER'
               const bas = g !== grup; grup = g
-              return [...(bas ? [<tr key={`g${g}`}><td colSpan={5} style={{ background: '#EEF2F6', fontWeight: 700, fontSize: 13 }}>{g}</td></tr>] : []),
+              return [...(bas ? [<tr key={`g${g}`}><td colSpan={5} style={{ background: 'var(--zemin2)', fontWeight: 700, fontSize: 13 }}>{g}</td></tr>] : []),
                 <tr key={u.id}>
                   <td>{u.ad}{u.kritik_stok != null && t < u.kritik_stok && <span className="etiket kirmizi" style={{ marginLeft: 8 }}>Kritik</span>}</td><td style={sag}>{yaz(t)}</td>
                   {depo && <><td style={sag}>{yaz(v)}</td>
