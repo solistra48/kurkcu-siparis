@@ -72,7 +72,7 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
                   <td style={{ textAlign: 'right' }}>{m
                     ? <button className="dugme" disabled={mesgul != null} onClick={() => iptal(p.id)}>Molayı iptal et</button>
                     : sec ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                        <input type="time" className="giris-kutu" style={{ width: 120, fontSize: 18, fontWeight: 700 }} autoFocus value={sec.saat} aria-label={`${p.ad} yemeğe çıkış saati`} onChange={(e) => { setHata(''); setCikis({ id: p.id, saat: e.target.value }) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void kaydet() } }} />
+                        <input type="time" className="giris-kutu" style={{ width: 160, padding: '8px 10px', fontSize: 18, fontWeight: 700 }} autoFocus value={sec.saat} aria-label={`${p.ad} yemeğe çıkış saati`} onChange={(e) => { setHata(''); setCikis({ id: p.id, saat: e.target.value }) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void kaydet() } }} />
                         <button className="dugme ana" disabled={mesgul != null} onClick={kaydet}>Kaydet</button>
                         <button className="dugme" disabled={mesgul != null} onClick={() => { setHata(''); setCikis(null) }}>Vazgeç</button></span>
                     : <button className="dugme ana" disabled={mesgul != null} onClick={() => { setHata(''); setCikis({ id: p.id, saat: simdi() }) }}>Yemeğe çıkar</button>}</td>
