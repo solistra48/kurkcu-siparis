@@ -12,6 +12,7 @@ import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import { aksamHesabi, type Aksam } from '../lib/aksamHesabi'
+import EksiStok from '../components/EksiStok'
 import TopluHesap from '../components/TopluHesap'
 import GunSeridi, { type KasaOzet } from '../components/GunSeridi'
 import Depolar, { type DepoBolum } from './Depolar'
@@ -99,7 +100,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
           </select>
           <input className="k-kutu" style={{ width: 165 }} type="date" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" />
           <button className="k-btn kirmizi" style={{ height: 33 }} onClick={yukle}>Ara</button>
-          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><button className="k-btn beyaz" style={{ height: 33 }} aria-expanded={depoAcik === 'ana'} onClick={() => depoAc('ana')}>Ana Depo Kontrol {depoAcik === 'ana' ? '▲' : '▼'}</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
+          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><EksiStok gun={gun} tetik={bilgi} bitti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} /><button className="k-btn beyaz" style={{ height: 33 }} aria-expanded={depoAcik === 'ana'} onClick={() => depoAc('ana')}>Ana Depo Kontrol {depoAcik === 'ana' ? '▲' : '▼'}</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
         </div>
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}

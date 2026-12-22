@@ -320,3 +320,6 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 .k-tablo.stok-rapor tr.suz th { background: #fff; padding: 2px 4px; border: 1px solid #E0E4E8; } .stok-rapor tr.suz input { width: 100%; box-sizing: border-box; border: 0; background: none; font-size: 12.5px; padding: 4px 2px; color: #1F3350; }
 .k-tablo.kasa.hesapli tbody tr.depolu td { background: #FFF3D6; }
 .kh-haric { background: #FFF4E5; border: 1px solid #F5C892; color: #7A4A0B; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+
+/* Eksiye düşen stokları düzelt */
+.eksi-tablo td { vertical-align: middle; } .eksi-tablo .sol { text-align: left; } .eksi-tablo tr.haric td { opacity: .65; } .eksi-tablo input[type=checkbox] { width: 20px; height: 20px; } .eksi-tablo select { min-width: 190px; }
