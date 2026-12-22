@@ -16,6 +16,7 @@ import TahsilatYonetimi from './pages/TahsilatYonetimi'
 import Arniva from './pages/Arniva'
 import EmanetListesi from './pages/EmanetListesi'
 import MusteriStok from './pages/MusteriStok'
+import MusteriEkstresi from './pages/MusteriEkstresi'
 import SiparisYonetimi from './pages/SiparisYonetimi'
 import Pano from './pages/Pano'
 import Kasa from './pages/Kasa'
@@ -49,7 +50,7 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar', 'mustok', 'emanet', 'arniva'] as const
+const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar', 'mustok', 'ekstre', 'emanet', 'arniva'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
@@ -139,6 +140,7 @@ export default function App() {
         : sayfa === 'tahsilat' && !sadecePlasiyer ? <TahsilatYonetimi />
         : sayfa === 'borclu' && !sadecePlasiyer ? <BorcluListesi />
         : sayfa === 'emanet' && !sadecePlasiyer ? <EmanetListesi />
+        : sayfa === 'ekstre' && !sadecePlasiyer ? <MusteriEkstresi />
         : sayfa === 'mustok' && !sadecePlasiyer ? <MusteriStok />
         : sayfa === 'fis' && !sadecePlasiyer ? <DepoFisleri yonetici={ben?.rol === 'yonetici'} acilis={alt === 'acilis'} setAlt={setAlt} />
         : sayfa === 'rapor' && !sadecePlasiyer ? <Raporlar yonetici={ben?.rol === 'yonetici'} alt={alt} setAlt={setAlt} />

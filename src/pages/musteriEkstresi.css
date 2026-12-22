@@ -1,0 +1,14 @@
+/* Müşteri Ekstresi (Raporlar): MAVA'daki liste ve satıra tıklayınca açılan Sipariş / Tahsilat Detayı */
+.k-tek > .me-ara { width: 380px; }
+.me-disa { display: flex; } .k-tek > .me-disa { margin-left: auto; }
+.me-disa button { height: 34px; padding: 0 13px; border: 0; border-right: 1px solid #fff; background: #B5A3E8; color: #1F1147; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .me-disa button:hover:not(:disabled) { background: #A48EE0; } .me-disa button:disabled { opacity: .55; cursor: default; }
+.k-liste > .me-tablo { table-layout: fixed; min-width: 980px; } .me-tablo > tbody > tr.tikla { cursor: pointer; } .me-tablo > tbody > tr.tikla > td { overflow-wrap: anywhere; }
+.k-liste > .me-tablo > tbody > tr > td.sag { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pencere-arka.me-arka { place-items: start center; padding-top: 70px; }
+.me-pencere { width: min(1540px, 96vw); max-height: calc(100vh - 100px); display: flex; flex-direction: column; background: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.4); font-family: Arial, 'Helvetica Neue', sans-serif; } .me-pencere.dar { width: min(760px, 96vw); }
+.me-pencere > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 10px 7px 16px; background: #2C3E50; color: #fff; border-bottom: 5px solid #F0920E; font-size: 18px; } .me-pencere > header small { margin-left: 14px; font-size: 13.5px; color: #D5DEE8; }
+.me-pencere > header button { min-width: 110px; height: 34px; border: 0; border-radius: 3px; background: #fff; color: #1F2D3A; font: inherit; font-size: 14px; cursor: pointer; }
+.me-ic { padding: 18px 16px 26px; overflow: auto; } .me-ic > p { margin: 10px 0 0; color: #475569; font-size: 13.5px; } .me-kay { margin-top: 6px; overflow-x: auto; }
+.me-kay table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: #1F2D3A; }
+.me-kay th { padding: 0; background: #2C3E50; border: 1px solid #fff; vertical-align: bottom; } .me-kay th button { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 9px 8px; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-align: left; cursor: pointer; } .me-kay th i { font-style: normal; font-weight: 400; color: #9FB0C1; }
+.me-kay td { border: 1px solid #1F2D3A; padding: 5px 4px; } .me-kay td.sag { text-align: right; white-space: nowrap; } .me-kay td.me-bos { text-align: center; padding: 14px; }
