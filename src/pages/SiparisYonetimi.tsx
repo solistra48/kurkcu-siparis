@@ -165,7 +165,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   return (
     <main className="klasik k-tam k-yonetim">
       <div className="k-baslik">Sipariş Yönetimi</div>
-      <div className="k-arac">
+      <div className="k-arac k-tek">
         <button className="k-btn yesil" onClick={siparisAl}>+ Ekle</button>
         <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => setDuzenle(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
@@ -176,17 +176,13 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <select className="k-kutu" aria-label="Belge türünü değiştir" disabled={bekle || !secilenler.length} value="" onChange={(e) => e.target.value && guncelle(secilenler.map((x) => x.id), { belge_tipi: e.target.value })}>
           <option value="">Belge Türü…</option>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        {secilenler.length > 0 && <b>{secilenler.length} seçili</b>}
-      </div>
-      <div className="k-arac">
         <input type="date" className="k-kutu" value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
         <input type="date" className="k-kutu" value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
         <select className="k-kutu" value={durum} onChange={(e) => setDurum(e.target.value)} aria-label="Sipariş durumu">
           <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="k-btn mavi" onClick={yenile}>Yenile</button>
-        <small style={{ color: '#5B6472' }}>Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small>
-        <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <input className="k-kutu k-tek-ara" placeholder="Ara" aria-label="Ara" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       <div className="k-liste">
@@ -213,7 +209,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           </tbody>
         </table>
       </div>
-      <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}</span><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
+      <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
       {arniva && <ArnivaPencere idler={arniva} kapat={(g) => { setArniva(null); if (g) yenile() }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}

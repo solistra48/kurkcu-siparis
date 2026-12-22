@@ -323,3 +323,9 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 
 /* Eksiye düşen stokları düzelt */
 .eksi-tablo td { vertical-align: middle; } .eksi-tablo .sol { text-align: left; } .eksi-tablo tr.haric td { opacity: .65; } .eksi-tablo input[type=checkbox] { width: 20px; height: 20px; } .eksi-tablo select { min-width: 190px; }
+
+/* Sipariş Yönetimi: düğmeler, tarihler ve arama MAVA'daki gibi tek satırda bitişik */
+.k-arac.k-tek { flex-wrap: nowrap; gap: 0; } .k-tek > * { flex: none; height: 34px; margin: 0; border-radius: 0; white-space: nowrap; } .k-tek > .k-btn { padding: 0 11px; border-right: 1px solid rgba(255,255,255,.65); } .k-tek > .k-btn.beyaz { border-right-color: #C3CDD7; }
+.k-tek > select.k-kutu { width: 128px; } .k-tek > input[type=date] { width: 132px; padding: 0 6px; } .k-tek > .k-tek-ara { flex: 1 1 90px; min-width: 90px; max-width: 260px; margin-left: auto; }
+.k-ipucu { font-weight: 400; font-size: 12px; opacity: .8; }
+@media (max-width: 1240px) { .k-arac.k-tek { flex-wrap: wrap; } }
