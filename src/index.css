@@ -210,6 +210,8 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 /* Müşteri bakiyesi: belirgin çizgili tablo */
 .bk-tablo { width: 100%; border-collapse: collapse; font-size: 15px; } .bk-tablo th, .bk-tablo td { border: 1px solid #A9B5C2; padding: 7px 10px; }
 .bk-tablo th { background: #DCE4EC; color: #111827; font-weight: 700; } .bk-tablo tbody tr:nth-child(odd) { background: #F4F7FA; } .bk-tablo tbody tr:hover { background: #E3EEFB; } .bk-tablo .toplam-sr { background: #C9D6E4 !important; font-weight: 700; } .bk-tablo td:nth-child(n+2):nth-child(-n+5) { white-space: nowrap; }
+/* A/B durumu ve üst toplam satırı */
+.bk-tablo td.bk-durum { text-align: center; font-weight: 700; width: 74px; } .bk-durum.B, .bk-ozet .b { color: var(--kirmizi); } .bk-durum.A, .bk-ozet .a { color: var(--yesil); } .bk-ozet { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 28px; }
 /* Numaranın yanındaki ara işareti */
 .tel-no { white-space: nowrap; } .tel { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 5px; border-radius: 50%; background: #DCFCE7; color: #15803D; vertical-align: middle; } .tel:hover { background: #15803D; color: #fff; }
 .tel-bilgi { position: fixed; right: 16px; bottom: 16px; z-index: 9999; background: #1E293B; color: #fff; padding: 12px 16px; border-radius: 8px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.3); }

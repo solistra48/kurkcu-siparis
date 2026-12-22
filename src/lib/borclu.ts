@@ -7,9 +7,13 @@ const duzenle = (d: unknown) => ((d ?? []) as (Omit<Borclu, 'semt'> & { bolge: s
 export type BakiyeTuru = 'borclu' | 'alacakli' | 'hepsi'
 
 export async function bakiyeGetir(tur: BakiyeTuru) {
-  const { data, error } = await sb.rpc('musteri_bakiye_listesi', { p_tur: tur })
-  if (error) throw error
-  return duzenle(data)
+  const hepsi: Borclu[] = []
+  for (let i = 0; ; i += 1000) { // sunucu bir seferde en çok 1000 satır verir
+    const { data, error } = await sb.rpc('musteri_bakiye_listesi', { p_tur: tur }).range(i, i + 999)
+    if (error) throw error
+    hepsi.push(...duzenle(data))
+    if ((data?.length ?? 0) < 1000) return hepsi
+  }
 }
 
 export async function borcluGetir(plasiyer: number | null = null) {
@@ -35,7 +39,7 @@ function indir(blob: Blob, ad: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
-export async function excelIndir(liste: Borclu[], ad = dosyaAdi()) {
+export async function excelIndir(liste: Borclu[], ad = dosyaAdi(), sayfa = 'Borçlu Cari') {
   const XLSX = await import('xlsx-js-style')
   const toplam = liste.reduce((t, x) => t + Number(x.bakiye), 0)
   const kalin = { font: { bold: true } }
@@ -49,7 +53,7 @@ export async function excelIndir(liste: Borclu[], ad = dosyaAdi()) {
   const ws = XLSX.utils.aoa_to_sheet(satirlar)
   ws['!cols'] = [{ wch: 42 }, { wch: 16 }, { wch: 14 }]
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Borçlu Cari')
+  XLSX.utils.book_append_sheet(wb, ws, sayfa)
   const veri = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
   indir(new Blob([veri], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${ad}.xlsx`)
 }
