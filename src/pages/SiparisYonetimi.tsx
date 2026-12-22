@@ -1,5 +1,5 @@
 import { birlestir, siparisIzle } from '../lib/canli'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
@@ -114,8 +114,23 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const toplam = gorunen.filter((x) => x.durum !== 'iptal').reduce((t, x) => t + tutar(x), 0)
 
   const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
-  // Satıra tıklamak onu seçer, yeniden tıklamak bırakır; Ctrl ile tıklayınca öncekiler de seçili kalır
-  const satirSec = (id: number, ekle: boolean) => { setGezilen(id); if (ekle) sec(id); else setSecili((s) => (s.size === 1 && s.has(id) ? new Set() : new Set([id]))) }
+  // Satıra tıklamak onu seçer ve içeriğini açar, açık satıra tıklamak kapatıp bırakır; Ctrl ile tıklayınca yalnız seçime eklenir.
+  // Çift tıklama elle ölçülür: ilk tıkta üstteki açık içerik kapanınca satırlar kayar, ikinci tık başka satıra denk gelebilir
+  const sonTik = useRef<{ x: Ham; t: number; px: number; py: number } | null>(null)
+  const ciftTik = (e: MouseEvent) => {
+    const o = sonTik.current
+    sonTik.current = null
+    if (!o || e.ctrlKey || e.metaKey || e.timeStamp - o.t > 500 || Math.abs(e.clientX - o.px) > 5 || Math.abs(e.clientY - o.py) > 5) return
+    e.stopPropagation(); getSelection()?.removeAllRanges()
+    setGezilen(o.x.id); setSecili(new Set([o.x.id])); setAcik(o.x.id); setDuzenle(o.x)
+  }
+  const satirTik = (x: Ham, e: MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) { setGezilen(x.id); sec(x.id); return }
+    if (getSelection()?.toString()) return // yazı kopyalamak için sürüklendi
+    sonTik.current = { x, t: e.timeStamp, px: e.clientX, py: e.clientY }
+    setGezilen(x.id)
+    if (acik === x.id) { setAcik(null); setSecili(new Set()) } else { setAcik(x.id); setSecili(new Set([x.id])) }
+  }
   const guncelle = async (idler: number[], alanlar: Record<string, unknown>) => {
     setBekle(true)
     const { error } = await sb.from('siparis').update(alanlar).in('id', idler)
@@ -170,7 +185,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="k-btn mavi" onClick={yenile}>Yenile</button>
-        <small style={{ color: '#5B6472' }}>Satıra tıkla: seç · Çift tıkla: düzenle · ▸ ürünleri gör</small>
+        <small style={{ color: '#5B6472' }}>Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small>
         <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
@@ -184,11 +199,11 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
             </tr>
             <tr className="k-suz"><th />{kolonlar.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [c.k]: e.target.value }))} /></th>)}</tr>
           </thead>
-          <tbody>
+          <tbody onClickCapture={ciftTik}>
             {gorunen.map((x, sira) => (
               <Fragment key={x.id}>
-                <tr data-s={x.id} className={`tikla ${sira % 2 ? 'cift' : ''} d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirSec(x.id, e.ctrlKey || e.metaKey)} onDoubleClick={() => setDuzenle(x)}>
-                  <td className="k-isaret" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
+                <tr data-s={x.id} className={`tikla ${sira % 2 ? 'cift' : ''} d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
+                  <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
                   {kolonlar.map((c) => <td key={c.k} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
                 </tr>
                 {acik === x.id && <tr className="k-detay"><td /><td colSpan={kolonlar.length}><Detay x={x} /></td></tr>}
