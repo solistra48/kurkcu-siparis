@@ -254,7 +254,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
                   {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
                 </tr>
-                {acik === x.id && <tr className="k-detay"><td /><td colSpan={kolonlar.length}><Detay x={x} /></td></tr>}
+                {acik === x.id && <tr className="k-detay"><td colSpan={kolonlar.length + 1}><Detay x={x} /></td></tr>}
               </Fragment>
             ))}
             {!gorunen.length && <tr><td colSpan={kolonlar.length + 1} style={{ padding: 18 }}>{liste ? 'Bu süzgece uyan sipariş yok.' : hata ? 'Liste alınamadı.' : 'Yükleniyor…'}</td></tr>}
