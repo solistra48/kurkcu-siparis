@@ -325,7 +325,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
 }
 
 type Cari = { id: number; ad: string | null; soyad: string | null }
-export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, taslakAd, aramaYok }: { aramaYok?: boolean; taslakAd?: string; kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
+export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, taslakAd }: { taslakAd?: string; kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
   const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
@@ -342,20 +342,8 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? []))
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => { if (data) sonHaliYaz('pos', data); setPoslar(data ?? sonHali('pos') ?? []) })
   }, [])
-  // Müşteri araması kapalı plasiyer, yalnız son 90 günde kendisine sipariş verilen müşterilerden seçer
-  const [kendi, setKendi] = useState<Cari[] | null>(null)
   useEffect(() => {
-    if (!aramaYok || !plasiyer) return
-    const ad = `musterilerim:${plasiyer}`
-    sb.from('siparis').select('musteri:musteri_id(id, ad, soyad)').eq('plasiyer_id', plasiyer).neq('durum', 'iptal').gte('olusturuldu', new Date(Date.now() - 90 * 86400e3).toISOString()).order('olusturuldu', { ascending: false }).limit(1000).then(({ data, error }) => {
-      if (error) { hataKaydet(error); setKendi(sonHali<Cari[]>(ad) ?? []); return }
-      const l = [...new Map((data as unknown as { musteri: Cari | null }[]).flatMap((x) => (x.musteri ? [[x.musteri.id, x.musteri] as const] : []))).values()]
-      sonHaliYaz(ad, l); setKendi(l)
-    })
-  }, [aramaYok, plasiyer])
-  const secenek = aramaYok ? (kendi ?? []).filter((x) => aramaMetni(adSoyad(x)).includes(aramaMetni(q))).map((x) => ({ ...x, telefon: null, semt: null })) : sonuc
-  useEffect(() => {
-    if (aramaYok || musteri || q.trim().length < 2) { setSonuc([]); return }
+    if (musteri || q.trim().length < 2) { setSonuc([]); return }
     const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data, error }) => {
       // İnternet yoksa tahsilatçının telefonda kalan borçlu listesinden aranır
       const k = aramaMetni(q), saklanan = error ? sonHali<{ musteri_id: number; ad: string; gsm: string | null; semt: string | null }[]>('borclular') ?? [] : []
@@ -363,7 +351,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
       setHata(error ? 'İnternet yok, müşteri aranamadı.' : '')
     }), 300)
     return () => clearTimeout(t)
-  }, [q, musteri, aramaYok])
+  }, [q, musteri])
   const sec = async (m: { id: number; ad: string | null; soyad: string | null }) => {
     setMusteri(m); setSonuc([])
     // Plasiyerin telefonundan açıldıysa bakiyesi gizlenen müşteride gösterilmez
@@ -397,9 +385,8 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         <h2 style={{ fontSize: 18 }}>Tahsilat ekle (cariden)</h2>
         {!musteri ? (
           <>
-            <input className="giris-kutu" autoFocus={!aramaYok} placeholder={aramaYok ? 'Müşterilerinizden seçin' : 'Müşteri: telefon, isim…'} value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="sonuclar" style={{ maxHeight: 240 }}>{secenek.map((s) => <button key={s.id} className="sonuc" onClick={() => sec(s)}><span><b>{adSoyad(s)}</b>{!aramaYok && <> <span className="soluk kucuk">{telefonGoster(s.telefon)} · {s.semt}</span></>}</span></button>)}
-              {aramaYok && kendi && !secenek.length && <p className="soluk" style={{ padding: 8 }}>Listenizde böyle bir müşteri yok. Merkezi arayın.</p>}</div>
+            <input className="giris-kutu" autoFocus placeholder="Müşteri: telefon, isim…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="sonuclar" style={{ maxHeight: 240 }}>{sonuc.map((s) => <button key={s.id} className="sonuc" onClick={() => sec(s)}><span><b>{adSoyad(s)}</b> <span className="soluk kucuk">{telefonGoster(s.telefon)} · {s.semt}</span></span></button>)}</div>
           </>
         ) : (
           <div className="uyari turuncu" style={{ display: 'flex', justifyContent: 'space-between' }}><b>{adSoyad(musteri)}</b><span>Bakiye: {bakiye != null ? tl(bakiye) : '—'}</span><button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setMusteri(null)}>Değiştir</button></div>

@@ -291,7 +291,7 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
 // ---------- Tahsilat ----------
 type Th = { avans: boolean; id: number; zaman: string; tutar: number; yontem: string; aciklama: string | null; musteri: { ad: string | null; soyad: string | null } | null; pos: { ad: string } | null }
 const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kart', havale: 'Banka', cek: 'Çek/Senet', indirim: 'İndirim', iade: 'Depozito iadesi' }
-export function Tahsilatlar({ plasiyer, aramaYok }: { plasiyer: number | null; aramaYok?: boolean }) {
+export function Tahsilatlar({ plasiyer }: { plasiyer: number | null }) {
   const [liste, setListe] = useState<Th[] | null>(null)
   const [ekle, setEkle] = useState(false)
   const yukle = useCallback(async () => {
@@ -316,7 +316,7 @@ export function Tahsilatlar({ plasiyer, aramaYok }: { plasiyer: number | null; a
       </div>
       {liste && liste.length > 0 && <div className="m-toplam"><span>Toplam ({liste.length})</span><b>{tl(toplam)}</b></div>}
       <div className="m-alt-bar"><button className="m-dugme-buyuk" onClick={() => setEkle(true)}>+ Tahsilat ekle</button></div>
-      {ekle && <TahsilatPencere aramaYok={aramaYok} taslakAd={`ofisTaslak:tahsilat${plasiyer ?? 0}:${gunIst()}`} plasiyer={plasiyer ?? undefined} kapat={() => setEkle(false)} bitti={() => { setEkle(false); yukle() }} />}
+      {ekle && <TahsilatPencere taslakAd={`ofisTaslak:tahsilat${plasiyer ?? 0}:${gunIst()}`} plasiyer={plasiyer ?? undefined} kapat={() => setEkle(false)} bitti={() => { setEkle(false); yukle() }} />}
     </>
   )
 }
