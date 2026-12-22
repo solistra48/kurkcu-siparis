@@ -7,6 +7,7 @@ import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi
 import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
 import { enterleIlerle } from '../lib/tus'
+import { useGunDonumu } from '../lib/gunDonumu'
 import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/avans'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
@@ -30,6 +31,7 @@ const odemeAd: Record<string, string> = { kasadan_nakit: 'Kasadan nakit', kart: 
 
 export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: () => void; ilkGun?: string; tupHesabi: () => void }) {
   const [gun, setGun] = useState(/^\d{4}-\d\d-\d\d$/.test(ilkGun ?? '') ? ilkGun! : bugun())
+  useGunDonumu([gun], setGun, 5) // gece yarısından sonra süren akşam hesabı dünün gününde kalsın
   const [depo, setDepo] = useState<number | ''>('')
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<string[]>([])

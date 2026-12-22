@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
+import { useGunDonumu } from '../lib/gunDonumu'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import { EmanetBirak } from '../components/Emanet'
@@ -50,6 +51,7 @@ const odendi = (c: Cari) => c.kalan < 0.01
 export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }) {
   const [bas, setBas] = useState(bugun())
   const [bit, setBit] = useState(bugun())
+  useGunDonumu([bas, bit], (g) => { setBas(g); setBit(g) })
   const [durum, setDurum] = useState('yeni') // sayfa her açılışta teslim bekleyenlerle başlar
   const [q, setQ] = useState('')
   const [suz, setSuz] = useState<Record<string, string>>({})

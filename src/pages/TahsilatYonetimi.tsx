@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { aramaMetni, adSoyad, hataMetni, saat, sayiOku, tarih, telefonGoster, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import { useGunDonumu } from '../lib/gunDonumu'
 import './klasik.css'
 
 type Kisi = { ad: string | null; soyad: string | null; unvan: string | null }
@@ -61,6 +62,7 @@ export function TahsilatEkle(p: { musteri: { id: number; ad: string }; siparis?:
 export default function TahsilatYonetimi() {
   const [bas, setBas] = useState(bugun())
   const [bit, setBit] = useState(bugun())
+  useGunDonumu([bas, bit], (g) => { setBas(g); setBit(g) })
   const [durum, setDurum] = useState('')
   const [q, setQ] = useState('')
   const [suz, setSuz] = useState<Record<string, string>>({})
