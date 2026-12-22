@@ -256,7 +256,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               </tbody>
             </table>
             {/* Müşteri tekrar aradıysa bekleyen siparişi burada; ürün eklenince sepetin altına iner */}
-            {s.bekleyen.length > 0 && <BekleyenSiparisler key={musteri?.id} idler={s.bekleyen.map((b) => b.id)} arayan={s.arayan} />}
+            {s.bekleyen.length > 0 && <BekleyenSiparisler key={musteri?.id} idler={s.bekleyen.map((b) => b.id)} arayan={s.arayan} degisti={s.yenile} />}
           </div>
           <div className="k-toplam">{sonSiparis && <button className="k-btn beyaz k-tekrar" onClick={tekrarla} title={sonSiparis.satirlar.map((x) => `${Number(x.adet)} × ${x.urun?.ad}`).join('\n')}>↻ Son siparişi tekrarla <kbd>F6</kbd></button>}<span>Toplam</span><b>{tl2(s.toplam)}</b></div>
         </section>

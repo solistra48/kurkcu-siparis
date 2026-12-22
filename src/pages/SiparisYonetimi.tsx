@@ -5,33 +5,18 @@ import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import { EmanetBirak } from '../components/Emanet'
-import FisStokAra from '../components/FisStokAra'
-import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
-import type { Fiyat } from '../lib/useSiparis'
 import { TahsilatEkle } from './TahsilatYonetimi'
+import { BELGE, DURUM, SECIM, depoBul, tutar, type Ham, type Plasiyer } from '../lib/siparisDuzen'
+import SiparisDuzenle from '../components/SiparisDuzenle'
 import './klasik.css'
 
-type Ham = {
-  id: number; fis_no: number; durum: string; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null
-  satis_grubu?: { ad: string } | null; notlar: string | null; plasiyer_id: number | null; depo_id: number | null; alan_kullanici: string | null; tip: string | null; musteri_id: number | null
-  musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null
-  plasiyer: { ad: string } | null; depo: { ad: string } | null
-  adres: { metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; semt: { ad: string } | null } | null
-  satirlar: { id: number; adet: number; birim_fiyat: number; urun_id: number; urun: { kod: string | null; ad: string } | null }[]
-  arniva: { firma: string; durum: string; fisno: string | null }[]
-}
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: Ham) => string; sira?: (x: Ham) => number }
 
-const DURUM: Record<string, string> = { yeni: 'Yeni Sipariş', teslim: 'Teslim Edildi', iptal: 'İptal Edildi' }
 const ODEME: Record<string, string> = { tahsil_edilecek: 'Tahsil Edilecek', tahsil_edildi: 'Tahsil Edildi', cari: 'Cari' }
-const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'YazarKasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
-const tutar = (x: Ham) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const sure = (x: Ham) => (x.durum === 'teslim' && x.teslim_zamani ? Math.max(0, Math.round((+new Date(x.teslim_zamani) - +new Date(x.olusturuldu)) / 60000)) : null)
-const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), adres:adres_id(metin, tarif, apartman, dis_kapi, ic_kapi, semt(ad)), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad)), arniva:arniva_gonderim(firma, durum, fisno)'
 const SAYFA = 1000
-type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
 
 // Müşterinin adının üstüne gelince siparişin adresi. Kendi başına durur ki fare gezerken bütün tablo yeniden çizilmesin
 function AdresIpucu({ liste }: { liste: Ham[] }) {
@@ -62,7 +47,6 @@ function AdresIpucu({ liste }: { liste: Ham[] }) {
 
 type Cari = { tutar: number; kalan: number }
 const odendi = (c: Cari) => c.kalan < 0.01
-const depoBul = (l: Plasiyer[], p: number | '' | null) => Math.min(...(l.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity])) // plasiyerin kendi deposu
 
 export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }) {
   const [bas, setBas] = useState(bugun())
@@ -294,7 +278,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       <AdresIpucu liste={gorunen} />
       {tahsil?.musteri_id && cari[tahsil.id] && <TahsilatEkle musteri={{ id: tahsil.musteri_id, ad: adSoyad(tahsil.musteri ?? {}) }} siparis={{ id: tahsil.id, fis_no: tahsil.fis_no, kalan: cari[tahsil.id].kalan }} kapat={() => setTahsil(null)} bitti={(m) => { setTahsil(null); setHata(''); setMesaj(m); setCariSurum((v) => v + 1) }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
-      {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
+      {duzenle && <SiparisDuzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
     </main>
   )
 }
@@ -311,136 +295,4 @@ function SatirDetay({ x, kolonlar }: { x: Ham; kolonlar: Kolon[] }) {
     {x.notlar && yazi('not', <span className="kd-not"><b>Not:</b> {x.notlar}</span>)}
     {!x.satirlar.length && !x.notlar && yazi('bos', 'Siparişte ürün yok.')}
   </>
-}
-
-// Siparişin ürünleri sade liste: adet, ürün, tutar; birden çok alınmışsa birim fiyatı da yazılır
-function Detay({ x }: { x: Ham }) {
-  return <div className="k-icerik">
-    {x.satirlar.length > 0 && <table><tbody>
-      {x.satirlar.map((s) => <tr key={s.id}><td className="ki-adet">{Number(s.adet).toLocaleString('tr-TR')} ×</td><td className="ki-urun">{s.urun?.ad}</td><td className="ki-birim">{Number(s.adet) !== 1 && `tanesi ${tl(s.birim_fiyat)}`}</td><td className="ki-tutar">{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}
-      {x.satirlar.length > 1 && <tr className="ki-toplam"><td /><td className="ki-urun">Toplam</td><td /><td className="ki-tutar">{tl(tutar(x))}</td></tr>}
-    </tbody></table>}
-    {x.satis_grubu && <p>Mağaza satışı: {x.satis_grubu.ad}</p>}
-    {x.notlar && <p className="ki-notu"><b>Not:</b> {x.notlar}</p>}
-    {!x.satirlar.length && !x.notlar && 'Siparişte ürün yok.'}
-  </div>
-}
-
-type DSatir = { urun_id: number; kod: string | null; ad: string; adet: number; fiyat: number; liste: number; elle: boolean; degisti: boolean }
-
-function Duzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: Plasiyer[]; kapat: () => void; kaydedildi: () => void }) {
-  const [plasiyer, setPlasiyer] = useState<number | ''>(x.plasiyer_id ?? '')
-  const [belge, setBelge] = useState(x.belge_tipi)
-  const [depo, setDepo] = useState<number | ''>(x.depo_id ?? '')
-  const [depolar, setDepolar] = useState<{ id: number; ad: string; tur: string }[]>([])
-  useEffect(() => { sb.from('depo').select('id, ad, tur').eq('aktif', true).order('ad').then(({ data }) => setDepolar((data ?? []).filter((d) => d.tur !== 'arac' || d.id === x.depo_id))) }, [x.depo_id])
-  // Depo plasiyerinkiyse plasiyerle birlikte değişir; elle seçilmişse kalır
-  const ilkDepo = (p: number | '') => depoBul(plasiyerler, p)
-  const plasiyerSec = (p: number | '') => { if (depo === '' || depo === ilkDepo(plasiyer)) { const d = ilkDepo(p); setDepo(Number.isFinite(d) ? d : '') } setPlasiyer(p) }
-  const [notu, setNotu] = useState(x.notlar ?? '')
-  const [fiyatlar, setFiyatlar] = useState<Fiyat[]>([])
-  const [satirlar, setSatirlar] = useState<DSatir[]>(() => {
-    const m = new Map<number, DSatir>()
-    for (const s of x.satirlar) {
-      const o = m.get(s.urun_id)
-      if (o) o.adet += Number(s.adet); else m.set(s.urun_id, { urun_id: s.urun_id, kod: s.urun?.kod ?? null, ad: s.urun?.ad ?? '', adet: Number(s.adet), fiyat: Number(s.birim_fiyat), liste: Number(s.birim_fiyat), elle: false, degisti: false })
-    }
-    return [...m.values()]
-  })
-  const [ilk] = useState(() => JSON.stringify(satirlar.map((s) => [s.urun_id, s.adet, s.fiyat])))
-  const [hata, setHata] = useState('')
-  const [bekle, setBekle] = useState(false)
-  // Yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; kaydedince ödeme silinir, ürünler depoya döner, plasiyere bildirim gider
-  const [yeniye, setYeniye] = useState(false)
-  const bitti = (x.durum === 'teslim' && !yeniye) || x.durum === 'iptal'
-  const urunlu = !bitti && x.tip !== 'ariza'
-  const secenek: Plasiyer[] = x.plasiyer_id && !plasiyerler.some((p) => p.id === x.plasiyer_id) ? [{ id: x.plasiyer_id, ad: x.plasiyer?.ad ?? '' }, ...plasiyerler] : plasiyerler
-
-  useEffect(() => {
-    if (!urunlu || !x.musteri_id) return
-    sb.rpc('musteri_fiyatlari', { p_musteri: x.musteri_id }).then(({ data, error }) => {
-      if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-      const l = (data ?? []) as Fiyat[]
-      setFiyatlar(l)
-      // Liste fiyatı bugünkü fiyattır; siparişteki fiyat farklıysa turuncu görünür ama kendiliğinden değişmez
-      setSatirlar((y) => y.map((s) => { const f = l.find((z) => z.urun_id === s.urun_id); return f ? { ...s, liste: Number(f.fiyat), elle: s.fiyat !== Number(f.fiyat) } : s }))
-    })
-  }, [urunlu, x.musteri_id])
-
-  const adetYaz = (id: number, n: number) => { setHata(''); setSatirlar((l) => (n > 0 ? l.map((s) => (s.urun_id === id ? { ...s, adet: n } : s)) : l.filter((s) => s.urun_id !== id))) }
-  const fiyatYaz = (id: number, n: number | null) => setSatirlar((l) => l.map((s) => (s.urun_id === id ? { ...s, fiyat: n ?? s.liste, elle: n != null && n !== s.liste, degisti: true } : s)))
-  // Arama depo fişindeki gibidir: Enter ürünü ekler, miktara geçer; miktarda Enter yeniden aramaya döner. "Değiştir" denmişse o satırın yerine geçer
-  const stoklar = useMemo(() => fiyatlar.map((f) => ({ ...f, id: f.urun_id, kod: (f as Fiyat & { kod?: string | null }).kod ?? null })), [fiyatlar])
-  const arama = useRef<HTMLInputElement>(null), odak = useRef<string | null>(null)
-  const [degisecek, setDegisecek] = useState<DSatir | null>(null)
-  useEffect(() => { if (odak.current) { const k = odak.current; odak.current = null; document.querySelector<HTMLInputElement>(`.k-duzenle input[aria-label="${CSS.escape(k)} miktarı"]`)?.focus() } })
-  const ekle = (f: (typeof stoklar)[number]) => {
-    const yeni = (adet: number): DSatir => ({ urun_id: f.id, kod: f.kod, ad: f.ad, adet, fiyat: Number(f.fiyat), liste: Number(f.fiyat), elle: false, degisti: false })
-    setHata(''); odak.current = f.ad
-    if (degisecek && degisecek.urun_id !== f.id) {
-      setSatirlar((l) => l.some((s) => s.urun_id === f.id) ? l.filter((s) => s.urun_id !== degisecek.urun_id).map((s) => (s.urun_id === f.id ? { ...s, adet: s.adet + degisecek.adet } : s)) : l.map((s) => (s.urun_id === degisecek.urun_id ? yeni(s.adet) : s)))
-    } else setSatirlar((l) => (l.some((s) => s.urun_id === f.id) ? l : [...l, yeni(1)]))
-    setDegisecek(null)
-  }
-  const yeniTutar = satirlar.reduce((t, s) => t + s.adet * s.fiyat, 0)
-  const urunDegisti = urunlu && JSON.stringify(satirlar.map((s) => [s.urun_id, s.adet, s.fiyat])) !== ilk
-
-  const kaydet = async () => {
-    if (urunDegisti && !satirlar.length) return setHata('Siparişte en az bir ürün kalmalı. Siparişi kapatmak için listedeki İptal düğmesini kullanın.')
-    setBekle(true); setHata('')
-    if (yeniye && x.plasiyer_id && x.teslim_zamani) {
-      const g = new Date(+new Date(x.teslim_zamani) + 3 * 3600e3).toISOString().slice(0, 10)
-      const { data } = await sb.from('hesap_teslim').select('id').eq('plasiyer_id', x.plasiyer_id).eq('gun', g).limit(1)
-      if (data?.length && !confirm(`${x.plasiyer?.ad ?? 'Plasiyer'} ${tarih(x.teslim_zamani)} hesabını vermiş. Bu siparişin ödemesi silinince o hesapta fark çıkar.\n\nYine de yeni siparişe çevrilsin mi?`)) { setBekle(false); return }
-    }
-    const { error } = await sb.rpc('siparis_duzenle', { p_id: x.id, p: {
-      ...(yeniye ? { durum: 'yeni' } : {}),
-      belge_tipi: belge, notlar: notu.trim(),
-      ...(!bitti && plasiyer !== (x.plasiyer_id ?? '') ? { plasiyer_id: plasiyer || null } : {}),
-      ...(!bitti && depo && (depo !== x.depo_id || plasiyer !== (x.plasiyer_id ?? '')) ? { depo_id: depo } : {}),
-      ...(urunDegisti ? { satirlar: satirlar.map((s) => ({ urun_id: s.urun_id, adet: s.adet, ...(s.degisti ? { fiyat: s.fiyat } : {}) })) } : {}),
-    } })
-    setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else kaydedildi()
-  }
-  return (
-    <div className="pencere-arka" onClick={kapat}>
-      <div className="pencere k-duzenle" role="dialog" aria-label="Sipariş düzenleme" onClick={(e) => e.stopPropagation()}>
-        <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
-        <b>{adSoyad(x.musteri ?? {})}</b>
-        <div className="k-duzenle-ust">
-          <label className="alan">Durum<select className="giris-kutu" disabled={x.durum !== 'teslim' || x.tip === 'ariza'} value={yeniye ? 'yeni' : x.durum} onChange={(e) => { setHata(''); setYeniye(e.target.value === 'yeni') }}>{(x.durum === 'teslim' ? ['teslim', 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
-          <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
-          <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
-          <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        </div>
-        {yeniye && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
-        {!urunlu ? <>
-          <Detay x={{ ...x, notlar: null }} />
-          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü ve plasiyeri değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => { setHata(''); setYeniye(true) }}>Yeni siparişe çevir</button></div>}
-        </> : <>
-          {degisecek && <div className="uyari turuncu" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span><b>{degisecek.ad}</b> yerine gelecek ürünü seçin.</span><button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDegisecek(null)}>Vazgeç</button></div>}
-          <FisStokAra kutu={arama} urunler={stoklar} ekli={satirlar.map((s) => s.urun_id)} sec={ekle} yazi={(u, e) => `${e ? '✓ ' : ''}${tl(u.fiyat)}`} />
-          <table className="k-tablo sol">
-            <thead><tr><th>Stok Adı</th><th>Miktar</th><th>Birim Fiyat</th><th>Tutar</th><th /></tr></thead>
-            <tbody>
-              {satirlar.map((s) => <tr key={s.urun_id} className={degisecek?.urun_id === s.urun_id ? 'secili' : ''} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).matches('.adet-kutusu input')) { e.preventDefault(); arama.current?.focus() } }}>
-                <td>{s.ad}</td><td><AdetKutusu ad={s.ad} adet={s.adet} yaz={(n) => adetYaz(s.urun_id, n)} /></td>
-                <td><FiyatKutusu ad={s.ad} fiyat={s.fiyat} listeFiyati={s.liste} elle={s.elle} yaz={(n) => fiyatYaz(s.urun_id, n)} /></td>
-                <td><b>{tl(s.adet * s.fiyat)}</b></td><td style={{ whiteSpace: 'nowrap' }}><button className="k-btn mavi" style={{ padding: '4px 10px', marginRight: 6 }} aria-label={`${s.ad} değiştir`} onClick={() => { setDegisecek(s); arama.current?.focus() }}>Değiştir</button><button className="k-btn kirmizi" style={{ padding: '4px 10px' }} aria-label={`${s.ad} sil`} onClick={() => adetYaz(s.urun_id, 0)}>Sil</button></td>
-              </tr>)}
-              {!satirlar.length && <tr><td colSpan={5} style={{ padding: 14, textAlign: 'center' }}>Ürün kalmadı. Stok Ara'dan ürün ekleyin.</td></tr>}
-            </tbody>
-          </table>
-          <div className="k-duzenle-toplam"><span>{urunDegisti && yeniTutar !== tutar(x) ? `Eski tutar ${tl(tutar(x))}` : ''}</span><b>Toplam: {tl(yeniTutar)}</b></div>
-        </>}
-        <label className="alan">Not<textarea className="giris-kutu" rows={2} value={notu} onChange={(e) => setNotu(e.target.value)} /></label>
-        {hata && <div className="uyari kirmizi">{hata}</div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Kaydet'}</button>
-        </div>
-      </div>
-    </div>
-  )
 }
