@@ -19,7 +19,9 @@ import { geriTusu } from './geri'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
-type Ben = { rol: string; plasiyer_id: number | null }
+type Ben = { rol: string; plasiyer_id: number | null; musteri_arama?: boolean }
+// Yönetici Kullanıcılar sayfasından müşteri aramayı açmadıysa bu ekranlar çıkmaz
+const ARAMALI: Ekran[] = ['ekstre', 'siparis']
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'gelen', ad: 'Gelen Siparişler', ikon: 'saat' },
@@ -41,7 +43,7 @@ const TUR = 'tahsilatci_mi' // bağlantı yokken de doğru menü açılsın diye
 const mEkran = () => { const e = location.hash.slice(3); return (e === 'gunsonu' ? 'kasa' : e) as Ekran }
 
 export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGec?: () => void }) {
-  const plasiyerMi = ben.rol === 'plasiyer'
+  const plasiyerMi = ben.rol === 'plasiyer', aramaYok = plasiyerMi && !ben.musteri_arama
   // Kendi hesabı olan kullanıcı (plasiyer ya da dükkân) sadece onu görür; listeden seçme yöneticide kalır
   const tekHesap = plasiyerMi || (ben.rol !== 'yonetici' && !!ben.plasiyer_id)
   const [ekran, setEkran] = useState<Ekran>(() => (location.hash.startsWith('#m-') ? mEkran() : 'menu'))
@@ -89,9 +91,9 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
   const depoVar = !plasiyerMi || (!!secili && secili.depo?.[0]?.id !== MERKEZ_DEPO)
 
-  const menu = tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'talep' || secili?.talep_verir))
+  const menu = (tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'talep' || secili?.talep_verir))).filter((m) => !aramaYok || !ARAMALI.includes(m.ekran))
 
-  if (ekran === 'menu' || (tahsilatci && ekran !== 'zrapor' && !TAHSILATCI.includes(ekran))) {
+  if (ekran === 'menu' || (tahsilatci && ekran !== 'zrapor' && !TAHSILATCI.includes(ekran)) || (aramaYok && ARAMALI.includes(ekran))) {
     return (
       <div className="m-ana">
         <button className="m-kose sag" aria-label="Çıkış" onClick={() => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()}>
@@ -139,7 +141,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'gelen' ? <GelenSiparisler plasiyer={plasiyer} />
           : ekran === 'teslim' ? <TeslimEdilenler plasiyer={plasiyer} />
           : ekran === 'liste' ? <TahsilatListesi />
-          : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
+          : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} aramaYok={aramaYok} />
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu degistirir={!plasiyerMi} plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor kilitli key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />

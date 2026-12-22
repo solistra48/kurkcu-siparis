@@ -9,3 +9,7 @@
 .ku-not { margin: 0; font-size: 13px; color: #5B6472; }
 .ku-pencere > footer { display: flex; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid #D5DAE0; } .ku-pencere > footer .k-btn { background: #B45309; font-weight: 700; padding: 10px 18px; }
 @media (max-width: 700px) { .ku-alanlar { grid-template-columns: 1fr; } }
+.ku-arama { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 2px 10px 2px 4px; border: 1px solid #C8CED5; border-radius: 13px; background: #fff; color: #4B5563; font: inherit; cursor: pointer; }
+.ku-arama i { width: 28px; height: 16px; border-radius: 8px; background: radial-gradient(circle at 8px 8px, #fff 6px, transparent 6.5px) #9CA3AF; }
+.ku-arama.acik { border-color: #15803D; color: #15803D; font-weight: 700; } .ku-arama.acik i { background: radial-gradient(circle at 20px 8px, #fff 6px, transparent 6.5px) #15803D; }
+.ku-ic .ku-tik { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; margin-top: 12px; cursor: pointer; } .ku-tik input { width: 18px; height: 18px; margin: 2px 0 0; } .ku-tik small { display: block; color: #4B5563; }

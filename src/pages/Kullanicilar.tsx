@@ -4,7 +4,7 @@ import { hataMetni, saat, tarih } from '../lib/format'
 import './klasik.css'
 import './kullanicilar.css'
 
-type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null }
+type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null; musteri_arama: boolean }
 type Pl = { id: number; ad: string; depo_id: number | null; telefon: string | null; tur: string; aktif: boolean }
 type Dp = { id: number; ad: string; tur: string; aktif: boolean }
 const ROL: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', yonetici: 'Müdür' }
@@ -50,11 +50,13 @@ export default function Kullanicilar() {
     { k: 'kullanici', ad: 'Kullanıcı Adı', deger: (x) => x.kullanici },
     { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[yetkiBul(x.rol, plas(x))] ?? x.rol },
     { k: 'depo', ad: 'Depo', deger: (x) => dp.find((d) => d.id === plas(x)?.depo_id)?.ad ?? '' },
+    { k: 'arama', ad: 'Müşteri Arama', deger: (x) => (x.rol !== 'plasiyer' || x.musteri_arama ? 'Açık' : 'Kapalı') },
     { k: 'son', ad: 'Son Giriş', deger: (x) => (x.son_giris ? `${tarih(x.son_giris)} ${saat(x.son_giris)}` : 'Hiç girmedi'), sira: (x) => x.son_giris ?? '' },
   ]
   const kol = kolonlar.find((c) => c.k === sirala.k)!
   const gorunen = (liste ?? []).filter((x) => sade(q).split(' ').every((s) => kolonlar.some((c) => sade(c.deger(x)).includes(s))))
     .sort((a, b) => Number(b.aktif) - Number(a.aktif) || (kol.sira ?? kol.deger)(a).localeCompare((kol.sira ?? kol.deger)(b), 'tr') * (sirala.ters ? -1 : 1))
+  const aramaDegis = (x: Kisi) => yap({ islem: 'guncelle', user_id: x.user_id, musteri_arama: !x.musteri_arama }, `${x.ad}: müşteri arama ${x.musteri_arama ? 'kapatıldı' : 'açıldı'}.`)
   const yap = async (b: Record<string, unknown>, basari: string) => { try { await personelIslem(b); setMesaj({ t: 'tamam', m: basari }) } catch (e) { setMesaj({ t: 'hata', m: hataMetni(e) }) } yukle() }
 
   return (
@@ -70,7 +72,7 @@ export default function Kullanicilar() {
           <thead><tr>{kolonlar.map((c) => <th key={c.k} aria-sort={sirala.k === c.k ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: c.k, ters: s.k === c.k ? !s.ters : false }))}>{c.ad}{sirala.k === c.k ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}<th>İşlemler</th></tr></thead>
           <tbody>
             {gorunen.map((x) => <tr key={x.user_id} className={`tikla ${secili === x.user_id ? 'secili' : ''} ${x.aktif ? '' : 'pasif'}`} onClick={() => setSecili(x.user_id)} onDoubleClick={() => setPencere(x)}>
-              {kolonlar.map((c) => <td key={c.k}>{c.deger(x)}{c.k === 'ad' && !x.aktif && <span className="etiket kirmizi" style={{ marginLeft: 8 }}>Kapalı</span>}</td>)}
+              {kolonlar.map((c) => <td key={c.k}>{c.k === 'arama' && x.rol === 'plasiyer' ? <button className={`ku-arama ${x.musteri_arama ? 'acik' : ''}`} role="switch" aria-checked={x.musteri_arama} aria-label={`${x.ad} müşteri arama`} title={x.musteri_arama ? 'Kapatmak için tıklayın' : 'Açmak için tıklayın'} onClick={(e) => { e.stopPropagation(); void aramaDegis(x) }} onDoubleClick={(e) => e.stopPropagation()}><i />{c.deger(x)}</button> : c.deger(x)}{c.k === 'ad' && !x.aktif && <span className="etiket kirmizi" style={{ marginLeft: 8 }}>Kapalı</span>}</td>)}
               <td className="ku-islem">
                 <button title="Düzenle" aria-label={`${x.ad} düzenle`} onClick={() => setPencere(x)}>✎</button>
                 {x.aktif ? <button className="sil" title="Girişini kapat (kayıtları silinmez)" aria-label={`${x.ad} girişini kapat`} onClick={() => confirm(`${x.ad} artık programa giremeyecek. Kayıtları silinmez, istediğiniz zaman yeniden açabilirsiniz.\n\nKapatılsın mı?`) && yap({ islem: 'guncelle', user_id: x.user_id, aktif: false }, `${x.ad} kapatıldı, artık giriş yapamaz.`)}>✕</button>
@@ -91,7 +93,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
   const bol = (k?.ad ?? '').trim().split(/\s+/)
   const kendi = pl.find((p) => p.id === k?.plasiyer_id)
   const [y, setY] = useState({ adi: bol.length > 1 ? bol.slice(0, -1).join(' ') : bol[0], soyadi: bol.length > 1 ? bol[bol.length - 1] : '', telefon: k?.telefon ?? kendi?.telefon ?? '', kullanici: k?.kullanici ?? '', sifre: '',
-    departman: k?.departman ?? '', rol: k ? yetkiBul(k.rol, kendi) : 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? '') })
+    departman: k?.departman ?? '', rol: k ? yetkiBul(k.rol, kendi) : 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? ''), arama: k?.musteri_arama ?? false })
   const [elle, setElle] = useState(!!k)
   const [hata, setHata] = useState('')
   const [mesgul, setMesgul] = useState(false)
@@ -105,7 +107,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
     if (ad.length < 2) return setHata('Adını yazın.')
     if (y.kullanici.length < 2) return setHata('Kullanıcı adı yazın.')
     if (liste.some((x) => x.kullanici === y.kullanici && x.user_id !== k?.user_id)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var.`)
-    if (k ? y.sifre && y.sifre.length < 6 : y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
+    if (k ? y.sifre && y.sifre.length < 10 : y.sifre.length < 10) return setHata('Şifre en az 10 karakter olmalı.')
     if (plasiyerMi && !secilen && pl.some((p) => sade(p.ad) === sade(ad))) return setHata(`${ad} adlı plasiyerin zaten girişi var.`)
     if (plasiyerMi && !tahsilatci && !y.depo && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
     setMesgul(true); setHata('')
@@ -117,7 +119,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
         if (error) throw error
         id = data.id; yeniAcildi = true
       }
-      const ortak = { ad, rol: plasiyerMi ? 'plasiyer' : y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman }
+      const ortak = { ad, rol: plasiyerMi ? 'plasiyer' : y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman, musteri_arama: plasiyerMi && y.arama }
       if (k) await personelIslem({ islem: 'guncelle', user_id: k.user_id, ...ortak, ...(y.kullanici !== k.kullanici ? { kullanici: y.kullanici } : {}), ...(y.sifre ? { sifre: y.sifre } : {}) })
       else await personelIslem({ islem: 'ekle', kullanici: y.kullanici, sifre: y.sifre, ...ortak })
       if (plasiyerMi && id && !yeniAcildi && (secilen?.tur !== tur || secilen?.depo_id !== depo || (secilen?.telefon ?? null) !== telefon)) { const { error } = await sb.from('plasiyer').update({ depo_id: depo, telefon, tur }).eq('id', id); if (error) throw error }
@@ -137,13 +139,14 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             <label>Adı<input className="k-kutu" autoFocus value={y.adi} onChange={(e) => yaz({ adi: e.target.value })} /></label>
             <label>Soyadı<input className="k-kutu" value={y.soyadi} onChange={(e) => yaz({ soyadi: e.target.value })} /></label>
             <label>Kullanıcı Adı<input className="k-kutu" autoComplete="off" value={y.kullanici} onChange={(e) => { setElle(true); yaz({ kullanici: sadeKullanici(e.target.value) }) }} /></label>
-            <label>Şifre<input className="k-kutu" type="password" autoComplete="new-password" placeholder={k ? 'Değişmeyecekse boş bırakın' : 'En az 6 karakter'} value={y.sifre} onChange={(e) => yaz({ sifre: e.target.value })} /></label>
+            <label>Şifre<input className="k-kutu" type="password" autoComplete="new-password" placeholder={k ? 'Değişmeyecekse boş bırakın' : 'En az 10 karakter'} value={y.sifre} onChange={(e) => yaz({ sifre: e.target.value })} /></label>
             <label>Tel<input className="k-kutu" inputMode="tel" value={y.telefon} onChange={(e) => yaz({ telefon: e.target.value })} /></label>
             <label>Departman<select className="k-kutu" value={y.departman} onChange={(e) => yaz({ departman: e.target.value })}><option value=""></option>{dep.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label>Yetki<select className="k-kutu" value={y.rol} onChange={(e) => yaz({ rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
             {plasiyerMi && !tahsilatci && <label>Depo<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
             {plasiyerMi && <label>{tahsilatci ? 'Hesap kaydı' : 'Plasiyer kaydı'}<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
+          {plasiyerMi && <label className="ku-tik"><input type="checkbox" checked={y.arama} onChange={(e) => yaz({ arama: e.target.checked })} /><span><b>Müşteri arama</b><small>Açıksa bütün müşterileri arar{tahsilatci ? ' ve ekstrelerine bakar' : ', ekstrelerine bakar ve telefondan sipariş alır'}. Kapalıysa yalnız kendisine sipariş verilen müşterileri görür.</small></span></label>}
           {y.rol === 'yonetici' && <p className="ku-not">Müdür bütün sayfaları görür ve her şeyi yapabilir; kullanıcı ekleyip kapatabilir.</p>}
           {tahsilatci && <p className="ku-not">Tahsilatçı telefonda yalnız Tahsilat Listesi, Tahsilat, Hesap Ekstresi ve Kasa Raporu · Masraf ekranlarını görür. Sipariş ve depo ekranları çıkmaz.</p>}
           {plasiyerMi && !tahsilatci && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}

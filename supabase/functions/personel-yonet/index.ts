@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     const b = await req.json()
     if (b.islem === 'liste') {
       const [{ data: p }, { data: kullanicilar }] = await Promise.all([
-        admin.from('personel').select('user_id, ad, rol, plasiyer_id, aktif, olusturuldu, telefon, departman, sayfalar').order('olusturuldu'),
+        admin.from('personel').select('user_id, ad, rol, plasiyer_id, aktif, olusturuldu, telefon, departman, sayfalar, musteri_arama').order('olusturuldu'),
         admin.auth.admin.listUsers({ perPage: 1000 }),
       ])
       const e = new Map(kullanicilar.users.map((x) => [x.id, x]))
@@ -30,17 +30,17 @@ Deno.serve(async (req) => {
     if (b.islem === 'ekle') {
       const ad = String(b.ad ?? '').trim(), kullanici = String(b.kullanici ?? '').trim(), sifre = String(b.sifre ?? '')
       if (ad.length < 2 || kullanici.length < 2) return cevap({ hata: 'Ad ve kullanıcı adı yazın' }, 400)
-      if (sifre.length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
+      if (sifre.length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
       if (!['yonetici', 'personel', 'plasiyer'].includes(b.rol)) return cevap({ hata: 'Geçersiz rol' }, 400)
       if (b.rol === 'plasiyer' && !b.plasiyer_id) return cevap({ hata: 'Plasiyer girişi için plasiyer seçin' }, 400)
       const { data: yeni, error } = await admin.auth.admin.createUser({ email: eposta(kullanici), password: sifre, email_confirm: true })
       if (error) return cevap({ hata: /already|registered|exists/i.test(error.message) ? 'Bu kullanıcı adı zaten var' : error.message }, 400)
-      const { error: e2 } = await admin.from('personel').insert({ user_id: yeni.user.id, ad, rol: b.rol, plasiyer_id: b.plasiyer_id || null, aktif: true, telefon: metin(b.telefon), departman: metin(b.departman), sayfalar: sayfalar(b.sayfalar) })
+      const { error: e2 } = await admin.from('personel').insert({ user_id: yeni.user.id, ad, rol: b.rol, plasiyer_id: b.plasiyer_id || null, aktif: true, telefon: metin(b.telefon), departman: metin(b.departman), sayfalar: sayfalar(b.sayfalar), musteri_arama: b.musteri_arama === true })
       if (e2) { await admin.auth.admin.deleteUser(yeni.user.id); throw e2 }
       return cevap({ tamam: true })
     }
     if (b.islem === 'sifre') {
-      if (String(b.sifre ?? '').length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
+      if (String(b.sifre ?? '').length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
       const { error } = await admin.auth.admin.updateUserById(b.user_id, { password: b.sifre })
       if (error) throw error
       return cevap({ tamam: true })
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       if (b.user_id === u.user.id && (b.aktif === false || (b.rol && b.rol !== 'yonetici'))) return cevap({ hata: 'Kendi yönetici yetkinizi kaldıramazsınız' }, 400)
       if ('rol' in b && !['yonetici', 'personel', 'plasiyer'].includes(b.rol)) return cevap({ hata: 'Geçersiz rol' }, 400)
       if ('ad' in b && String(b.ad ?? '').trim().length < 2) return cevap({ hata: 'Ad yazın' }, 400)
-      if ('sifre' in b && String(b.sifre).length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
+      if ('sifre' in b && String(b.sifre).length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
       if ('kullanici' in b) {
         if (String(b.kullanici ?? '').trim().length < 2) return cevap({ hata: 'Kullanıcı adı yazın' }, 400)
         const { error } = await admin.auth.admin.updateUserById(b.user_id, { email: eposta(String(b.kullanici)), email_confirm: true })
@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
       const alan: Record<string, unknown> = {}
       for (const k of ['ad', 'rol', 'plasiyer_id', 'aktif']) if (k in b) alan[k] = b[k]
       for (const k of ['telefon', 'departman']) if (k in b) alan[k] = metin(b[k])
+      if ('musteri_arama' in b) alan.musteri_arama = b.musteri_arama === true
       if ('sayfalar' in b) alan.sayfalar = sayfalar(b.sayfalar)
       if (Object.keys(alan).length) { const { error } = await admin.from('personel').update(alan).eq('user_id', b.user_id); if (error) throw error }
       if ('aktif' in b) await admin.auth.admin.updateUserById(b.user_id, { ban_duration: b.aktif ? 'none' : '876000h' })

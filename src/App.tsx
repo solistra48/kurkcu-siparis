@@ -102,7 +102,7 @@ export default function App() {
   useEffect(() => {
     const uid = oturum?.user.id
     if (!uid) { setBen(null); return }
-    sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle().then(({ data }) => {
+    sb.from('personel').select('rol, plasiyer_id, musteri_arama').eq('user_id', uid).maybeSingle().then(({ data }) => {
       setBen(data ?? { rol: '', plasiyer_id: null })
       if (data?.rol === 'plasiyer') setYer(([x]) => [x === 'depo' || x === 'gunsonu' ? x : 'plasiyer', ''])
     })
