@@ -1,0 +1,21 @@
+name: Ana menü önizleme
+# Geçici: yalnız bu taslak dalda çalışır, ana menünün telefon boylarında ekran görüntüsünü alır
+on:
+  push:
+    branches: [onizleme-ana-menu]
+permissions:
+  contents: read
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: cp dist/assets/index-*.css araclar/onizleme/app.css && cp public/logo.png araclar/onizleme/
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: cp araclar/onizleme/cek.mjs /tmp/pw/ && cd /tmp/pw && node cek.mjs $GITHUB_WORKSPACE/araclar/onizleme
+      - uses: actions/upload-artifact@v4
+        with: { name: ekranlar, path: araclar/onizleme/*.png }

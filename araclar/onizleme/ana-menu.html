@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css"></head>
+<body><div id="root"></div>
+<script>
+// Telefon ana menüsünün önizlemesi (uydurma kişiyle). Mobil.tsx'teki düzenin aynısı; araclar/onizleme/cek.mjs ekran görüntüsü alır.
+const q = new URLSearchParams(location.search), tur = q.get('tur') || 'plasiyer'
+const ik = { saat: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2', tik: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', para: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 10v4M18 10v4', grafik: 'M4 20V10M10 20V4M16 20v-7M22 20H2', kutu: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8', belge: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6' }
+const svg = (d, b = 26) => `<svg width="${b}" height="${b}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+const ok = '<svg class="m-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+const satir = (ad, i, sayi, ilk) => `<button${ilk ? ' class="ilk"' : ''}><span class="m-ikon">${svg(ik[i])}</span><span class="m-menu-ad">${ad}</span>${sayi == null ? '' : `<span class="${ilk ? 'm-rozet' : 'm-sayi'}">${sayi}</span>`}${ok}</button>`
+const tahsilatci = tur === 'tahsilatci', molada = tur === 'molada'
+const menu = tahsilatci
+  ? [['Tahsilat Listesi', 'belge'], ['Tahsilat', 'para'], ['Hesap Ekstresi', 'belge'], ['Kasa Raporu · Masraf', 'grafik']].map(([a, i]) => satir(a, i)).join('')
+  : satir('Gelen Siparişler', 'saat', 4, true) + satir('Teslim Edilenler', 'tik', 18) + satir('Tahsilat', 'para') + satir('Kasa Raporu · Masraf', 'grafik') + satir('Depo Sayımı', 'kutu')
+const mola = tahsilatci ? '' : `<button class="m-kose sol${molada ? ' acik' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2.5v5.2a3 3 0 0 0 6 0V2.5M7 2.5v19M17 12.5v9"/><ellipse cx="17" cy="7.2" rx="3.1" ry="4.8"/></svg><span>${molada ? 'Molada' : 'Mola'}</span></button>`
+  + (molada ? '<div class="m-mola acik" role="status"><b>🍽 Afiyet olsun :)</b><span>Siparişler 13:45\'den sonra gelmeye başlar.</span><button>Molayı iptal et</button></div>' : '')
+document.getElementById('root').innerHTML = `<div class="m-ana"><div class="m-bas"><div class="m-kim">${tahsilatci ? 'Veli Kaya' : 'Ahmet Demir'}</div>${mola}
+<button class="m-kose sag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/></svg><span>Çıkış</span></button></div>
+<div class="m-logo"><img src="logo.png" alt="Kürkçü Ticaret"></div>
+<nav class="m-menu${tahsilatci ? ' az' : ''}">${menu}</nav>
+<div class="m-alt-linkler"><button>Sorun bildir</button></div></div>`
+</script></body></html>
