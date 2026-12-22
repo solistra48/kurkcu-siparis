@@ -1,8 +1,8 @@
-// Her gece tüm tabloları sıkıştırılmış JSON olarak 'yedek' kovasına koyar, 30 günden eskileri siler.
+// Günde üç kez (03:17, 13:17, 21:17) tüm tabloları sıkıştırılmış JSON olarak 'yedek' kovasına koyar. Gece yedeği 30 gün, gündüz yedekleri 7 gün kalır.
 // {"mava":true}: MAVA hareketlerini yükleme başına bir dosyaya yazar (dosya varsa yeniden almaz), son 2 yükleme kalır.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const SAKLA_GUN = 30
+const SAKLA_GUN = 30, SAKLA_GUNDUZ = 7
 
 // deno-lint-ignore no-explicit-any
 async function mavaYedegi(sb: any) {
@@ -56,14 +56,14 @@ Deno.serve(async (req) => {
     }
     const json = new TextEncoder().encode(JSON.stringify(yedek))
     const gz = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
-    const tarih = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10) // İstanbul günü
-    const ad = `kurkcu-yedek-${tarih}.json.gz`
+    const simdi = new Date(Date.now() + 3 * 3600_000).toISOString(), saat = simdi.slice(11, 13) // İstanbul saati
+    const ad = `kurkcu-yedek-${simdi.slice(0, 10)}${Number(saat) >= 6 ? `-${saat}` : ''}.json.gz` // gündüz yedeğinin adında saati de var
     const { error: yErr } = await sb.storage.from('yedek').upload(ad, gz, { contentType: 'application/gzip', upsert: true })
     if (yErr) throw yErr
 
     const { data: dosyalar } = await sb.storage.from('yedek').list('', { limit: 1000 })
-    const sinir = new Date(Date.now() - SAKLA_GUN * 86400_000).toISOString().slice(0, 10)
-    const eski = (dosyalar ?? []).map((d) => d.name).filter((n) => (n.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '9999') < sinir)
+    const sinir = (gun: number) => new Date(Date.now() - gun * 86400_000).toISOString().slice(0, 10)
+    const eski = (dosyalar ?? []).map((d) => d.name).filter((n) => (n.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? '9999') < sinir(/\d{4}-\d{2}-\d{2}-\d{2}\./.test(n) ? SAKLA_GUNDUZ : SAKLA_GUN))
     if (eski.length) await sb.storage.from('yedek').remove(eski)
 
     return Response.json({ tamam: true, dosya: ad, boyut: gz.byteLength, silinen: eski.length, yapi: (yapi as string).length, sayilar })

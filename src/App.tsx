@@ -29,6 +29,7 @@ import Musteriler from './pages/Musteriler'
 import Talepler from './pages/Talepler'
 import AlisFaturalari from './pages/AlisFaturalari'
 import { useTema } from './lib/tema'
+import DriveYedek from './components/DriveYedek'
 import UstMenu from './components/UstMenu'
 import CariAktarim from './pages/CariAktarim'
 import SaatiGelen from './components/SaatiGelen'
@@ -209,7 +210,7 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
   const [dosyalar, setDosyalar] = useState<{ name: string; boyut: number }[] | null>(null)
   const [hata, setHata] = useState('')
   useEffect(() => {
-    sb.storage.from('yedek').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } }).then(({ data, error }) => {
+    sb.storage.from('yedek').list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } }).then(({ data, error }) => {
       if (error) setHata(hataMetni(error))
       else setDosyalar((data ?? []).map((d) => ({ name: d.name, boyut: Number(d.metadata?.size ?? 0) })))
     })
@@ -218,14 +219,15 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
     const { data, error } = await sb.storage.from('yedek').createSignedUrl(ad, 60, { download: true })
     if (error) setHata(hataMetni(error)); else location.href = data.signedUrl
   }
-  const tarih = (ad: string) => ad.includes('-mava-') ? 'MAVA hareketleri' : ad.match(/(\d{4})-(\d{2})-(\d{2})/)?.slice(1).reverse().join('.') ?? ad
+  const tarih = (ad: string) => ad.includes('-mava-') ? 'MAVA hareketleri' : ad.replace(/^kurkcu-yedek-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2}))?.*$/, (_t, y, a, g, s) => `${g}.${a}.${y} · ${s ? `${s}:17` : 'gece'}`)
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yedekler">
         <h2 style={{ fontSize: 18 }}>Para hesabı kontrolü</h2>
         <ParaTesti />
-        <h2 style={{ fontSize: 18 }}>Gece yedekleri</h2>
-        <p style={{ margin: 0, color: 'var(--soluk)', fontSize: 14 }}>Her gece 03:17'de tüm veriler yedeklenir, son 30 gün saklanır. Haftada bir en yenisini indirip bilgisayarınızda ya da USB bellekte saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
+        <h2 style={{ fontSize: 18 }}>Yedekler</h2>
+        <DriveYedek />
+        <p style={{ margin: 0, color: 'var(--soluk)', fontSize: 14 }}>Her gün 03:17, 13:17 ve 21:17'de tüm veriler yedeklenir. Gece yedekleri 30 gün, gündüz yedekleri 7 gün saklanır. Arada bir en yenisini indirip USB bellekte de saklayın. "MAVA hareketleri" dosyası yalnız yeni MAVA Excel'i yüklendiğinde değişir.</p>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!dosyalar ? !hata && <p>Yükleniyor…</p> : dosyalar.length === 0 ? <p>Henüz yedek yok.</p> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflow: 'auto' }}>
