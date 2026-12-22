@@ -93,12 +93,12 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     { k: 'plasiyer', ad: 'PLASİYER', deger: (x) => (x.plasiyer?.ad ?? '').toLocaleUpperCase('tr-TR') },
     { k: 'depo', ad: 'DEPO', deger: (x) => x.depo?.ad ?? '' },
     { k: 'odeme', ad: 'ÖDEME DURUMU', deger: (x) => (x.tip === 'ariza' ? 'Arıza kaydı' : ODEME[x.odeme_durumu] ?? x.odeme_durumu) },
-    { k: 'musteri', ad: 'MÜŞTERİ', deger: (x) => (x.musteri ? adSoyad(x.musteri) : '') },
-    { k: 'tutar', ad: 'TUTAR', sag: true, deger: (x) => tl(tutar(x)), sira: tutar },
+    { k: 'musteri', ad: 'MÜŞTERİ', sag: true, deger: (x) => (x.musteri ? adSoyad(x.musteri).toLocaleUpperCase('tr-TR') : '') },
+    { k: 'tutar', ad: 'TUTAR', deger: (x) => String(Math.round(tutar(x) * 100) / 100).replace('.', ','), sira: tutar },
     { k: 'belge', ad: 'BELGE TÜRÜ', deger: (x) => BELGE[x.belge_tipi] ?? x.belge_tipi },
     { k: 'arniva', ad: 'ARNİVA', deger: (x) => x.arniva.map((a) => (a.durum === 'gitti' ? `✓ ${a.fisno ?? ''}` : 'Gitmedi')).join(', ') },
-    { k: 'tzaman', ad: 'T. TARİH-SAAT', deger: (x) => (x.durum === 'teslim' && x.teslim_zamani ? `${tarih(x.teslim_zamani)} ${saat(x.teslim_zamani)}` : x.durum === 'iptal' ? '' : 'Daha teslim edilmedi'), sira: (x) => +new Date(x.teslim_zamani ?? 0) },
-    { k: 'sure', ad: 'T. SÜRESİ', sag: true, deger: (x) => { const s = sure(x); return s == null ? '' : `${s} dk` }, sira: (x) => sure(x) ?? -1 },
+    { k: 'tzaman', ad: 'T. TARİH-SAAT', deger: (x) => (x.durum === 'teslim' && x.teslim_zamani ? `${tarih(x.teslim_zamani)} ${saat(x.teslim_zamani)}` : ''), sira: (x) => +new Date(x.teslim_zamani ?? 0) },
+    { k: 'sure', ad: 'T. SÜRESİ', deger: (x) => { const s = sure(x); return s == null ? (x.durum === 'iptal' ? '' : 'Daha teslim edilmedi') : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }, sira: (x) => sure(x) ?? -1 },
   ], [kisiler])
 
   const gorunen = useMemo(() => {
@@ -186,21 +186,21 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       <div className="k-liste">
-        <table className="k-tablo">
+        <table className="k-tablo k-mava">
           <thead>
             <tr>
               <th className="k-isaret"><input type="checkbox" aria-label="Hepsini seç" checked={gorunen.length > 0 && secilenler.length === gorunen.length} onChange={(e) => setSecili(new Set(e.target.checked ? gorunen.map((x) => x.id) : []))} /></th>
               {kolonlar.map((c) => <th key={c.k} aria-sort={sirala.k === c.k ? (sirala.ters ? 'descending' : 'ascending') : undefined}>
-                <button onClick={() => setSirala((s) => ({ k: c.k, ters: s.k === c.k ? !s.ters : false }))}>{c.ad}{sirala.k === c.k ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}
+                <button onClick={() => setSirala((s) => ({ k: c.k, ters: s.k === c.k ? !s.ters : false }))}><span>{c.ad}</span><i aria-hidden="true" className={sirala.k === c.k ? 'var' : undefined}>{sirala.k === c.k ? (sirala.ters ? '▼' : '▲') : '⇅'}</i></button></th>)}
             </tr>
             <tr className="k-suz"><th />{kolonlar.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [c.k]: e.target.value }))} /></th>)}</tr>
           </thead>
           <tbody onClickCapture={ciftTik}>
-            {gorunen.map((x, sira) => (
+            {gorunen.map((x) => (
               <Fragment key={x.id}>
-                <tr data-s={x.id} className={`tikla ${sira % 2 ? 'cift' : ''} d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
+                <tr data-s={x.id} className={`tikla d-${x.durum} ${x.arniva.some((a) => a.durum === 'gitti') ? 'gitti' : ''} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
-                  {kolonlar.map((c) => <td key={c.k} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
+                  {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
                 </tr>
                 {acik === x.id && <tr className="k-detay"><td /><td colSpan={kolonlar.length}><Detay x={x} /></td></tr>}
               </Fragment>
