@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { sb, sorunBildir } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
@@ -11,11 +11,12 @@ import { eskiTaslaklariAt, kuyrukGonder } from '../lib/depoKuyruk'
 import { useYeniKayitUyarisi, useBildirimIzni } from '../lib/bildirim'
 import { usePushBildirim } from '../lib/push'
 import Bekleyenler from './Bekleyenler'
-import { useIsler } from '../lib/gonder'
+import { useIsler, sonHali } from '../lib/gonder'
 import TahsilatListesi from './TahsilatListesi'
 import GelenAramaPencere from './GelenArama'
 import { aramaEklentisiVar } from '../lib/cepHat'
 import { geriTusu } from './geri'
+import { siparisIzle } from '../lib/canli'
 import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
@@ -41,6 +42,31 @@ const TUR = 'tahsilatci_mi' // bağlantı yokken de doğru menü açılsın diye
 
 // Eski 'Gün Sonu' adresi Kasa Raporu'nu açar
 const mEkran = () => { const e = location.hash.slice(3); return (e === 'gunsonu' ? 'kasa' : e) as Ekran }
+
+// Ana menüdeki sayılar: bekleyen siparişler ve bugün teslim edilenler. Liste ekranlarıyla aynı kaynaktan sayılır;
+// sipariş gelince ya da teslim edilince kendiliğinden güncellenir (sayfa yenilenmez). Bağlantı yokken son bilinen sayı kalır.
+function useMenuSayilari(plasiyer: number | null, acik: boolean) {
+  const [s, setS] = useState<{ gelen: number | null; teslim: number | null }>({ gelen: null, teslim: null })
+  const { isler } = useIsler()
+  const gidecek = isler.map((x) => Number(x.p.siparis_id)).filter(Boolean).join(',')
+  const yukle = useCallback(async () => {
+    let g = sb.from('plasiyer_siparisleri').select('id').in('durum', ['yeni'])
+    let t = sb.from('plasiyer_siparisleri').select('id', { count: 'exact', head: true }).eq('durum', 'teslim').neq('tip', 'ariza')
+    if (plasiyer) { g = g.eq('plasiyer_id', plasiyer); t = t.eq('plasiyer_id', plasiyer) }
+    const [a, b] = await Promise.all([g, t])
+    const bekleyen = new Set(gidecek ? gidecek.split(',').map(Number) : [])
+    const eldeki = a.error ? sonHali<{ id: number }[]>(`siparis:${plasiyer ?? 0}`) : a.data
+    setS({ gelen: eldeki ? eldeki.filter((x) => !bekleyen.has(x.id)).length : null, teslim: b.error ? null : b.count ?? 0 })
+  }, [plasiyer, gidecek])
+  useEffect(() => {
+    if (!acik) return
+    void yukle()
+    const birak = siparisIzle({ ilgili: (o) => !plasiyer || o.plasiyer === plasiyer || o.plasiyer == null, yenile: () => void yukle() })
+    addEventListener('is-gitti', yukle)
+    return () => { birak(); removeEventListener('is-gitti', yukle) }
+  }, [acik, yukle, plasiyer])
+  return s
+}
 
 export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGec?: () => void }) {
   const plasiyerMi = ben.rol === 'plasiyer', aramaYok = plasiyerMi && !ben.musteri_arama
@@ -91,29 +117,39 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
   const depoVar = !plasiyerMi || (!!secili && secili.depo?.[0]?.id !== MERKEZ_DEPO)
 
+  const sayilar = useMenuSayilari(plasiyer, ekran === 'menu' && tahsilatci !== true)
   const menu = (tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'talep' || secili?.talep_verir))).filter((m) => !aramaYok || !ARAMALI.includes(m.ekran))
 
   if (ekran === 'menu' || (tahsilatci && ekran !== 'zrapor' && !TAHSILATCI.includes(ekran)) || (aramaYok && ARAMALI.includes(ekran))) {
+    const cikis = () => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()
     return (
       <div className="m-ana">
-        <button className="m-kose sag" aria-label="Çıkış" onClick={() => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9" /></svg>
-          <span>Çıkış</span>
-        </button>
+        <div className="m-bas">
+          {tekHesap ? <div className="m-kim">{benimAdim}</div> : (
+            <select className="m-kim-sec" value={plasiyer ?? ''} onChange={(e) => setPlasiyer(Number(e.target.value) || null)} aria-label="Plasiyer">
+              <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            </select>
+          )}
+          {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
+          <button className="m-kose sag" aria-label="Çıkış" onClick={cikis}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9" /></svg>
+            <span>Çıkış</span>
+          </button>
+        </div>
         <div className="m-logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
-        {tekHesap ? <div className="m-kim">{benimAdim}</div> : (
-          <select className="m-kim-sec" value={plasiyer ?? ''} onChange={(e) => setPlasiyer(Number(e.target.value) || null)} aria-label="Plasiyer">
-            <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
-          </select>
-        )}
-        {plasiyerMi && plasiyer && tahsilatci === false && <YemekMolasi key={plasiyer} plasiyer={plasiyer} />}
         <Bekleyenler />
         <nav className={`m-menu${tahsilatci ? ' az' : ''}`}>
-          {menu.map((m) => (
-            <button key={m.ekran} onClick={() => ac(m.ekran)}>
-              <span className="m-ikon"><Ikon ad={m.ikon} /></span>{m.ad}
-            </button>
-          ))}
+          {menu.map((m) => {
+            const sayi = m.ekran === 'gelen' ? sayilar.gelen : m.ekran === 'teslim' ? sayilar.teslim : null
+            return (
+              <button key={m.ekran} className={m.ekran === 'gelen' ? 'ilk' : undefined} onClick={() => ac(m.ekran)}>
+                <span className="m-ikon"><Ikon ad={m.ikon} boyut={26} /></span>
+                <span className="m-menu-ad">{m.ad}</span>
+                {sayi != null && <span className={m.ekran === 'gelen' ? 'm-rozet' : 'm-sayi'} aria-label={`${sayi} kayıt`}>{sayi}</span>}
+                <svg className="m-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+            )
+          })}
         </nav>
         {izin === 'denied' && <div className="m-uyari kirmizi" style={{ width: 'min(100%, 420px)', fontSize: 14 }}>Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → Kürkçü Ticaret → Bildirimler'den açın.</div>}
         <div className="m-alt-linkler">

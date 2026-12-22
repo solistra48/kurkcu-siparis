@@ -10,16 +10,6 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 :root { --m-mavi: #0057A8; --m-zemin: #EEF2F7; }
 
 .m-ana { min-height: 100vh; background: linear-gradient(#0F1B2D, #1F3350); display: flex; flex-direction: column; align-items: center; padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); gap: 10px; }
-.m-logo { background: #fff; border-radius: 16px; padding: 12px 20px; width: min(calc(100vw - 168px), 260px); flex: none; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
-.m-logo img { width: 100%; height: auto; aspect-ratio: 900 / 290; object-fit: contain; display: block; }
-.m-kim { color: #fff; font-size: 17px; font-weight: 700; }
-.m-kim-sec { width: min(100%, 420px); padding: 10px 12px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; }
-.m-menu { width: min(100%, 420px); display: flex; flex-direction: column; gap: 8px; }
-.m-menu button { display: flex; align-items: center; gap: 14px; background: #fff; border: none; border-radius: 14px; padding: 10px 14px; font-size: 17px; font-weight: 700; color: #0F1B2D; text-align: left; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
-.m-menu button:active { transform: translateY(1px); background: #E8F0FB; }
-.m-ikon { width: 36px; height: 36px; border-radius: 50%; background: var(--m-mavi); color: #fff; display: grid; place-items: center; flex: none; }
-.m-alt-linkler { display: flex; gap: 10px; margin-top: auto; padding-top: 10px; flex-wrap: wrap; justify-content: center; }
-.m-alt-linkler button { background: none; border: 1px solid #5B6B82; color: #C9D3E1; border-radius: 10px; padding: 8px 14px; font-size: 14px; }
 
 .m-sayfa { min-height: 100vh; background: var(--m-zemin); display: flex; flex-direction: column; }
 .m-ust { position: sticky; top: 0; z-index: 5; background: var(--m-mavi); color: #fff; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; min-height: 60px; }
@@ -98,20 +88,6 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-bakiye b { font-size: 22px; }
 .m-bakiye small { grid-column: 1 / -1; color: #5B6472; font-weight: 500; }
 .m-icerik .kart, .m-icerik .tablo-sarma { overflow-x: auto; }
-/* Ana menü ekran yüksekliğine sığar: düğmeler boşluğa göre uzar/kısalır */
-.m-ana { min-height: 100dvh; }
-.m-menu { flex: 1 1 auto; justify-content: center; gap: 12px; }
-.m-menu button { flex: 1 1 0; min-height: 44px; max-height: 88px; padding-top: 0; padding-bottom: 0; }
-.m-alt-linkler { margin-top: 0; }
-@media (max-height: 760px) {
-  .m-logo { width: min(calc(100vw - 168px), 190px); padding: 8px 14px; }
-  .m-ana { gap: 8px; padding-top: calc(12px + env(safe-area-inset-top)); }
-  .m-menu { gap: 6px; }
-  .m-menu button { font-size: 16px; }
-  .m-ikon { width: 32px; height: 32px; }
-  .m-alt-linkler { flex-wrap: nowrap; gap: 6px; }
-  .m-alt-linkler button { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
-}
 
 .m-adres { display: flex; flex-direction: column; gap: 3px; background: #EEF4FB; border: 1px solid #C7D9EE; border-radius: 10px; padding: 10px 12px; font-size: 16px; overflow-wrap: anywhere; }
 .m-adres small { color: #1E3A8A; font-weight: 700; font-size: 13px; }
@@ -191,18 +167,36 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-eic { display: flex; flex-direction: column; } .m-ei { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #DCE6F1; font-size: 14px; text-align: left; } .m-ei b { text-align: right; } .m-ei span { color: #475569; } .m-ei.e-urun span { color: #111827; font-weight: 600; } .m-ei.e-urun small { font-weight: 400; } .m-eic > small { padding-top: 6px; text-align: left; }
 .m-depozit { display: flex; flex-direction: column; gap: 8px; } .m-depozit-ekle { min-height: 48px; border: 2px dashed #B45309; border-radius: 12px; background: #FFF7ED; color: #9A3412; font-size: 16px; font-weight: 700; } .m-depozit-ekle:disabled { opacity: .45; }
 .m-depozit-satir { display: flex; align-items: center; gap: 8px; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 12px; padding: 8px 10px; } .m-depozit-satir span { flex: 1; min-width: 0; font-size: 15px; } .m-depozit-satir small { display: block; color: #5B6472; } .m-depozit-satir button { width: 46px; height: 46px; border: 0; border-radius: 10px; background: #B45309; color: #fff; font-size: 24px; font-weight: 700; } .m-depozit-satir button:disabled { opacity: .35; } .m-depozit-satir .adet { min-width: 26px; text-align: center; font-size: 20px; }
-/* Ana menünün üst köşeleri: solda yemek molası, sağda çıkış; alttan tutan el değmez */
-.m-ana { position: relative; }
-.m-kose { position: absolute; top: calc(10px + env(safe-area-inset-top)); width: 64px; padding: 8px 2px 6px; border-radius: 14px; border: 1px solid #5B6B82; background: rgba(255,255,255,.08); color: #E2E8F0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center; z-index: 2; }
-.m-kose svg { width: 28px; height: 28px; } .m-kose:active { background: rgba(255,255,255,.25); } .m-kose.sol { left: 10px; background: #F59E0B; border-color: #F59E0B; color: #3B2600; } .m-kose.sag { right: 10px; }
-.m-kose.sol.acik { background: #16A34A; border-color: #16A34A; color: #fff; } .m-kose.sol:disabled { background: #64748B; border-color: #64748B; color: #E2E8F0; }
-/* Tahsilatçıda düğme az: ortada durur, daha iri ve aralıklı */
-.m-menu.az { justify-content: center; gap: 14px; } .m-menu.az button { max-height: 88px; font-size: 19px; }
-/* Ana menünün üst satırı: Mola · logo · Çıkış aynı boyda ve aynı hizada; yanlar alttaki düğmelerin kenarıyla bitişir */
-.m-ana { --ust: calc(14px + env(safe-area-inset-top)); --boy: 64px; --yan: max(16px, calc(50vw - 210px)); padding-top: var(--ust); }
-.m-ana > .m-logo { box-sizing: border-box; height: var(--boy); width: min(calc(100vw - 2 * var(--yan) - 2 * var(--boy) - 20px), 260px); padding: 7px 10px; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: none; }
-.m-ana > .m-logo img { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; object-fit: contain; }
-.m-ana > .m-kose { box-sizing: border-box; top: var(--ust); width: var(--boy); height: var(--boy); padding: 0; justify-content: center; gap: 4px; }
-.m-ana > .m-kose svg { width: 26px; height: 26px; } .m-ana > .m-kose span { white-space: nowrap; }
-.m-ana > .m-kose.sol { left: var(--yan); } .m-ana > .m-kose.sag { right: var(--yan); }
-@media (max-height: 760px) { .m-ana { --boy: 58px; --ust: calc(10px + env(safe-area-inset-top)); } }
+
+/* Ana menü (22 Ara tasarımı): koyu lacivert zemin; üstte ad, sarı Mola ve gri Çıkış; beyaz kutuda logo; beyaz büyük satırlar, sağda sayı ve ok */
+.m-ana { position: relative; --gen: min(100%, 440px); padding: calc(22px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom)); gap: 10px; }
+.m-bas { width: var(--gen); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.m-kim { flex: 1 1 0; color: #fff; font-size: 25px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.m-kim-sec { flex: 1 1 0; padding: 11px 12px; border-radius: 14px; border: none; font-size: 16px; font-weight: 600; min-height: 48px; }
+.m-kose { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 14px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
+.m-kose svg { width: 22px; height: 22px; flex: none; } .m-kose:active { filter: brightness(.9); transform: translateY(1px); }
+.m-kose.sol { background: #FCC72E; color: #3B2600; } .m-kose.sol.acik { background: #16A34A; color: #fff; } .m-kose.sol:disabled { background: #64748B; color: #E2E8F0; }
+.m-kose.sag { background: #5B6675; color: #fff; }
+.m-bas .m-mola.acik, .m-bas > .m-uyari { order: 5; flex-basis: 100%; width: 100%; }
+.m-logo { width: var(--gen); box-sizing: border-box; background: #fff; border-radius: 16px; padding: 10px 20px; height: 92px; display: flex; align-items: center; justify-content: center; flex: none; }
+.m-logo img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
+.m-menu { width: var(--gen); display: flex; flex-direction: column; gap: 8px; }
+.m-menu button { display: flex; align-items: center; gap: 14px; min-height: 76px; background: #fff; border: none; border-radius: 16px; padding: 10px 14px; font-size: 18px; font-weight: 600; color: #0F1B2D; text-align: left; touch-action: manipulation; }
+.m-menu button.ilk { min-height: 94px; font-size: 19px; }
+.m-menu button:active { background: #E8F0FB; transform: translateY(1px); }
+.m-ikon { width: 44px; height: 44px; border-radius: 50%; background: var(--m-mavi); color: #fff; display: grid; place-items: center; flex: none; }
+.m-menu button.ilk .m-ikon { width: 52px; height: 52px; }
+.m-menu-ad { flex: 1 1 auto; }
+.m-rozet { flex: none; min-width: 40px; height: 32px; padding: 0 12px; box-sizing: border-box; border-radius: 99px; background: var(--m-mavi); color: #fff; font-size: 17px; font-weight: 700; display: grid; place-items: center; }
+.m-sayi { flex: none; color: #334155; font-size: 17px; font-weight: 600; }
+.m-ok { flex: none; width: 20px; height: 20px; color: #475569; }
+.m-menu.az { flex: 1 1 auto; justify-content: center; }
+.m-alt-linkler { display: flex; gap: 10px; margin-top: auto; padding-top: 14px; flex-wrap: wrap; justify-content: center; }
+.m-alt-linkler button { background: none; border: 1px solid #4B5B73; color: #C9D3E1; border-radius: 12px; padding: 10px 20px; font-size: 15px; }
+/* Dar ya da kısa ekran: satırlar biraz küçülür, ad ikinci satıra inebilir */
+@media (max-width: 370px) { .m-kim { font-size: 21px; flex-basis: 100%; } .m-kose { padding: 0 12px; font-size: 15px; } }
+@media (max-height: 720px) {
+  .m-ana { padding-top: calc(14px + env(safe-area-inset-top)); gap: 8px; } .m-bas { margin-bottom: 4px; }
+  .m-logo { height: 70px; } .m-menu { gap: 6px; } .m-menu button { min-height: 62px; font-size: 17px; } .m-menu button.ilk { min-height: 72px; }
+  .m-ikon, .m-menu button.ilk .m-ikon { width: 40px; height: 40px; } .m-alt-linkler { padding-top: 8px; } .m-alt-linkler button { padding: 7px 14px; font-size: 14px; }
+}
