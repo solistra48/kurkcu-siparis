@@ -8,6 +8,7 @@ import { EmanetBirak } from '../components/Emanet'
 import FisStokAra from '../components/FisStokAra'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import type { Fiyat } from '../lib/useSiparis'
+import { TahsilatEkle } from './TahsilatYonetimi'
 import './klasik.css'
 
 type Ham = {
@@ -59,6 +60,8 @@ function AdresIpucu({ liste }: { liste: Ham[] }) {
   )
 }
 
+type Cari = { tutar: number; kalan: number }
+const odendi = (c: Cari) => c.kalan < 0.01
 const depoBul = (l: Plasiyer[], p: number | '' | null) => Math.min(...(l.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity])) // plasiyerin kendi deposu
 
 export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }) {
@@ -77,6 +80,33 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  const [cari, setCari] = useState<Record<number, Cari>>({}) // yalnız cari siparişler
+  const [tahsil, setTahsil] = useState<Ham | null>(null)
+  const [mesaj, setMesaj] = useState('')
+  const [cariSurum, setCariSurum] = useState(0)
+
+  useEffect(() => {
+    // Başka yerden girilen tahsilat da etiketi değiştirir
+    let t: ReturnType<typeof setTimeout> | undefined
+    const k = sb.channel('siparis-cari').on('postgres_changes', { event: '*', schema: 'public', table: 'tahsilat' }, () => { t ??= setTimeout(() => { t = undefined; setCariSurum((x) => x + 1) }, 1500) }).subscribe()
+    return () => { clearTimeout(t); sb.removeChannel(k) }
+  }, [])
+  useEffect(() => {
+    const idler = (liste ?? []).filter((x) => x.durum === 'teslim' && x.tip !== 'ariza').map((x) => x.id)
+    if (!idler.length) { setCari({}); return }
+    let iptal = false
+    void (async () => {
+      const son: Record<number, Cari> = {}
+      for (let i = 0; i < idler.length; i += SAYFA) {
+        const { data, error } = await sb.rpc('cari_siparis_durumu', { p_siparisler: idler.slice(i, i + SAYFA) })
+        if (iptal) return
+        if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+        for (const y of (data ?? []) as { siparis_id: number; tutar: number; kalan: number }[]) son[y.siparis_id] = { tutar: Number(y.tutar), kalan: Number(y.kalan) }
+      }
+      setCari(son)
+    })()
+    return () => { iptal = true }
+  }, [liste, cariSurum])
 
   useEffect(() => {
     sb.from('personel').select('user_id, ad').then(({ data }) => setKisiler(Object.fromEntries((data ?? []).map((x) => [x.user_id, x.ad]))))
@@ -124,10 +154,10 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     { k: 'musteri', ad: 'MÜŞTERİ', sag: true, deger: (x) => (x.musteri ? adSoyad(x.musteri).toLocaleUpperCase('tr-TR') : '') },
     { k: 'tutar', ad: 'TUTAR', deger: (x) => String(Math.round(tutar(x) * 100) / 100).replace('.', ','), sira: tutar },
     { k: 'belge', ad: 'BELGE TÜRÜ', deger: (x) => BELGE[x.belge_tipi] ?? x.belge_tipi },
-    { k: 'arniva', ad: 'ARNİVA', deger: (x) => x.arniva.map((a) => (a.durum === 'gitti' ? `✓ ${a.fisno ?? ''}` : 'Gitmedi')).join(', ') },
+    { k: 'cari', ad: 'CARİ DURUMU', deger: (x) => { const c = cari[x.id]; return !c ? '' : odendi(c) ? 'Cari Ödendi' : `Ödenmedi${c.kalan < c.tutar - 0.009 ? ` · kalan ${tl(c.kalan)}` : ''}` } },
     { k: 'tzaman', ad: 'T. TARİH-SAAT', deger: (x) => (x.durum === 'teslim' && x.teslim_zamani ? `${tarih(x.teslim_zamani)} ${saat(x.teslim_zamani)}` : ''), sira: (x) => +new Date(x.teslim_zamani ?? 0) },
     { k: 'sure', ad: 'T. SÜRESİ', deger: (x) => { const s = sure(x); return s == null ? (x.durum === 'iptal' ? '' : 'Daha teslim edilmedi') : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }, sira: (x) => sure(x) ?? -1 },
-  ], [kisiler])
+  ], [kisiler, cari])
 
   const gorunen = useMemo(() => {
     const ara = kucuk(q.trim())
@@ -234,6 +264,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <input className="k-kutu k-tek-ara" placeholder="Ara" aria-label="Ara" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
+      {mesaj && !hata && <div className="k-mesaj tamam" role="status" onClick={() => setMesaj('')}>{mesaj}</div>}
       <div className="k-liste">
         <table className="k-tablo k-mava">
           <thead>
@@ -247,9 +278,10 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
           <tbody onClickCapture={ciftTik}>
             {gorunen.map((x) => (
               <Fragment key={x.id}>
-                <tr data-s={x.id} className={`tikla d-${x.durum} ${x.arniva.some((a) => a.durum === 'gitti') ? 'gitti' : ''} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
+                <tr data-s={x.id} className={`tikla d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
-                  {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.deger(x)}</td>)}
+                  {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.k !== 'cari' || !cari[x.id] ? c.deger(x) : odendi(cari[x.id]) ? <span className="k-cari odendi">{c.deger(x)}</span>
+                    : <button type="button" className="k-cari" title="Tahsilat girmek için tıklayın" onClick={(e) => { e.stopPropagation(); sonTik.current = null; setMesaj(''); setTahsil(x) }}>{c.deger(x)}</button>}</td>)}
                 </tr>
                 {acik === x.id && <SatirDetay x={x} kolonlar={kolonlar} />}
               </Fragment>
@@ -260,6 +292,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       </div>
       <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
       <AdresIpucu liste={gorunen} />
+      {tahsil?.musteri_id && cari[tahsil.id] && <TahsilatEkle musteri={{ id: tahsil.musteri_id, ad: adSoyad(tahsil.musteri ?? {}) }} siparis={{ id: tahsil.id, fis_no: tahsil.fis_no, kalan: cari[tahsil.id].kalan }} kapat={() => setTahsil(null)} bitti={(m) => { setTahsil(null); setHata(''); setMesaj(m); setCariSurum((v) => v + 1) }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
     </main>

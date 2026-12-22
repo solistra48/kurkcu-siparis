@@ -51,10 +51,11 @@ function useListeler() {
   return { plasiyerler, poslar }
 }
 
-// Başka sayfadan (Sipariş Al) seçili müşteriye tahsilat girmek için
-export function TahsilatEkle(p: { musteri: { id: number; ad: string }; kapat: () => void; bitti: (m: string) => void }) {
+// Başka sayfadan seçili müşteriye tahsilat girmek için. siparis verilirse (Sipariş Yönetimi) tutar dolu gelir ve tahsilat o siparişi kapatır
+type Kapat = { id: number; fis_no: number; kalan: number }
+export function TahsilatEkle(p: { musteri: { id: number; ad: string }; siparis?: Kapat; kapat: () => void; bitti: (m: string) => void }) {
   const l = useListeler()
-  return <TahsilatFormu t={null} ilk={p.musteri} {...l} kapat={p.kapat} bitti={p.bitti} />
+  return <TahsilatFormu t={null} ilk={p.musteri} siparis={p.siparis} {...l} kapat={p.kapat} bitti={p.bitti} />
 }
 
 export default function TahsilatYonetimi() {
@@ -239,7 +240,7 @@ const bosSatir = (): Satir => ({ no: ++satirNo, yontem: 'nakit', tutar: '', pos:
 type Bulunan = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }
 
 // MAVA'daki Tahsilat penceresi: bir makbuzda birden çok ödeme (nakit + kart gibi) girilebilir
-function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | null; ilk?: { id: number; ad: string }; plasiyerler: Ad[]; poslar: Ad[]; kapat: () => void; bitti: (m: string) => void }) {
+function TahsilatFormu({ t, ilk, siparis, plasiyerler, poslar, kapat, bitti }: { t: T | null; ilk?: { id: number; ad: string }; siparis?: Kapat; plasiyerler: Ad[]; poslar: Ad[]; kapat: () => void; bitti: (m: string) => void }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<Bulunan[] | null>(null)
   const [musteri, setMusteri] = useState<{ id: number; ad: string } | null>(t?.musteri_id ? { id: t.musteri_id, ad: adSoyad(t.musteri ?? {}) } : ilk ?? null)
@@ -247,7 +248,7 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
   const [acikSiparis, setAcikSiparis] = useState<Acik[]>([]) // indirim yapılabilecek, parası tam alınmamış son siparişler
   const [gun, setGun] = useState(t ? gunu(t.zaman) : bugun())
   const [yapan, setYapan] = useState(String(t?.plasiyer_id ?? ''))
-  const [satirlar, setSatirlar] = useState<Satir[]>(() => [t ? { no: ++satirNo, yontem: t.yontem, tutar: String(Number(t.tutar)).replace('.', ','), pos: String(t.pos_id ?? ''), vade: t.vade ?? '', aciklama: t.aciklama ?? '' } : bosSatir()])
+  const [satirlar, setSatirlar] = useState<Satir[]>(() => [t ? { no: ++satirNo, yontem: t.yontem, tutar: String(Number(t.tutar)).replace('.', ','), pos: String(t.pos_id ?? ''), vade: t.vade ?? '', aciklama: t.aciklama ?? '' } : { ...bosSatir(), ...(siparis ? { tutar: String(siparis.kalan).replace('.', ',') } : {}) }])
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const kilitli = !!t && t.durum !== 'islemde'
@@ -275,7 +276,7 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
     return () => { iptal = true }
   }, [musteriId])
   // İndirim, bugün teslim edilmiş siparişe yazılırsa Günlük Kasa'da veresiye görünmez
-  const indirimYeri = (s: Satir) => s.siparis ?? String(acikSiparis.find((x) => gunu(x.teslim_zamani) === gun)?.id ?? '')
+  const indirimYeri = (s: Satir) => s.siparis ?? acikSiparis.find((x) => x.id === siparis?.id)?.id.toString() ?? String(acikSiparis.find((x) => gunu(x.teslim_zamani) === gun)?.id ?? '')
   const yaz = (no: number, a: Partial<Satir>) => setSatirlar((l) => l.map((x) => (x.no === no ? { ...x, ...a } : x)))
   const toplam = satirlar.reduce((x, s) => x + (sayiOku(s.tutar) ?? 0), 0)
   // Düzenlemede bakiye eski tutarı zaten düşmüş durumda
@@ -293,7 +294,7 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
     const ilkGun = t ? gunu(t.zaman) : bugun()
     if ((gun < bugun() || ilkGun < bugun()) && !confirm(`Bu kayıt ${tarih(gun)} gününün kasasını değiştirir. Devam edilsin mi?`)) return
     setBekle(true); setHata('')
-    const no = istekNo('tahsilat', [musteri.id, gun, yapan, satirlar.map((s) => ({ ...s, no: 0 }))])
+    const no = istekNo('tahsilat', [siparis?.id ?? 0, musteri.id, gun, yapan, satirlar.map((s) => ({ ...s, no: 0 }))])
     if (!t && !(await benzerSor(musteri.id, gun, satirlar.map((s) => ({ tutar: sayiOku(s.tutar)!, yontem: yontemCoz(s.yontem).yontem })), no))) { setBekle(false); return }
     let error
     if (t) {
@@ -302,8 +303,8 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
     } else {
       ;({ error } = await sb.from('tahsilat').upsert(satirlar.map((s, i) => ({
         istek: `${no}:${i}`,
-        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null, siparis_id: s.yontem === 'indirim' ? Number(indirimYeri(s)) || null : null,
-        aciklama: s.aciklama.trim() || (s.yontem === 'avans' ? 'Avans' : s.yontem === 'indirim' ? 'İndirim' : 'Cariden tahsilat'), vade: s.yontem === 'cek' && s.vade ? s.vade : null,
+        musteri_id: musteri.id, tutar: sayiOku(s.tutar)!, ...yontemCoz(s.yontem), pos_id: bankali(s.yontem) ? Number(s.pos) : null, plasiyer_id: Number(yapan) || null, siparis_id: s.yontem === 'indirim' ? Number(indirimYeri(s)) || null : null, ...(siparis && s.yontem !== 'indirim' ? { kapatilan_siparis_id: siparis.id } : {}),
+        aciklama: s.aciklama.trim() || (s.yontem === 'avans' ? 'Avans' : s.yontem === 'indirim' ? 'İndirim' : siparis ? `Cariden tahsilat · fiş ${siparis.fis_no}` : 'Cariden tahsilat'), vade: s.yontem === 'cek' && s.vade ? s.vade : null,
         zaman: gun === bugun() ? new Date().toISOString() : `${gun}T12:00:00+03:00`,
       })), { onConflict: 'istek', ignoreDuplicates: true }))
       if (!error) istekBitti('tahsilat')
@@ -318,6 +319,7 @@ function TahsilatFormu({ t, ilk, plasiyerler, poslar, kapat, bitti }: { t: T | n
       <div className="pencere tah-pencere" role="dialog" aria-label="Tahsilat" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat() } if (e.key === 'F9') { e.preventDefault(); if (!e.repeat) void kaydet() } }}>
         <h2 style={{ fontSize: 18 }}>{t ? 'Tahsilat Düzenle' : 'Tahsilat'}</h2>
         {kilitli && <div className="uyari turuncu">Bu tahsilat "{DURUM[t.durum]}". Değiştirmek için listede seçip önce <b>Geri getir</b> deyin.</div>}
+        {siparis && <div className="uyari">Bu tahsilat fiş {siparis.fis_no} için yazılacak. Siparişin kalanı {tl(siparis.kalan)}.</div>}
         {t?.siparis_id && t.yontem === 'indirim' && <div className="uyari">Bu indirim fiş {t.siparis?.fis_no} için yapılmış.</div>}
         {t?.siparis_id && t.yontem !== 'indirim' && <div className="uyari">Bu ödeme fiş {t.siparis?.fis_no} teslim edilirken alınmış. Ödeme tipini değiştirirseniz siparişte de değişir.</div>}
         {!musteri ? (
