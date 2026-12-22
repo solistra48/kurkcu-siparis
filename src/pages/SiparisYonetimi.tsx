@@ -16,6 +16,7 @@ type Ham = {
   satis_grubu?: { ad: string } | null; notlar: string | null; plasiyer_id: number | null; depo_id: number | null; alan_kullanici: string | null; tip: string | null; musteri_id: number | null
   musteri: { ad: string | null; soyad: string | null; unvan: string | null } | null
   plasiyer: { ad: string } | null; depo: { ad: string } | null
+  adres: { metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; semt: { ad: string } | null } | null
   satirlar: { id: number; adet: number; birim_fiyat: number; urun_id: number; urun: { kod: string | null; ad: string } | null }[]
   arniva: { firma: string; durum: string; fisno: string | null }[]
 }
@@ -28,9 +29,36 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
 const tutar = (x: Ham) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const sure = (x: Ham) => (x.durum === 'teslim' && x.teslim_zamani ? Math.max(0, Math.round((+new Date(x.teslim_zamani) - +new Date(x.olusturuldu)) / 60000)) : null)
-const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad)), arniva:arniva_gonderim(firma, durum, fisno)'
+const SECIM = 'id, fis_no, durum, odeme_durumu, belge_tipi, olusturuldu, teslim_zamani, notlar, plasiyer_id, depo_id, alan_kullanici, tip, musteri_id, musteri:musteri_id(ad, soyad, unvan), plasiyer:plasiyer_id(ad), satis_grubu:satis_grubu_id(ad), depo:depo_id(ad), adres:adres_id(metin, tarif, apartman, dis_kapi, ic_kapi, semt(ad)), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad)), arniva:arniva_gonderim(firma, durum, fisno)'
 const SAYFA = 1000
 type Plasiyer = { id: number; ad: string; depo?: { id: number }[] }
+
+// Müşterinin adının üstüne gelince siparişin adresi. Kendi başına durur ki fare gezerken bütün tablo yeniden çizilmesin
+function AdresIpucu({ liste }: { liste: Ham[] }) {
+  const [ac, setAc] = useState<{ id: number; sol: number; ust: number; alt: number } | null>(null)
+  useEffect(() => {
+    const gel = (e: Event) => {
+      const td = (e.target as Element).closest?.('.k-mava td.s-musteri'), id = Number(td?.parentElement?.getAttribute('data-s'))
+      if (!td || !id) return setAc(null)
+      const k = td.getBoundingClientRect()
+      setAc((o) => (o?.id === id && o.ust === k.top ? o : { id, sol: k.left, ust: k.top, alt: k.bottom }))
+    }
+    const kapat = () => setAc(null)
+    document.addEventListener('mouseover', gel); document.addEventListener('scroll', kapat, true); document.documentElement.addEventListener('mouseleave', kapat)
+    return () => { document.removeEventListener('mouseover', gel); document.removeEventListener('scroll', kapat, true); document.documentElement.removeEventListener('mouseleave', kapat) }
+  }, [])
+  const x = ac && liste.find((y) => y.id === ac.id)
+  if (!ac || !x) return null
+  const a = x.adres, metin = a && (a.metin || [a.apartman, a.dis_kapi && `No ${a.dis_kapi}`, a.ic_kapi && `Daire ${a.ic_kapi}`].filter(Boolean).join(' · '))
+  const yukari = ac.alt > innerHeight - 170 // alttaki satırlarda kutu yukarı açılır
+  return (
+    <div className="k-adres-ipucu" role="tooltip" style={{ left: Math.max(8, Math.min(ac.sol, innerWidth - 370)), ...(yukari ? { bottom: innerHeight - ac.ust + 4 } : { top: ac.alt + 4 }) }}>
+      {a?.semt?.ad && <b>{a.semt.ad.toLocaleUpperCase('tr-TR')}</b>}
+      <span>{metin || 'Adres yazılmamış'}</span>
+      {a?.tarif && <small>Tarif: {a.tarif}</small>}
+    </div>
+  )
+}
 
 const depoBul = (l: Plasiyer[], p: number | '' | null) => Math.min(...(l.find((y) => y.id === p)?.depo?.map((d) => d.id) ?? [Infinity])) // plasiyerin kendi deposu
 
@@ -234,6 +262,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         </table>
       </div>
       <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
+      <AdresIpucu liste={gorunen} />
       {arniva && <ArnivaPencere idler={arniva} kapat={(g) => { setArniva(null); if (g) yenile() }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
