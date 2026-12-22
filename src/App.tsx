@@ -13,6 +13,7 @@ import SiparisKutulari from './components/SiparisKutulari'
 import { useKutular } from './lib/kutular'
 import MagazaSatis from './pages/MagazaSatis'
 import TahsilatYonetimi from './pages/TahsilatYonetimi'
+import Arniva from './pages/Arniva'
 import EmanetListesi from './pages/EmanetListesi'
 import MusteriStok from './pages/MusteriStok'
 import SiparisYonetimi from './pages/SiparisYonetimi'
@@ -48,7 +49,7 @@ const UYGULAMA = Capacitor.isNativePlatform()
 // Telefonda (dar ekran ya da Android uygulaması) sade görünüm açılır
 const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
 
-const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar', 'mustok', 'emanet'] as const
+const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar', 'mustok', 'emanet', 'arniva'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
 type Ben = { rol: string; plasiyer_id: number | null }
 
@@ -144,6 +145,7 @@ export default function App() {
         : sayfa === 'talep' && !sadecePlasiyer ? <Talepler />
         : sayfa === 'alis' && !sadecePlasiyer ? <AlisFaturalari yonetici={ben?.rol === 'yonetici'} />
         : sayfa === 'aktarim' && ben?.rol === 'yonetici' ? <CariAktarim />
+        : sayfa === 'arniva' && ben?.rol === 'yonetici' ? <Arniva alt={alt} setAlt={setAlt} />
         : (sayfa === 'depolar' || sayfa === 'anadepo') && !sadecePlasiyer ? <Depolar key={alt} ilkGun={alt} />
         : sayfa === 'tup' && !sadecePlasiyer ? <TupHesabi />
         : sayfa === 'musteri' && !sadecePlasiyer ? <Musteriler yonetici={ben?.rol === 'yonetici'} />

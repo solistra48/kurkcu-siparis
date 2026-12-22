@@ -4,7 +4,6 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
-import ArnivaPencere from '../components/ArnivaPencere'
 import { EmanetBirak } from '../components/Emanet'
 import FisStokAra from '../components/FisStokAra'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
@@ -74,7 +73,6 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const [acik, setAcik] = useState<number | null>(null)
   const [duzenle, setDuzenle] = useState<Ham | null>(null)
   const [birak, setBirak] = useState<Ham | null>(null)
-  const [arniva, setArniva] = useState<number[] | null>(null)
   const [kisiler, setKisiler] = useState<Record<string, string>>({})
   const [plasiyerler, setPlasiyerler] = useState<Plasiyer[]>([])
   const [hata, setHata] = useState('')
@@ -219,7 +217,6 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => setDuzenle(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
         <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet kaldı</button>
-        <button className="k-btn turuncu" disabled={!secilenler.some((x) => x.durum === 'teslim' && x.tip !== 'ariza')} onClick={() => setArniva(secilenler.filter((x) => x.durum === 'teslim' && x.tip !== 'ariza').map((x) => x.id))}>Arniva'ya gönder</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
         <select className="k-btn mavi k-secmeli" title="Önce listeden siparişleri seçin" aria-label="Seçili siparişlerin plasiyerini değiştir" disabled={bekle || !secilenler.some((x) => x.durum === 'yeni')} value="" onChange={(e) => e.target.value && plasiyerVer(Number(e.target.value))}>
@@ -263,7 +260,6 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       </div>
       <div className="k-toplam"><span>{gorunen.length} sipariş{liste && gorunen.length !== liste.length ? ` (toplam ${liste.length})` : ''}{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Çift tıkla: düzenle · Ctrl ile tıkla: birden çok seç</small><span>Toplam (iptaller hariç): {tl(toplam)}</span></div>
       <AdresIpucu liste={gorunen} />
-      {arniva && <ArnivaPencere idler={arniva} kapat={(g) => { setArniva(null); if (g) yenile() }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
       {duzenle && <Duzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
     </main>

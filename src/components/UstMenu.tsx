@@ -48,6 +48,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
         ))}
         <button className={sayfa === 'magaza' ? 'acik' : ''} onClick={() => { git('magaza'); setAcik('') }}>{ciz('M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6')}<span>Mağaza Satış</span></button>
         <button className={sayfa === 'kasa' ? 'acik' : ''} onClick={() => { git('kasa'); setAcik('') }}>{ciz('M3 7h18v12H3zM3 11h18M7 15h4')}<span>Günlük Kasa</span></button>
+        {yonetici && <button className={sayfa === 'arniva' ? 'acik' : ''} onClick={() => { git('arniva'); setAcik('') }} title="Siparişleri ve tahsilatları Arniva'ya aktar">{ciz('M4 12h12M12 6l6 6-6 6M20 4v16')}<span>Arniva</span></button>}
       </nav>
       <nav className="menu menu-sag">
         <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>

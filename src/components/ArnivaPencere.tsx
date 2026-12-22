@@ -169,7 +169,7 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
   )
 }
 
-function Sec<T extends { id: string; kodu: string; adi: string; unvan?: string }>({ ad, liste, sec, ek }: { ad: string; liste: T[]; sec: (x: T) => void; ek?: (x: T) => string }) {
+export function Sec<T extends { id: string; kodu: string; adi: string; unvan?: string }>({ ad, liste, sec, ek }: { ad: string; liste: T[]; sec: (x: T) => void; ek?: (x: T) => string }) {
   const [q, setQ] = useState('')
   const l = useMemo(() => adaylar(q.trim() || ad, liste, q.trim() ? 0.15 : 0.35, q.trim() ? 8 : 3), [q, ad, liste])
   return <div className="sec-kutu">
@@ -178,7 +178,7 @@ function Sec<T extends { id: string; kodu: string; adi: string; unvan?: string }
   </div>
 }
 
-function CariSec({ x, c, veri, kilit, sec, acildi }: { x: S; c?: Esleme; veri: AVeri; kilit: boolean; sec: (c: ACari) => void; acildi: (c: ACari) => Promise<void> }) {
+export function CariSec({ x, c, veri, kilit, sec, acildi }: { x: { musteri: S['musteri'] }; c?: Esleme; veri: AVeri; kilit: boolean; sec: (c: ACari) => void; acildi: (c: ACari) => Promise<void> }) {
   const ad = adSoyad(x.musteri ?? {})
   const [ac, setAc] = useState(false), [yeni, setYeni] = useState(false)
   const [f, setF] = useState({ kodu: '', adi: ad.slice(0, 50), vno: x.musteri?.vergi_no ?? '', vdairesi: x.musteri?.vergi_dairesi ?? '' })

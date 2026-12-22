@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { sb, hataKaydet } from '../lib/supabase'
+import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
+import { AKTARICI_AYAR, arnivaVeri } from '../lib/arniva'
+import ArnivaPencere from '../components/ArnivaPencere'
+import ArnivaTahsilatPencere from '../components/ArnivaTahsilatPencere'
+import './klasik.css'
+import '../components/arniva.css'
+
+// Arniva'ya aktarım tek yerde: teslim edilen siparişler ve tahsilatlar ayrı sekmelerde seçilip gönderilir.
+type Kisi = { ad: string | null; soyad: string | null; unvan: string | null }
+type Gon = { firma: string; durum: string; fisno: string | null; mesaj: string | null }
+type Sip = { id: number; fis_no: number; teslim_zamani: string; odeme_yontemi: string | null; musteri: Kisi | null; satirlar: { adet: number; birim_fiyat: number }[]; arniva: Gon[] }
+export type Tah = {
+  id: number; zaman: string; tutar: number; yontem: string; avans: boolean; durum: string; aciklama: string | null; makbuz_no: string | null; vade: string | null; musteri_id: number | null
+  musteri: (Kisi & { mava_kodu: string | null; vergi_no: string | null; vergi_dairesi: string | null }) | null; plasiyer: { ad: string } | null; pos: { ad: string } | null; arniva: Gon[]
+}
+
+const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
+const gunOnce = (n: number) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10)
+const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
+const SAYFA = 1000
+export const TAH_YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka', cek: 'Çek Senet', iade: 'Nakit İade' }
+export const tahYontem = (x: Tah) => (x.avans ? 'Kredi Kartı (avans)' : TAH_YONTEM[x.yontem] ?? x.yontem)
+const SEKIL: [string, string, (x: Tah) => boolean][] = [
+  ['', 'Hepsi', () => true],
+  ['nakit', 'Nakit', (x) => x.yontem === 'nakit' && !x.avans],
+  ['kart', 'Kredi Kartı', (x) => x.yontem === 'kart' || x.avans],
+  ['havale', 'Banka', (x) => x.yontem === 'havale' && !x.avans],
+  ['diger', 'Diğer', (x) => !['nakit', 'kart', 'havale'].includes(x.yontem) && !x.avans],
+]
+const ODEME: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka', cek: 'Çek Senet' }
+const firmaOku = () => { try { return localStorage.getItem('arniva_firma') ?? '' } catch { return '' } }
+
+async function sayfali<T>(sorgu: (i: number) => PromiseLike<{ data: unknown; error: unknown }>) {
+  const hepsi: T[] = []
+  for (let i = 0; ; i += SAYFA) {
+    const { data, error } = await sorgu(i)
+    if (error) throw error
+    hepsi.push(...((data ?? []) as T[]))
+    if (((data as T[] | null)?.length ?? 0) < SAYFA) return hepsi
+  }
+}
+
+export default function Arniva({ alt, setAlt }: { alt: string; setAlt: (a: string) => void }) {
+  const sekme = alt === 'tahsilat' ? 'tahsilat' : 'siparis'
+  const [firma, setFirma] = useState(firmaOku)
+  const [baglanti, setBaglanti] = useState<'bekle' | 'var' | 'yok'>('bekle')
+  const [bas, setBas] = useState(gunOnce(7)), [bit, setBit] = useState(bugun())
+  const [goster, setGoster] = useState<'gitmedi' | 'gitti' | ''>('gitmedi')
+  const [q, setQ] = useState('')
+  const [hata, setHata] = useState(''), [mesaj, setMesaj] = useState('')
+
+  useEffect(() => {
+    // Firma aktarıcıdan öğrenilir ve hatırlanır; aktarıcı kapalıysa son bilinen firma gösterilir
+    arnivaVeri().then((v) => { setFirma(v.firma); setBaglanti('var'); try { localStorage.setItem('arniva_firma', v.firma) } catch { /* hatırlanmasa da olur */ } }, () => setBaglanti('yok'))
+  }, [])
+
+  const ortak = { firma, bas, bit, goster, q, setHata, setMesaj }
+  return (
+    <main className="klasik k-tam k-yonetim">
+      <div className="k-baslik">Arniva Aktarımı {firma && <span className="k-arniva-firma">Firma {firma.replace('/', ' · Dönem ')}</span>}
+        {baglanti === 'yok' && <small className="k-arniva-uyari">Bu bilgisayarda aktarıcı çalışmıyor. Göndermek için aktarıcının kurulu olduğu bilgisayarı kullanın (<a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfası</a>).</small>}</div>
+      <div className="k-sekmeler">
+        <button className={sekme === 'siparis' ? 'acik' : ''} onClick={() => { setAlt('siparis'); setMesaj(''); setHata('') }}>Siparişler</button>
+        <button className={sekme === 'tahsilat' ? 'acik' : ''} onClick={() => { setAlt('tahsilat'); setMesaj(''); setHata('') }}>Tahsilatlar</button>
+      </div>
+      <div className="k-arac">
+        <input type="date" className="k-kutu" value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
+        <input type="date" className="k-kutu" value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
+        <select className="k-kutu" value={goster} onChange={(e) => setGoster(e.target.value as typeof goster)} aria-label="Gösterilecekler">
+          <option value="gitmedi">Arniva'ya işlenmeyenler</option><option value="gitti">İşlenenler</option><option value="">Hepsi</option>
+        </select>
+        <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      </div>
+      {hata && <div className="k-mesaj hata">{hata}</div>}
+      {mesaj && !hata && <div className="k-mesaj tamam" onClick={() => setMesaj('')}>{mesaj}</div>}
+      {sekme === 'siparis' ? <Siparisler key="s" {...ortak} /> : <Tahsilatlar key="t" {...ortak} />}
+    </main>
+  )
+}
+
+type Ortak = { firma: string; bas: string; bit: string; goster: string; q: string; setHata: (s: string) => void; setMesaj: (s: string) => void }
+
+function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
+  const [liste, setListe] = useState<Sip[] | null>(null)
+  const [secili, setSecili] = useState<Set<number>>(new Set())
+  const [pencere, setPencere] = useState<number[] | null>(null)
+  const [surum, setSurum] = useState(0)
+  useEffect(() => {
+    let iptal = false
+    setListe(null); setSecili(new Set())
+    sayfali<Sip>((i) => sb.from('siparis').select('id, fis_no, teslim_zamani, odeme_yontemi, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, birim_fiyat), arniva:arniva_gonderim(firma, durum, fisno, mesaj)')
+      .eq('durum', 'teslim').or('tip.is.null,tip.neq.ariza').gte('teslim_zamani', `${bas}T00:00:00+03:00`).lte('teslim_zamani', `${bit}T23:59:59.999+03:00`).order('teslim_zamani', { ascending: false }).range(i, i + SAYFA - 1))
+      .then((l) => { if (!iptal) { setListe(l); setHata('') } }, (e) => { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)) } })
+    return () => { iptal = true }
+  }, [bas, bit, surum, setHata])
+  const gon = (x: Sip) => x.arniva.find((a) => a.firma === firma)
+  const tutar = (x: Sip) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
+  const gorunen = useMemo(() => (liste ?? []).filter((x) => {
+    const g = gon(x)?.durum === 'gitti'
+    if (goster === 'gitmedi' ? g : goster === 'gitti' ? !g : false) return false
+    const a = kucuk(q.trim())
+    return !a || kucuk(`${x.fis_no} ${adSoyad(x.musteri ?? {})}`).includes(a)
+  }), [liste, goster, q, firma]) // eslint-disable-line react-hooks/exhaustive-deps
+  const secilenler = gorunen.filter((x) => secili.has(x.id))
+  const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
+  return <>
+    <div className="k-arac">
+      <button className="k-btn turuncu" disabled={!secilenler.length} onClick={() => setPencere(secilenler.map((x) => x.id))}>Arniva'ya gönder</button>
+      {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(secilenler.reduce((t, x) => t + tutar(x), 0))}</b>}
+      <small className="k-ipucu">Teslim edilen siparişler Arniva'da Teklif &amp; Siparişler → Alınan Siparişler'e yazılır.</small>
+    </div>
+    <div className="k-liste">
+      <table className="k-tablo">
+        <thead><tr>
+          <th className="k-isaret"><input type="checkbox" aria-label="Hepsini seç" checked={gorunen.length > 0 && secilenler.length === gorunen.length} onChange={(e) => setSecili(new Set(e.target.checked ? gorunen.map((x) => x.id) : []))} /></th>
+          <th>FİŞ NO</th><th>TESLİM</th><th>MÜŞTERİ</th><th>ÖDEME</th><th>TUTAR</th><th>ARNİVA</th>
+        </tr></thead>
+        <tbody>
+          {gorunen.map((x) => {
+            const g = gon(x)
+            return <tr key={x.id} className={`tikla ${g?.durum === 'gitti' ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => sec(x.id)}>
+              <td className="k-isaret"><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onClick={(e) => e.stopPropagation()} onChange={() => sec(x.id)} /></td>
+              <td>{x.fis_no}</td><td>{tarih(x.teslim_zamani)} {saat(x.teslim_zamani)}</td><td>{adSoyad(x.musteri ?? {})}</td>
+              <td>{ODEME[x.odeme_yontemi ?? ''] ?? 'Cari'}</td><td style={{ textAlign: 'right', fontWeight: 700 }}>{tl(tutar(x))}</td>
+              <td>{g?.durum === 'gitti' ? <b className="k-yesil-yazi">✓ Sipariş {g.fisno}</b> : g?.durum === 'hata' ? <span className="k-kirmizi-yazi" title={g.mesaj ?? ''}>Hata: {g.mesaj}</span> : 'Gitmedi'}</td>
+            </tr>
+          })}
+          {!gorunen.length && <tr><td colSpan={7} style={{ padding: 18 }}>{liste ? 'Bu tarihlerde gösterilecek sipariş yok.' : 'Yükleniyor…'}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <div className="k-toplam"><span>{gorunen.length} sipariş</span><span>Toplam: {tl(gorunen.reduce((t, x) => t + tutar(x), 0))}</span></div>
+    {pencere && <ArnivaPencere idler={pencere} kapat={(g) => { setPencere(null); if (g) setSurum((s) => s + 1) }} />}
+  </>
+}
+
+function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
+  const [liste, setListe] = useState<Tah[] | null>(null)
+  const [cari, setCari] = useState<Record<number, { kodu: string | null; adi: string }>>({})
+  const [secili, setSecili] = useState<Set<number>>(new Set())
+  const [sekil, setSekil] = useState('')
+  const [pencere, setPencere] = useState<Tah[] | null>(null)
+  const [bekle, setBekle] = useState(false)
+  const [surum, setSurum] = useState(0)
+  const yenile = () => setSurum((s) => s + 1)
+  const getir = useCallback(async () => {
+    const l = await sayfali<Tah>((i) => sb.from('tahsilat').select('id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu, vergi_no, vergi_dairesi), plasiyer:plasiyer_id(ad), pos:pos_id(ad), arniva:arniva_tahsilat(firma, durum, fisno, mesaj)')
+      .neq('durum', 'silindi').neq('yontem', 'indirim').gte('zaman', `${bas}T00:00:00+03:00`).lte('zaman', `${bit}T23:59:59.999+03:00`).order('zaman', { ascending: false }).range(i, i + SAYFA - 1))
+    const m = [...new Set(l.map((x) => x.musteri_id).filter((x): x is number => x != null))], c: typeof cari = {}
+    if (firma) for (let i = 0; i < m.length; i += 150) {
+      const { data, error } = await sb.from('arniva_cari').select('musteri_id, kodu, adi').eq('firma', firma).in('musteri_id', m.slice(i, i + 150))
+      if (error) throw error
+      for (const x of data ?? []) c[x.musteri_id] = { kodu: x.kodu, adi: x.adi }
+    }
+    return { l, c }
+  }, [bas, bit, firma])
+  useEffect(() => {
+    let iptal = false
+    setListe(null); setSecili(new Set())
+    getir().then(({ l, c }) => { if (!iptal) { setListe(l); setCari(c); setHata('') } }, (e) => { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)) } })
+    return () => { iptal = true }
+  }, [getir, surum, setHata])
+
+  const gon = (x: Tah) => x.arniva.find((a) => a.firma === firma)
+  const islendi = (x: Tah) => ['gitti', 'elle'].includes(gon(x)?.durum ?? '')
+  const tarihli = useMemo(() => (liste ?? []).filter((x) => {
+    if (goster === 'gitmedi' ? islendi(x) : goster === 'gitti' ? !islendi(x) : false) return false
+    const a = kucuk(q.trim())
+    return !a || kucuk(`${adSoyad(x.musteri ?? {})} ${x.musteri?.mava_kodu ?? ''} ${x.makbuz_no ?? ''} ${x.aciklama ?? ''} ${x.plasiyer?.ad ?? ''}`).includes(a)
+  }), [liste, goster, q, firma]) // eslint-disable-line react-hooks/exhaustive-deps
+  const gorunen = tarihli.filter(SEKIL.find(([k]) => k === sekil)![2])
+  const secilenler = gorunen.filter((x) => secili.has(x.id))
+  const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
+  const topla = (l: Tah[]) => l.reduce((t, x) => t + (x.yontem === 'iade' ? -1 : 1) * Number(x.tutar), 0)
+
+  const elle = async (isle: boolean) => {
+    if (!firma) return setHata('Arniva firması bilinmiyor. Aktarıcının kurulu olduğu bilgisayarda bu sayfayı bir kez açın.')
+    const l = secilenler.filter((x) => (isle ? !islendi(x) : gon(x)?.durum === 'elle'))
+    if (!l.length) return setHata(isle ? 'Seçilenlerin hepsi zaten işlenmiş.' : 'Seçilenlerde "elle işlendi" işareti olan yok.')
+    if (!confirm(isle ? `${l.length} tahsilat (${tl(topla(l))}) Arniva'ya elle işlendi olarak işaretlensin mi?\n\nArniva'ya girdiğinizden emin olun; işaretlenenler "işlenmeyenler" listesinden düşer.` : `${l.length} tahsilatın "elle işlendi" işareti kaldırılsın mı?`)) return
+    setBekle(true)
+    const { error } = isle
+      ? await sb.from('arniva_tahsilat').upsert(l.map((x) => ({ firma, tahsilat_id: x.id, durum: 'elle', tutar: x.tutar, mesaj: null, zaman: new Date().toISOString() })), { onConflict: 'firma,tahsilat_id' })
+      : await sb.from('arniva_tahsilat').delete().eq('firma', firma).eq('durum', 'elle').in('tahsilat_id', l.map((x) => x.id))
+    setBekle(false)
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setHata(''); setMesaj(`${l.length} tahsilat: ${isle ? 'elle işlendi olarak işaretlendi' : 'işaret kaldırıldı'}`); setSecili(new Set()); yenile()
+  }
+
+  return <>
+    <div className="k-arac">
+      <button className="k-btn turuncu" disabled={!secilenler.some((x) => !islendi(x))} onClick={() => setPencere(secilenler.filter((x) => !islendi(x)))}>Arniva'ya gönder</button>
+      <button className="k-btn mavi" disabled={bekle || !secilenler.some((x) => !islendi(x))} onClick={() => elle(true)} title="Arniva'ya elle girdiğiniz tahsilatları işaretler">Elle işlendi</button>
+      <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => gon(x)?.durum === 'elle')} onClick={() => elle(false)}>İşareti kaldır</button>
+      {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(topla(secilenler))}</b>}
+      <div className="k-sekil" role="group" aria-label="Ödeme şekli" style={{ marginLeft: 'auto' }}>
+        {SEKIL.map(([k, ad, f]) => <button key={k} className={sekil === k ? 'acik' : ''} aria-pressed={sekil === k} onClick={() => { setSekil(k); setSecili(new Set()) }}>{ad} <small>({tarihli.filter(f).length})</small></button>)}
+      </div>
+    </div>
+    <div className="k-liste">
+      <table className="k-tablo">
+        <thead><tr>
+          <th className="k-isaret"><input type="checkbox" aria-label="Hepsini seç" checked={gorunen.length > 0 && secilenler.length === gorunen.length} onChange={(e) => setSecili(new Set(e.target.checked ? gorunen.map((x) => x.id) : []))} /></th>
+          <th>TARİH</th><th>MÜŞTERİ</th><th>ARNİVA CARİSİ</th><th>TAHSİLAT YAPAN</th><th>ÖDEME ŞEKLİ</th><th>BANKA / VADE</th><th>TUTAR</th><th>MAKBUZ / AÇIKLAMA</th><th>ARNİVA</th>
+        </tr></thead>
+        <tbody>
+          {gorunen.map((x) => {
+            const g = gon(x), c = x.musteri_id != null ? cari[x.musteri_id] : undefined
+            return <tr key={x.id} className={`tikla ${islendi(x) ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => sec(x.id)}>
+              <td className="k-isaret"><input type="checkbox" aria-label={`${adSoyad(x.musteri ?? {})} tahsilatını seç`} checked={secili.has(x.id)} onClick={(e) => e.stopPropagation()} onChange={() => sec(x.id)} /></td>
+              <td>{tarih(x.zaman)} {saat(x.zaman)}</td>
+              <td>{adSoyad(x.musteri ?? {})}</td>
+              <td>{c ? <><b>{c.kodu}</b> <small>{c.adi}</small></> : <small className="k-gri-yazi">Eşleşmedi</small>}</td>
+              <td>{(x.plasiyer?.ad ?? 'Merkez').toLocaleUpperCase('tr-TR')}</td>
+              <td>{tahYontem(x)}</td><td>{x.pos?.ad ?? (x.vade ? tarih(x.vade) : '')}</td>
+              <td style={{ textAlign: 'right', fontWeight: 700 }}>{x.yontem === 'iade' ? '−' : ''}{tl(x.tutar)}</td>
+              <td>{[x.makbuz_no && `Makbuz ${x.makbuz_no}`, x.aciklama].filter(Boolean).join(' · ')}</td>
+              <td>{g?.durum === 'gitti' ? <b className="k-yesil-yazi">✓ Arniva {g.fisno}</b> : g?.durum === 'elle' ? <b className="k-yesil-yazi">✓ Elle işlendi</b> : g?.durum === 'hata' ? <span className="k-kirmizi-yazi">Hata: {g.mesaj}</span> : 'İşlenmedi'}</td>
+            </tr>
+          })}
+          {!gorunen.length && <tr><td colSpan={10} style={{ padding: 18 }}>{liste ? 'Bu süzgece uyan tahsilat yok.' : 'Yükleniyor…'}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <div className="k-toplam k-tah-toplam">
+      <span>{gorunen.length} tahsilat</span>
+      {SEKIL.slice(1).map(([k, ad, f]) => <span key={k}>{ad}: {tl(topla(tarihli.filter(f)))}</span>)}
+      <span>Toplam: {tl(topla(tarihli))}</span>
+    </div>
+    {pencere && <ArnivaTahsilatPencere liste={pencere} kapat={(d) => { setPencere(null); if (d) yenile() }} />}
+  </>
+}
