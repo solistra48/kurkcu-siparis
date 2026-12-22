@@ -1,4 +1,3 @@
-import { birlestir, siparisIzle } from '../lib/canli'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
@@ -70,12 +69,6 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const [cariSurum, setCariSurum] = useState(0)
 
   useEffect(() => {
-    // Başka yerden girilen tahsilat da etiketi değiştirir
-    let t: ReturnType<typeof setTimeout> | undefined
-    const k = sb.channel('siparis-cari').on('postgres_changes', { event: '*', schema: 'public', table: 'tahsilat' }, () => { t ??= setTimeout(() => { t = undefined; setCariSurum((x) => x + 1) }, 1500) }).subscribe()
-    return () => { clearTimeout(t); sb.removeChannel(k) }
-  }, [])
-  useEffect(() => {
     const idler = (liste ?? []).filter((x) => x.durum === 'teslim' && x.tip !== 'ariza').map((x) => x.id)
     if (!idler.length) { setCari({}); return }
     let iptal = false
@@ -97,12 +90,11 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     sb.from('plasiyer').select('id, ad, depo:kendi_depo(id)').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler((data ?? []) as Plasiyer[]))
   }, [])
 
-  const getir = useCallback(async (idler?: number[]) => {
+  const getir = useCallback(async () => {
     const hepsi: Ham[] = []
     for (let i = 0; ; i += SAYFA) {
       let s = sb.from('siparis').select(SECIM).gte('olusturuldu', `${bas}T00:00:00+03:00`).lte('olusturuldu', `${bit}T23:59:59.999+03:00`)
       if (durum) s = s.eq('durum', durum)
-      if (idler) s = s.in('id', idler)
       const { data, error } = await s.order('id', { ascending: false }).range(i, i + SAYFA - 1)
       if (error) throw error
       hepsi.push(...((data ?? []) as unknown as Ham[]))
@@ -110,22 +102,32 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     }
   }, [bas, bit, durum])
   const [surum, setSurum] = useState(0)
-  const yenile = () => setSurum((x) => x + 1)
+  const uyariRef = useRef('') // yenilemeden sonra da ekranda kalacak uyarı
+  const yenile = (uyari = '') => { uyariRef.current = uyari; setSurum((x) => x + 1) }
   // Süzgeç değişince eski sorgunun geç gelen cevabı yenisinin üstüne yazmasın
   useEffect(() => {
     let iptal = false
-    getir().then((l) => { if (!iptal) { setListe(l); setHata('') } }, (e) => { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)) } })
+    getir().then((l) => { if (!iptal) { setListe(l); setHata(uyariRef.current); uyariRef.current = '' } }, (e) => { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)) } })
     return () => { iptal = true }
   }, [getir, surum])
   useEffect(() => { setSecili(new Set()); setAcik(null); setListe(null) }, [bas, bit, durum])
-  useEffect(() => {
-    let iptal = false
-    const birak = siparisIzle({ yenile: (o) => {
-      if (!o) return yenile()
-      getir(o.map((x) => x.id)).then((l) => { if (!iptal) setListe((e) => (e ? birlestir(e, o, l, (a, b) => b.id - a.id) : e)) }, () => { if (!iptal) yenile() })
-    } })
-    return () => { iptal = true; birak() }
-  }, [getir])
+  // Liste kendiliğinden yenilenmez (istenen bu): yalnız Yenile'ye basınca, süzgeç değişince ve bu sayfadaki bir işlemden sonra alınır.
+  // Ekrandaki satır eski olabileceği için düzenleme ve tahsilat açılırken siparişin son hâli yeniden okunur.
+  const duzenleAc = async (x: Ham) => {
+    const { data, error } = await sb.from('siparis').select(SECIM).eq('id', x.id).maybeSingle()
+    if (error || !data) { if (error) hataKaydet(error); setHata(error ? hataMetni(error) : 'Sipariş bulunamadı.'); return }
+    setHata(''); setDuzenle(data as unknown as Ham)
+  }
+  const tahsilAc = async (x: Ham) => {
+    setMesaj('')
+    const { data, error } = await sb.rpc('cari_siparis_durumu', { p_siparisler: [x.id] })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    const y = (data as { tutar: number; kalan: number }[] | null)?.[0]
+    if (!y) { yenile('Bu siparişin durumu değişmiş, liste yenilendi.'); return }
+    const c = { tutar: Number(y.tutar), kalan: Number(y.kalan) }
+    setHata(''); setCari((o) => ({ ...o, [x.id]: c }))
+    if (odendi(c)) setMesaj('Bu sipariş bu arada ödenmiş.'); else setTahsil(x)
+  }
 
   const kolonlar = useMemo<Kolon[]>(() => [
     { k: 'fis', ad: 'FİŞ NO', deger: (x) => String(x.fis_no), sira: (x) => x.fis_no },
@@ -164,7 +166,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     sonTik.current = null
     if (!o || e.ctrlKey || e.metaKey || e.timeStamp - o.t > 500 || Math.abs(e.clientX - o.px) > 5 || Math.abs(e.clientY - o.py) > 5) return
     e.stopPropagation(); getSelection()?.removeAllRanges()
-    setGezilen(o.x.id); setSecili(new Set([o.x.id])); setAcik(o.x.id); setDuzenle(o.x)
+    setGezilen(o.x.id); setSecili(new Set([o.x.id])); setAcik(o.x.id); void duzenleAc(o.x)
   }
   const satirTik = (x: Ham, e: MouseEvent) => {
     if (e.ctrlKey || e.metaKey) { setGezilen(x.id); sec(x.id); return }
@@ -185,7 +187,19 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
     if (!l.length) return
     const teslim = l.filter((x) => x.durum === 'teslim').length
     const ad = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} siparişi (fiş ${l[0].fis_no})` : `Seçili ${l.length} sipariş`
-    if (confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki kayıt kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`) && await guncelle(l.map((x) => x.id), { durum: 'iptal' })) setSecili(new Set())
+    if (!confirm(`${ad} iptal edilsin mi?${teslim ? `\n\nDikkat: ${teslim} tanesi teslim edilmiş. Ürünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.` : ''}${l.some((x) => x.arniva.some((a) => a.durum === 'gitti')) ? '\n\nArniva’ya gönderilmiş sipariş var. Oradaki kayıt kendiliğinden silinmez, Arniva’da da iptal edin.' : ''}`)) return
+    // Yalnız ekranda görülen durumda duranlar iptal edilir: "Yeni" görünen sipariş bu arada teslim edildiyse dokunulmaz
+    setBekle(true); setHata('')
+    let olan = 0, e: unknown = null
+    for (const d of new Set(l.map((x) => x.durum))) {
+      const { data, error } = await sb.from('siparis').update({ durum: 'iptal' }).in('id', l.filter((x) => x.durum === d).map((x) => x.id)).eq('durum', d).select('id')
+      if (error) { e = error; break }
+      olan += data?.length ?? 0
+    }
+    setBekle(false); setSecili(new Set())
+    if (e) hataKaydet(e)
+    const uyari = e ? hataMetni(e) : olan < l.length ? `${l.length - olan} sipariş bu arada teslim ya da iptal edilmiş, dokunulmadı. Liste yenilendi, yeniden bakın.` : ''
+    yenile(uyari)
   }
   // Seçili siparişler başka plasiyere verilir. Teslim ya da iptal olanlar değişmez; depo eski plasiyerinkiyse yenisininkine geçer, elle seçilmişse kalır
   const plasiyerVer = async (p: number) => {
@@ -201,10 +215,11 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         if (error) e = error; else degisen += data?.length ?? 0
       }
     }
-    setBekle(false); yenile()
-    if (e) { hataKaydet(e); setHata(`${hataMetni(e)}${degisen ? ` ${degisen} sipariş değişti, kalanlar değişmedi.` : ''}`) }
-    else if (degisen < l.length) setHata(`${l.length - degisen} sipariş o arada teslim ya da iptal edildiği için değişmedi.`)
-    else setSecili(new Set())
+    setBekle(false)
+    if (e) hataKaydet(e)
+    const uyari = e ? `${hataMetni(e)}${degisen ? ` ${degisen} sipariş değişti, kalanlar değişmedi.` : ''}` : degisen < l.length ? `${l.length - degisen} sipariş o arada teslim ya da iptal edildiği için değişmedi.` : ''
+    if (!uyari) setSecili(new Set())
+    yenile(uyari)
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen
@@ -228,7 +243,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       <div className="k-baslik">Sipariş Yönetimi</div>
       <div className="k-arac k-tek">
         <button className="k-btn yesil" onClick={siparisAl}>+ Ekle</button>
-        <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => setDuzenle(secilenler[0])}>Düzenle</button>
+        <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => void duzenleAc(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
         <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet kaldı</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
@@ -244,7 +259,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <select className="k-kutu" value={durum} onChange={(e) => setDurum(e.target.value)} aria-label="Sipariş durumu">
           <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <button className="k-btn mavi" onClick={yenile}>Yenile</button>
+        <button className="k-btn mavi" onClick={() => yenile()}>Yenile</button>
         <input className="k-kutu k-tek-ara" placeholder="Ara" aria-label="Ara" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
@@ -265,7 +280,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
                 <tr data-s={x.id} className={`tikla d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
                   {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.k !== 'cari' || !cari[x.id] ? c.deger(x) : odendi(cari[x.id]) ? <span className="k-cari odendi">{c.deger(x)}</span>
-                    : <button type="button" className="k-cari" title="Tahsilat girmek için tıklayın" onClick={(e) => { e.stopPropagation(); sonTik.current = null; setMesaj(''); setTahsil(x) }}>{c.deger(x)}</button>}</td>)}
+                    : <button type="button" className="k-cari" title="Tahsilat girmek için tıklayın" onClick={(e) => { e.stopPropagation(); sonTik.current = null; void tahsilAc(x) }}>{c.deger(x)}</button>}</td>)}
                 </tr>
                 {acik === x.id && <SatirDetay x={x} kolonlar={kolonlar} />}
               </Fragment>
