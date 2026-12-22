@@ -293,7 +293,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
       <AdresIpucu liste={gorunen} />
       {tahsil?.musteri_id && cari[tahsil.id] && <TahsilatEkle musteri={{ id: tahsil.musteri_id, ad: adSoyad(tahsil.musteri ?? {}) }} siparis={{ id: tahsil.id, fis_no: tahsil.fis_no, kalan: cari[tahsil.id].kalan }} kapat={() => setTahsil(null)} bitti={(m) => { setTahsil(null); setHata(''); setMesaj(m); setCariSurum((v) => v + 1) }} />}
       {birak && <EmanetBirak siparis={birak.id} ad={adSoyad(birak.musteri ?? {})} kapat={() => setBirak(null)} bitti={() => setBirak(null)} />}
-      {duzenle && <SiparisDuzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={() => { setDuzenle(null); setHata(''); yenile() }} />}
+      {duzenle && <SiparisDuzenle x={duzenle} plasiyerler={plasiyerler} kapat={() => setDuzenle(null)} kaydedildi={(m) => { setDuzenle(null); setHata(''); setMesaj(m ?? ''); yenile() }} />}
     </main>
   )
 }

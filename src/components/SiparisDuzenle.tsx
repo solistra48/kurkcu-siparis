@@ -23,7 +23,7 @@ function Detay({ x }: { x: Ham }) {
 
 type DSatir = { urun_id: number; kod: string | null; ad: string; adet: number; fiyat: number; liste: number; elle: boolean; degisti: boolean }
 
-export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: Plasiyer[]; kapat: () => void; kaydedildi: () => void }) {
+export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: Plasiyer[]; kapat: () => void; kaydedildi: (mesaj?: string) => void }) {
   const [plasiyer, setPlasiyer] = useState<number | ''>(x.plasiyer_id ?? '')
   const [belge, setBelge] = useState(x.belge_tipi)
   const [depo, setDepo] = useState<number | ''>(x.depo_id ?? '')
@@ -45,7 +45,8 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   const [ilk] = useState(() => JSON.stringify(satirlar.map((s) => [s.urun_id, s.adet, s.fiyat])))
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
-  // Yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; kaydedince ödeme silinir, ürünler depoya döner, plasiyere bildirim gider
+  const iptalMi = x.durum === 'iptal'
+  // İptal edilen ya da yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; teslim edilmişse ödeme silinir, ürünler depoya döner; plasiyere bildirim gider
   const [yeniye, setYeniye] = useState(false)
   // Ödeme tipi: '' henüz belli değil, plasiyer teslimde seçer
   const ilkOdeme = x.odeme_durumu === 'cari' ? 'cari' : x.odeme_yontemi ?? '', ilkPos = x.pos_id ?? ''
@@ -57,7 +58,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   const bankali = odeme === 'kart' || odeme === 'havale'
   const odemeDegisti = odeme !== ilkOdeme || (bankali && pos !== ilkPos)
   const yeniyeSec = (v: boolean) => { setHata(''); setYeniye(v); setOdeme(v && ilkOdeme === 'cari' && !cariOlur ? '' : ilkOdeme); setPos(ilkPos) }
-  const bitti = (x.durum === 'teslim' && !yeniye) || x.durum === 'iptal'
+  const bitti = (x.durum === 'teslim' || iptalMi) && !yeniye
   const urunlu = !bitti && x.tip !== 'ariza'
   const secenek: Plasiyer[] = x.plasiyer_id && !plasiyerler.some((p) => p.id === x.plasiyer_id) ? [{ id: x.plasiyer_id, ad: x.plasiyer?.ad ?? '' }, ...plasiyerler] : plasiyerler
 
@@ -94,13 +95,13 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
     if (urunDegisti && !satirlar.length) return setHata('Siparişte en az bir ürün kalmalı. Siparişi kapatmak için sipariş iptal düğmesini kullanın.')
     if (urunlu && odemeDegisti && odeme === 'havale' && !pos) return bankaUyar()
     setBekle(true); setHata('')
-    if (yeniye && x.plasiyer_id && x.teslim_zamani) {
+    if (yeniye && !iptalMi && x.plasiyer_id && x.teslim_zamani) {
       const g = new Date(+new Date(x.teslim_zamani) + 3 * 3600e3).toISOString().slice(0, 10)
       const { data } = await sb.from('hesap_teslim').select('id').eq('plasiyer_id', x.plasiyer_id).eq('gun', g).limit(1)
       if (data?.length && !confirm(`${x.plasiyer?.ad ?? 'Plasiyer'} ${tarih(x.teslim_zamani)} hesabını vermiş. Bu siparişin ödemesi silinince o hesapta fark çıkar.\n\nYine de yeni siparişe çevrilsin mi?`)) { setBekle(false); return }
     }
     const { error } = await sb.rpc('siparis_duzenle', { p_id: x.id, p: {
-      ...(yeniye ? { durum: 'yeni' } : {}),
+      ...(yeniye ? { durum: 'yeni', onceki: x.durum } : {}),
       belge_tipi: belge, notlar: notu.trim(),
       ...(!bitti && plasiyer !== (x.plasiyer_id ?? '') ? { plasiyer_id: plasiyer || null } : {}),
       ...(!bitti && depo && (depo !== x.depo_id || plasiyer !== (x.plasiyer_id ?? '')) ? { depo_id: depo } : {}),
@@ -108,7 +109,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
       ...(urunDegisti ? { satirlar: satirlar.map((s) => ({ urun_id: s.urun_id, adet: s.adet, ...(s.degisti ? { fiyat: s.fiyat } : {}) })) } : {}),
     } })
     setBekle(false)
-    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else kaydedildi()
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else kaydedildi(yeniye ? `Fiş ${x.fis_no} yeni siparişe çevrildi.` : undefined)
   }
   return (
     <div className="pencere-arka" onClick={kapat}>
@@ -116,7 +117,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
         <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
         <b>{adSoyad(x.musteri ?? {})}</b>
         <div className="k-duzenle-ust">
-          <label className="alan">Durum<select className="giris-kutu" disabled={x.durum !== 'teslim' || x.tip === 'ariza'} value={yeniye ? 'yeni' : x.durum} onChange={(e) => yeniyeSec(e.target.value === 'yeni')}>{(x.durum === 'teslim' ? ['teslim', 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
+          <label className="alan">Durum<select className="giris-kutu" disabled={!iptalMi && (x.durum !== 'teslim' || x.tip === 'ariza')} value={yeniye ? 'yeni' : x.durum} onChange={(e) => yeniyeSec(e.target.value === 'yeni')}>{(x.durum === 'teslim' || iptalMi ? [x.durum, 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
           <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
           <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
           <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -126,9 +127,11 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
           {urunlu && bankali && <label className="alan">Banka<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')} {...(odeme === 'havale' ? bankaBos(pos) : {})}>
             <option value="">{odeme === 'kart' ? 'Teslimde belli olacak' : 'Banka seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
-        {yeniye && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
+        {yeniye && iptalMi && <div className="uyari turuncu">Kaydedince sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider (ileri tarihliyse saati gelince)' : '. Plasiyer seçilmemiş, kimseye bildirim gitmez'}.</div>}
+        {yeniye && !iptalMi && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
         {!urunlu ? <>
           <Detay x={{ ...x, notlar: null }} />
+          {iptalMi && !yeniye && <div className="uyari turuncu">Bu sipariş iptal edilmiş. Yeniden gönderilecekse yeni siparişe çevirin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni siparişe çevir</button></div>}
           {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni siparişe çevir</button></div>}
         </> : <>
           {degisecek && <div className="uyari turuncu" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span><b>{degisecek.ad}</b> yerine gelecek ürünü seçin.</span><button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDegisecek(null)}>Vazgeç</button></div>}
