@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const surum = "1.2"
+const surum = "1.3"
 
 var (
 	port    = flag.String("port", "8791", "")
@@ -434,8 +434,29 @@ func siparis(i nesne) (any, error) {
 			n["siparis_id"], n["oncelik"], n["doviz_id"], n["kur"] = id, k+1, doviz, 1
 		}
 	}
+	gun := metin(i["tarih"])
 	d, _, yazHata := istek("POST", "/orders", i)
 	islemYaz(i, d, yazHata)
+	// Arniva sipariş tarihini Windows'un tarih düzeniyle okuyabilir ("21.12.2026"). Geçersiz tarih derse
+	// kayıt oluşmamıştır; tarihler o düzene çevrilip bir kez daha denenir.
+	if yazHata != nil && strings.Contains(strings.ToLower(yazHata.Error()), "not a valid date") {
+		ilk := map[string]time.Time{}
+		for _, k := range []string{"tarih", "opsiyontarih", "teslimattarih"} {
+			if t, e := time.Parse("2006-01-02", metin(i[k])); e == nil {
+				ilk[k] = t
+			}
+		}
+		for _, bicim := range tarihBicimleri(l) {
+			for k, t := range ilk {
+				i[k] = t.Format(bicim)
+			}
+			d, _, yazHata = istek("POST", "/orders", i)
+			islemYaz(i, d, yazHata)
+			if yazHata == nil || !strings.Contains(strings.ToLower(yazHata.Error()), "not a valid date") {
+				break
+			}
+		}
+	}
 	var b belirsiz
 	if yazHata != nil && !errors.As(yazHata, &b) {
 		return nil, yazHata
@@ -451,7 +472,42 @@ func siparis(i nesne) (any, error) {
 		}
 		return nil, errors.New("Arniva kabul etti ama sipariş listesinde görünmüyor. Yeniden göndermeyin.")
 	}
+	if g := tarihOku(metin(al(x, "tarih"))); g != "" && g != gun {
+		return nil, fmt.Errorf("Sipariş Arniva'ya %s tarihiyle yazıldı, %s olmalıydı. Arniva'da fiş %s'i silin ve bana haber verin.", g, gun, metin(al(x, "fisno")))
+	}
 	return siparisCevap(x, false), nil
+}
+
+// Arniva'nın kendi siparişlerindeki tarih yazımından düzen bulunur; bulunamazsa Türkçe Windows düzeni denenir.
+func tarihBicimleri(l []nesne) []string {
+	for _, x := range l {
+		t := metin(al(x, "tarih"))
+		if m := regexp.MustCompile(`^(\d{1,2})[./](\d{1,2})[./](\d{4})`).FindStringSubmatch(t); m != nil {
+			a, _ := strconv.Atoi(m[1])
+			b, _ := strconv.Atoi(m[2])
+			sep := string(t[len(m[1])])
+			if b > 12 && a <= 12 {
+				return []string{"01" + sep + "02" + sep + "2006"}
+			}
+			if a > 12 {
+				return []string{"02" + sep + "01" + sep + "2006"}
+			}
+		}
+	}
+	return []string{"02.01.2006", "2006-01-02T15:04:05"}
+}
+
+// Arniva'dan gelen tarihi yyyy-MM-dd'ye çevirir (gün.ay.yıl, ISO ya da saatli yazım).
+func tarihOku(t string) string {
+	t = strings.TrimSpace(t)
+	for _, b := range []string{"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02", "02.01.2006 15:04:05", "02.01.2006", "2.1.2006", "02/01/2006"} {
+		if len(t) >= len(b) {
+			if v, e := time.Parse(b, t[:len(b)]); e == nil {
+				return v.Format("2006-01-02")
+			}
+		}
+	}
+	return ""
 }
 
 // Son gönderimin Arniva ile konuşması; sorun çıkarsa ayar sayfasındaki bağlantıdan bakılır. Şifre ve oturum anahtarı yazılmaz.
