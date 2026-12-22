@@ -41,6 +41,7 @@ export const GRUPLAR: Grup[] = [
     { ad: 'Tahsilat Raporları', sayfa: 'rapor', alt: 'tahsilat' },
     { ad: 'Yönetim Raporu', sayfa: 'rapor', alt: 'yonetim' },
     { ad: 'Stok Satış Raporu', sayfa: 'rapor', alt: 'satis' },
+    { ad: 'Müşteri Stok Detaylı Rapor', sayfa: 'mustok' },
     { ad: 'Müşteri Bakiyesi', sayfa: 'borclu' },
     { ad: 'Personel Raporu', sayfa: 'rapor', alt: 'personel' },
   ] },

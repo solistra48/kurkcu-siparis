@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { bakiyeGetir, dosyaAdi, excelIndir, pdfIndir, type Borclu } from '../lib/borclu'
+import { useAltSabit } from '../lib/altSabit'
 import { sb } from '../lib/supabase'
 import Tel from '../components/Tel'
 import { hataMetni, tarih, tl } from '../lib/format'
@@ -55,16 +56,7 @@ export default function BorcluListesi() {
   // Dosyaya bir tek taraf yazılır: Durum'dan A süzülmüşse alacaklılar, yoksa borçlular. Diğer süzgeçler de geçerlidir
   const durum = buyuk(suz.durum ?? ''), alacakli = durum === 'A', cikacak = alacakli ? alacaklilar : borclular
   const dosya = dosyaAdi() + (alacakli ? '-alacakli' : '')
-  // Az satır olsa da toplam satırı pencerenin en altında dursun diye araya boşluk konur
-  const kay = useRef<HTMLDivElement>(null), bosluk = useRef<HTMLTableSectionElement>(null)
-  useLayoutEffect(() => {
-    const k = kay.current, b = bosluk.current
-    if (!k || !b) return
-    const ayarla = () => { b.style.display = 'none'; const h = k.clientHeight - k.firstElementChild!.getBoundingClientRect().height; b.style.display = h > 1 ? '' : 'none'; (b.firstElementChild as HTMLElement).style.height = `${Math.floor(h)}px` }
-    ayarla()
-    const o = new ResizeObserver(ayarla); o.observe(k)
-    return () => o.disconnect()
-  }, [liste, gorunen.length])
+  const { kay, bosluk } = useAltSabit(`${!!liste}-${gorunen.length}`)
   const disa = async (t: 'excel' | 'pdf') => {
     setHazirlaniyor(t)
     try { await (t === 'excel' ? excelIndir(cikacak, dosya, alacakli ? 'Alacaklı Cari' : 'Borçlu Cari') : pdfIndir(cikacak, dosya, alacakli ? 'ALACAKLI CARİ LİSTESİ' : 'BORÇLU CARİ LİSTESİ')) } catch (e) { setHata(hataMetni(e)) } finally { setHazirlaniyor('') }
