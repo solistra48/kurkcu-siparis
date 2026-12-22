@@ -14,7 +14,7 @@ type Sip = { id: number; fis_no: number; teslim_zamani: string; odeme_yontemi: s
   satirlar: { id: number; adet: number; birim_fiyat: number; urun: { ad: string } | null }[]; arniva: Gon[] }
 type Kolon<T> = { k: string; ad: string; sag?: boolean; deger: (x: T) => string }
 export type Tah = {
-  id: number; zaman: string; tutar: number; yontem: string; avans: boolean; durum: string; aciklama: string | null; makbuz_no: string | null; vade: string | null; musteri_id: number | null
+  id: number; zaman: string; tutar: number; yontem: string; avans: boolean; durum: string; aciklama: string | null; makbuz_no: string | null; vade: string | null; musteri_id: number | null; pos_id: number | null
   musteri: (Kisi & { mava_kodu: string | null; vergi_no: string | null; vergi_dairesi: string | null }) | null; plasiyer: { ad: string } | null; pos: { ad: string } | null; arniva: Gon[]
 }
 
@@ -179,7 +179,7 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
   const [surum, setSurum] = useState(0)
   const yenile = () => setSurum((s) => s + 1)
   const getir = useCallback(async () => {
-    const l = await sayfali<Tah>((i) => sb.from('tahsilat').select('id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu, vergi_no, vergi_dairesi), plasiyer:plasiyer_id(ad), pos:pos_id(ad), arniva:arniva_tahsilat(firma, durum, fisno, mesaj)')
+    const l = await sayfali<Tah>((i) => sb.from('tahsilat').select('id, zaman, tutar, yontem, avans, durum, aciklama, makbuz_no, vade, musteri_id, pos_id, musteri:musteri_id(ad, soyad, unvan, mava_kodu, vergi_no, vergi_dairesi), plasiyer:plasiyer_id(ad), pos:pos_id(ad), arniva:arniva_tahsilat(firma, durum, fisno, mesaj)')
       .neq('durum', 'silindi').neq('yontem', 'indirim').gte('zaman', `${bas}T00:00:00+03:00`).lte('zaman', `${bit}T23:59:59.999+03:00`).order('zaman', { ascending: false }).range(i, i + SAYFA - 1))
     const m = [...new Set(l.map((x) => x.musteri_id).filter((x): x is number => x != null))], c: typeof cari = {}
     if (firma) for (let i = 0; i < m.length; i += 150) {

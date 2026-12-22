@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const surum = "1.3"
+const surum = "1.4"
 
 var (
 	port    = flag.String("port", "8791", "")
@@ -337,7 +337,24 @@ func veri() (any, error) {
 	for _, x := range d {
 		dl = append(dl, nesne{"id": metin(al(x, "id")), "adi": metin(al(x, "adi")), "merkez": metin(al(x, "merkez")) == "1"})
 	}
-	return nesne{"firma": firma, "cariler": cl, "stoklar": sl, "subeler": dl}, nil
+	// Kasa ve banka hesapları yeni API sürümünde var; eski sürümde boş döner (tahsilat gönderilemez)
+	k, err := hepsi("/cash_accounts", false)
+	if err != nil {
+		return nil, err
+	}
+	b, err := hepsi("/bank_accounts", false)
+	if err != nil {
+		return nil, err
+	}
+	kl, bl := []nesne{}, []nesne{}
+	for _, x := range k {
+		kl = append(kl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "doviz": metin(al(x, "doviz_kodu")), "varsayilan": metin(al(x, "varsayilan")) == "1"})
+	}
+	for _, x := range b {
+		kk := metin(al(x, "kredikarttipi"))
+		bl = append(bl, nesne{"id": metin(al(x, "id")), "kodu": metin(al(x, "kodu")), "adi": metin(al(x, "adi")), "doviz": metin(al(x, "doviz_kodu")), "pos": metin(al(x, "pos")) == "1", "sirket_karti": kk != "" && kk != "0"})
+	}
+	return nesne{"firma": firma, "cariler": cl, "stoklar": sl, "subeler": dl, "kasalar": kl, "bankalar": bl}, nil
 }
 
 var kimlikK = regexp.MustCompile(`^\{[0-9A-F-]{36}\}$`)
@@ -508,6 +525,86 @@ func tarihOku(t string) string {
 		}
 	}
 	return ""
+}
+
+// Tahsilat: nakit kasa fişi (31 cari tahsilat, 32 cari ödeme), banka ve kredi kartı banka fişi (51 gelen havale, 53 gelen EFT, 61 kredi kartı tahsil)
+var fisTipleri = map[string]map[string]bool{"kasa": {"31": true, "32": true}, "banka": {"51": true, "53": true, "61": true}}
+
+func fisYolu(tur string) string {
+	if tur == "kasa" {
+		return "/cash_slips"
+	}
+	return "/bank_slips"
+}
+
+// Fiş Arniva'da var mı: önce kimliğe, sonra belge numarasına bakılır
+func fisBul(tur, id, belge string) (nesne, error) {
+	v, _, err := istek("GET", fisYolu(tur)+"/"+url.PathEscape(id), nil)
+	if err != nil && !strings.Contains(strings.ToLower(err.Error()), "bulunamadi") {
+		return nil, err
+	}
+	if x, ok := v.(nesne); ok && ayniKimlik(metin(al(x, "id")), id) {
+		return x, nil
+	}
+	v, _, err = istek("GET", fisYolu(tur)+"?limit=5&offset=0&belgeno="+url.QueryEscape("'"+strings.ReplaceAll(belge, "'", "")+"'"), nil)
+	if err != nil {
+		return nil, err
+	}
+	l, _ := v.([]any)
+	for _, y := range l {
+		if x, ok := y.(nesne); ok && metin(al(x, "belgeno")) == belge {
+			return x, nil
+		}
+	}
+	return nil, nil
+}
+
+func fisCevap(x nesne, vardi bool) nesne {
+	return nesne{"fisno": metin(al(x, "fisno")), "tutar": al(x, "tutardov"), "vardi": vardi}
+}
+
+func tahsilat(i nesne) (any, error) {
+	tur, id, belge, tip := metin(i["tur"]), metin(i["id"]), metin(i["belgeno"]), metin(i["tip"])
+	if !kimlikK.MatchString(id) || belge == "" || !fisTipleri[tur][tip] || metin(i["cari_id"]) == "" {
+		return nil, errors.New("Tahsilat bilgisi eksik.")
+	}
+	if _, e := time.Parse("2006-01-02", metin(i["tarih"])); e != nil {
+		return nil, errors.New("Tahsilat tarihi geçersiz.")
+	}
+	hesap := "kasa_id"
+	if tur == "banka" {
+		hesap = "bankahesap_id"
+	}
+	if metin(i[hesap]) == "" {
+		return nil, errors.New("Kasa / banka hesabı seçilmedi.")
+	}
+	gonderK.Lock()
+	defer gonderK.Unlock()
+	x, err := fisBul(tur, id, belge)
+	if err != nil {
+		return nil, err
+	}
+	if x != nil {
+		return fisCevap(x, true), nil
+	}
+	g := nesne{"id": id, "tip": json.Number(tip), "tarih": i["tarih"], "saat": i["saat"], hesap: i[hesap], "tutardov": i["tutardov"], "cari_id": i["cari_id"], "belgeno": belge, "aciklama": i["aciklama"]}
+	d, _, yazHata := istek("POST", fisYolu(tur), g)
+	islemYaz(g, d, yazHata)
+	var b belirsiz
+	if yazHata != nil && !errors.As(yazHata, &b) {
+		return nil, yazHata
+	}
+	x, err = fisBul(tur, id, belge)
+	if err != nil {
+		return nil, fmt.Errorf("Tahsilatın yazıldığı doğrulanamadı (%v). Yeniden gönderince önce Arniva'da aranır, ikincisi oluşmaz.", err)
+	}
+	if x == nil {
+		if yazHata != nil {
+			return nil, yazHata
+		}
+		return nil, errors.New("Arniva kabul etti ama fiş bulunamadı. Yeniden göndermeyin, Arniva'da bakın.")
+	}
+	return fisCevap(x, false), nil
 }
 
 // Son gönderimin Arniva ile konuşması; sorun çıkarsa ayar sayfasındaki bağlantıdan bakılır. Şifre ve oturum anahtarı yazılmaz.
@@ -815,6 +912,7 @@ func main() {
 	m := http.NewServeMux()
 	m.HandleFunc("/veri", kapi("GET", func(nesne) (any, error) { return veri() }))
 	m.HandleFunc("/siparis", kapi("POST", func(g nesne) (any, error) { i, _ := g["siparis"].(nesne); return siparis(i) }))
+	m.HandleFunc("/tahsilat", kapi("POST", func(g nesne) (any, error) { i, _ := g["tahsilat"].(nesne); return tahsilat(i) }))
 	m.HandleFunc("/cari", kapi("POST", func(g nesne) (any, error) { c, _ := g["cari"].(nesne); return cariAc(c) }))
 	m.HandleFunc("/ayar", ayarKaydet)
 	m.HandleFunc("/onay", onayla)

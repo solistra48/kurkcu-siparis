@@ -5,7 +5,12 @@ export const AKTARICI_AYAR = `${ADRES}/`
 export type ACari = { id: string; kodu: string; adi: string; unvan: string; vno: string }
 export type AStok = { id: string; kodu: string; adi: string; kdv: number | null; birim_id: string }
 export type ASube = { id: string; adi: string; merkez: boolean }
-export type AVeri = { firma: string; cariler: ACari[]; stoklar: AStok[]; subeler: ASube[] }
+export type AKasa = { id: string; kodu: string; adi: string; doviz: string; varsayilan: boolean }
+export type ABanka = { id: string; kodu: string; adi: string; doviz: string; pos: boolean; sirket_karti: boolean }
+// kasalar / bankalar: Arniva API'sinin tahsilat bölümü olan sürümünde dolu gelir
+export type AVeri = { firma: string; cariler: ACari[]; stoklar: AStok[]; subeler: ASube[]; kasalar?: AKasa[]; bankalar?: ABanka[] }
+// Nakit kasa fişi (31 tahsilat, 32 ödeme), banka ve kart banka fişi (51 gelen havale, 61 kredi kartı tahsil)
+export type ATahsilat = { id: string; tur: 'kasa' | 'banka'; tip: 31 | 32 | 51 | 61; tarih: string; saat: string; kasa_id?: string; bankahesap_id?: string; tutardov: number; cari_id: string; belgeno: string; aciklama: string }
 // Türü (Alınan Sipariş), fiş numarasını ve para birimini aktarıcı doldurur
 export type ASiparis = { id: string; belgeno: string; tarih: string; saat: string; opsiyongun: 0; opsiyontarih: string; teslimatgun: 0; teslimattarih: string; sube_id: string; cari_id: string; indirimkdvdahil: 0; aciklama: string
   kalemler: { id: string; tip: 1; kart_id: string; birim_id: string; miktar: number; fiyatdov: number; kdv: number; kdvdahil: 1 }[] }
@@ -27,6 +32,7 @@ export async function arnivaVeri() {
   return v
 }
 export const siparisGonder = (firma: string, siparis: ASiparis) => cagir<{ fisno: string; tutar: number | null; vardi: boolean }>('/siparis', { firma, siparis })
+export const tahsilatGonder = (firma: string, tahsilat: ATahsilat) => cagir<{ fisno: string; tutar: number | null; vardi: boolean }>('/tahsilat', { firma, tahsilat })
 export const cariAc = (firma: string, cari: { id: string; kodu: string; adi: string; unvan: string; vno: string; vdairesi: string }) => cagir<ACari>('/cari', { firma, cari })
 
 export const yeniKimlik = () => `{${crypto.randomUUID().toUpperCase()}}`
