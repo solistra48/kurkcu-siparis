@@ -51,11 +51,12 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
   const [bakiye, setBakiye] = useState<number | null>(null)
+  const [sinir, setSinir] = useState<number | null>(null) // plasiyerin alabileceği en fazla: borcu + bu sipariş
   const alinan = yuvarla(odemeler.reduce((t, o) => t + o.tutar, 0))
   const ekler = depozitler.filter((x) => ek[x.urun_id] > 0)
   const ekTutar = yuvarla(ekler.reduce((t, x) => t + x.fiyat * ek[x.urun_id], 0)), tutar = yuvarla(Number(s.tutar) + ekTutar)
   const kalan = yuvarla(tutar - alinan)
-  const durum = odemeDurumu(tutar, alinan, s.cari_verilir, s.musteri, bakiye == null ? null : yuvarla(bakiye + ekTutar))
+  const durum = odemeDurumu(tutar, alinan, s.cari_verilir, s.musteri, bakiye == null ? null : yuvarla(bakiye + ekTutar), sinir == null ? null : yuvarla(sinir + ekTutar))
   const pay = depozitDagit(tupler, [...varolan, ...ekler.map((x) => ({ ad: x.ad, adet: ek[x.urun_id] }))])
   const bosu = (x: Tup) => x.adet - (pay[x.id] ?? 0) - x.emanet - x.arizali
   // Bu siparişteki tüplere uyan depozitolar: aynı boy, varsa aynı cins (izomax, marin)
@@ -68,6 +69,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
 
   useEffect(() => {
     sb.rpc('plasiyer_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) })
+    sb.rpc('tahsil_siniri', { p_musteri: s.musteri_id, p_siparis: s.id }).then(({ data, error }) => { if (!error && data != null) setSinir(Number(data)) })
     sb.from('siparis').select('belge_tipi').eq('id', s.id).single().then(({ data }) => setBelge(data?.belge_tipi ?? 'belgesiz'))
     sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
       const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
@@ -79,7 +81,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
 
   const ekleAc = () => {
     setFormHata(''); setHata('')
-    setForm({ no: null, f: { yontem: odemeler.length ? '' : ((s.odeme_yontemi as Yontem | null) ?? ''), pos: poslar.length === 1 ? String(poslar[0].id) : '', vade: bugun(), aciklama: '', tutar: kalan > 0 ? yaz(kalan) : '' } })
+    setForm({ no: null, f: { yontem: odemeler.length ? '' : ((s.odeme_yontemi as Yontem | null) ?? ''), pos: poslar.length === 1 ? String(poslar[0].id) : '', vade: bugun(), aciklama: '', tutar: kalan > 0 ? yaz(sinir == null ? kalan : Math.min(kalan, Math.max(0, yuvarla(sinir + ekTutar - alinan)))) : '' } })
   }
   const duzenleAc = () => { if (secili == null) return; const o = odemeler[secili]; setFormHata(''); setForm({ no: secili, f: { ...o, tutar: yaz(o.tutar) } }) }
   const formKaydet = () => {
@@ -132,6 +134,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
       <div className="m-odeme-bilgi"><span>{BELGE[belge] ?? belge}</span><span className={s.cari_verilir ? 'verilir' : 'verilmez'}>{s.cari_verilir ? 'Cari Verilir' : 'Cari Verilmez'}</span></div>
       {emanet && <div style={{ padding: '8px 12px 0' }}><EmanetUyari l={emanet} ad={s.musteri} mobil /></div>}
       {bakiye != null && <BakiyeSatiri bakiye={yuvarla(bakiye + ekTutar)} tutar={tutar} />}
+      {sinir != null && <div className="m-bakiye-satir" style={{ gridTemplateColumns: '1fr', marginTop: 6 }}><span>En fazla alınabilir<b>{tl(Math.max(0, yuvarla(sinir + ekTutar)))}</b></span></div>}
       <table className="m-odeme-tablo">
         <thead><tr><th>Ödeme</th><th>Banka</th><th>Vade</th><th>Açıklama</th><th>Tutar</th></tr></thead>
         <tbody>

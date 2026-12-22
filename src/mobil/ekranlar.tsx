@@ -356,7 +356,6 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
           <div className="m-ksatir"><span>Teslim edilen</span><b>{adet.teslim} sipariş{adet.ort != null ? ` · ort. ${adet.ort} dk` : ''}</b></div>
           {satir('Ciro', Number(k?.ciro ?? 0))}
           {satir('Veresiye (cari)', Number(k?.veresiye ?? 0))}
-          {Number(k?.fazla) > 0 && satir('Fazla alınan', Number(k?.fazla))}
         </div>
         <div className="m-kbaslik">Tahsilatlar</div>
         <div className="m-kkutu">
@@ -366,7 +365,7 @@ export function KasaRaporu({ plasiyer, degistirir, z, zAc, zKapat }: { plasiyer:
           {Number(k?.banka) > 0 && satir('Banka', Number(k?.banka))}
           {Number(k?.cek) > 0 && satir('Çek / senet', Number(k?.cek))}
           {Number(k?.indirim) > 0 && satir('İndirim', Number(k?.indirim))}
-          {Number(k?.cariden_tahsil) > 0 && satir('Cariden tahsilat (içinde)', Number(k?.cariden_tahsil))}
+          {Number(k?.cariden_tahsil) > 0 && satir('Cari tahsilat (içinde)', Number(k?.cariden_tahsil))}
           <div className="m-ksatir toplam"><span>Toplam</span><b>{tl(Number(k?.nakit ?? 0) + kart + Number(k?.banka ?? 0) + Number(k?.cek ?? 0))}</b></div>
         </div>
         <div className="m-kbaslik">Nakit</div>

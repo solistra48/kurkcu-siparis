@@ -73,7 +73,6 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {Number(kasa?.cek) > 0 && satir('Çek / senet', Number(kasa?.cek))}
             {Number(kasa?.indirim) > 0 && satir('İndirim', Number(kasa?.indirim))}
             {satir('Veresiye (cari) verilen', Number(kasa?.veresiye ?? 0), '#1E3A8A')}
-            {Number(kasa?.fazla) > 0 && satir('Siparişten fazla alınan', Number(kasa?.fazla))}
             {Number(kasa?.cariden_tahsil) > 0 && satir('Cariden tahsilat', Number(kasa?.cariden_tahsil))}
             {satir('Cebimden masraf', -Number(kasa?.masraf ?? 0), '#991B1B')}
           </div>

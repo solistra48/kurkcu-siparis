@@ -125,25 +125,19 @@ export default function TahsilatYonetimi() {
     if (!l.length) return
     const tek = l.length === 1 ? `${adSoyad(l[0].musteri ?? {})} · ${tl(l[0].tutar)} tahsilatı` : `Seçili ${l.length} tahsilat`
     const gecmis = l.some((x) => gunu(x.zaman) < bugun())
-    // Teslimde alınan ödeme tek başına silinmez: sipariş de bekleyenlere döner, yoksa mal teslim görünüp parası eksik kalır
-    const teslimli = d === 'silindi' ? l.filter((x) => x.siparis?.durum === 'teslim') : [], oteki = l.filter((x) => !teslimli.includes(x))
-    const fisler = new Map(teslimli.map((x) => [x.siparis_id!, x.siparis!.fis_no]))
+    // Teslimde alınan ödeme silinince sipariş teslim edilmiş kalır, tutarı müşterinin borcuna (cari) yazılır; teslimi geri almak Anasayfa'dan
+    const teslimli = d === 'silindi' ? l.filter((x) => x.siparis?.durum === 'teslim') : []
+    const fisler = [...new Set(teslimli.map((x) => x.siparis!.fis_no))]
     const son = gecmis ? ' Geçmiş günün kasası da değişir.' : ''
-    const soru = fisler.size
-      ? `${tek} silinsin mi?\n\nBu ödeme teslimde alınmış (fiş ${[...fisler.values()].join(', ')}). Silinirse siparişin teslimi de geri alınır: sipariş yeniden bekleyenlere döner, ürünler depoya geri yazılır.${son}`
+    const soru = fisler.length
+      ? `${tek} silinsin mi?\n\nBu ödeme teslimde alınmış (fiş ${fisler.join(', ')}). Sipariş teslim edilmiş olarak kalır, ödenmeyen tutar müşterinin borcuna (cari) yazılır.${son}`
       : l.every((x) => x.siparis_id) ? `${tek} silinsin mi?\n\nSiparişi teslim edilmiş değil, bu para kasadan düşer.${son}` : `${tek} silinsin mi?\n\nMüşterinin borcu bu tutar kadar artar.${son}`
     if (d === 'silindi' && !confirm(soru)) return
     setBekle(true); setMesaj('')
-    let adet = 0, error = null
-    for (const id of fisler.keys()) {
-      if (error) break
-      error = (await sb.rpc('siparis_teslim_geri_al', { p_siparis: id })).error
-      if (!error) adet += teslimli.filter((x) => x.siparis_id === id).length
-    }
-    if (!error && oteki.length) { const s = await sb.rpc('tahsilat_durum', { p_idler: oteki.map((x) => x.id), p_durum: d }); error = s.error; adet += Number(s.data ?? 0) }
+    const { data, error } = await sb.rpc('tahsilat_durum', { p_idler: l.map((x) => x.id), p_durum: d })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); yenile(); return }
-    setHata(''); setMesaj(`${adet} tahsilat ${d === 'silindi' ? 'silindi' : 'geri getirildi'}${fisler.size ? ` · fiş ${[...fisler.values()].join(', ')} yeniden bekleyenlerde` : ''}`); setSecili(new Set()); yenile()
+    setHata(''); setMesaj(`${Number(data ?? 0)} tahsilat ${d === 'silindi' ? 'silindi' : 'geri getirildi'}${fisler.length ? ` · fiş ${fisler.join(', ')} teslim edilmiş kaldı, tutarı cariye yazıldı` : ''}`); setSecili(new Set()); yenile()
   }
   const excel = () => {
     const l = secilenler.length ? secilenler : gorunen

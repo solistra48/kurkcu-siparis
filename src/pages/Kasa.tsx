@@ -112,31 +112,31 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
             <thead><tr>
               <th>PERSONEL</th><th>CİRO</th><th>NAKİT</th><th>BANKA</th><th>ÇEK SENET</th><th>İNDİRİM</th>
               {poslar.map((p) => <th key={p}>{p.toLocaleUpperCase('tr-TR')}</th>)}
-              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>SİPARİŞTEN FAZLA ALINAN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th><th>TESLİM ETTİĞİ</th><th>DEPO SAYIMI</th><th>HESAP</th>
+              <th>SİPARİŞTEN TAHSİL EDİLEN</th><th>SİPARİŞTEN VERESİYE VERİLEN</th><th>CARİDEN TAHSİL</th><th>TOPLAM TAHSİLAT</th><th>BALANS</th><th>PLASİYER MASRAFI</th><th>TESLİM EDECEĞİ NAKİT</th><th>TESLİM ETTİĞİ</th><th>DEPO SAYIMI</th><th>HESAP</th>
             </tr></thead>
             <tbody>
               {listelenen.map((s) => (
                 <tr key={s.plasiyer_id} className={depo && bilgi.depo[s.plasiyer_id]?.id === depo ? 'depolu' : undefined}>
                   <td>{kutular[s.plasiyer_id] ? <button className="hk-ad" onClick={() => setAcId(s.plasiyer_id)}><HesapKutu k={kutular[s.plasiyer_id]} />{s.personel.toLocaleUpperCase('tr-TR')}</button> : s.personel.toLocaleUpperCase('tr-TR')}</td><td>{sayi(s.ciro)}</td><td>{sayi(s.nakit)}</td><td>{sayi(s.banka)}</td><td>{sayi(s.cek)}</td><td>{sayi(s.indirim)}</td>
                   {poslar.map((p) => <td key={p}>{sayi(s.pos?.[p])}</td>)}
-                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.fazla)}</td><td>{sayi(s.cariden_tahsil)}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
+                  <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}{Number(s.fazla) > 0 && <small className="avans">teslimde {sayi(s.fazla)}</small>}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? '#991B1B' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
                   <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} topluAc={(id) => { setAcToplu(true); setAcId(id) }} sil={hesapSil} />
                 </tr>
               ))}
-              {satirlar && listelenen.length === 0 && <tr><td colSpan={17 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
+              {satirlar && listelenen.length === 0 && <tr><td colSpan={16 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
             </tbody>
             {listelenen.length > 0 && <tfoot><tr>
               <td>TOPLAMLAR</td><td>{sayi(toplam('ciro'))}</td><td>{sayi(toplam('nakit'))}</td><td>{sayi(toplam('banka'))}</td><td>{sayi(toplam('cek'))}</td><td>{sayi(toplam('indirim'))}</td>
               {poslar.map((p) => <td key={p}>{sayi(posToplam(p))}</td>)}
-              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('fazla'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td><td>{sayi(listelenen.flatMap((s) => bilgi.alinan[s.plasiyer_id] ?? []).reduce((t, x) => t + Number(x.tutar), 0))}</td><td /><td />
+              <td>{sayi(toplam('siparisten_tahsil'))}</td><td>{sayi(toplam('veresiye'))}</td><td>{sayi(toplam('cariden_tahsil'))}</td><td>{sayi(toplam('toplam_tahsilat'))}</td><td>{sayi(toplam('balans'))}</td><td>{sayi(toplam('masraf'))}</td><td>{sayi(toplam('teslim_nakit'))}</td><td>{sayi(listelenen.flatMap((s) => bilgi.alinan[s.plasiyer_id] ?? []).reduce((t, x) => t + Number(x.tutar), 0))}</td><td /><td />
             </tr></tfoot>}
           </table>
         </div>
         {depo && <DepoStok key={`${depo}-${gun}`} depo={depo} ad={depolar.find((d) => d.id === depo)?.ad ?? ''} gun={gun} tetik={bilgi} />}
         <div className="hk-aciklama">{(Object.keys(KUTU_AD) as Renk[]).map((r) => <span key={r}><HesapKutu k={{ renk: r, kapali: r === 'yesil', yazi: '' }} />{KUTU_AD[r]}</span>)}<span>✓ hesabı kapatıldı</span></div>
-        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye ve fazla alınan her siparişte ayrı hesaplanır; birinin fazlası başkasının eksiğini kapatmaz. Balans = toplam tahsilat − ciro = cariden tahsil + fazla alınan − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap alınana kadar günler birikir, toplu alınır; rakamlar kendi gününde kalır, nakit alındığı akşamın kasasına girer.</span>
+        <span style={{ fontSize: 12, color: '#2C3E50' }}>Ciro = o gün teslim edilen siparişler. Veresiye her siparişte ayrı hesaplanır. Cariden tahsil = müşterinin eski borcundan alınan; teslimde sipariş tutarından fazla alınan da buraya yazılır ("teslimde" olarak gösterilir). Balans = toplam tahsilat − ciro = cariden tahsil − veresiye. Teslim edeceği nakit = nakit tahsilat − plasiyerin cebinden ödediği masraf. Hesap alınana kadar günler birikir, toplu alınır; rakamlar kendi gününde kalır, nakit alındığı akşamın kasasına girer.</span>
 
         <PlasiyerHesaplari gun={gun} yenile={yukle} bildir={setBilgi} acId={acId} acToplu={acToplu} acildi={acildi} tetik={bilgi.yenile} />
       </div>
@@ -331,6 +331,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
   const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
   const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
   const [bakiye, setBakiye] = useState<number | null>(null)
+  const [sinir, setSinir] = useState<number | null>(null) // plasiyer en fazla müşterinin borcu kadar alır
   const [plasiyerler, setPlasiyerler] = useState<{ id: number; ad: string }[]>([])
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   // Günlük Kasa'dan açılınca yazılanlar kaydedilene kadar taslak kalır
@@ -354,9 +355,10 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     return () => clearTimeout(t)
   }, [q, musteri])
   const sec = async (m: { id: number; ad: string | null; soyad: string | null }) => {
-    setMusteri(m); setSonuc([])
+    setMusteri(m); setSonuc([]); setSinir(null)
     // Plasiyerin telefonundan açıldıysa bakiyesi gizlenen müşteride gösterilmez
     const { data } = await sb.rpc(plasiyer ? 'plasiyer_bakiye' : 'musteri_bakiye', { p_musteri: m.id }); setBakiye(data == null ? null : Number(data))
+    if (plasiyer) { const r = await sb.rpc('tahsil_siniri', { p_musteri: m.id }); setSinir(r.error || r.data == null ? null : Number(r.data)) }
   }
   useEffect(() => { const m = musteriBaslangic ?? tas?.musteri; if (m) sec(m) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [bekle, setBekle] = useState(false)
@@ -364,6 +366,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
     const tutar = Number(f.tutar.replace(/\./g, '').replace(',', '.'))
     if (!musteri) return setHata('Müşteri seçin.')
     if (!(tutar > 0)) return setHata('Tutar girin.')
+    if (plasiyer && sinir != null && f.yontem !== 'avans' && Math.round((tutar - Math.max(sinir, 0)) * 100) > 0) return setHata(sinir <= 0 ? 'Bu müşterinin borcu yok, tahsilat alınamaz. Müşteri alacaklı duruma düşemez.' : `Müşterinin borcu ${tl(sinir)}. En fazla bu kadar alınabilir, müşteri alacaklı duruma düşemez.`)
     if (bankali(f.yontem) && !f.pos) return plasiyer ? setHata('Hangi banka olduğunu seçin.') : bankaUyar(() => setHata('Hangi banka olduğunu seçin.'))
     setBekle(true)
     if (plasiyer) { // plasiyerin telefonu: internet yoksa telefonda bekler, aynı tahsilat iki kez yazılmaz
@@ -390,7 +393,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
             <div className="sonuclar" style={{ maxHeight: 240 }}>{sonuc.map((s) => <button key={s.id} className="sonuc" onClick={() => sec(s)}><span><b>{adSoyad(s)}</b> <span className="soluk kucuk">{telefonGoster(s.telefon)} · {s.semt}</span></span></button>)}</div>
           </>
         ) : (
-          <div className="uyari turuncu" style={{ display: 'flex', justifyContent: 'space-between' }}><b>{adSoyad(musteri)}</b><span>Bakiye: {bakiye != null ? tl(bakiye) : '—'}</span><button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setMusteri(null)}>Değiştir</button></div>
+          <div className="uyari turuncu" style={{ display: 'flex', justifyContent: 'space-between' }}><b>{adSoyad(musteri)}</b><span>Bakiye: {bakiye != null ? tl(bakiye) : '—'}{plasiyer && sinir != null && <> · En fazla: {tl(Math.max(0, sinir))}</>}</span><button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setMusteri(null)}>Değiştir</button></div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
           <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
@@ -526,6 +529,7 @@ type PosKart = { id: number; ad: string; sistem: number }
 function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, bitti, bilgi, tazele }: { bilgi?: string; tazele: (mesaj: string) => void; toplu: boolean; eski?: Teslim; gun: string; d: HesapDurum; depo?: DepoBilgi; sadeceDepo: boolean; yenile: () => void; kapat: () => void; bitti: () => void }) {
   const birlikte = !sadeceDepo && !!d.ilk_acik_gun && d.ilk_acik_gun < gun && (toplu || !eski)
   const [gunler, setGunler] = useState<(HesapGun & { kart: number })[] | null>(null)
+  const [cari, setCari] = useState<{ tutar: number; teslimde: number } | null>(null) // bu günün cari tahsilatı (rakamların içinde)
   const [kartlar, setKartlar] = useState<PosKart[]>([])
   const [avanslar, setAvanslar] = useState<Avans[]>([])
   const avansYaz = (n: number) => n > 0 && <small className="avans">avans {sayi(n)} TL</small>
@@ -583,6 +587,8 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
       if (e2) { hataKaydet(e2); if (!iptal) setHata(hataMetni(e2)); return }
       if (iptal) return
       const pos = kasalar.map((x) => ((x.data ?? []) as Satir[]).find((y) => y.plasiyer_id === d.plasiyer_id)?.pos ?? {})
+      const ks = ((kasalar[0]?.data ?? []) as Satir[]).find((y) => y.plasiyer_id === d.plasiyer_id)
+      setCari(ks ? { tutar: Number(ks.cariden_tahsil), teslimde: Number(ks.fazla ?? 0) } : null)
       const nakit = (n.data ?? []) as HesapGun[]
       setGunler([...new Set([...tarihler, ...nakit.filter((x) => x.gun === gun).map((x) => x.gun)])].sort().map((g) => {
         const x = nakit.find((y) => y.gun === g), k = pos[tarihler.indexOf(g)] ?? {}
@@ -666,6 +672,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
             </>}
           </tbody>
         </table>
+        {cari && cari.tutar > 0 && <p className="ho-bilgi"><b>Cari tahsilat: {sayi(cari.tutar)} TL</b> (müşterilerin eski borcundan alınan{cari.teslimde > 0 ? `, ${sayi(cari.teslimde)} TL'si teslimde sipariş tutarından fazla alınan` : ''}). Yukarıdaki nakit ve kart rakamlarının içindedir.</p>}
         <input className="giris-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); taslakYaz({ aciklama: e.target.value }) }} placeholder="Not (isteğe bağlı)" aria-label="Not" />
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !gunler || !tutar.trim()} onClick={kaydet}>{eski ? 'Hesabı düzelt' : 'Hesabı kapat'}</button><button className="dugme" onClick={kapat}>Kapat</button>{taslakVar && <span className="ho-bilgi" style={{ alignSelf: 'center' }}>Yazdığınız tutarlar taslak olarak saklanıyor.</span>}</div>
