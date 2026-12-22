@@ -33,8 +33,8 @@ export const GRUPLAR: Grup[] = [
     { ad: 'Müşteri Yönetimi', sayfa: 'musteri' },
     { ad: 'Sipariş Yönetimi', sayfa: 'yonetim' },
     { ad: 'Tahsilat Yönetimi', sayfa: 'tahsilat' },
-    { ad: 'Müşteri Aramaları', sayfa: 'rapor', alt: 'arama' },
     { ad: 'Plasiyer Siparişleri', sayfa: 'plasiyer' },
+    { ad: 'Müşteri Aramaları', sayfa: 'rapor', alt: 'arama' },
   ] },
   { ad: 'Raporlar', maddeler: [
     { ad: 'Günlük Tüp Hesabı', sayfa: 'tup' },
