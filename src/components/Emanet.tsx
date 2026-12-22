@@ -4,7 +4,7 @@ import { hataMetni, tarih } from '../lib/format'
 import './emanet.css'
 
 export type EmanetSatir = { musteri_id: number; urun_id: number; urun: string; emanette: number; son_tarih: string | null; son_plasiyer: string | null; son_depo: number | null }
-const DEGISTI = 'emanet-degisti'
+export const EMANET_DEGISTI = 'emanet-degisti'
 export const emanetYaz = (l: EmanetSatir[]) => l.map((x) => `${x.emanette} × ${x.urun}`).join(', ')
 
 // Müşterilerde kalan boş tüp ve damacanalar (müşteri no → liste)
@@ -19,7 +19,7 @@ export function useEmanetler(idler: (number | null | undefined)[]) {
     for (const x of (data ?? []) as EmanetSatir[]) (y[x.musteri_id] ??= []).push(x)
     setL(y)
   }, [anahtar])
-  useEffect(() => { void yukle(); addEventListener(DEGISTI, yukle); return () => removeEventListener(DEGISTI, yukle) }, [yukle])
+  useEffect(() => { void yukle(); addEventListener(EMANET_DEGISTI, yukle); return () => removeEventListener(EMANET_DEGISTI, yukle) }, [yukle])
   return l
 }
 
@@ -51,17 +51,16 @@ function AdetPencere({ baslik, aciklama, kalemler, yaz, dugme, hata, bekle, biti
 export function EmanetUyari({ l, ad, mobil }: { l?: EmanetSatir[]; ad: string; mobil?: boolean }) {
   const [acik, setAcik] = useState(false)
   if (!l?.length) return null
-  const t = l.map((x) => x.son_tarih).filter(Boolean).sort().pop(), kim = l[0].son_plasiyer
   return <>
     <div className={`emanet-uyari${mobil ? ' mobil' : ''}`} role="alert">
-      <span>⚠ <b>EMANET VAR:</b> {emanetYaz(l)}{t && <small>{tarih(t)}{kim ? ` · ${kim} bıraktı` : ''}</small>}</span>
+      <span>{l.map((x) => <span key={x.urun_id} className="emanet-satir">⚠ <b>{x.emanette} adet {x.urun} emanet bırakıldı.</b> {tarih(x.son_tarih)}{x.son_plasiyer ? ` · ${x.son_plasiyer}` : ''}</span>)}</span>
       <button type="button" onClick={() => setAcik(true)}>Emaneti aldım</button>
     </div>
     {acik && <EmanetAl l={l} ad={ad} mobil={mobil} kapat={() => setAcik(false)} />}
   </>
 }
 
-function EmanetAl({ l, ad, mobil, kapat }: { l: EmanetSatir[]; ad: string; mobil?: boolean; kapat: () => void }) {
+export function EmanetAl({ l, ad, mobil, kapat }: { l: EmanetSatir[]; ad: string; mobil?: boolean; kapat: () => void }) {
   const [adet, setAdet] = useState<Record<number, number>>(() => Object.fromEntries(l.map((x) => [x.urun_id, x.emanette])))
   const [depolar, setDepolar] = useState<{ id: number; ad: string }[]>([])
   const [depo, setDepo] = useState<number | ''>(l[0]?.son_depo ?? '')
@@ -73,7 +72,7 @@ function EmanetAl({ l, ad, mobil, kapat }: { l: EmanetSatir[]; ad: string; mobil
     const { error } = await sb.rpc('emanet_al', { p_musteri: l[0].musteri_id, p: Object.entries(adet).map(([u, n]) => ({ urun_id: Number(u), adet: n })), p_depo: depo || null })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    dispatchEvent(new Event(DEGISTI)); kapat()
+    dispatchEvent(new Event(EMANET_DEGISTI)); kapat()
   }
   return <AdetPencere baslik="Emaneti aldım" aciklama={`${ad} · kaç tane aldıysanız onu bırakın.`} dugme="✓ Aldım" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil}
     kalemler={l.map((x) => ({ id: x.urun_id, ad: x.urun, en: x.emanette, adet: adet[x.urun_id] ?? 0, not: `müşteride ${x.emanette} tane` }))} yaz={(id, n) => setAdet((a) => ({ ...a, [id]: n }))}>
@@ -101,7 +100,7 @@ export function EmanetBirak({ siparis, ad, mobil, kapat, bitti }: { siparis: num
     const { error } = await sb.rpc('emanet_birak', { p_siparis: siparis, p: d.map((x) => ({ satir_id: x.id, adet: x.adet })) })
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
-    dispatchEvent(new Event(DEGISTI)); bitti()
+    dispatchEvent(new Event(EMANET_DEGISTI)); bitti()
   }
   return <AdetPencere baslik="Emanet kaldı" aciklama={`${ad} · boşu müşteride kalan ürünü seçin.`} dugme="✓ Kaydet" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil} kalemler={k}
     yaz={(id, n) => { setHata(''); setK((l) => l?.map((x) => (x.id === id ? { ...x, adet: n } : x)) ?? l) }} />

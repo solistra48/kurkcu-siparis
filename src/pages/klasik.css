@@ -357,3 +357,4 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 .ms-liste .k-mava > tbody > tr.ms-bosluk > td { padding: 0; border-width: 0 1px; } .ms-liste .k-mava > tbody > tr:hover > td { background: #EAF2FB; } .ms-liste .k-mava > tbody > tr.ms-bosluk > td { background: #fff; }
 .ms-liste .k-mava > tfoot { position: sticky; bottom: 0; z-index: 2; } .ms-liste .k-mava > tfoot td { border: 1px solid #fff; padding: 9px 4px; text-align: right !important; }
 .ms-liste .k-mava > thead { top: -1px; } .ms-liste .k-mava > thead tr:first-child th { box-shadow: 0 -2px #2C3E50; } .ms-liste .k-mava > thead .k-suz th { box-shadow: inset 0 -1px #1F2D3A; }
+.k-btn.el-al { padding: 0 9px; height: 19px; min-height: 0; font-size: 12px; line-height: 17px; }

@@ -44,6 +44,7 @@ export const GRUPLAR: Grup[] = [
     { ad: 'Müşteri Stok Detaylı Rapor', sayfa: 'mustok' },
     { ad: 'Müşteri Bakiyesi', sayfa: 'borclu' },
     { ad: 'Personel Raporu', sayfa: 'rapor', alt: 'personel' },
+    { ad: 'Emanet Listesi', sayfa: 'emanet' },
   ] },
 ]
 export const ILK_SEKME: Partial<Record<Sayfa, string>> = { tanim: 'stok', rapor: 'yonetim' }

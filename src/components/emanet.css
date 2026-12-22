@@ -9,3 +9,4 @@
 .emanet-dugmeler { display: flex; justify-content: flex-end; gap: 8px; } .m-kart-alt .emanet-dugmeler > * { flex: 1; }
 .emanet-etiket { display: inline-block; background: #FFF1DC; color: #9A4A06; border: 1px solid #F5B95B; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
 .m-emanet-dugme { border: 1px solid #F5B95B; background: #FFF8EC; color: #9A4A06; border-radius: 8px; font-weight: 700; font-size: 13px; padding: 8px 10px; margin-top: 6px; }
+.emanet-satir { display: block; } .emanet-satir + .emanet-satir { margin-top: 4px; }

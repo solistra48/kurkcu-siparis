@@ -5,6 +5,7 @@ import Tel from '../components/Tel'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni, telefonMu, telefonYaz } from '../lib/format'
 import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
+import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
@@ -17,6 +18,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
     semtler, yer, setYer, plasiyerler, plasiyerId, secilecekler, digerVar, plasiyerSec, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, aramaRef,
   } = siparis
+  const emanetler = useEmanetler([musteri?.id])
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
   const [arizaAcik, setArizaAcik] = useState(false)
@@ -74,6 +76,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
                 <span className="soluk kucuk">Bakiye<b style={{ display: 'block', fontSize: 17, color: bakiye && bakiye > 0 ? 'var(--kirmizi)' : 'var(--yazi)' }}>{bakiye != null ? tl(bakiye) : '—'}</b></span>
                 <button className="dugme" onClick={() => setEkstreAcik(true)}>Ekstre</button>
               </div>
+              <EmanetUyari key={musteri.id} l={emanetler[musteri.id]} ad={adSoyad(musteri)} />
               {bekleyen.length > 0 && <BekleyenSiparisler idler={bekleyen.map((b) => b.id)} arayan={siparis.arayan} />}
               {musteri.adresler.length > 1 && (
                 <select className="giris-kutu" value={adresId ?? ''} onChange={(e) => setAdresId(Number(e.target.value))} aria-label="Adres">
