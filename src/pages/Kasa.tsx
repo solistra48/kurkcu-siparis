@@ -325,7 +325,8 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
 }
 
 type Cari = { id: number; ad: string | null; soyad: string | null }
-export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, taslakAd }: { taslakAd?: string; kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
+// cekYok: telefonda çek/senet yalnız tahsilatçıda çıkar, diğer plasiyerlerde gizlenir
+export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, taslakAd, cekYok }: { taslakAd?: string; cekYok?: boolean; kapat: () => void; bitti: () => void; plasiyer?: number; musteriBaslangic?: { id: number; ad: string | null; soyad: string | null } }) {
   const [q, setQ] = useState('')
   const [sonuc, setSonuc] = useState<{ id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }[]>([])
   const [musteri, setMusteri] = useState<{ id: number; ad: string | null; soyad: string | null } | null>(null)
@@ -334,7 +335,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
   const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
   // Günlük Kasa'dan açılınca yazılanlar kaydedilene kadar taslak kalır
   const [tas] = useState(() => (taslakAd ? sakliOku<{ f: { tutar: string; yontem: string; pos: string; plasiyer: string; aciklama: string }; musteri: Cari | null }>(taslakAd) : null))
-  const [f, setF] = useState(tas?.f ?? { tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' })
+  const [f, setF] = useState(() => { const v = tas?.f ?? { tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' }; return cekYok && v.yontem === 'cek' ? { ...v, yontem: 'nakit' } : v })
   const dolu = !!(musteri || f.tutar || f.aciklama)
   useEffect(() => { if (!taslakAd) return; if (dolu) sakliYaz(taslakAd, { f, musteri }); else sakliSil(taslakAd) }, [taslakAd, dolu, f, musteri])
   const [hata, setHata] = useState('')
@@ -394,7 +395,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
         <div style={{ display: 'flex', gap: 8 }}>
           <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
           <label className="alan" style={{ flex: 1 }}>Şekli<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
-            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option><option value="cek">Çek / senet</option>{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
+            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option>{!cekYok && <option value="cek">Çek / senet</option>}{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(f.pos)} value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}

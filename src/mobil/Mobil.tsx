@@ -177,7 +177,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'gelen' ? <GelenSiparisler plasiyer={plasiyer} />
           : ekran === 'teslim' ? <TeslimEdilenler plasiyer={plasiyer} />
           : ekran === 'liste' ? <TahsilatListesi />
-          : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} />
+          : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} cekYok={plasiyerMi && tahsilatci !== true} />
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu degistirir={!plasiyerMi} plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor kilitli key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
