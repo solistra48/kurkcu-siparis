@@ -270,16 +270,17 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   )
 }
 
+// Siparişin ürünleri sade liste: adet, ürün, tutar; birden çok alınmışsa birim fiyatı da yazılır
 function Detay({ x }: { x: Ham }) {
-  return <>
-    {x.satirlar.length > 0 && <table className="k-tablo sol">
-      <thead><tr><th>Stok Kodu</th><th>Stok Adı</th><th>Miktar</th><th>KDV Dahil Birim Fiyat</th><th>Toplam Tutar</th></tr></thead>
-      <tbody>{x.satirlar.map((s) => <tr key={s.id}><td>{s.urun?.kod}</td><td>{s.urun?.ad}</td><td>{Number(s.adet)}</td><td>{tl(s.birim_fiyat)}</td><td>{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}</tbody>
-    </table>}
-    {x.satis_grubu && <p><b>Mağaza satış kategorisi:</b> {x.satis_grubu.ad}</p>}
-    {x.notlar && <p><b>Not:</b> {x.notlar}</p>}
+  return <div className="k-icerik">
+    {x.satirlar.length > 0 && <table><tbody>
+      {x.satirlar.map((s) => <tr key={s.id}><td className="adet">{Number(s.adet).toLocaleString('tr-TR')} ×</td><td className="urun">{s.urun?.ad}</td><td className="birim">{Number(s.adet) !== 1 && `tanesi ${tl(s.birim_fiyat)}`}</td><td className="tutar">{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}
+      {x.satirlar.length > 1 && <tr className="toplam"><td /><td className="urun">Toplam</td><td /><td className="tutar">{tl(tutar(x))}</td></tr>}
+    </tbody></table>}
+    {x.satis_grubu && <p>Mağaza satışı: {x.satis_grubu.ad}</p>}
+    {x.notlar && <p className="notu"><b>Not:</b> {x.notlar}</p>}
     {!x.satirlar.length && !x.notlar && 'Siparişte ürün yok.'}
-  </>
+  </div>
 }
 
 type DSatir = { urun_id: number; kod: string | null; ad: string; adet: number; fiyat: number; liste: number; elle: boolean; degisti: boolean }
