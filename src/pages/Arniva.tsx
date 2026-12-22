@@ -154,7 +154,7 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
                 <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik.has(x.id)} onClick={() => ac(x.id)}>{acik.has(x.id) ? '▾' : '▸'}</button></td>
                 {kolonlar.map((c) => <td key={c.k} className={c.k === 'arniva' ? (g?.durum === 'gitti' ? 'k-yesil-yazi' : g?.durum === 'hata' ? 'k-kirmizi-yazi' : '') : ''} style={c.sag ? { textAlign: 'right', fontWeight: 700 } : undefined}>{c.deger(x)}</td>)}
               </tr>
-              {acik.has(x.id) && <tr className="k-detay"><td className="k-isaret" /><td colSpan={kolonlar.length}><div className="k-icerik"><table><tbody>
+              {acik.has(x.id) && <tr className="k-detay"><td className="k-isaret" /><td colSpan={kolonlar.length}><div className="k-icerik k-arniva-icerik"><table><tbody>
                 {x.satirlar.map((s) => <tr key={s.id}><td className="ki-adet">{Number(s.adet)}</td><td className="ki-urun">{s.urun?.ad}</td><td className="ki-birim">× {tl(s.birim_fiyat)}</td><td className="ki-tutar">{tl(Number(s.adet) * Number(s.birim_fiyat))}</td></tr>)}
                 <tr className="ki-toplam"><td /><td className="ki-urun">Toplam</td><td /><td className="ki-tutar">{tl(tutar(x))}</td></tr>
               </tbody></table>{x.notlar && <p className="ki-notu">Not: {x.notlar}</p>}</div></td></tr>}
