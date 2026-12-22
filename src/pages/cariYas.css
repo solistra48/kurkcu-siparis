@@ -1,0 +1,9 @@
+/* Cari Yaşlandırma (Raporlar) */
+.cy-ozet { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 20px; font-size: 14px; color: #1F2D3A; }
+.cy-ozet > p { margin: 0; flex: 1 1 320px; } .cy-ozet .cy-uyari { display: block; margin-top: 3px; color: #9A3412; font-weight: 600; }
+.cy-kose { display: flex; border: 1px solid #2C3E50; background: #fff; } .cy-kose div { padding: 6px 14px; text-align: right; border-left: 1px solid #C9D2DC; } .cy-kose div:first-child { border-left: 0; }
+.cy-kose span { display: block; font-size: 12px; color: #475569; } .cy-kose b { font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; } .cy-kose .fark { background: #FFF3D6; } .cy-kose .fark b { color: #B42318; }
+.cy-tablo tr.odendi > td { color: #7A8794; } .cy-urun { display: inline-flex; gap: 6px; align-items: center; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
+.cy-et { padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700; background: #FFE8B8; color: #7A4B00; white-space: nowrap; } .cy-et.yok { background: #FAD4D0; color: #8A1C12; } .cy-et.elle { background: #D5EBDD; color: #14532D; }
+.cy-kalem { display: flex; gap: 8px; margin-bottom: 8px; } .cy-kalem select { flex: 1; min-width: 0; } .cy-kalem input { width: 90px; } .cy-alt { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+@media print { .cy-gizli { display: none !important; } }
