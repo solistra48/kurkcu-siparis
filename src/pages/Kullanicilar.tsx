@@ -107,7 +107,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
     if (ad.length < 2) return setHata('Adını yazın.')
     if (y.kullanici.length < 2) return setHata('Kullanıcı adı yazın.')
     if (liste.some((x) => x.kullanici === y.kullanici && x.user_id !== k?.user_id)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var.`)
-    if (k ? y.sifre && y.sifre.length < 10 : y.sifre.length < 10) return setHata('Şifre en az 10 karakter olmalı.')
+    if (k ? y.sifre && y.sifre.length < 6 : y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
     if (plasiyerMi && !secilen && pl.some((p) => sade(p.ad) === sade(ad))) return setHata(`${ad} adlı plasiyerin zaten girişi var.`)
     if (plasiyerMi && !tahsilatci && !y.depo && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
     setMesgul(true); setHata('')
@@ -139,7 +139,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             <label>Adı<input className="k-kutu" autoFocus value={y.adi} onChange={(e) => yaz({ adi: e.target.value })} /></label>
             <label>Soyadı<input className="k-kutu" value={y.soyadi} onChange={(e) => yaz({ soyadi: e.target.value })} /></label>
             <label>Kullanıcı Adı<input className="k-kutu" autoComplete="off" value={y.kullanici} onChange={(e) => { setElle(true); yaz({ kullanici: sadeKullanici(e.target.value) }) }} /></label>
-            <label>Şifre<input className="k-kutu" type="password" autoComplete="new-password" placeholder={k ? 'Değişmeyecekse boş bırakın' : 'En az 10 karakter'} value={y.sifre} onChange={(e) => yaz({ sifre: e.target.value })} /></label>
+            <label>Şifre<input className="k-kutu" type="password" autoComplete="new-password" placeholder={k ? 'Değişmeyecekse boş bırakın' : 'En az 6 karakter'} value={y.sifre} onChange={(e) => yaz({ sifre: e.target.value })} /></label>
             <label>Tel<input className="k-kutu" inputMode="tel" value={y.telefon} onChange={(e) => yaz({ telefon: e.target.value })} /></label>
             <label>Departman<select className="k-kutu" value={y.departman} onChange={(e) => yaz({ departman: e.target.value })}><option value=""></option>{dep.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label>Yetki<select className="k-kutu" value={y.rol} onChange={(e) => yaz({ rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>

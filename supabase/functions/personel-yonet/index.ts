@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     if (b.islem === 'ekle') {
       const ad = String(b.ad ?? '').trim(), kullanici = String(b.kullanici ?? '').trim(), sifre = String(b.sifre ?? '')
       if (ad.length < 2 || kullanici.length < 2) return cevap({ hata: 'Ad ve kullanıcı adı yazın' }, 400)
-      if (sifre.length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
+      if (sifre.length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
       if (!['yonetici', 'personel', 'plasiyer'].includes(b.rol)) return cevap({ hata: 'Geçersiz rol' }, 400)
       if (b.rol === 'plasiyer' && !b.plasiyer_id) return cevap({ hata: 'Plasiyer girişi için plasiyer seçin' }, 400)
       const { data: yeni, error } = await admin.auth.admin.createUser({ email: eposta(kullanici), password: sifre, email_confirm: true })
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       return cevap({ tamam: true })
     }
     if (b.islem === 'sifre') {
-      if (String(b.sifre ?? '').length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
+      if (String(b.sifre ?? '').length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
       const { error } = await admin.auth.admin.updateUserById(b.user_id, { password: b.sifre })
       if (error) throw error
       return cevap({ tamam: true })
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       if (b.user_id === u.user.id && (b.aktif === false || (b.rol && b.rol !== 'yonetici'))) return cevap({ hata: 'Kendi yönetici yetkinizi kaldıramazsınız' }, 400)
       if ('rol' in b && !['yonetici', 'personel', 'plasiyer'].includes(b.rol)) return cevap({ hata: 'Geçersiz rol' }, 400)
       if ('ad' in b && String(b.ad ?? '').trim().length < 2) return cevap({ hata: 'Ad yazın' }, 400)
-      if ('sifre' in b && String(b.sifre).length < 10) return cevap({ hata: 'Şifre en az 10 karakter olmalı' }, 400)
+      if ('sifre' in b && String(b.sifre).length < 6) return cevap({ hata: 'Şifre en az 6 karakter olmalı' }, 400)
       if ('kullanici' in b) {
         if (String(b.kullanici ?? '').trim().length < 2) return cevap({ hata: 'Kullanıcı adı yazın' }, 400)
         const { error } = await admin.auth.admin.updateUserById(b.user_id, { email: eposta(String(b.kullanici)), email_confirm: true })
