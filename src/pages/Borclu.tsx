@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { bakiyeGetir, dosyaAdi, excelIndir, pdfIndir, type Borclu } from '../lib/borclu'
 import { sb } from '../lib/supabase'
 import Tel from '../components/Tel'
@@ -8,11 +8,12 @@ import SozPencere from '../components/SozPencere'
 import './klasik.css'
 
 // Sütun başlarındaki arama kutuları; hepsi birlikte süzer
-const KOLON = [['ad', 'Müşteri adı'], ['gsm', 'GSM'], ['semt', 'Semt'], ['satis', 'Son satış'], ['odeme', 'Son ödeme'], ['durum', 'Durum'], ['bakiye', 'Bakiye']] as const
+const KOLON = [['ad', 'Müşteri adı'], ['gsm', 'GSM'], ['semt', 'Semt'], ['satis', 'Son satış'], ['odeme', 'Son ödeme'], ['bakiye', 'Bakiye'], ['durum', 'Durum']] as const
 type Kolon = (typeof KOLON)[number][0]
 const buyuk = (v: string) => v.trim().toLocaleUpperCase('tr-TR')
 // B: müşteri bize borçlu, A: bizden alacaklı
 const durumu = (x: Borclu) => (Number(x.bakiye) > 0 ? 'B' : 'A')
+const para = (n: number) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const rakam = (v: string) => v.replace(/\D/g, '')
 
 export default function BorcluListesi() {
@@ -89,15 +90,15 @@ export default function BorcluListesi() {
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!liste ? !hata && <p>Yükleniyor…</p> : (
           <table className="tablo bk-tablo">
-            <thead><tr style={{ textAlign: 'left' }}><th>Müşteri adı</th><th>GSM</th><th>Semt</th><th>Son satış</th><th>Son ödeme</th><th>Durum</th><th style={{ textAlign: 'right' }}>Bakiye</th><th style={{ paddingLeft: 14 }}>Ödeme sözü</th></tr>
-              <tr className="k-suz">{KOLON.map(([k, ad]) => <th key={k}><input className={`k-kutu ${suz[k]?.trim() ? 'k-suzulu' : ''}`} style={k === 'bakiye' ? { textAlign: 'right' } : undefined} placeholder={k === 'bakiye' ? 'En az' : k === 'satis' || k === 'odeme' ? 'Ara: 12.2026' : k === 'durum' ? 'A / B' : 'Ara'} aria-label={k === 'bakiye' ? 'En az bakiye' : `${ad} ara`} value={suz[k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [k]: e.target.value }))} /></th>)}<th /></tr></thead>
+            <thead><tr style={{ textAlign: 'left' }}><th>Müşteri adı</th><th>GSM</th><th>Semt</th><th>Son satış</th><th>Son ödeme</th><th style={{ textAlign: 'right' }}>Bakiye</th><th>Ödeme sözü</th><th>Durum</th></tr>
+              <tr className="k-suz">{KOLON.map(([k, ad]) => <Fragment key={k}>{k === 'durum' && <th />}<th><input className={`k-kutu ${suz[k]?.trim() ? 'k-suzulu' : ''}`} style={k === 'bakiye' ? { textAlign: 'right' } : undefined} placeholder={k === 'bakiye' ? 'En az' : k === 'durum' ? 'A / B' : 'Ara'} aria-label={k === 'bakiye' ? 'En az bakiye' : `${ad} ara`} value={suz[k] ?? ''} onChange={(e) => setSuz((s) => ({ ...s, [k]: e.target.value }))} /></th></Fragment>)}</tr></thead>
             <tbody>
-              <tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td colSpan={5}><span className="bk-ozet"><span>Borç (B): <b className="b">{tl(topla(borclular))}</b></span><span>Alacak (A): <b className="a">{tl(Math.abs(topla(alacaklilar)))}</b></span></span></td><td style={{ textAlign: 'right' }}>{tl(topla(gorunen))}</td><td /></tr>
+              <tr className="toplam-sr"><td>TOPLAMLAR ({gorunen.length} müşteri)</td><td colSpan={4}><span className="bk-ozet"><span>Borç (B): <b className="b">{para(topla(borclular))}</b></span><span>Alacak (A): <b className="a">{para(Math.abs(topla(alacaklilar)))}</b></span></span></td><td style={{ textAlign: 'right' }}>{para(topla(gorunen))}</td><td /><td /></tr>
               {gorunen.map((x) => (
                 <tr key={x.musteri_id}>
-                  <td>{x.ad}</td><td><Tel no={x.gsm} bitisik /></td><td>{x.semt ?? ''}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td><td className={`bk-durum ${durumu(x)}`}>{durumu(x)}</td>
-                  <td style={{ textAlign: 'right', fontWeight: 600, color: Number(x.bakiye) < 0 ? 'var(--yesil)' : 'var(--kirmizi)' }}>{tl(x.bakiye)}</td>
-                  <td style={{ paddingLeft: 14 }}>{soz(x)}</td>
+                  <td>{x.ad?.toLocaleUpperCase('tr-TR')}</td><td><Tel no={x.gsm} bitisik /></td><td>{(x.semt ?? '').toLocaleUpperCase('tr-TR')}</td><td>{tarih(x.son_satis ?? null)}</td><td>{tarih(x.son_odeme)}</td>
+                  <td className={`bk-tutar ${durumu(x)}`}>{para(Number(x.bakiye))}</td>
+                  <td>{soz(x)}</td><td className={`bk-durum ${durumu(x)}`}>{durumu(x)}</td>
                 </tr>
               ))}
               {gorunen.length === 0 && <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: '#5B6472' }}>Kayıt yok.</td></tr>}

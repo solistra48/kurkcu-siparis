@@ -5,7 +5,7 @@
   --mavi: #1D4ED8; --mavi-acik: #E8EEFC; --mavi-yazi: #1E3A8A;
   --yesil: #15803D; --yesil-acik: #E7F5EC; --yesil-yazi: #166534;
   --turuncu: #B45309; --kirmizi: #B91C1C; --kirmizi-acik: #FDE8E8; --kirmizi-yazi: #991B1B;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: Arial, 'Helvetica Neue', sans-serif;
   color: var(--yazi); background: var(--zemin); font-variant-numeric: tabular-nums;
 }
 * { box-sizing: border-box; }
@@ -207,11 +207,12 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 /* Tahsilatçının listesi */
 .tl-satir { display: flex; align-items: center; gap: 8px; border: 1px solid #C3CDD7; border-radius: 8px; padding: 6px 8px; } .tl-satir.hazir { background: #BBF0CB; border-color: #86D9A0; }
 .tl-satir input { width: 20px; height: 20px; flex: none; accent-color: #15803D; } .tl-satir button { background: none; border: 0; font: inherit; text-align: left; cursor: pointer; padding: 0; } .tl-satir button:nth-child(2) { flex: 1; min-width: 0; } .tl-satir button b { font-size: 13.5px; } .tl-satir small { display: block; font-size: 12px; color: #475569; } .tl-satir .tutar { font-size: 14px; white-space: nowrap; } .tl-satir .tl-not { color: #92400E; font-weight: 700; overflow-wrap: anywhere; } .tl-satir .cikar { color: #94A3B8; padding: 2px 4px; }
-/* Müşteri bakiyesi: belirgin çizgili tablo */
-.bk-tablo { width: 100%; border-collapse: collapse; font-size: 15px; } .bk-tablo th, .bk-tablo td { border: 1px solid #A9B5C2; padding: 7px 10px; }
-.bk-tablo th { background: #DCE4EC; color: #111827; font-weight: 700; } .bk-tablo tbody tr:nth-child(odd) { background: #F4F7FA; } .bk-tablo tbody tr:hover { background: #E3EEFB; } .bk-tablo .toplam-sr { background: #C9D6E4 !important; font-weight: 700; } .bk-tablo td:nth-child(n+2):nth-child(-n+5) { white-space: nowrap; }
-/* A/B durumu ve üst toplam satırı */
-.bk-tablo td.bk-durum { text-align: center; font-weight: 700; width: 74px; } .bk-durum.B, .bk-ozet .b { color: var(--kirmizi); } .bk-durum.A, .bk-ozet .a { color: var(--yesil); } .bk-ozet { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 28px; }
+/* Müşteri bakiyesi: MAVA'daki gibi siyah çizgili, sık satırlı, düz yazılı tablo */
+.bk-tablo { width: 100%; border-collapse: collapse; font-size: 13.5px; color: #1F3350; } .bk-tablo th, .bk-tablo td { border: 1px solid #1F2D3A; padding: 1px 4px; line-height: 17px; }
+.bk-tablo thead tr:first-child th { background: #2C3E50; color: #fff; font-weight: 700; padding: 8px 6px; border-color: #fff; } .bk-tablo thead .k-suz th { background: #fff; padding: 0; } .bk-tablo .k-suz .k-kutu { width: 100%; height: 28px; border: 0; border-radius: 0; background: none; font-size: 13px; padding: 2px 4px; } .bk-tablo .k-suz .k-kutu.k-suzulu { background: #FFF4E5; }
+.bk-tablo tbody tr { background: #fff; } .bk-tablo tbody tr:hover { background: #EAF2FB; } .bk-tablo .toplam-sr { background: #C9D6E4 !important; font-weight: 700; } .bk-tablo .toplam-sr td { padding: 5px 4px; white-space: nowrap; } .bk-tablo td:nth-child(n+2):nth-child(-n+5) { white-space: nowrap; }
+.bk-tablo td.bk-tutar { text-align: right; } .bk-tablo td.bk-durum { width: 90px; } .bk-tutar.A, .bk-durum.A, .bk-ozet .a { color: var(--yesil-yazi); } .bk-ozet .b { color: var(--kirmizi); } .bk-ozet { display: flex; justify-content: flex-end; gap: 4px 28px; }
+.bk-tablo .tel { width: 16px; height: 16px; } .bk-tablo .tel svg { width: 10px; height: 10px; } .bk-tablo .soz-dg { padding: 0 7px; font-size: 12px; line-height: 15px; min-height: 0; }
 /* Numaranın yanındaki ara işareti */
 .tel-no { white-space: nowrap; } .tel { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 5px; border-radius: 50%; background: #DCFCE7; color: #15803D; vertical-align: middle; } .tel:hover { background: #15803D; color: #fff; }
 .tel-bilgi { position: fixed; right: 16px; bottom: 16px; z-index: 9999; background: #1E293B; color: #fff; padding: 12px 16px; border-radius: 8px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.3); }

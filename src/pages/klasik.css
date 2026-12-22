@@ -278,7 +278,7 @@
 .ho-kapat { background: #1F7A5C; color: #fff; border: 0; border-radius: 6px; padding: 11px 20px; font-size: 15px; font-weight: 700; } .ho-kapat:disabled { opacity: .5; }
 .db-git { background: none; border: 0; padding: 2px 4px; font-size: 13px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 /* Personel adının yanındaki hesap durumu kutusu */
-.hk-kutu { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 4px; margin-right: 8px; vertical-align: middle; overflow: hidden; color: #fff; font: 700 12px/1 system-ui, sans-serif; flex: none; }
+.hk-kutu { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 4px; margin-right: 8px; vertical-align: middle; overflow: hidden; color: #fff; font: 700 12px/1 Arial, 'Helvetica Neue', sans-serif; flex: none; }
 .hk-kutu.gri { background: #E2E8F0; border: 1px solid #94A3B8; color: #475569; } .hk-kutu.sari { background: #FACC15; border: 1px solid #CA8A04; color: #713F12; }
 .hk-kutu.kirmizi { background: #DC2626; } .hk-kutu.yesil { background: #16A34A; }
 .hk-ad { background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; white-space: nowrap; } .hk-ad:hover { text-decoration: underline; }
@@ -300,7 +300,7 @@
 .as-pencere footer { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-top: 1px solid #C3CDD7; color: #475569; font-size: 14px; }
 .k-adres-sec { flex: none; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #2C3E50; color: #fff; } .k-adres-sec.sor { background: #D97706; font-weight: 700; }
 /* Kısayol tuşu yazıları */
-kbd { display: inline-block; font: 700 10px/1 Arial, sans-serif; padding: 2px 3px; border-radius: 4px; border: 1px solid currentColor; opacity: .7; vertical-align: 1px; }
+kbd { display: inline-block; font: 700 10px/1 Arial, 'Helvetica Neue', sans-serif; padding: 2px 3px; border-radius: 4px; border: 1px solid currentColor; opacity: .7; vertical-align: 1px; }
 .k-toplam .k-tekrar { margin-right: auto; padding: 3px 10px; font-size: 13px; } .k-yonetim tr.gezilen > td { box-shadow: inset 0 2px 0 #337AB7, inset 0 -2px 0 #337AB7; }
 @media (min-width: 1100px) and (max-width: 1320px) { .k-cubuk kbd { border: 0; padding: 0; font-size: 9px; } }
 .k-toplam { align-items: center; }
