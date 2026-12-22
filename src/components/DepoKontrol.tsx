@@ -41,7 +41,7 @@ const Ok = () => <td className="ok" aria-hidden="true">⟶</td>
 const FarkN = ({ o, b }: { o: number | null; b: number | null }) => { const f = b == null || o == null ? null : b - o; return <td className={`fark ${f == null ? 'sifir' : !f ? 'tam' : f < 0 ? 'eksik' : 'fazla'}`}>{f == null ? '—' : f > 0 ? `+${f}` : f < 0 ? `−${-f}` : 0}</td> }
 export type OkluUrun = { id: number; ad: string; tup: boolean }
 // Sayım gelmeden de sistemdeki rakamlar görünür; her akşam sayılan ürünler (standart) hareketi olmasa da listelenir
-export function DepoOklu({ satirlar, standart, kisi, gun, geldi }: { satirlar: Kontrol[]; standart: OkluUrun[]; kisi: string; gun: string; geldi: boolean }) {
+export function DepoOklu({ satirlar, standart, kisi, gun, geldi, beklenmez }: { beklenmez?: boolean; satirlar: Kontrol[]; standart: OkluUrun[]; kisi: string; gun: string; geldi: boolean }) {
   const bos = (u: OkluUrun): Kontrol => ({ depo_id: 0, urun_id: u.id, urun: u.ad, tup: u.tup, devir_gun: null, onceki_dolu: null, onceki_bos: null, giren_dolu: 0, cikan_dolu: 0, giren_bos: 0, cikan_bos: 0, satis: 0, bos_alinan: 0, depozitli: 0, emanet: 0, emanet_iade: 0, arizali: 0, olmali_dolu: null, olmali_bos: null, beyan_dolu: null, beyan_bos: null })
   const yer = (x: Kontrol) => { if (!x.tup) return 50; const i = KASA_SIRA.indexOf(kisaAd(x.urun)); return i < 0 ? 60 : i }
   const hareketli = (x: Kontrol) => !!(x.onceki_dolu || x.giren_dolu || x.cikan_dolu || x.satis || x.arizali || x.olmali_dolu)
@@ -52,7 +52,7 @@ export function DepoOklu({ satirlar, standart, kisi, gun, geldi }: { satirlar: K
   const devir = gunler.length ? `Devir · ${gunler.map((g) => tarih(g)).join(', ')}` : 'Önceki devir', cik = l.some((x) => x.cikan_dolu), ariz = l.some((x) => x.arizali), em = toplam.some((x) => x.emanet), tc = toplam.some((x) => x.cikan)
   const tutuyor = l.every((x) => x.olmali_dolu == null || x.beyan_dolu === x.olmali_dolu) && toplam.every((x) => x.beyan == null || x.beyan === x.olmali)
   const ok = <th className="ok" aria-hidden="true">→</th>
-  const [renk, yazi] = !geldi ? ['turuncu', gunler.length ? 'Depo sayımı henüz gelmedi. Sistemdeki rakamları görüyorsunuz.' : 'Bu depo henüz hiç sayılmadı. Şimdilik yalnız günün hareketleri görünüyor.']
+  const [renk, yazi] = !geldi ? ['turuncu', gunler.length ? `${beklenmez ? 'Sayım girilmedi.' : 'Depo sayımı henüz gelmedi.'} Sistemdeki rakamları görüyorsunuz.` : 'Bu depo henüz hiç sayılmadı. Şimdilik yalnız günün hareketleri görünüyor.']
     : !gunler.length ? ['turuncu', 'İlk sayım alındı. Fark bir sonraki sayımdan itibaren çıkar.'] : tutuyor ? ['yesil', 'Depo tutuyor.'] : ['kirmizi', 'Depoda fark var.']
   return (
     <>

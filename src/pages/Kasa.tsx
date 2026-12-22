@@ -10,7 +10,7 @@ import { enterleIlerle } from '../lib/tus'
 import { avansTopla, bankali, gunAvansi, yontemCoz, type Avans } from '../lib/avans'
 import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
-import { MERKEZ_DEPO } from '../lib/merkez'
+import { DUKKAN, MERKEZ_DEPO } from '../lib/merkez'
 import { aksamHesabi, type Aksam } from '../lib/aksamHesabi'
 import EksiStok from '../components/EksiStok'
 import TopluHesap from '../components/TopluHesap'
@@ -463,12 +463,14 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
     const pd = (pl.data ?? []) as unknown as { id: number; ad: string; depo: { id: number; ad: string }[] }[]
     if (dk.error ?? dg.error ?? pl.error ?? kp.error) hataKaydet(dk.error ?? dg.error ?? pl.error ?? kp.error)
     else {
-      const db: Record<number, DepoBilgi> = Object.fromEntries(pd.flatMap((p) => {
-      const x = p.depo?.[0]; if (!x || x.id === MERKEZ_DEPO) return []
+      const hepsi: Record<number, DepoBilgi> = Object.fromEntries(pd.flatMap((p) => {
+      const x = p.depo?.[0]; if (!x || (x.id === MERKEZ_DEPO && p.ad !== DUKKAN)) return []
       const g = (dg.data ?? []).find((y) => y.depo_id === x.id)
       return [[p.id, { id: x.id, ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, kisi: pd.filter((y) => y.depo?.[0]?.id === x.id).map((y) => y.ad).join(', '), ortak: pd.filter((y) => y.depo?.[0]?.id === x.id).length > 1, satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
       }))
-      setDepo(db); setHerkes(pd)
+      // Merkez'in sayımı isteğe bağlıdır: girilmediyse tabloda "Göndermedi" yazmaz, dükkanın kutusunu bekletmez
+      const db = Object.fromEntries(Object.entries(hepsi).filter(([, x]) => x.id !== MERKEZ_DEPO || x.zaman)) as Record<number, DepoBilgi>
+      setDepo(hepsi); setHerkes(pd)
       const verir = new Set(((d.data ?? []) as HesapDurum[]).map((x) => x.plasiyer_id))
       const kt: Record<number, Kutu> = Object.fromEntries(pd.filter((p) => db[p.id] || verir.has(p.id)).map((p) => {
         const kapanis = (kp.data ?? []).find((x) => x.plasiyer_id === p.id), kalan = Number(((d.data ?? []) as HesapDurum[]).find((x) => x.plasiyer_id === p.id)?.teslim_etmeli ?? 0)
@@ -572,6 +574,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
   useEffect(() => { let iptal = false; gunAvansi(gun, d.plasiyer_id).then((l) => { if (!iptal) setAvanslar(l) }); return () => { iptal = true } }, [gun, d])
   const taslakYaz = (a: { tutar?: string; aciklama?: string; fis?: Record<number, string> }) => { setTaslakVar(true); sakliYaz(hesapAd, { tutar, aciklama, fis: gunler ? fis : null, ...a }) }
   const oku = paraTopla
+  const depoGor = !!depo && (!(toplu && birlikte) || depo.id === MERKEZ_DEPO)
   const toplamli = (s: string) => /\d\s*[+-]/.test(s)
   const girilen = oku(tutar) ?? NaN
   // Kart fişleri sistemden azsa o tutar nakit alınmış demektir: nakit o kadar fazla gelmeli
@@ -600,15 +603,15 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
       <div className="pencere hesap-al" role="dialog" aria-label="Hesap al">
         <div className="ho-ust">
           <div><h2>{d.plasiyer.toLocaleUpperCase('tr-TR')}</h2><span>{eski && !birlikte ? `${saat(eski.zaman)}’de alınan hesap düzeltiliyor · ` : ''}{depo ? `${depo.ad} · ` : ''}{new Date(gun).toLocaleDateString('tr-TR')}</span></div>
-          {depo && !(toplu && birlikte) && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya dön' : depo.zaman ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
+          {depo && depoGor && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya dön' : depo.zaman ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
           <button onClick={yenile}>Yenile</button><button onClick={kapat} aria-label="Kapat">✕</button>
         </div>
 
-        {depo && !(toplu && birlikte) && <>
+        {depo && depoGor && <>
           <h3>Depo stoğu</h3>
           {say ? <DepoRapor depo={depo} kisi={depo.kisi} plasiyer={d.plasiyer_id} gun={gun} gonderildi={() => { setSay(false); yenile() }}
             beklenen={depo.satirlar.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! }))} />
-            : <DepoOklu satirlar={depo.satirlar} standart={standart} geldi={!!depo.zaman} gun={gun} kisi={depo.ortak ? depo.ad : d.plasiyer.toLocaleUpperCase('tr-TR')} />}
+            : <DepoOklu beklenmez={depo.id === MERKEZ_DEPO} satirlar={depo.satirlar} standart={standart} geldi={!!depo.zaman} gun={gun} kisi={depo.ortak ? depo.ad : d.plasiyer.toLocaleUpperCase('tr-TR')} />}
           {depo.notu && <p className="ho-bilgi"><b>Sayım notu:</b> {depo.notu}</p>}
           {depo.ortak && <p className="ho-bilgi">Bu depoyu {depo.kisi} birlikte kullanıyor; fark deponun tamamına ait.</p>}
         </>}
