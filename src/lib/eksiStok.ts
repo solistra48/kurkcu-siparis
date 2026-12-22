@@ -4,16 +4,11 @@ export type EksiDepo = { id: number; ad: string; tur: string; ana_depo: boolean;
 export type EksiSatir = { depo: number; urun: number; ad: string; kalan: number; kaynak: number | ''; miktar: string; secili: boolean }
 export type Stoklar = Record<string, number> // "depo-ürün" → dolu
 
-// Her eksi için karşılayacak depoyu önerir: yalnız ana depo ve araçlarından, en çok olandan.
-// Orada yeterli yoksa boş bırakılır; bir plasiyerin deposundan kendiliğinden mal düşülmez, kaynağı kullanıcı seçer. Küsuratlı hortum yukarı yuvarlanır (fiş tam sayı).
-export function eksiOner(l: { depo: number; urun: number; ad: string; kalan: number }[], stok: Stoklar, depolar: EksiDepo[]): EksiSatir[] {
-  const kalan = { ...stok }
-  return l.map((x) => {
-    const m = Math.ceil(-x.kalan), k = (d: EksiDepo) => kalan[`${d.id}-${x.urun}`] ?? 0
-    const uygun = depolar.filter((d) => d.id !== x.depo && d.ana_depo && !d.sayim_disi && k(d) >= m).sort((a, b) => k(b) - k(a))[0]
-    if (uygun) kalan[`${uygun.id}-${x.urun}`] = k(uygun) - m
-    return { ...x, kaynak: uygun?.id ?? '', miktar: String(m), secili: !!uygun }
-  })
+// Bütün eksiler TAŞANDEPO'dan (sayım dışı) tamamlanır: stoğu tutulmaz, her zaman gerektiği kadar verir. İstenirse satırda başka depo seçilir.
+// Küsuratlı hortum yukarı yuvarlanır (fiş tam sayı).
+export function eksiOner(l: { depo: number; urun: number; ad: string; kalan: number }[], depolar: EksiDepo[]): EksiSatir[] {
+  const kaynak = depolar.find((d) => d.sayim_disi)?.id ?? ''
+  return l.map((x) => ({ ...x, kaynak, miktar: String(Math.ceil(-x.kalan)), secili: !!kaynak }))
 }
 
 // Aynı depodan aynı depoya gidenler tek fişte toplanır

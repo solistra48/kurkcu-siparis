@@ -36,7 +36,7 @@ async function eksiOku(gun: string): Promise<Veri> {
   const yer = (id: number) => { const x = urun.find((y) => y.id === id); return (x?.grup?.sira ?? 99) * 10000 + (x?.sira ?? 0) }
   // Merkez en üstte, sonra depo sırası
   eksi.sort((x, y) => Number(y.depo === MERKEZ_DEPO) - Number(x.depo === MERKEZ_DEPO) || x.depo - y.depo || yer(x.urun) - yer(y.urun))
-  return { satirlar: eksiOner(eksi.map((x) => ({ ...x, ad: urun.find((y) => y.id === x.urun)?.ad ?? String(x.urun) })), stok, depolar), stok, depolar }
+  return { satirlar: eksiOner(eksi.map((x) => ({ ...x, ad: urun.find((y) => y.id === x.urun)?.ad ?? String(x.urun) })), depolar), stok, depolar }
 }
 
 // Günlük Kasa'daki düğme: ekside kaç ürün olduğunu gösterir, basınca fiş taslağı açılır. Onaylanmadan hiçbir şey yazılmaz.
@@ -112,7 +112,7 @@ function Pencere({ gun, kapat, bitti }: { gun: string; kapat: () => void; bitti:
         {!v ? !hata && <p>Yükleniyor…</p> : !satirlar.length ? <p style={{ fontSize: 16 }}>Ekside stok yok.</p> : <>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>Hepsini şu depodan al
             <select className="k-kutu" style={{ width: 230 }} value="" aria-label="Hepsini şu depodan al" onChange={(e) => { const k = Number(e.target.value); setHata(''); setMesaj(''); if (k) setV((x) => x && { ...x, satirlar: x.satirlar.map((s) => (s.depo === k ? s : { ...s, kaynak: k, secili: true })) }) }}>
-              <option value="">Seçin</option>{v.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}{d.sayim_disi ? ' (sayım dışı)' : ''}</option>)}
+              <option value="">Seçin</option>{v.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}{d.sayim_disi ? ' (sınırsız)' : ''}</option>)}
             </select></label>
           <div style={{ overflowX: 'auto' }}><table className="k-tablo eksi-tablo">
             <thead><tr><th /><th>DEPO</th><th className="sol">ÜRÜN</th><th>KALAN</th><th>HANGİ DEPODAN</th><th>MİKTAR</th><th>O DEPODA KALACAK</th></tr></thead>
@@ -122,10 +122,10 @@ function Pencere({ gun, kapat, bitti }: { gun: string; kapat: () => void; bitti:
                 <td>{depoAd(s.depo)}</td><td className="sol">{s.ad}</td><td style={{ color: '#B91C1C', fontWeight: 700 }}>{n(s.kalan)}</td>
                 <td><select className="k-kutu" value={s.kaynak} onChange={(e) => degis(i, { kaynak: Number(e.target.value) || '', secili: !!Number(e.target.value) })} aria-label={`${s.ad} hangi depodan`}>
                   <option value="">Seçin</option>
-                  {v.depolar.filter((d) => d.id !== s.depo).sort((a, b) => (b.sayim_disi ? -1e6 : varOlan(b.id, s.urun)) - (a.sayim_disi ? -1e6 : varOlan(a.id, s.urun))).map((d) => <option key={d.id} value={d.id}>{d.ad} ({d.sayim_disi ? 'sayım dışı' : n(varOlan(d.id, s.urun))})</option>)}
+                  {v.depolar.filter((d) => d.id !== s.depo).sort((a, b) => (b.sayim_disi ? 1e6 : varOlan(b.id, s.urun)) - (a.sayim_disi ? 1e6 : varOlan(a.id, s.urun))).map((d) => <option key={d.id} value={d.id}>{d.ad} ({d.sayim_disi ? 'sınırsız' : n(varOlan(d.id, s.urun))})</option>)}
                 </select></td>
                 <td><input className="k-kutu" style={{ width: 80, textAlign: 'right' }} inputMode="numeric" value={s.miktar} onFocus={(e) => e.target.select()} onChange={(e) => degis(i, { miktar: e.target.value })} aria-label={`${s.ad} miktar`} /></td>
-                <td>{!s.kaynak ? <small>Ana depoda yeterli yok, depo seçin</small> : disi(s.kaynak) ? '—' : <b style={{ color: yetmez(s) ? '#B91C1C' : undefined }}>{n(sonra(s))}{yetmez(s) && ' · yetmiyor'}</b>}</td>
+                <td>{!s.kaynak ? <small>Depo seçin</small> : disi(s.kaynak) ? 'Sınırsız' : <b style={{ color: yetmez(s) ? '#B91C1C' : undefined }}>{n(sonra(s))}{yetmez(s) && ' · yetmiyor'}</b>}</td>
               </tr>
             ))}</tbody>
           </table></div>
