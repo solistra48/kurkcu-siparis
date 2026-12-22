@@ -1,0 +1,2 @@
+-- siparis_duzenle artık ödeme tipini de değiştirir (p: odeme_durumu, odeme_yontemi, pos_id).
+-- Yalnız teslimden önce; veresiye verilmeyen müşteri cari yapılamaz. Uygulanan SQL Supabase'dedir (siparis_duzenle_odeme).

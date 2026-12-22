@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
+import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { adSoyad, hataMetni, tarih, tl } from '../lib/format'
 import { BELGE, DURUM, depoBul, tutar, type Ham, type Plasiyer } from '../lib/siparisDuzen'
 import type { Fiyat } from '../lib/useSiparis'
@@ -46,6 +47,16 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   const [bekle, setBekle] = useState(false)
   // Yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; kaydedince ödeme silinir, ürünler depoya döner, plasiyere bildirim gider
   const [yeniye, setYeniye] = useState(false)
+  // Ödeme tipi: '' henüz belli değil, plasiyer teslimde seçer
+  const ilkOdeme = x.odeme_durumu === 'cari' ? 'cari' : x.odeme_yontemi ?? '', ilkPos = x.pos_id ?? ''
+  const [odeme, setOdeme] = useState(ilkOdeme)
+  const [pos, setPos] = useState<number | ''>(ilkPos)
+  const [poslar, setPoslar] = useState<{ id: number; ad: string }[]>([])
+  useEffect(() => { sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data, error }) => { if (error) hataKaydet(error); else setPoslar(data ?? []) }) }, [])
+  const cariOlur = !!x.musteri?.cari_verilir
+  const bankali = odeme === 'kart' || odeme === 'havale'
+  const odemeDegisti = odeme !== ilkOdeme || (bankali && pos !== ilkPos)
+  const yeniyeSec = (v: boolean) => { setHata(''); setYeniye(v); setOdeme(v && ilkOdeme === 'cari' && !cariOlur ? '' : ilkOdeme); setPos(ilkPos) }
   const bitti = (x.durum === 'teslim' && !yeniye) || x.durum === 'iptal'
   const urunlu = !bitti && x.tip !== 'ariza'
   const secenek: Plasiyer[] = x.plasiyer_id && !plasiyerler.some((p) => p.id === x.plasiyer_id) ? [{ id: x.plasiyer_id, ad: x.plasiyer?.ad ?? '' }, ...plasiyerler] : plasiyerler
@@ -81,6 +92,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
 
   const kaydet = async () => {
     if (urunDegisti && !satirlar.length) return setHata('Siparişte en az bir ürün kalmalı. Siparişi kapatmak için sipariş iptal düğmesini kullanın.')
+    if (urunlu && odemeDegisti && odeme === 'havale' && !pos) return bankaUyar()
     setBekle(true); setHata('')
     if (yeniye && x.plasiyer_id && x.teslim_zamani) {
       const g = new Date(+new Date(x.teslim_zamani) + 3 * 3600e3).toISOString().slice(0, 10)
@@ -92,6 +104,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
       belge_tipi: belge, notlar: notu.trim(),
       ...(!bitti && plasiyer !== (x.plasiyer_id ?? '') ? { plasiyer_id: plasiyer || null } : {}),
       ...(!bitti && depo && (depo !== x.depo_id || plasiyer !== (x.plasiyer_id ?? '')) ? { depo_id: depo } : {}),
+      ...(urunlu && (odemeDegisti || yeniye) ? { odeme_durumu: odeme === 'cari' ? 'cari' : 'tahsil_edilecek', odeme_yontemi: odeme === 'cari' ? '' : odeme, pos_id: bankali ? pos : '' } : {}),
       ...(urunDegisti ? { satirlar: satirlar.map((s) => ({ urun_id: s.urun_id, adet: s.adet, ...(s.degisti ? { fiyat: s.fiyat } : {}) })) } : {}),
     } })
     setBekle(false)
@@ -103,15 +116,20 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
         <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
         <b>{adSoyad(x.musteri ?? {})}</b>
         <div className="k-duzenle-ust">
-          <label className="alan">Durum<select className="giris-kutu" disabled={x.durum !== 'teslim' || x.tip === 'ariza'} value={yeniye ? 'yeni' : x.durum} onChange={(e) => { setHata(''); setYeniye(e.target.value === 'yeni') }}>{(x.durum === 'teslim' ? ['teslim', 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
+          <label className="alan">Durum<select className="giris-kutu" disabled={x.durum !== 'teslim' || x.tip === 'ariza'} value={yeniye ? 'yeni' : x.durum} onChange={(e) => yeniyeSec(e.target.value === 'yeni')}>{(x.durum === 'teslim' ? ['teslim', 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
           <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
           <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
           <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {x.tip !== 'ariza' && <label className="alan">Ödeme tipi<select className="giris-kutu" disabled={!urunlu} value={odeme} onChange={(e) => { setHata(''); setOdeme(e.target.value) }}>
+            <option value="">{bitti ? '—' : 'Teslimde belli olacak'}</option><option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="havale">Banka</option>
+            <option value="cari" disabled={!cariOlur && x.odeme_durumu !== 'cari'}>Cari{cariOlur ? '' : ' (verilmez)'}</option></select></label>}
+          {urunlu && bankali && <label className="alan">Banka<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')} {...(odeme === 'havale' ? bankaBos(pos) : {})}>
+            <option value="">{odeme === 'kart' ? 'Teslimde belli olacak' : 'Banka seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         {yeniye && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
         {!urunlu ? <>
           <Detay x={{ ...x, notlar: null }} />
-          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü ve plasiyeri değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => { setHata(''); setYeniye(true) }}>Yeni siparişe çevir</button></div>}
+          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni siparişe çevir</button></div>}
         </> : <>
           {degisecek && <div className="uyari turuncu" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span><b>{degisecek.ad}</b> yerine gelecek ürünü seçin.</span><button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDegisecek(null)}>Vazgeç</button></div>}
           <FisStokAra kutu={arama} urunler={stoklar} ekli={satirlar.map((s) => s.urun_id)} sec={ekle} yazi={(u, e) => `${e ? '✓ ' : ''}${tl(u.fiyat)}`} />
