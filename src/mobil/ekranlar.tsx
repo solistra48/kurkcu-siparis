@@ -279,11 +279,11 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
         {liste?.map((s) => (
           s.tip === 'ariza' ? (
             <div key={s.id} className="m-tsatir" style={{ borderLeft: `5px solid ${ARIZA_RENK}` }}>
-              <div><b>{s.musteri}</b><TeslimAdresi s={s} /><small>{saat(s.teslim_zamani)} · <b style={{ color: ARIZA_RENK }}>Arıza</b> · {s.cozum}</small></div>
+              <div><div><b>{s.musteri}</b><TeslimAdresi s={s} /></div><small>{saat(s.teslim_zamani)} · <b style={{ color: ARIZA_RENK }}>Arıza</b> · {s.cozum}</small></div>
             </div>
           ) :
           <div key={s.id} className="m-tsatir">
-            <div><b>{s.musteri}</b><TeslimAdresi s={s} /><small>{saat(s.teslim_zamani)} · {s.urunler}</small>
+            <div><div><b>{s.musteri}</b><TeslimAdresi s={s} /></div><small>{saat(s.teslim_zamani)} · {s.urunler}</small>
               {emanetler[s.musteri_id] && <div><span className="emanet-etiket">Emanet: {emanetYaz(emanetler[s.musteri_id])}</span></div>}
               {/TÜP|DAMACANA/.test(s.urunler ?? '') && <button type="button" className="m-emanet-dugme" onClick={() => { setMesaj(''); setBirak(s) }}>Emanet kaldı</button>}</div>
             <div className="sag"><b>{tl(s.tutar)}</b><small>{odemeAd(s)}</small></div>
