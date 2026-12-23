@@ -161,10 +161,10 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
                   : s.bulunamadi && <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt Bulunamadı · <b>+ Yeni Müşteri Ekle</b></button></div>)}
             </div>
           </div>
-          <div className="k-satir k-bolum"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
-              onChange={(e) => { const g = gruplar.find((x) => x.id === Number(e.target.value)); if (g && confirm(`${adSoyad(musteri!)} müşterisinin grubu ${g.ad} olarak kaydedilsin mi?`)) void musteriGuncelle({ grup_id: g.id }) }}>
+          <div className="k-satir k-bolum"><label>GRUBU</label><div className="k-ic"><select className={`k-kutu ${s.geciciGrup ? 'degisti' : ''}`} aria-label="Müşteri grubu" disabled={!musteri} value={s.geciciGrup ?? musteri?.grup_id ?? ''} title="Yalnız bu siparişin fiyatlarını değiştirir. Müşterinin grubunu kalıcı değiştirmek için Müşteri Yönetimi'ni açın."
+              onChange={(e) => s.setGeciciGrup(Number(e.target.value) || null)}>
               {!musteri?.grup_id && <option value=""></option>}{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
-            </select><button className="k-btn beyaz" style={{ flex: 'none' }} onClick={() => setPencere('musteri')} title="Müşteri kartı: bilgiler, özel fiyatlar, adres ve telefon">Müşteri Yönetimi</button></div></div>
+            </select>{s.geciciGrup && <span className="etiket turuncu" style={{ flex: 'none' }}>Yalnız bu sipariş</span>}<button className="k-btn beyaz" style={{ flex: 'none' }} onClick={() => setPencere('musteri')} title="Müşteri kartı: bilgiler, özel fiyatlar, adres ve telefon">Müşteri Yönetimi</button></div></div>
           <div className="k-satir"><label>BAKİYE</label><div className="k-ic"><input className={`k-kutu salt ${s.bakiye && s.bakiye > 0 ? 'kirmizi' : ''}`} readOnly value={musteri && s.bakiye != null ? tl2(s.bakiye) : ''} /><label className={`k-onay ${musteri && !musteri.bakiye_goster ? 'kapali' : ''}`} title="Kapalıysa bu müşterinin bakiyesi plasiyerin telefonunda görünmez. Müşteride saklanır, sonraki siparişlerde de geçerlidir.">
               <input type="checkbox" disabled={!musteri} checked={musteri?.bakiye_goster ?? true} onChange={(e) => void musteriGuncelle({ bakiye_goster: e.target.checked })} />Plasiyer bakiyeyi görsün</label>{musteri && !musteri.aktif && <span className="etiket kirmizi">PASİF</span>}</div></div>
           <div className="k-satir k-bolum"><label>TELEFON</label><div className="k-ic k-teller">
