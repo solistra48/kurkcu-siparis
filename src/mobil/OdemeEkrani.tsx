@@ -168,14 +168,14 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
           <div className="m-odeme-tup">
             <b>Müşteri boş durumu nedir?</b>
             <small>Boşu varsa bu ekranı dikkate almayın.</small>
+            <div className="m-bos-satir bas"><span /><small>Emanet kaldı</small><small>Arızalı değişim</small></div>
             {tupler.map((x) => {
               const bos = bosu(x), depozitli = pay[x.id] ?? 0
               const yaz = (k: 'emanet' | 'arizali', v: number) => { setHata(''); setTupler((l) => l.map((y) => (y.id === x.id ? { ...y, [k]: v } : y))) }
-              return <div key={x.id} className="m-bos-urun">
-                <b>{x.adet} × {x.ad}{depozitli > 0 && <small> ({depozitli} depozitli)</small>}</b>
-                {([['emanet', 'Emanet kaldı'], ['arizali', 'Arızalı değişim']] as const).map(([k, ad]) => <div key={k} className={`m-bos-satir ${x[k] ? 'dolu' : ''}`}>
-                  <span>{ad}</span>
-                  <button disabled={!x[k] || bekle} aria-label={`${x.ad} ${ad} azalt`} onClick={() => yaz(k, x[k] - 1)}>−</button><b className="adet">{x[k]}</b><button disabled={bos <= 0 || bekle} aria-label={`${x.ad} ${ad} artır`} onClick={() => yaz(k, x[k] + 1)}>+</button>
+              return <div key={x.id} className="m-bos-satir">
+                <span>{x.adet} × {x.ad}{depozitli > 0 && <small> ({depozitli} depozitli)</small>}</span>
+                {([['emanet', 'Emanet kaldı'], ['arizali', 'Arızalı değişim']] as const).map(([k, ad]) => <div key={k} className={x[k] ? 'dolu' : ''}>
+                  <button disabled={!x[k] || bekle} aria-label={`${x.ad} ${ad} azalt`} onClick={() => yaz(k, x[k] - 1)}>−</button><b>{x[k]}</b><button disabled={bos <= 0 || bekle} aria-label={`${x.ad} ${ad} artır`} onClick={() => yaz(k, x[k] + 1)}>+</button>
                 </div>)}
                 {bos < 0 && <small className="fazla">Depozitli, emanet ve arızalı toplamı {x.adet} adedi geçemez.</small>}
               </div>
