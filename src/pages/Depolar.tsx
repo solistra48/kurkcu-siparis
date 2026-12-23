@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
 import { bugunIst, oku, sayimTaslagi } from '../lib/depoKuyruk'
+import { MERKEZ_DEPO } from '../lib/merkez'
 import { boy, kisaAd, tupSira } from '../lib/tup'
 import { hesapla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol } from '../components/DepoKontrol'
@@ -30,6 +31,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
   const [bekle, setBekle] = useState<number | null>(null)
   const [tikHata, setTikHata] = useState('')
   const [bosYazi, setBosYazi] = useState<Record<string, string>>({}) // ana deponun toplu boşu, henüz kaydedilmemiş
+  const [cekMesaj, setCekMesaj] = useState<{ hata: boolean; m: string } | null>(null)
   const [bosMesaj, setBosMesaj] = useState('')
   const yukle = useCallback(async () => {
     const [d, s, u, k, g, bs] = await Promise.all([
@@ -46,7 +48,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
     for (const x of (s.data ?? []) as Durum[]) if (x.devir_gun && x.devir_gun > (son[x.depo_id] ?? '')) son[x.depo_id] = x.devir_gun
     setV({ son, bosSayim: Object.fromEntries((bs.data ?? []).map((x) => [x.boy as string, { adet: x.adet as number, zaman: x.zaman as string }])), kontrol: (k.data ?? []) as Kontrol[], gon: g.data as Gonderim[], urunler: (u.data as { id: number; ad: string }[]).sort((a, b) => tupSira(a.ad) - tupSira(b.ad)), depolar: d.data as Depo[], l: ((s.data ?? []) as Durum[]).filter((x) => ad.has(x.urun_id)).map((x) => ({ depo: x.depo_id, sayildi: !!x.devir_gun || x.sayilan_dolu != null, tur: kisaAd(ad.get(x.urun_id)!), boy: boy(ad.get(x.urun_id)!), dolu: say(x.sayilan_dolu, x.beklenen_dolu, x.devir_gun), bos: say(x.sayilan_bos, x.beklenen_bos, x.devir_gun), arizali: Math.max(0, x.sayilan_arizali ?? x.beklenen_arizali) })) })
   }, [gun])
-  useEffect(() => { setV(null); setTikHata(''); setBosYazi({}); setBosMesaj(''); void yukle() }, [yukle])
+  useEffect(() => { setV(null); setTikHata(''); setBosYazi({}); setBosMesaj(''); setCekMesaj(null); void yukle() }, [yukle])
 
   const kaydedildi = async () => { await yukle(); degisti?.() }
 
@@ -95,6 +97,17 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
     const l2 = TURLER.map((c) => ({ c, n: l.reduce((t, x) => t + (ids.includes(x.depo) && x.tur === c ? x.arizali : 0), 0) })).filter((x) => x.n)
     return l2.length > 0 && <small className="dp-arizali">Dolunun içinde arızalı: {l2.map((x) => `${x.n} × ${TUR_AD[x.c]}`).join(', ')}</small>
   }
+  // Plasiyer deposundaki arızalılar Merkez'e geçer; depo fişi olarak kaydolur
+  const cek = async (d: Depo) => {
+    const s = l.filter((x) => x.depo === d.id && x.arizali), n = s.reduce((t, x) => t + x.arizali, 0)
+    if (bekle != null || !confirm(`${d.ad} deposundaki ${n} arızalı tüp Merkez'e çekilsin mi?\n\n${s.map((x) => `${x.arizali} × ${TUR_AD[x.tur] ?? x.tur}`).join('\n')}\n\n${d.ad} dolusu ${n} azalır, Merkez ${n} artar.`)) return
+    setBekle(d.id); setCekMesaj(null)
+    const { error } = await sb.rpc('arizali_merkeze_cek', { p_depo: d.id, p_adet: n })
+    if (error) { hataKaydet(error); setCekMesaj({ hata: true, m: hataMetni(error) }) } else { await kaydedildi(); setCekMesaj({ hata: false, m: `✓ ${d.ad}: ${n} arızalı tüp Merkez'e çekildi` }) }
+    setBekle(null)
+  }
+  const cekDugme = (d: Depo) => d.id !== MERKEZ_DEPO && gun === bugunIst() && l.some((x) => x.depo === d.id && x.arizali > 0)
+    && <button className="k-btn turuncu dp-cek" disabled={bekle != null} onClick={() => void cek(d)}>Arızalıyı Merkeze Çek</button>
   const degis = async (d: Depo) => {
     const g = gon(d.id)
     if (bekle || !girilir) return
@@ -134,8 +147,9 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
             <tr className="vurgu"><td>ANA DEPO TOPLAMI{arizali(anaIds)}</td>{hucre(anaIds, 'kutu')}<td className="dp-sayim"><div><span>{bosMesaj ? <span className="th-tam" role="status">{bosMesaj}</span> : `${tikli} / ${ana.length} kontrol edildi`}</span>{girilir && <button className="k-btn yesil dp-bos-kaydet" disabled={bekle != null || bosYanlis || !Object.keys(bosYazi).length} onClick={() => void bosKaydet()}>Boşu Kaydet</button>}</div></td></tr>
           </tbody></table></div></>}
           {bolum !== 'ana' && <><div className="th-bas"><b>{bolum ? 'Plasiyer Depoları' : 'Diğer Depolar'}</b>{kapatDugme}</div>
+          {cekMesaj && <div className={`k-mesaj ${cekMesaj.hata ? 'hata' : 'tamam'}`} role="status">{cekMesaj.m}</div>}
           <div className="th-kay"><table className="th-tablo dp-tablo">{bas('DEPO', false)}<tbody>
-            {diger.map((d) => <tr key={d.id}><td>{isim(d)}{arizali([d.id])}</td>{hucre([d.id])}{sayim(d)}</tr>)}
+            {diger.map((d) => <tr key={d.id}><td>{isim(d)}{arizali([d.id])}{cekDugme(d)}</td>{hucre([d.id])}{sayim(d)}</tr>)}
             <tr className="ara"><td>{bolum ? 'Plasiyer depoları toplamı' : 'Diğer depolar toplamı'}</td>{hucre(diger.map((d) => d.id))}<td /></tr>
             {!bolum && <tr className="vurgu"><td>BÜTÜN DEPOLAR (ana depo dahil)</td>{hucre(depolar.map((d) => d.id))}<td /></tr>}
           </tbody></table></div></>}
