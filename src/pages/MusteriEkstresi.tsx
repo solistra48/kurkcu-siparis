@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, aramaMetni, hataMetni, telefonGoster } from '../lib/format'
-import { gunu, type ESatir } from '../lib/ekstre'
+import { arizaliYaz, gunu, type ESatir } from '../lib/ekstre'
 import { tabloExcel, tabloPdf, tabloYazdir } from '../lib/borclu'
 import { useAltSabit } from '../lib/altSabit'
 import './klasik.css'
@@ -24,7 +24,7 @@ const KOLON: { k: string; ad: string; yaz: (x: R) => string; deger?: (x: R) => n
   { k: 'efat', ad: 'EFATNO', yaz: () => '' },
   { k: 'irsaliye', ad: 'İRSALİYE NO', yaz: () => '' },
   { k: 'makbuz', ad: 'MAKBUZ NO', yaz: (x) => x.makbuz },
-  { k: 'aciklama', ad: 'AÇIKLAMA', yaz: (x) => [x.not, x.aciklama].filter(Boolean).join(' · ') },
+  { k: 'aciklama', ad: 'AÇIKLAMA', yaz: (x) => [x.not, x.aciklama, arizaliYaz(x)].filter(Boolean).join(' · ') },
   { k: 'borc', ad: 'BORÇ', yaz: (x) => (Number(x.borc) ? para(x.borc) : ''), deger: (x) => Number(x.borc) || null },
   { k: 'alacak', ad: 'ALACAK', yaz: (x) => (Number(x.alacak) ? para(x.alacak) : ''), deger: (x) => Number(x.alacak) || null },
   { k: 'bakiye', ad: 'BAKİYE', yaz: (x) => bak(Number(x.bakiye)), deger: (x) => Number(x.bakiye) },
@@ -63,7 +63,7 @@ function Detay({ s, musteri, kapat }: { s: R; musteri: string; kapat: () => void
   const kolon = siparis ? ['Stok', 'Stok Adı', 'Miktar', 'KDV Dahil Birim Fiyat', 'Toplam Tutar', 'Teslim Eden', 'Açıklama', 'İrsaliye', 'EfatNo'] : ['Tahsilat Yapan', 'Ödeme Şekli', 'Banka', 'Vade', 'Açıklama', 'Tutar']
   const sagda = siparis ? [2, 3, 4] : [3, 5]
   const ham: (string | number)[][] = siparis
-    ? (s.satirlar ?? []).map((u) => [u.kod ?? '', u.ad, Number(u.adet), Number(u.fiyat), Number(u.adet) * Number(u.fiyat), s.kisi ?? '', s.not ?? '', '', ''])
+    ? (s.satirlar ?? []).map((u) => [u.kod ?? '', u.ad, Number(u.adet), Number(u.fiyat), Number(u.adet) * Number(u.fiyat), s.kisi ?? '', [s.not, Number(u.arizali) > 0 && `${Number(u.arizali)} arızalı değişim`].filter(Boolean).join(' · '), '', ''])
     : [[s.kisi ?? '', s.odeme ? ODEME[s.odeme] ?? s.odeme : '', s.banka ?? '', gunYaz(s.vade ?? gunu(s)), s.aciklama ?? '', Number(s.alacak) - Number(s.borc)]]
   const l = sira ? [...ham].sort((a, b) => { const p = a[sira.i], r = b[sira.i]; return (typeof p === 'number' ? p - (r as number) : p.localeCompare(String(r), 'tr')) * (sira.ters ? -1 : 1) }) : ham
   const yaz = (v: string | number, i: number) => (typeof v === 'string' ? v : siparis && i === 2 ? v.toLocaleString('tr-TR') : para(v))

@@ -390,7 +390,7 @@ function HareketIci({ s, kalan }: { s: ESatir; kalan: number | undefined }) {
   const saati = s.tarih.slice(11, 16)
   return (
     <div className="m-eic">
-      {(s.satirlar ?? []).map((u, i) => <div key={i} className="m-ei e-urun"><span>{Number(u.adet).toLocaleString('tr-TR')} × {u.ad}<small>{tl(u.fiyat)}</small></span><b>{tl(Number(u.adet) * Number(u.fiyat))}</b></div>)}
+      {(s.satirlar ?? []).map((u, i) => <div key={i} className="m-ei e-urun"><span>{Number(u.adet).toLocaleString('tr-TR')} × {u.ad}<small>{tl(u.fiyat)}{Number(u.arizali) > 0 && ` · ${Number(u.arizali)} arızalı değişim`}</small></span><b>{tl(Number(u.adet) * Number(u.fiyat))}</b></div>)}
       {bilgi('Fiş', s.fis)}{bilgi('Saat', saati !== '00:00' && saati)}
       {bilgi('Ödeme', s.odeme && [ODEME_YAZ[s.odeme] ?? s.odeme, s.banka].filter(Boolean).join(' · '))}
       {bilgi(s.islem === 'Sipariş' ? 'Teslim eden' : 'Tahsil eden', s.kisi)}

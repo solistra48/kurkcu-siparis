@@ -14,9 +14,9 @@ import './tupHesabi.css'
 // Ana depo ve araçları sayılmaz: açılış fişi + depo fişleriyle mevcut yürür; kontrol edilip tiklenince dolusu o günün sayımı olur. Boşlar bütün ana depo için toplu satırında elle yazılır.
 export type DepoBolum = 'ana' | 'diger'
 type Depo = { id: number; ad: string; tur: string; ana_depo: boolean }
-type Durum = { depo_id: number; urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; sayilan_dolu: number | null; sayilan_bos: number | null }
+type Durum = { depo_id: number; urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; beklenen_arizali: number; sayilan_dolu: number | null; sayilan_bos: number | null; sayilan_arizali: number | null }
 type Gonderim = { depo_id: number; zaman: string; islem_notu: string | null; tikli: boolean }
-type Satir = { depo: number; sayildi: boolean; tur: string; boy: string; dolu: number; bos: number }
+type Satir = { depo: number; sayildi: boolean; tur: string; boy: string; dolu: number; bos: number; arizali: number }
 const HEP = new Set(['d2', 'dUzun', 'dŞiş.', 'd24', 'dDAM', 'b2', 'b12', 'b24', 'b45', 'bDAM']) // boş olsa da duran sütunlar
 const yaz = (n: number) => (n ? n.toLocaleString('tr-TR') : '')
 
@@ -44,7 +44,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
     setHata('')
     const son: Record<number, string> = {}
     for (const x of (s.data ?? []) as Durum[]) if (x.devir_gun && x.devir_gun > (son[x.depo_id] ?? '')) son[x.depo_id] = x.devir_gun
-    setV({ son, bosSayim: Object.fromEntries((bs.data ?? []).map((x) => [x.boy as string, { adet: x.adet as number, zaman: x.zaman as string }])), kontrol: (k.data ?? []) as Kontrol[], gon: g.data as Gonderim[], urunler: (u.data as { id: number; ad: string }[]).sort((a, b) => tupSira(a.ad) - tupSira(b.ad)), depolar: d.data as Depo[], l: ((s.data ?? []) as Durum[]).filter((x) => ad.has(x.urun_id)).map((x) => ({ depo: x.depo_id, sayildi: !!x.devir_gun || x.sayilan_dolu != null, tur: kisaAd(ad.get(x.urun_id)!), boy: boy(ad.get(x.urun_id)!), dolu: say(x.sayilan_dolu, x.beklenen_dolu, x.devir_gun), bos: say(x.sayilan_bos, x.beklenen_bos, x.devir_gun) })) })
+    setV({ son, bosSayim: Object.fromEntries((bs.data ?? []).map((x) => [x.boy as string, { adet: x.adet as number, zaman: x.zaman as string }])), kontrol: (k.data ?? []) as Kontrol[], gon: g.data as Gonderim[], urunler: (u.data as { id: number; ad: string }[]).sort((a, b) => tupSira(a.ad) - tupSira(b.ad)), depolar: d.data as Depo[], l: ((s.data ?? []) as Durum[]).filter((x) => ad.has(x.urun_id)).map((x) => ({ depo: x.depo_id, sayildi: !!x.devir_gun || x.sayilan_dolu != null, tur: kisaAd(ad.get(x.urun_id)!), boy: boy(ad.get(x.urun_id)!), dolu: say(x.sayilan_dolu, x.beklenen_dolu, x.devir_gun), bos: say(x.sayilan_bos, x.beklenen_bos, x.devir_gun), arizali: Math.max(0, x.sayilan_arizali ?? x.beklenen_arizali) })) })
   }, [gun])
   useEffect(() => { setV(null); setTikHata(''); setBosYazi({}); setBosMesaj(''); void yukle() }, [yukle])
 
@@ -90,6 +90,11 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
       {(g || girilir) && <button className={`k-btn ${g ? 'beyaz' : 'mavi'}`} onClick={() => ac(d.id, !g)}>{g ? 'Aç' : 'Sayım Gir'}</button>}</div></td>
   }
   const isim = (d: Depo) => (d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad)
+  // Arızalı tüpler dolunun içindedir; adın altında ayrıca yazılır
+  const arizali = (ids: number[]) => {
+    const l2 = TURLER.map((c) => ({ c, n: l.reduce((t, x) => t + (ids.includes(x.depo) && x.tur === c ? x.arizali : 0), 0) })).filter((x) => x.n)
+    return l2.length > 0 && <small className="dp-arizali">Dolunun içinde arızalı: {l2.map((x) => `${x.n} × ${TUR_AD[x.c]}`).join(', ')}</small>
+  }
   const degis = async (d: Depo) => {
     const g = gon(d.id)
     if (bekle || !girilir) return
@@ -125,12 +130,12 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
           {tikHata && <div className="k-mesaj hata" role="alert">{tikHata}</div>}
           <div className="th-kay"><table className="th-tablo dp-tablo">{bas('DEPO', true, 'KONTROL')}<tbody>
             {ana.map((d) => { const t = !!gon(d.id); return <tr key={d.id} className={t ? 'dp-tikli' : undefined} onClick={() => void degis(d)}>
-              <td><label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={t} disabled={bekle != null || !girilir} onChange={() => void degis(d)} aria-label={`${d.ad} kontrol edildi`} /><span>{isim(d)}</span></label></td>{hucre([d.id], 'gizle')}{anaDurum(d)}</tr> })}
-            <tr className="vurgu"><td>ANA DEPO TOPLAMI</td>{hucre(anaIds, 'kutu')}<td className="dp-sayim"><div><span>{bosMesaj ? <span className="th-tam" role="status">{bosMesaj}</span> : `${tikli} / ${ana.length} kontrol edildi`}</span>{girilir && <button className="k-btn yesil dp-bos-kaydet" disabled={bekle != null || bosYanlis || !Object.keys(bosYazi).length} onClick={() => void bosKaydet()}>Boşu Kaydet</button>}</div></td></tr>
+              <td><label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={t} disabled={bekle != null || !girilir} onChange={() => void degis(d)} aria-label={`${d.ad} kontrol edildi`} /><span>{isim(d)}</span></label>{arizali([d.id])}</td>{hucre([d.id], 'gizle')}{anaDurum(d)}</tr> })}
+            <tr className="vurgu"><td>ANA DEPO TOPLAMI{arizali(anaIds)}</td>{hucre(anaIds, 'kutu')}<td className="dp-sayim"><div><span>{bosMesaj ? <span className="th-tam" role="status">{bosMesaj}</span> : `${tikli} / ${ana.length} kontrol edildi`}</span>{girilir && <button className="k-btn yesil dp-bos-kaydet" disabled={bekle != null || bosYanlis || !Object.keys(bosYazi).length} onClick={() => void bosKaydet()}>Boşu Kaydet</button>}</div></td></tr>
           </tbody></table></div></>}
           {bolum !== 'ana' && <><div className="th-bas"><b>{bolum ? 'Plasiyer Depoları' : 'Diğer Depolar'}</b>{kapatDugme}</div>
           <div className="th-kay"><table className="th-tablo dp-tablo">{bas('DEPO', false)}<tbody>
-            {diger.map((d) => <tr key={d.id}><td>{isim(d)}</td>{hucre([d.id])}{sayim(d)}</tr>)}
+            {diger.map((d) => <tr key={d.id}><td>{isim(d)}{arizali([d.id])}</td>{hucre([d.id])}{sayim(d)}</tr>)}
             <tr className="ara"><td>{bolum ? 'Plasiyer depoları toplamı' : 'Diğer depolar toplamı'}</td>{hucre(diger.map((d) => d.id))}<td /></tr>
             {!bolum && <tr className="vurgu"><td>BÜTÜN DEPOLAR (ana depo dahil)</td>{hucre(depolar.map((d) => d.id))}<td /></tr>}
           </tbody></table></div></>}

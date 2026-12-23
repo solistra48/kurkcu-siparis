@@ -65,3 +65,5 @@
 .dp-tablo small.th-eksik { color: #B91C1C; } .dp-tablo small.th-fazla { color: #B45309; } .dp-tablo small.th-tam { color: #15803D; }
 /* Günlük Kasa'nın içinde açılan depo tablosu */
 .dp-gomulu { background: #EEF2F6; border: 2px solid #2C3E50; border-radius: 8px; color: #1F2D3D; min-width: 0; }
+
+.dp-arizali { display: block; margin-top: 2px; color: #B45309; font-size: 12px; font-weight: 700; }

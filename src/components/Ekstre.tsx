@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, hataMetni } from '../lib/format'
-import { cariDagit, gunu, seritle, type Baglanti, type ESatir } from '../lib/ekstre'
+import { arizaliYaz, cariDagit, gunu, seritle, type Baglanti, type ESatir } from '../lib/ekstre'
 import { odemePuani } from '../lib/odemePuani'
 import { bugunIst } from '../lib/depoKuyruk'
 import './ekstre.css'
@@ -37,7 +37,7 @@ function Ayrinti({ s, ara }: { s: ESatir; ara: string[] }) {
       <table className="e-ic-tablo">
         <thead><tr>{['KOD', 'ÜRÜN', 'ADET', 'BİRİM FİYAT', 'TUTAR'].map((b) => <td key={b}>{b}</td>)}</tr></thead>
         <tbody>
-          {(s.satirlar ?? []).map((u, i) => <tr key={i} className={ara.length && ara.every((k) => sade(u.ad).includes(k)) ? 'e-ic-bulundu' : ''}><td>{u.kod ?? '—'}</td><td>{u.ad}</td><td>{Number(u.adet).toLocaleString('tr-TR')}</td><td>{para(u.fiyat)}</td><td>{para(Number(u.adet) * Number(u.fiyat))}</td></tr>)}
+          {(s.satirlar ?? []).map((u, i) => <tr key={i} className={ara.length && ara.every((k) => sade(u.ad).includes(k)) ? 'e-ic-bulundu' : ''}><td>{u.kod ?? '—'}</td><td>{u.ad}{Number(u.arizali) > 0 && <b className="e-arizali"> · {Number(u.arizali)} arızalı değişim</b>}</td><td>{Number(u.adet).toLocaleString('tr-TR')}</td><td>{para(u.fiyat)}</td><td>{para(Number(u.adet) * Number(u.fiyat))}</td></tr>)}
           <tr className="e-ic-toplam"><td colSpan={4}>TOPLAM</td><td>{para(s.borc)}</td></tr>
         </tbody>
       </table>
@@ -91,7 +91,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   const puan = useMemo(() => odemePuani(satirlar.slice(0, 300), bugunIst()), [satirlar])
   const kelime = useMemo(() => sade(ara).split(' ').filter(Boolean), [ara])
   const bulunan = useMemo(() => (kelime.length ? satirlar.flatMap((s, i) => {
-    const metin = [(s.satirlar ?? []).map((u) => u.ad), s.not, s.aciklama].flat().map((x) => sade(x ?? ''))
+    const metin = [(s.satirlar ?? []).map((u) => u.ad), s.not, s.aciklama, arizaliYaz(s)].flat().map((x) => sade(x ?? ''))
     return metin.some((m) => kelime.every((k) => m.includes(k))) ? [i] : []
   }) : []), [kelime, satirlar])
   useEffect(() => { setYer(0) }, [kelime])
@@ -149,6 +149,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
                         : satis ? <span className="e-etiket e-cari-acik">{acikKalan < Math.round(s.borc * 100) ? `CARİ · kalan ${para(acikKalan / 100)}` : 'CARİ'}</span>
                           : odeme ? <span className={`e-etiket e-${odeme[1]}`}>{odeme[0]}{s.banka && odeme[1] !== 'cash' ? ` · ${s.banka.toLocaleUpperCase('tr-TR')}` : ''}</span> : null}
                     {s.aciklama ?? (satis || odeme ? '' : '—')}
+                    {arizaliYaz(s) && <b className="e-arizali"> {arizaliYaz(s)}</b>}
                   </td>
                   <td className="e-para">{Number(s.borc) ? para(s.borc) : '—'}</td><td className="e-para">{Number(s.alacak) ? para(s.alacak) : '—'}</td>
                   <td className="e-para">{para(Math.abs(s.bakiye))} ({Number(s.bakiye) < -0.005 ? 'A' : 'B'})</td>
