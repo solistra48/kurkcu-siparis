@@ -1,0 +1,14 @@
+/* Sipariş Al'da adresin haritası: taşınan, kenarlarından büyütülen pencere */
+.konum { position: fixed; z-index: 34; display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid #6E8396; border-radius: 6px; background: #fff; color: #20354A; box-shadow: 0 6px 24px rgba(20,35,50,.35); }
+.konum > header { display: flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 4px 8px 4px 12px; background: #263E54; color: #fff; border-radius: 5px 5px 0 0; cursor: move; touch-action: none; user-select: none; white-space: nowrap; overflow: hidden; }
+.konum > header .etiket { overflow: hidden; text-overflow: ellipsis; } .konum-bos { flex: 1; }
+.konum > header button, .konum > header a { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 0; border-radius: 3px; background: #406079; color: #fff; font: 700 12px Arial, sans-serif; text-decoration: none; cursor: pointer; } .konum > header .konum-kapat { background: #C44242; }
+.konum-adres { flex: none; padding: 6px 12px; background: #EAF0F5; border-bottom: 1px solid #BCCAD6; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.konum-govde { flex: 1; min-height: 0; display: grid; place-items: center; background: #ECF1F5; border-radius: 0 0 5px 5px; overflow: hidden; }
+.konum-govde iframe { width: 100%; height: 100%; border: 0; } .konum-govde p { display: grid; justify-items: center; gap: 10px; padding: 16px; text-align: center; }
+.konum.tutuyor iframe { pointer-events: none; }
+.konum-kenar { position: absolute; touch-action: none; } .konum-kenar.n, .konum-kenar.s { left: 10px; right: 10px; height: 9px; cursor: ns-resize; } .konum-kenar.e, .konum-kenar.w { top: 10px; bottom: 10px; width: 9px; cursor: ew-resize; }
+.konum-kenar.n { top: -5px; } .konum-kenar.s { bottom: -5px; } .konum-kenar.e { right: -5px; } .konum-kenar.w { left: -5px; }
+.konum-kenar.ne, .konum-kenar.nw, .konum-kenar.se, .konum-kenar.sw { width: 16px; height: 16px; } .konum-kenar.ne { top: -5px; right: -5px; cursor: nesw-resize; } .konum-kenar.nw { top: -5px; left: -5px; cursor: nwse-resize; } .konum-kenar.sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+.konum-kenar.se { bottom: -5px; right: -5px; cursor: nwse-resize; border-right: 4px solid #337AB7; border-bottom: 4px solid #337AB7; border-radius: 0 0 6px 0; }
+.k-btn.k-konum { flex: none; background: #0E7490; font-weight: 700; } .k-btn.k-konum.acik { background: #155E75; box-shadow: inset 0 0 0 2px #67E8F9; }

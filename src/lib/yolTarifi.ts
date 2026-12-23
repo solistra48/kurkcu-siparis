@@ -38,7 +38,14 @@ export function binaAdi(adres: string) {
   return b && b.split(' ').length > 1 ? [b, mahalleBul(m)].filter((x, i) => x && (!i || !b.includes(x))).join(' ') : ''
 }
 
+const konumlu = (s: Yer) => !!s.enlem && !!s.boylam
+const aranacak = (s: Yer) => [sokakVeNo(s.adres ?? '', s.semt) || binaAdi(s.adres ?? '') || [s.adres, s.mahalle, s.semt].filter(Boolean).join(' '), 'Marmaris'].join(' ')
+const haritaAra = (s: Yer) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(konumlu(s) ? `${s.enlem},${s.boylam}` : aranacak(s))}`
+
 // Kayıtlı konum varsa doğrudan oraya gider; yoksa cadde + bina no aranır, adreste cadde yazmıyorsa site/apartman adı, o da yoksa adresin tamamı
-export const yolTarifi = (s: Yer) => s.enlem && s.boylam
-  ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
-  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([sokakVeNo(s.adres ?? '', s.semt) || binaAdi(s.adres ?? '') || [s.adres, s.mahalle, s.semt].filter(Boolean).join(' '), 'Marmaris'].join(' '))}`
+export const yolTarifi = (s: Yer) => konumlu(s) ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}` : haritaAra(s)
+export const haritaSayfasi = haritaAra
+// Sayfanın içine gömülen harita (anahtarsız); müşteri adı değil yalnız sokak ve bina no gider
+export const haritaGom = (s: Yer, uydu = false) => `https://www.google.com/maps?q=${encodeURIComponent(konumlu(s) ? `${s.enlem},${s.boylam}` : aranacak(s))}&hl=tr&z=17${uydu ? '&t=k' : ''}&output=embed`
+// Bulunan yerin ne kadar güvenilir olduğu ekranda yazar; aranacak hiçbir şey yoksa boş
+export const konumTuru = (s: Yer) => konumlu(s) ? 'kayitli' as const : /NO:/.test(sokakVeNo(s.adres ?? '', s.semt)) ? 'sokak' as const : !sokakVeNo(s.adres ?? '', s.semt) && binaAdi(s.adres ?? '') ? 'bina' as const : s.adres?.trim() || s.mahalle || s.semt ? 'yaklasik' as const : null

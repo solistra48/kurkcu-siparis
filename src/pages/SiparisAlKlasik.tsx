@@ -19,6 +19,8 @@ import { TahsilatEkle } from './TahsilatYonetimi'
 import Ekstre from '../components/Ekstre'
 import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
+import KonumPencere from '../components/KonumPencere'
+import { konumAcikYap, useKonumAcik } from '../lib/konum'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 import './klasik.css'
 import './siparis.css'
@@ -43,6 +45,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const [tahMesaj, setTahMesaj] = useState('')
   const [duzenlenen, setDuzenlenen] = useState<number | null>(null) // adres listesinden düzeltilen adres
   const [adresAcik, setAdresAcik] = useState(false)
+  const konumAcik = useKonumAcik()
   // Birden çok adresi olan müşteri açılınca adres sorulur; seçilmeden sipariş kaydedilmez
   useEffect(() => setAdresAcik(s.adresSor), [s.adresSor, musteri?.id])
   // Ödeme "Banka" ise hangi banka olduğu seçilmeden sipariş kaydedilmez (kartta POS'u plasiyer belirler, boş kalabilir)
@@ -175,6 +178,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {musteri && musteri.adresler.length > 1 && <button className={`k-btn k-adres-sec ${s.adresSor ? 'sor' : ''}`} title="Müşterinin adresleri" onClick={() => setAdresAcik(true)}>{s.adresSor ? `${musteri.adresler.length} Adresten Seçin` : `${adres?.tip || 'Adres'} · ${musteri.adresler.length} Adres`} ▾</button>}
             {adresKutu('metin', 'Adres')}
             {s.adresDegisti && <><button className="k-btn yesil" disabled={s.adresBekle} onClick={s.adresKaydet}>{s.adresBekle ? '…' : '✓ Adresi Kaydet'}</button><button className="k-btn beyaz" onClick={s.adresVazgec}>Vazgeç</button></>}
+            <button className={`k-btn k-konum ${konumAcik ? 'acik' : ''}`} aria-pressed={konumAcik} onClick={() => konumAcikYap(!konumAcik)} title="Adresi haritada göster">📍 Konum</button>
           </div></div>
           <div className="k-satir"><label>TARİF</label><div className="k-ic">{adresKutu('tarif', 'Tarif')}</div></div>
           <div className="k-satir"><label>SEMT</label><div className="k-ic"><select className="k-kutu" aria-label="Semt" disabled={!musteri} value={s.yer.semt ?? ''} onChange={(e) => s.setYer({ semt: Number(e.target.value) || null, mahalle: null, sokak: null })}><option value=""></option>{s.semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></div></div>
@@ -308,6 +312,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         kaydedildi={(id) => { const listede = duzenlenen != null; setPencere(''); setDuzenlenen(null); if (!listede) { s.setAdresId(id); setAdresAcik(false) } s.yenile() }} />}
       {musteri && adresAcik && !pencere && <AdresSecPencere key={musteri.id} s={s} aktif={aktif} numara={telefonlar[0]?.numara ?? null} sec={(id) => { s.setAdresId(id); setAdresAcik(false); s.aramaRef.current?.focus() }}
         duzenle={(id) => { setDuzenlenen(id); setPencere('adresDuzenle') }} yeni={() => setPencere('yeniAdres')} kapat={() => setAdresAcik(false)} />}
+      {aktif && konumAcik && <KonumPencere adres={adres} musteriVar={!!musteri} adresSor={s.adresSor} sec={() => setAdresAcik(true)} kapat={() => konumAcikYap(false)} />}
       {yeniAcik && <YeniMusteri ilk={s.arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); s.musteriAc(id) }} />}
     </div>
   )
