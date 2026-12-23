@@ -9,6 +9,8 @@ import './arniva.css'
 type Esleme = { id: string; kodu: string | null; adi: string }
 type Hesap = { hesap_id: string; kodu: string | null; adi: string | null }
 type Gonderim = { durum: string; fisno: string | null; mesaj: string | null }
+// Arniva'ya yazılıp yazılmadığı bilinmeyen gönderim: Arniva'da bakılmadan yeniden gönderilmez
+const bakilmali = (g?: Gonderim) => g?.durum === 'hata' && /Yeniden göndermeyin|Yeniden göndermeden önce/.test(g.mesaj ?? '')
 // Nakit kasa fişi (31 cari tahsilat; nakit iade 32 cari ödeme), banka banka fişi (51 gelen havale), kredi kartı banka fişi (61 kredi kartı tahsil)
 type Plan = { tur: 'kasa' | 'banka'; tip: 31 | 32 | 51 | 61; anahtar: string; ad: string } | { engel: string }
 
@@ -75,6 +77,7 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
     const p = plan(x)
     if ('engel' in p) return p.engel
     if (giden[x.id]?.durum === 'gitti') return ''
+    if (bakilmali(giden[x.id])) return 'Önce Arniva\'da bakın'
     if (!x.musteri_id) return 'Müşterisi yok'
     if (!cari[x.musteri_id]) return 'Cari seçilmedi'
     if (!hesap[p.anahtar]) return p.tur === 'kasa' ? 'Kasa seçilmedi' : 'Banka hesabı seçilmedi'
@@ -92,10 +95,10 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
     for (const [i, x] of gidecek.entries()) {
       setIs(`Gönderiliyor: ${i + 1} / ${gidecek.length}`)
       const p = plan(x) as Exclude<Plan, { engel: string }>
-      let g: (Gonderim & { arniva_id: string }) | undefined
+      let g: (Gonderim & { arniva_id: string; fis_id?: string | null }) | undefined
       try {
         kontrol(await sb.from('arniva_tahsilat').upsert({ firma: veri.firma, tahsilat_id: x.id, arniva_id: yeniKimlik(), durum: 'gonderiliyor', tutar: x.tutar }, { onConflict: 'firma,tahsilat_id', ignoreDuplicates: true }))
-        g = kontrol(await sb.from('arniva_tahsilat').select('arniva_id, durum, fisno, mesaj').eq('firma', veri.firma).eq('tahsilat_id', x.id).single()) as Gonderim & { arniva_id: string }
+        g = kontrol(await sb.from('arniva_tahsilat').select('arniva_id, fis_id, durum, fisno, mesaj').eq('firma', veri.firma).eq('tahsilat_id', x.id).single()) as Gonderim & { arniva_id: string; fis_id: string | null }
         if (g.durum === 'elle') throw new Error('Bu tahsilat Arniva\'ya elle işlenmiş olarak işaretli; önce işareti kaldırın.')
         if (!g.arniva_id) {
           kontrol(await sb.from('arniva_tahsilat').update({ arniva_id: yeniKimlik() }).eq('firma', veri.firma).eq('tahsilat_id', x.id).is('arniva_id', null))
@@ -105,12 +108,12 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
           const z = yerel(x.zaman), h = hesap[p.anahtar].hesap_id
           const c = await tahsilatGonder(veri.firma, {
             id: g.arniva_id, tur: p.tur, tip: p.tip, tarih: z.slice(0, 10), saat: z.slice(11, 19), ...(p.tur === 'kasa' ? { kasa_id: h } : { bankahesap_id: h }),
-            tutardov: Number(x.tutar), cari_id: cari[x.musteri_id!].id, belgeno: `KT-T${x.id}`,
+            tutardov: Number(x.tutar), cari_id: cari[x.musteri_id!].id, belgeno: `KT-T${x.id}`, fis_id: g.fis_id ?? null,
             aciklama: [`Kürkçü tahsilat ${x.id}`, tahYontem(x), x.makbuz_no && `makbuz ${x.makbuz_no}`, x.plasiyer?.ad].filter(Boolean).join(' · ').slice(0, 120),
           })
           const fark = c.tutar != null && Math.abs(Number(c.tutar) - Number(x.tutar)) > 0.05 ? `Tutar farklı: bizde ${tl(x.tutar)}, Arniva'da ${tl(Number(c.tutar))}` : null
           g = { ...g, durum: 'gitti', fisno: c.fisno, mesaj: fark }
-          kontrol(await sb.from('arniva_tahsilat').update({ durum: 'gitti', fisno: c.fisno, mesaj: fark, zaman: new Date().toISOString() }).eq('firma', veri.firma).eq('tahsilat_id', x.id))
+          kontrol(await sb.from('arniva_tahsilat').update({ durum: 'gitti', fisno: c.fisno, fis_id: c.fis_id || null, mesaj: fark, zaman: new Date().toISOString() }).eq('firma', veri.firma).eq('tahsilat_id', x.id))
         }
         const son = g
         setGiden((e) => ({ ...e, [x.id]: son })); setDegisti(true)
@@ -126,6 +129,14 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
       }
     }
     setIs('')
+  }
+
+  // Arniva'da bakıldı, fiş yok: yeniden gönderilebilir
+  const arnivadaYok = async (x: Tah) => {
+    if (!veri || !confirm(`Arniva'da KT-T${x.id} belge numaralı fiş YOK mu? Varsa "Vazgeç" deyip listede "Elle işlendi" kullanın; yoksa yeniden gönderilebilir.`)) return
+    const { error } = await sb.from('arniva_tahsilat').update({ mesaj: 'Arniva\'da yok denildi' }).eq('firma', veri.firma).eq('tahsilat_id', x.id).eq('durum', 'hata')
+    if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
+    setGiden((e) => ({ ...e, [x.id]: { ...e[x.id], mesaj: 'Arniva\'da yok denildi' } }))
   }
 
   const secenekler = (p: Exclude<Plan, { engel: string }>) => p.tur === 'kasa'
@@ -167,7 +178,9 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
                   <td>{tahYontem(x)}{x.pos?.ad && <><br /><small>{x.pos.ad}</small></>}</td>
                   <td>{'engel' in p ? '' : <>{p.tur === 'kasa' ? 'Kasa fişi' : 'Banka fişi'}<br /><small>{hesap[p.anahtar]?.adi ?? ''}</small></>}</td>
                   <td className="sag">{x.yontem === 'iade' ? '−' : ''}{tl(x.tutar)}</td>
-                  <td>{g?.durum === 'gitti' ? <b className="k-yesil-yazi">✓ Fiş {g.fisno}{g.mesaj ? ` · ${g.mesaj}` : ''}</b> : n ? n : g?.durum === 'hata' ? <span className="k-kirmizi-yazi">Hata: {g.mesaj}</span> : 'Hazır'}</td>
+                  <td>{g?.durum === 'gitti' ? <b className="k-yesil-yazi">✓ Fiş {g.fisno}{g.mesaj ? ` · ${g.mesaj}` : ''}</b>
+                    : bakilmali(g) ? <><span className="k-kirmizi-yazi">Arniva'da KT-T{x.id} belge numarasıyla bakın.</span> <button className="baglanti" disabled={!!is} onClick={() => arnivadaYok(x)}>Arniva'da yok</button></>
+                    : n ? n : g?.durum === 'hata' ? <span className="k-kirmizi-yazi">Hata: {g.mesaj}</span> : 'Hazır'}</td>
                 </tr>
               })}
             </tbody></table>

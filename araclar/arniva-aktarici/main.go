@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const surum = "1.4"
+const surum = "1.5"
 
 var (
 	port    = flag.String("port", "8791", "")
@@ -537,34 +537,45 @@ func fisYolu(tur string) string {
 	return "/bank_slips"
 }
 
-// Fiş Arniva'da var mı: önce kimliğe, sonra belge numarasına bakılır
-func fisBul(tur, id, belge string) (nesne, error) {
+// Fiş Arniva'da var mı: Arniva fişe kendi kimliğini verir. Önce daha önce saklanan Arniva kimliğiyle, sonra belge numarasıyla aranır.
+func fisGetir(tur, id string) (nesne, error) {
+	if id == "" {
+		return nil, nil
+	}
 	v, _, err := istek("GET", fisYolu(tur)+"/"+url.PathEscape(id), nil)
-	if err != nil && !strings.Contains(strings.ToLower(err.Error()), "bulunamadi") {
-		return nil, err
-	}
-	if x, ok := v.(nesne); ok && ayniKimlik(metin(al(x, "id")), id) {
-		return x, nil
-	}
-	v, _, err = istek("GET", fisYolu(tur)+"?limit=5&offset=0&belgeno="+url.QueryEscape("'"+strings.ReplaceAll(belge, "'", "")+"'"), nil)
 	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "bulunamad") {
+			return nil, nil
+		}
 		return nil, err
+	}
+	x, _ := v.(nesne)
+	return x, nil
+}
+
+func fisBul(tur, fisID, belge string) (nesne, int, error) {
+	if x, err := fisGetir(tur, fisID); err != nil || x != nil {
+		return x, 1, err
+	}
+	v, _, err := istek("GET", fisYolu(tur)+"?limit=20&offset=0&belgeno="+url.QueryEscape("'"+strings.ReplaceAll(belge, "'", "")+"'"), nil)
+	if err != nil {
+		return nil, 0, err
 	}
 	l, _ := v.([]any)
 	for _, y := range l {
 		if x, ok := y.(nesne); ok && metin(al(x, "belgeno")) == belge {
-			return x, nil
+			return x, len(l), nil
 		}
 	}
-	return nil, nil
+	return nil, len(l), nil
 }
 
 func fisCevap(x nesne, vardi bool) nesne {
-	return nesne{"fisno": metin(al(x, "fisno")), "tutar": al(x, "tutardov"), "vardi": vardi}
+	return nesne{"fisno": metin(al(x, "fisno")), "fis_id": metin(al(x, "id")), "tutar": al(x, "tutardov"), "vardi": vardi}
 }
 
 func tahsilat(i nesne) (any, error) {
-	tur, id, belge, tip := metin(i["tur"]), metin(i["id"]), metin(i["belgeno"]), metin(i["tip"])
+	tur, id, belge, tip, fisID := metin(i["tur"]), metin(i["id"]), metin(i["belgeno"]), metin(i["tip"]), metin(i["fis_id"])
 	if !kimlikK.MatchString(id) || belge == "" || !fisTipleri[tur][tip] || metin(i["cari_id"]) == "" {
 		return nil, errors.New("Tahsilat bilgisi eksik.")
 	}
@@ -580,7 +591,7 @@ func tahsilat(i nesne) (any, error) {
 	}
 	gonderK.Lock()
 	defer gonderK.Unlock()
-	x, err := fisBul(tur, id, belge)
+	x, _, err := fisBul(tur, fisID, belge)
 	if err != nil {
 		return nil, err
 	}
@@ -589,20 +600,30 @@ func tahsilat(i nesne) (any, error) {
 	}
 	g := nesne{"id": id, "tip": json.Number(tip), "tarih": i["tarih"], "saat": i["saat"], hesap: i[hesap], "tutardov": i["tutardov"], "cari_id": i["cari_id"], "belgeno": belge, "aciklama": i["aciklama"]}
 	d, _, yazHata := istek("POST", fisYolu(tur), g)
+	// Arniva yazdığı fişi cevapta geri gönderir; kimliği onunkidir
+	if y, ok := d.(nesne); ok && yazHata == nil && metin(al(y, "belgeno")) == belge && metin(al(y, "id")) != "" {
+		z, n, e := fisBul(tur, "", belge)
+		arama := fmt.Sprintf("belge no ile arama: %d kayıt, bulundu: %v", n, z != nil)
+		if e != nil {
+			arama = "belge no ile arama hatası: " + e.Error()
+		}
+		islemYaz(g, nesne{"cevap": y, "arama": arama}, nil)
+		return fisCevap(y, false), nil
+	}
 	islemYaz(g, d, yazHata)
 	var b belirsiz
 	if yazHata != nil && !errors.As(yazHata, &b) {
 		return nil, yazHata
 	}
-	x, err = fisBul(tur, id, belge)
+	x, _, err = fisBul(tur, "", belge)
 	if err != nil {
-		return nil, fmt.Errorf("Tahsilatın yazıldığı doğrulanamadı (%v). Yeniden gönderince önce Arniva'da aranır, ikincisi oluşmaz.", err)
+		return nil, fmt.Errorf("Tahsilatın yazıldığı doğrulanamadı (%v). Yeniden göndermeden önce Arniva'da KT-T belge numarasıyla bakın.", err)
 	}
 	if x == nil {
 		if yazHata != nil {
-			return nil, yazHata
+			return nil, fmt.Errorf("Arniva'dan cevap gelmedi (%v). Yeniden göndermeden önce Arniva'da %s belge numaralı fişe bakın.", yazHata, belge)
 		}
-		return nil, errors.New("Arniva kabul etti ama fiş bulunamadı. Yeniden göndermeyin, Arniva'da bakın.")
+		return nil, fmt.Errorf("Arniva kabul etti ama fiş bulunamadı. Yeniden göndermeyin, Arniva'da %s belge numaralı fişe bakın.", belge)
 	}
 	return fisCevap(x, false), nil
 }
