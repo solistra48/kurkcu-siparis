@@ -256,10 +256,11 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
 }
 
 // ---------- Teslim Edilenler ----------
-// Müşteri adının yanında aynı satırdan devam eder, sığmazsa alta iner
-function TeslimAdresi({ s }: { s: PS }) {
+// Müşteri adı ve adresi tek satırda; sığmayan adresin sonu … olur, satıra dokununca tamamı açılır
+function TeslimAdi({ s }: { s: PS }) {
+  const [tam, setTam] = useState(false)
   const a = s.adres?.trim() || [s.mahalle ?? s.semt, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ')
-  return a ? <span className="m-tadres"> · {a}</span> : null
+  return <div className={`m-tad ${tam ? 'tam' : ''}`} onClick={() => setTam(!tam)}><b>{s.musteri}</b>{a && <span className="m-tadres"> · {a}</span>}</div>
 }
 
 export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
@@ -279,11 +280,11 @@ export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
         {liste?.map((s) => (
           s.tip === 'ariza' ? (
             <div key={s.id} className="m-tsatir" style={{ borderLeft: `5px solid ${ARIZA_RENK}` }}>
-              <div><div><b>{s.musteri}</b><TeslimAdresi s={s} /></div><small>{saat(s.teslim_zamani)} · <b style={{ color: ARIZA_RENK }}>Arıza</b> · {s.cozum}</small></div>
+              <div><TeslimAdi s={s} /><small>{saat(s.teslim_zamani)} · <b style={{ color: ARIZA_RENK }}>Arıza</b> · {s.cozum}</small></div>
             </div>
           ) :
           <div key={s.id} className="m-tsatir">
-            <div><div><b>{s.musteri}</b><TeslimAdresi s={s} /></div><small>{saat(s.teslim_zamani)} · {s.urunler}</small>
+            <div><TeslimAdi s={s} /><small>{saat(s.teslim_zamani)} · {s.urunler}</small>
               {emanetler[s.musteri_id] && <div><span className="emanet-etiket">Emanet: {emanetYaz(emanetler[s.musteri_id])}</span></div>}
               {/TÜP|DAMACANA/.test(s.urunler ?? '') && <button type="button" className="m-emanet-dugme" onClick={() => { setMesaj(''); setBirak(s) }}>Emanet kaldı</button>}</div>
             <div className="sag"><b>{tl(s.tutar)}</b><small>{odemeAd(s)}</small></div>

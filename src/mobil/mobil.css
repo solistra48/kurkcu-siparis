@@ -202,4 +202,4 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
   .m-ikon, .m-menu button.ilk .m-ikon { width: 40px; height: 40px; } .m-alt-linkler { padding-top: 8px; } .m-alt-linkler button { padding: 7px 14px; font-size: 14px; }
 }
 .m-teyit { color: #14532D; font-size: 14px; }
-.m-tadres { font-size: 12px; font-weight: 500; color: #1E3A8A; overflow-wrap: anywhere; }
+.m-tad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .m-tad.tam { white-space: normal; overflow-wrap: anywhere; } .m-tadres { font-size: 12px; font-weight: 500; color: #1E3A8A; }
