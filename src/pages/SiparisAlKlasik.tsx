@@ -117,7 +117,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const kapi = adres ? [adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `Daire ${adres.ic_kapi}`].filter(Boolean).join(' · ') : ''
   const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
-  const durumSec = (d: string) => { s.setOdeme(d as typeof s.odeme); if (d === 'cari' && s.yontem === 'avans') s.setYontem('') }
+  const durumSec = (d: string) => { s.setOdeme(d as typeof s.odeme); if (d === 'cari' && s.yontem === 'avans') s.setYontem(''); if (d !== 'cari' && !s.yontem && musteri?.fatura_ister) s.setYontem('avans') }
 
   // Satırda tek numara: bizi aradığı (ya da aranan) numara yeşil; isimle bulunduysa ana numarası
   const aranan = telefonMu(s.arama) ? s.arama.replace(/\D/g, '') : ''
@@ -209,7 +209,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (Verilmez)' : ''}</option>
             </select>
           </div></div>
-          {s.yontem === 'avans' && <div className="k-uyari turuncu" role="status">Plasiyere uyarı çıkacak: <b>{AVANS_NOTU}</b></div>}
+          {s.yontem === 'avans' && <div className="k-uyari turuncu" role="status">Plasiyere uyarı çıkacak: <b>{AVANS_NOTU}</b>{musteri && !musteri.fatura_ister && <> Müşteri kartına da <b>"Fatura ister"</b> yazılacak, sonraki siparişleri kendiliğinden Avans gelecek.</>}</div>}
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik Gönder</option><option value="elle">Bana Pencere Aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}
         </section>

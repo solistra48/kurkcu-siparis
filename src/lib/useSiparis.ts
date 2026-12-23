@@ -10,7 +10,7 @@ export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; s
 export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; semt: { id: number; ad: string; plasiyer_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
 export type Semt = { id: number; ad: string; plasiyer_id: number | null }
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
-export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; bakiye_goster: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
+export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; fatura_ister: boolean; bakiye_goster: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
 export type Plasiyer = { id: number; ad: string; depo: { id: number; ad: string }[] }
 export type Depo = { id: number; ad: string }
@@ -90,6 +90,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [aramaSonu, setAramaSonu] = useState<{ q: string; hata: boolean } | null>(null) // hangi yazı için arama bitti
   const [adresYazi, setAdresYazi] = useState<AdresYazi | null>(taslak?.adresYazi ?? null) // daha kaydedilmemiş adres düzeltmesi
   const [adresBekle, setAdresBekle] = useState(false)
+  const fatura = useRef<{ id: number; ister: boolean } | null>(null)
   const aramaSirasi = useRef(0), sonAranan = useRef('')
 
   useEffect(() => {
@@ -104,7 +105,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     aramaSirasi.current++; setAraniyor(false); setSonuclar([])
     if (!sepetiKoru) { setBekleyenMusteri(null); setElPlasiyer(null); setYeniYer(null); setAdresYazi(null); setKayit({ durum: 'bos' }); setSepet({}); setElFiyat({}); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
     const [m, f, g, b, su] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, bakiye_goster, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, fatura_ister, bakiye_goster, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, adres_id, tip, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
@@ -114,6 +115,11 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     const mm = m.data as unknown as Musteri
     mm.adresler.sort((a, b) => Number(b.varsayilan) - Number(a.varsayilan))
     setMusteri(mm); setBekleyenMusteri(null)
+    // Fatura isteyen müşterinin siparişi Avans gelir; kart açıkken "Fatura ister" değişirse ödeme de değişir
+    const onceki = fatura.current
+    fatura.current = { id, ister: mm.fatura_ister }
+    if (!sepetiKoru) setYontem(mm.fatura_ister ? 'avans' : '')
+    else if (onceki?.id === id && onceki.ister !== mm.fatura_ister) setYontem((y) => (mm.fatura_ister ? 'avans' : y === 'avans' ? '' : y))
     if (!sepetiKoru) setAdresSor(mm.adresler.length > 1)
     setFiyatlar((f.data ?? []) as Fiyat[])
     setGecmis((g.data ?? []) as unknown as GecmisSiparis[])

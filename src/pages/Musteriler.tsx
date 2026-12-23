@@ -5,7 +5,7 @@ import { aramaMetni, tl, tarih, saat, telefonGoster, adSoyad, hataMetni } from '
 import type { Musteri, Adres, Sonuc } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
 import { AdresPencere, TelefonPencere } from '../components/MusteriIslemleri'
-import { YeniMusteri } from './SiparisAl'
+import { FaturaSecimi, YeniMusteri } from './SiparisAl'
 
 type Kart = Musteri & { vergi_dairesi: string | null; vergi_no: string | null; grup_id: number | null }
 type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
@@ -78,7 +78,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
   const [hata, setHata] = useState('')
   const yukle = useCallback(async () => {
     const [k, b] = await Promise.all([
-      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, notlar, vergi_dairesi, vergi_no, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
+      sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, fatura_ister, notlar, vergi_dairesi, vergi_no, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, semt(id, ad), mahalle(ad), sokak(ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
     ])
     if (k.error) { hataKaydet(k.error); setHata(hataMetni(k.error)); return }
@@ -94,7 +94,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div>
           <h2 style={{ fontSize: 20, margin: 0 }}>{adSoyad(m)} {!m.aktif && <span className="etiket kirmizi">Pasif</span>}</h2>
-          <span className="soluk">{[m.mava_kodu && `MAVA ${m.mava_kodu}`, m.grup?.ad, m.cari_verilir ? 'Veresiye verilir' : 'Peşin'].filter(Boolean).join(' · ')}</span>
+          <span className="soluk">{[m.mava_kodu && `MAVA ${m.mava_kodu}`, m.grup?.ad, m.cari_verilir ? 'Veresiye verilir' : 'Peşin', m.fatura_ister && 'Fatura ister'].filter(Boolean).join(' · ')}</span>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="soluk kucuk">Bakiye</div>
@@ -136,13 +136,13 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
 }
 
 function Bilgiler({ m, gruplar, bitti }: { m: Kart; gruplar: { id: number; ad: string }[]; bitti: () => void }) {
-  const [f, setF] = useState({ ad: m.ad ?? '', soyad: m.soyad ?? '', unvan: m.unvan ?? '', grup_id: m.grup_id, cari_verilir: m.cari_verilir, aktif: m.aktif, vergi_dairesi: m.vergi_dairesi ?? '', vergi_no: m.vergi_no ?? '', notlar: m.notlar ?? '' })
+  const [f, setF] = useState({ ad: m.ad ?? '', soyad: m.soyad ?? '', unvan: m.unvan ?? '', grup_id: m.grup_id, cari_verilir: m.cari_verilir, fatura_ister: m.fatura_ister, aktif: m.aktif, vergi_dairesi: m.vergi_dairesi ?? '', vergi_no: m.vergi_no ?? '', notlar: m.notlar ?? '' })
   const [durum, setDurum] = useState<{ t: string; m: string } | null>(null)
   const yaz = (a: Partial<typeof f>) => { setF((x) => ({ ...x, ...a })); setDurum(null) }
   const kaydet = async () => {
     if (!f.ad.trim() && !f.unvan.trim()) { setDurum({ t: 'kirmizi', m: 'Ad ya da ünvan yazın.' }); return }
     const { error } = await sb.from('musteri').update({
-      ad: f.ad.trim() || null, soyad: f.soyad.trim() || null, unvan: f.unvan.trim() || null, grup_id: f.grup_id, cari_verilir: f.cari_verilir, aktif: f.aktif,
+      ad: f.ad.trim() || null, soyad: f.soyad.trim() || null, unvan: f.unvan.trim() || null, grup_id: f.grup_id, cari_verilir: f.cari_verilir, fatura_ister: f.fatura_ister, aktif: f.aktif,
       vergi_dairesi: f.vergi_dairesi.trim() || null, vergi_no: f.vergi_no.trim() || null, notlar: f.notlar.trim() || null,
     }).eq('id', m.id)
     if (error) { hataKaydet(error); setDurum({ t: 'kirmizi', m: hataMetni(error) }) } else { setDurum({ t: 'yesil', m: 'Kaydedildi.' }); bitti() }
@@ -162,6 +162,7 @@ function Bilgiler({ m, gruplar, bitti }: { m: Kart; gruplar: { id: number; ad: s
         <label className="alan">VERGİ / TC NO<input className="giris-kutu" value={f.vergi_no} onChange={(e) => yaz({ vergi_no: e.target.value })} /></label>
       </div>
       <label className="alan">MÜŞTERİ NOTU (sipariş alırken görünür)<textarea className="giris-kutu" rows={2} value={f.notlar} onChange={(e) => yaz({ notlar: e.target.value })} /></label>
+      <FaturaSecimi ister={f.fatura_ister} sec={(v) => yaz({ fatura_ister: v })} />
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={f.cari_verilir} onChange={(e) => yaz({ cari_verilir: e.target.checked })} />Veresiye (cari) verilir</label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={f.aktif} onChange={(e) => yaz({ aktif: e.target.checked })} />Aktif</label>

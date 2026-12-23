@@ -70,6 +70,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
               <div className="etiketler">
                 <span className="etiket mavi">Grup: {musteri.grup?.ad ?? 'NORMAL'}</span>
                 {musteri.cari_verilir ? <span className="etiket yesil">Veresiye verilir</span> : <span className="etiket kirmizi">Cari verilmez · peşin</span>}
+                {musteri.fatura_ister && <span className="etiket turuncu">Fatura ister</span>}
                 {musteri.adresler.length > 1 && <span className="etiket">{musteri.adresler.length} adres</span>}
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--zemin2)', borderRadius: 10, padding: '8px 10px' }}>
@@ -209,9 +210,22 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
   )
 }
 
+// Fatura isteyen müşterinin siparişleri Avans olarak gider
+export function FaturaSecimi({ ister, sec }: { ister: boolean; sec: (v: boolean) => void }) {
+  return (
+    <div className="alan" role="group" aria-label="Fatura">FATURA
+      <div className="secim" style={{ maxWidth: 320 }}>
+        <button type="button" className={ister ? '' : 'acik'} aria-pressed={!ister} onClick={() => sec(false)}>İstemez</button>
+        <button type="button" className={ister ? 'acik' : ''} aria-pressed={ister} onClick={() => sec(true)}>İster</button>
+      </div>
+      {ister && <span className="soluk kucuk" style={{ fontWeight: 400 }}>Siparişleri kendiliğinden Avans olarak gider, plasiyere "fatura ister" uyarısı çıkar.</span>}
+    </div>
+  )
+}
+
 export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
   const rakam = telefonMu(ilk) ? telefonYaz(ilk).replace(/\D/g, '') : ''
-  const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', grup_id: '', metin: '', tarif: '' })
+  const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', grup_id: '', fatura_ister: '0', metin: '', tarif: '' })
   const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
@@ -264,6 +278,7 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
           </select>
         </label>
         {alan('metin', 'Adres')}{alan('tarif', 'Tarif')}
+        <FaturaSecimi ister={f.fatura_ister === '1'} sec={(v) => setF({ ...f, fatura_ister: v ? '1' : '0' })} />
         <span className="soluk kucuk">Yeni müşteri "cari verilmez" olarak açılır. Veresiye izni müşteri kartından verilir.</span>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
