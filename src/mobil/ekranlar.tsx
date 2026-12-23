@@ -184,7 +184,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
   ]
   const konumKaydet = () => {
     if (!s.adres_id || !navigator.geolocation) return mesaj('Bu cihaz konum vermiyor.')
-    if (s.enlem) return mesaj('Bu adresin konumu kayıtlı. Değiştirmek için merkezi arayın.')
+    if (!confirm(`${s.enlem ? 'Bu adresin kayıtlı bir konumu var, yerine şimdi bulunduğunuz yer yazılacak.\n\n' : ''}Bu adresin konumundan emin misiniz? Kaydetmek istiyor musunuz?`)) return
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })
       if (error) { hataKaydet(error); mesaj(hataMetni(error)) } else mesaj(`${s.musteri} adresinin konumu kaydedildi.`)

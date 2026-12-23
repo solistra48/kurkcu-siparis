@@ -68,7 +68,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   const konumKaydet = (s: PS) => {
     if (!s.adres_id) return
     if (!navigator.geolocation) return setMesaj(['kirmizi', 'Bu cihaz konum vermiyor.'])
-    if (s.enlem && !yonetici) return setMesaj(['kirmizi', 'Bu adresin konumu kayıtlı. Değiştirmek için merkezi arayın.'])
+    if (!confirm(`${s.enlem ? 'Bu adresin kayıtlı bir konumu var, yerine şimdi bulunduğunuz yer yazılacak.\n\n' : ''}Bu adresin konumundan emin misiniz? Kaydetmek istiyor musunuz?`)) return
     setMesaj(['turuncu', 'Konum alınıyor…'])
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })
