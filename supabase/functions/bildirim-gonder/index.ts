@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
       await log('fcm_gonderildi', { mola: true, plasiyer: mola_plasiyer, adet, gonderilen: n, cihaz: cihazlar.length })
       return Response.json({ tamam: true, gonderilen: n })
     }
-    const { data: s } = await sb.from('siparis').select('id, tip, durum, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
+    const { data: s } = await sb.from('siparis').select('id, tip, durum, avans, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()
     // Teslim ya da iptal edilmişse bildirim gitmez (Mağaza Satış siparişi aynı anda teslim edilir)
     if (s && !['yeni', 'yolda'].includes(s.durum)) return Response.json({ tamam: true, gonderilen: 0 })
     if (!s?.plasiyer_id) return Response.json({ tamam: true, gonderilen: 0 })
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     const urunler = ((s.satirlar ?? []) as { adet: number; urun: { ad: string } | null }[]).map((x) => `${Number(x.adet)} × ${x.urun?.ad ?? ''}`).join(', ')
     const dk = Math.max(0, Math.round((Date.now() - new Date(s.olusturuldu).getTime()) / 60000))
     const baslik = uyari_id ? `📞 Müşteri tekrar aradı · ${ad}` : s.tip === 'ariza' ? `⚠ Yeni arıza kaydı · ${ad}` : geri ? `↩ Teslim geri alındı, yeniden bekliyor · ${ad}` : `Yeni sipariş · ${ad}`
-    const icerik = s.tip === 'ariza' ? (s.notlar ?? '') : urunler || ad
+    const icerik = s.tip === 'ariza' ? (s.notlar ?? '') : `${s.avans ? '⚠ FATURA İSTER: kartı AVANS çekin, nakitse CARİ FİŞİ yazın · ' : ''}${urunler || ad}`
     const metin = (uyari_id ? `${dk < 1440 ? `${dk} dakikadır bekliyor · ` : ''}${icerik}` : icerik).slice(0, 200)
     const erisimToken = await googleToken(sa)
     let gonderilen = 0

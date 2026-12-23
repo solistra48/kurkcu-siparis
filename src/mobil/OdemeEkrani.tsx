@@ -4,9 +4,10 @@ import { sb } from '../lib/supabase'
 import { gonder } from '../lib/gonder'
 import { depozitDagit, depozitMi, tupBoyu, tupCinsi } from '../lib/depozit'
 import { sayiOku, tl } from '../lib/format'
+import { AVANS_NOTU } from '../lib/avans'
 import { odemeDurumu } from '../lib/teslimKural'
 
-export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null }
+export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null; avans?: boolean }
 type Yontem = 'nakit' | 'kart' | 'havale'
 type Odeme = { yontem: Yontem; pos: string; vade: string; aciklama: string; tutar: number }
 type Form = { yontem: Yontem | ''; pos: string; vade: string; aciklama: string; tutar: string }
@@ -41,6 +42,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const [odemeler, setOdemeler] = useState<Odeme[]>([])
   const [secili, setSecili] = useState<number | null>(null)
   const [form, setForm] = useState<{ no: number | null; f: Form } | null>(null)
+  const [avansSor, setAvansSor] = useState(!!s.avans && !onceOdendi && Number(s.tutar) > 0) // ekran açılınca not önce okunur
   const [formHata, setFormHata] = useState('')
   const [belge, setBelge] = useState('')
   const [tupler, setTupler] = useState<Tup[]>([])
@@ -147,6 +149,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         <tfoot><tr><td colSpan={5}>{odemeler.length > 0 && kalan !== 0 && <em>{kalan > 0 ? `Kalan: ${tl(kalan)}` : `Fazla: ${tl(-kalan)}`}</em>}Toplam Tutar: {tl(alinan)}</td></tr></tfoot>
       </table>
       <div className="m-odeme-govde">
+        {s.avans && !onceOdendi && tutar > 0 && <div className="m-uyari m-dikkat" role="alert">⚠ {AVANS_NOTU}</div>}
         {onceOdendi && !odemeler.length && <div className="m-uyari yesil">Bu sipariş önceden ödenmiş. Teslim için alttaki tike basın.</div>}
         {!onceOdendi && !odemeler.length && tutar <= 0 && <div className={`m-uyari ${tutar < 0 && !iadeCari ? 'm-dikkat' : 'yesil'}`}>{tutar === 0 ? 'Alınacak para yok.' : iadeCari ? `Para verilmeyecek, ${tl(-tutar)} müşterinin hesabına yazılacak.` : `Müşteriye ${tl(-tutar)} NAKİT verin. Bu para akşam hesabınızdan düşülür.`} Teslim için alttaki tike basın.</div>}
         {!onceOdendi && !odemeler.length && tutar > 0 && <p className="m-bos">Alttaki <b>+</b> ile ödeme ekleyin.{s.cari_verilir ? ' Cariye yazılacaksa doğrudan tike basın.' : ''}</p>}
@@ -180,11 +183,23 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         {tus('kapat', 'Kapat', cik)}{tus('sil', 'Sil', sil, secili == null)}{tus('ekle', 'Ekle', ekleAc)}{tus('duzenle', 'Düzenle', duzenleAc, secili == null)}{tus('tamam', bekle ? 'Bekleyin' : 'Teslim', tamamla, false, 'tamam')}
       </nav>
 
+      {avansSor && (
+        <div className="m-odeme-perde">
+          <div className="m-odeme-form" role="alertdialog" aria-label="Avans uyarısı">
+            <h2>⚠ DİKKAT</h2>
+            <p className="m-avans-yazi">Bu müşteri <b>FATURA</b> ister!</p>
+            <p className="m-avans-yazi">Kartsa: <b>AVANS</b> olarak çekin</p>
+            <p className="m-avans-yazi">Nakitse: <b>CARİ FİŞİ</b> yazın</p>
+            <div><button type="button" onClick={() => setAvansSor(false)}>Anladım</button></div>
+          </div>
+        </div>
+      )}
+
       {form && (
         <div className="m-odeme-perde">
           <form className="m-odeme-form" onSubmit={(e) => { e.preventDefault(); formKaydet() }}>
             <h2>{form.no == null ? 'Ödeme Ekle' : 'Ödeme Düzenle'}</h2>
-            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).map(([k, v]) => <option key={k} value={k}>{s.avans && k === 'kart' ? 'Kredi Kartı (AVANS çekin)' : s.avans && k === 'nakit' ? 'Nakit (cari fişi yazın)' : v}</option>)}</select>
             <select aria-label="Banka" disabled={!form.f.yontem || form.f.yontem === 'nakit'} value={form.f.yontem === 'nakit' ? '' : form.f.pos} onChange={(e) => fYaz({ pos: e.target.value })}><option value="">{form.f.yontem === 'nakit' ? 'Nakitte banka seçilmez' : 'Banka Seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
             <input type="date" aria-label="Vade" value={form.f.vade} onChange={(e) => fYaz({ vade: e.target.value })} />
             <input aria-label="Açıklama" placeholder="Açıklama" value={form.f.aciklama} onChange={(e) => fYaz({ aciklama: e.target.value })} />

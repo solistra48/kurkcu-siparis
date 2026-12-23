@@ -1,3 +1,4 @@
+import { AVANS_NOTU } from '../lib/avans'
 import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import Tel from '../components/Tel'
@@ -116,7 +117,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const kapi = adres ? [adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `Daire ${adres.ic_kapi}`].filter(Boolean).join(' · ') : ''
   const ro = (v: string | null | undefined) => <input className="k-kutu salt" readOnly value={v ?? ''} />
   const yontemSec = (y: Yontem) => { s.setYontem(y); if (y && s.odeme === 'cari') s.setOdeme('tahsil_edilecek') }
-  const durumSec = (d: string) => s.setOdeme(d as typeof s.odeme)
+  const durumSec = (d: string) => { s.setOdeme(d as typeof s.odeme); if (d === 'cari' && s.yontem === 'avans') s.setYontem('') }
 
   // Satırda tek numara: bizi aradığı (ya da aranan) numara yeşil; isimle bulunduysa ana numarası
   const aranan = telefonMu(s.arama) ? s.arama.replace(/\D/g, '') : ''
@@ -197,7 +198,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir k-bolum"><label>ÖDEME <kbd>F7</kbd> <kbd>F8</kbd></label><div className="k-ic">
             <select className="k-kutu" aria-label="Ödeme şekli" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
-              <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option>
+              <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option><option value="avans">Avans (fatura ister)</option>
             </select>
             {(s.yontem === 'kart' || s.yontem === 'havale') && <select className={`k-kutu ${s.posId ? '' : 'degisti'}`} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="Banka" {...(s.bankaEksik ? bankaBos(s.posId) : {})}>
               <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
@@ -208,6 +209,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
             </select>
           </div></div>
+          {s.yontem === 'avans' && <div className="k-uyari turuncu" role="status">Plasiyere uyarı çıkacak: <b>{AVANS_NOTU}</b></div>}
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
           {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik gönder</option><option value="elle">Bana pencere aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}
         </section>

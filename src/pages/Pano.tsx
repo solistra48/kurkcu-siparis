@@ -1,3 +1,4 @@
+import { AVANS_NOTU } from '../lib/avans'
 import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetBirak } from '../components/Emanet'
 import ParaTesti from '../components/ParaTesti'
@@ -13,7 +14,7 @@ import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; avans?: boolean; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; telefon?: string | null; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
@@ -240,6 +241,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
         <h2 style={{ fontSize: 18 }}>Teslim · {s.musteri}</h2>
         <span className="soluk">{s.urunler}</span>
         <div className="toplam"><span>Tutar</span><b>{tl(s.tutar)}</b></div>
+        {s.avans && !parasiz && <div className="uyari turuncu" role="alert">⚠ {AVANS_NOTU}</div>}
         {tekli && !parasiz && <div className="secim">
           {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}
           <button className={tur === 'cari' ? 'acik' : ''} disabled={!s.cari_verilir} onClick={() => setTur('cari')}>Cari</button>

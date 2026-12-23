@@ -36,7 +36,7 @@ const sonUrunleriBul = (l: SonHam[]) => {
 // Para sipariş alınırken değil teslimde ya da Tahsilat'ta kasaya yazılır; "tahsil edildi" burada seçilemez
 export type OdemeDurumu = 'tahsil_edilecek' | 'cari'
 export type Belge = 'belgesiz' | 'yazarkasa' | 'irsaliye' | 'fatura'
-export type Yontem = '' | 'nakit' | 'kart' | 'havale'
+export type Yontem = '' | 'nakit' | 'kart' | 'havale' | 'avans'
 
 export const urunKisa = (ad: string) => ad.replace(/^BOZDOĞAN MADRAN /, '').replace(/ LPG/, '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g, (h) => h.toLocaleUpperCase('tr-TR'))
 

@@ -9,7 +9,7 @@ import Tel from './Tel'
 
 type Detay = {
   id: number; fis_no: number; durum: string; olusturuldu: string; ileri_tarih: string | null; notlar: string | null; urunler: string | null; tutar: number
-  odeme_durumu: string; odeme_yontemi: string | null; plasiyer_id: number | null; musteri: string; adres: string | null; semt: string | null; telefon: string | null; arayan_numara: string | null; tip: string
+  odeme_durumu: string; odeme_yontemi: string | null; avans: boolean; plasiyer_id: number | null; musteri: string; adres: string | null; semt: string | null; telefon: string | null; arayan_numara: string | null; tip: string
 }
 type Plasiyer = { ad: string; telefon: string | null }
 type Veri = { d: Detay; pl: Plasiyer | null; aramalar: string[]; bekleyen: number; sira: number; kontrol: Date }
@@ -40,7 +40,7 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
   // true: hâlâ bekliyor, false: teslim ya da iptal edilmiş, null: bilgi alınamadı
   const yukle = useCallback(async (): Promise<boolean | null> => {
     const [s, u] = await Promise.all([
-      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, odeme_yontemi, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni']).maybeSingle(),
+      sb.from('plasiyer_siparisleri').select('id, fis_no, durum, olusturuldu, ileri_tarih, notlar, urunler, tutar, odeme_durumu, odeme_yontemi, avans, plasiyer_id, musteri, adres, semt, telefon, arayan_numara, tip').eq('id', id).in('durum', ['yeni']).maybeSingle(),
       sb.from('siparis_uyari').select('zaman').eq('siparis_id', id).order('zaman'),
     ])
     if (s.error || u.error) { hataKaydet(s.error ?? u.error); setHata(hataMetni(s.error ?? u.error)); return null }
@@ -138,7 +138,7 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
         <div className="as-durum">
           <strong>{d.tip === 'ariza' ? 'Kayıt' : 'Sipariş'} {sure(dk)} önce alınmış</strong>
           {pl && <div><span>Plasiyerin {v.bekleyen} bekleyen siparişi var.</span><b>Müşteri saat sırasına göre {v.sira}. sırada.</b></div>}
-          {d.tip !== 'ariza' && <span>{d.urunler} · {tl(d.tutar)} · {odemeAd(d.odeme_durumu)}{d.odeme_durumu !== 'cari' && d.odeme_yontemi ? ` (${YONTEM[d.odeme_yontemi] ?? d.odeme_yontemi})` : ''}</span>}
+          {d.tip !== 'ariza' && <span>{d.urunler} · {tl(d.tutar)} · {odemeAd(d.odeme_durumu)}{d.odeme_durumu !== 'cari' && d.avans ? ' (Avans)' : d.odeme_durumu !== 'cari' && d.odeme_yontemi ? ` (${YONTEM[d.odeme_yontemi] ?? d.odeme_yontemi})` : ''}</span>}
           {d.notlar && <span>Not: {d.notlar}</span>}
           {aramalar.length > 0 && <span>Tekrar aradı: {aramalar.map((z) => (bugun ? saat(z) : `${tarih(z)} ${saat(z)}`)).join(', ')}{aramalar.length > 1 ? ` (${aramalar.length} kez)` : ''}</span>}
         </div>

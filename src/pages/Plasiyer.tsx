@@ -1,3 +1,4 @@
+import { AVANS_NOTU } from '../lib/avans'
 import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -12,7 +13,7 @@ type PS = {
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null; arayan_numara: string | null
-  urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
+  urunler: string | null; tutar: number; odeme_yontemi: string | null; avans?: boolean; tekrar_arama: number; son_arama: string | null
 }
 type Ozet = { nakit: number; kart: number; teslim_etmeli: number | null; masraf: number }
 
@@ -115,6 +116,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
                 <div className="pl-adres">{[s.semt, s.mahalle].filter(Boolean).join(' / ')}{s.adres ? ` · ${s.adres}` : ''}{kapi ? ` · ${kapi}` : ''}</div>
                 {s.tarif && <div className="soluk">Tarif: {s.tarif}</div>}
                 <div className="pl-urun">{s.urunler}</div>
+                {s.avans && <div className="uyari turuncu">⚠ {AVANS_NOTU}</div>}
                 {s.notlar && <div style={{ color: 'var(--vurgu-yazi)' }}>Not: {s.notlar}</div>}
                 {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Müşteri tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama)}</span>}
                 <div className="pl-ust"><span className={`etiket ${er}`}>{et}</span><b style={{ fontSize: 18 }}>{tl(s.tutar)}</b></div>

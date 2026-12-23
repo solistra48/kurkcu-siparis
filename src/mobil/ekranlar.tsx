@@ -1,4 +1,4 @@
-import { avansTopla, gunAvansi } from '../lib/avans'
+import { AVANS_NOTU, avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { siparisIzle } from '../lib/canli'
 import { sb, hataKaydet } from '../lib/supabase'
@@ -25,13 +25,13 @@ type PS = {
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
   enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null
-  urunler: string | null; tutar: number; odeme_yontemi: string | null; tekrar_arama: number; son_arama: string | null
+  urunler: string | null; tutar: number; odeme_yontemi: string | null; avans?: boolean; tekrar_arama: number; son_arama: string | null
   tip: string; cozum: string | null; arayan_numara: string | null; odemeler?: string | null
 }
 // Müşteri dükkanı hangi numaradan aradıysa o; elle girilen siparişte kayıtlı numarası
 const aranacak = (s: PS) => s.arayan_numara ?? s.telefon
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
-const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' ? s.odemeler ?? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
+const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' && s.avans && s.odeme_yontemi === 'kart' && !s.odemeler ? 'Avans (kart)' : s.odeme_durumu === 'tahsil_edildi' ? s.odemeler ?? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
 const yolTarifi = (s: PS) => s.enlem && s.boylam
   ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
   : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
@@ -106,6 +106,7 @@ export function GelenSiparisler({ plasiyer }: { plasiyer: number | null }) {
               {aranacak(s) && <div className="m-soluk">📞 {telefonGoster(aranacak(s))}{s.arayan_numara ? ' · bu numaradan aradı' : ''}</div>}
               <div className="m-satir-ust"><span>{s.urunler}</span><b>{tl(s.tutar)}</b></div>
               {emanetler[s.musteri_id] && <div><span className="emanet-etiket">⚠ Emanet al: {emanetYaz(emanetler[s.musteri_id])}</span></div>}
+              {s.avans && <div className="m-uyari m-dikkat m-avans">⚠ {AVANS_NOTU}</div>}
               {(!!s.tekrar_arama || dk >= GECIKME_DK) && (
                 <div className="m-etiketler">
                   {!!s.tekrar_arama && <span className="m-etiket kirmizi">Tekrar aradı {saat(s.son_arama)}</span>}
@@ -179,7 +180,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
     ['Tarih', `${tarih(s.olusturuldu)} ${saat(s.olusturuldu)}`],
     ...(s.ileri_tarih ? [['İleri tarih', `${tarih(s.ileri_tarih)} ${saat(s.ileri_tarih)}`] as [string, string]] : []),
     ['Ödeme durumu', odemeAd(s)],
-    ['Ödeme yöntemi', s.odeme_yontemi ? ODEME_YONTEMI[s.odeme_yontemi] ?? s.odeme_yontemi : 'Seçilmedi'],
+    ['Ödeme yöntemi', s.avans ? 'Avans' : s.odeme_yontemi ? ODEME_YONTEMI[s.odeme_yontemi] ?? s.odeme_yontemi : 'Seçilmedi'],
     ['Veresiye', s.cari_verilir ? 'Verilir' : 'Verilmez, peşin al'],
     ...(ek ? [['Belge', BELGE[ek.belge_tipi] ?? ek.belge_tipi] as [string, string], ['Sipariş alan', ek.alan || '—'] as [string, string]] : []),
   ]
@@ -197,6 +198,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
       <div className="m-kart-alt" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sipariş">
         <div className="m-satir-ust"><b style={{ fontSize: 18 }}>{s.musteri}</b><span className="m-soluk">fiş {s.fis_no} · {saat(s.olusturuldu)}</span></div>
         <EmanetUyari l={emanet} ad={s.musteri} mobil />
+        {s.avans && <div className="m-uyari m-dikkat" role="alert">⚠ {AVANS_NOTU}</div>}
         <AdresKutusu s={s} />
         {ek ? (
           <table className="m-urun-tablo">
