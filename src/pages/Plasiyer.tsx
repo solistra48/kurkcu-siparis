@@ -1,3 +1,4 @@
+import { yolTarifi } from '../lib/yolTarifi'
 import { AVANS_NOTU } from '../lib/avans'
 import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -18,9 +19,6 @@ type PS = {
 type Ozet = { nakit: number; kart: number; teslim_etmeli: number | null; masraf: number }
 
 const odemeEtiket = (s: PS): [string, string] => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin Al', 'kirmizi'] : ['Tahsil Edilecek', '']
-const yolTarifi = (s: PS) => s.enlem && s.boylam
-  ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
-  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
 
 export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }: { plasiyerId: number | null; yonetici: boolean; sayimaGit: () => void; gunSonuGit: () => void }) {
   const [secili, setSecili] = useState<number | null>(() => plasiyerId ?? (Number(localStorage.getItem('plasiyer_ekrani')) || null))

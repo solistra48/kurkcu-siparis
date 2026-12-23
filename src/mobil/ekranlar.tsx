@@ -1,3 +1,4 @@
+import { yolTarifi } from '../lib/yolTarifi'
 import { AVANS_NOTU, avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { siparisIzle } from '../lib/canli'
@@ -32,9 +33,6 @@ type PS = {
 const aranacak = (s: PS) => s.arayan_numara ?? s.telefon
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const odemeAd = (s: PS) => (s.odeme_durumu === 'cari' ? 'Cari' : s.odeme_durumu === 'tahsil_edildi' && s.avans && s.odeme_yontemi === 'kart' && !s.odemeler ? 'Avans (kart)' : s.odeme_durumu === 'tahsil_edildi' ? s.odemeler ?? (s.odeme_yontemi === 'kart' ? 'Kart' : s.odeme_yontemi === 'havale' ? 'Banka' : 'Nakit') : !s.cari_verilir ? 'Peşin al' : 'Tahsil edilecek')
-const yolTarifi = (s: PS) => s.enlem && s.boylam
-  ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
-  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
 
 function usePlasiyerSiparisleri(plasiyer: number | null, teslim: boolean) {
   const [liste, setListe] = useState<PS[] | null>(null)
