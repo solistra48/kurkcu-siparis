@@ -4,16 +4,16 @@ import { sb } from '../lib/supabase'
 import { gonder } from '../lib/gonder'
 import { depozitDagit, depozitMi, tupBoyu, tupCinsi } from '../lib/depozit'
 import { sayiOku, tl } from '../lib/format'
-import { AVANS_NOTU } from '../lib/avans'
+import { AVANS_NOTU, yontemCoz } from '../lib/avans'
 import { odemeDurumu } from '../lib/teslimKural'
 
 export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; tutar: number; cari_verilir: boolean; odeme_durumu: string; odeme_yontemi: string | null; avans?: boolean }
-type Yontem = 'nakit' | 'kart' | 'havale'
+type Yontem = 'nakit' | 'kart' | 'avans' | 'havale'
 type Odeme = { yontem: Yontem; pos: string; vade: string; aciklama: string; tutar: number }
 type Form = { yontem: Yontem | ''; pos: string; vade: string; aciklama: string; tutar: string }
 type Tup = { id: number; ad: string; adet: number; fiyat: number; emanet: number; arizali: number }
 type Depozit = { urun_id: number; ad: string; fiyat: number }
-const YONTEM: Record<Yontem, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka' }
+const YONTEM: Record<Yontem, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans (Kredi Kartı)', havale: 'Banka' } // avans, avans işaretli kredi kartıdır
 const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'Yazar Kasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunYaz = (g: string) => g.split('-').reverse().slice(0, 2).join('.')
@@ -121,7 +121,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     setBekle(true)
     const p_satirlar = tupler.map((x) => ({ satir_id: x.id, bos: bosu(x), depozitli: pay[x.id] ?? 0, emanet: x.emanet, arizali: x.arizali }))
     const ozet = `${s.musteri} · teslim · ${odemeler.length ? odemeler.map((o) => `${tl(o.tutar)} ${YONTEM[o.yontem]}`).join(' + ') : `${tl(Math.abs(tutar))} ${tutar < 0 ? (iadeCari ? 'depozito iadesi (hesabına)' : 'depozito iadesi (nakit verildi)') : tur === 'cari' ? 'cari' : 'önceden ödendi'}`}`
-    const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(ekler.length ? { depozito: ekler.map((x) => ({ urun_id: x.urun_id, adet: ek[x.urun_id] })) } : {}), ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ yontem: o.yontem, tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur, ...(tutar < 0 ? { iade: true } : {}) }) }, ozet)
+    const r = await gonder('teslim', { siparis_id: s.id, satirlar: p_satirlar, ...(ekler.length ? { depozito: ekler.map((x) => ({ urun_id: x.urun_id, adet: ek[x.urun_id] })) } : {}), ...(tur === 'para' ? { odemeler: odemeler.map((o) => ({ ...yontemCoz(o.yontem), tutar: o.tutar, pos_id: o.pos, aciklama: o.aciklama, vade: o.vade !== bugun() ? o.vade : '' })) } : { yontem: tur, ...(tutar < 0 ? { iade: true } : {}) }) }, ozet)
     setBekle(false)
     if (r.durum === 'hata') setHata(r.hata); else bitti(r.durum === 'bekliyor')
   }
@@ -143,7 +143,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         <tbody>
           {odemeler.map((o, i) => (
             <tr key={i} className={secili === i ? 'secili' : ''} aria-selected={secili === i} onClick={() => setSecili(secili === i ? null : i)}>
-              <td>{YONTEM[o.yontem]}</td><td>{bankaAd(o.pos).replace(/ bankası$/i, '').replace(/ BANKASI$/, '')}</td><td>{gunYaz(o.vade)}</td><td>{o.aciklama}</td><td>{tl(o.tutar)}</td>
+              <td>{o.yontem === 'avans' ? 'Avans' : YONTEM[o.yontem]}</td><td>{bankaAd(o.pos).replace(/ bankası$/i, '').replace(/ BANKASI$/, '')}</td><td>{gunYaz(o.vade)}</td><td>{o.aciklama}</td><td>{tl(o.tutar)}</td>
             </tr>
           ))}
         </tbody>
@@ -208,7 +208,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         <div className="m-odeme-perde">
           <form className="m-odeme-form" onSubmit={(e) => { e.preventDefault(); formKaydet() }}>
             <h2>{form.no == null ? 'Ödeme Ekle' : 'Ödeme Düzenle'}</h2>
-            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).map(([k, v]) => <option key={k} value={k}>{s.avans && k === 'kart' ? 'Kredi Kartı (AVANS çekin)' : s.avans && k === 'nakit' ? 'Nakit (cari fişi yazın)' : v}</option>)}</select>
+            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).filter(([k]) => !(s.avans && k === 'kart')).map(([k, v]) => <option key={k} value={k}>{s.avans && k === 'nakit' ? 'Nakit (cari fişi yazın)' : v}</option>)}</select>
             <select aria-label="Banka" disabled={!form.f.yontem || form.f.yontem === 'nakit'} value={form.f.yontem === 'nakit' ? '' : form.f.pos} onChange={(e) => fYaz({ pos: e.target.value })}><option value="">{form.f.yontem === 'nakit' ? 'Nakitte banka seçilmez' : 'Banka Seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
             <input type="date" aria-label="Vade" value={form.f.vade} onChange={(e) => fYaz({ vade: e.target.value })} />
             <input aria-label="Açıklama" placeholder="Açıklama" value={form.f.aciklama} onChange={(e) => fYaz({ aciklama: e.target.value })} />
