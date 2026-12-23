@@ -167,7 +167,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         {tupler.length > 0 && (
           <div className="m-odeme-tup">
             <b>Müşteri boş durumu nedir?</b>
-            <small>Boşu varsa bu ekranı dikkate almayın.</small>
+            <div className="m-bos-not">Boşu varsa bu ekranı dikkate almayın.</div>
             <div className="m-bos-satir bas"><span /><small>Emanet kaldı</small><small>Arızalı değişim</small></div>
             {tupler.map((x) => {
               const bos = bosu(x), depozitli = pay[x.id] ?? 0

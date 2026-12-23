@@ -128,6 +128,7 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-odeme-tablo tfoot td { font-size: 15.5px; } .m-odeme-tablo em { float: left; font-style: normal; color: #FCD34D; }
 .m-odeme-govde { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .m-odeme-tup { background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; } .m-odeme-tup small { color: #5B6472; }
+.m-bos-not { background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 8px; padding: 7px 8px; text-align: center; color: #7C2D12; font-size: 15px; font-weight: 700; }
 .m-bos-satir { display: grid; grid-template-columns: 1fr 98px 98px; align-items: center; gap: 4px 8px; font-size: 13px; } .m-bos-satir.bas small { text-align: center; font-size: 12px; font-weight: 700; white-space: nowrap; } .m-odeme-tup .fazla { grid-column: 1 / -1; color: #B91C1C; font-weight: 700; }
 .m-bos-satir > div { display: flex; align-items: center; justify-content: space-between; border: 1px solid #D5DAE0; border-radius: 9px; overflow: hidden; } .m-bos-satir > div.dolu { background: #FFF7ED; border-color: #B45309; } .m-bos-satir button { width: 36px; height: 38px; border: 0; background: #F1F3F6; color: #9A3412; font-size: 20px; font-weight: 700; } .m-bos-satir button:disabled { opacity: .35; } .m-bos-satir b { font-size: 16px; }
 .m-odeme-alt { background: #24357A; display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 6px calc(10px + env(safe-area-inset-bottom)); }
