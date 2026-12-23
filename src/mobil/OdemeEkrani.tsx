@@ -11,7 +11,7 @@ export type OdemeSiparisi = { id: number; musteri_id: number; musteri: string; t
 type Yontem = 'nakit' | 'kart' | 'havale'
 type Odeme = { yontem: Yontem; pos: string; vade: string; aciklama: string; tutar: number }
 type Form = { yontem: Yontem | ''; pos: string; vade: string; aciklama: string; tutar: string }
-type Tup = { id: number; ad: string; adet: number; emanet: number; arizali: number }
+type Tup = { id: number; ad: string; adet: number; fiyat: number; emanet: number; arizali: number }
 type Depozit = { urun_id: number; ad: string; fiyat: number }
 const YONTEM: Record<Yontem, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka' }
 const BELGE: Record<string, string> = { belgesiz: 'Belgesiz', yazarkasa: 'Yazar Kasa', irsaliye: 'İrsaliye', fatura: 'Fatura' }
@@ -56,7 +56,8 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
   const [sinir, setSinir] = useState<number | null>(null) // plasiyerin alabileceği en fazla: borcu + bu sipariş
   const alinan = yuvarla(odemeler.reduce((t, o) => t + o.tutar, 0))
   const ekler = depozitler.filter((x) => ek[x.urun_id] > 0)
-  const ekTutar = yuvarla(ekler.reduce((t, x) => t + x.fiyat * ek[x.urun_id], 0)), tutar = yuvarla(Number(s.tutar) + ekTutar)
+  const degisim = yuvarla(tupler.reduce((t, x) => t + x.arizali * x.fiyat, 0)) // arızalı birebir değişir, parası alınmaz
+  const ekTutar = yuvarla(ekler.reduce((t, x) => t + x.fiyat * ek[x.urun_id], 0) - degisim), tutar = yuvarla(Number(s.tutar) + ekTutar)
   const kalan = yuvarla(tutar - alinan)
   const durum = odemeDurumu(tutar, alinan, s.cari_verilir, s.musteri, bakiye == null ? null : yuvarla(bakiye + ekTutar), sinir == null ? null : yuvarla(sinir + ekTutar))
   const pay = depozitDagit(tupler, [...varolan, ...ekler.map((x) => ({ ad: x.ad, adet: ek[x.urun_id] }))])
@@ -73,9 +74,9 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
     sb.rpc('plasiyer_bakiye', { p_musteri: s.musteri_id }).then(({ data, error }) => { if (!error && data != null) setBakiye(Number(data)) })
     sb.rpc('tahsil_siniri', { p_musteri: s.musteri_id, p_siparis: s.id }).then(({ data, error }) => { if (!error && data != null) setSinir(Number(data)) })
     sb.from('siparis').select('belge_tipi').eq('id', s.id).single().then(({ data }) => setBelge(data?.belge_tipi ?? 'belgesiz'))
-    sb.from('siparis_satir').select('id, adet, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
-      const r = (data ?? []) as unknown as { id: number; adet: number; urun: { ad: string; bos_doner: boolean } | null }[]
-      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), emanet: 0, arizali: 0 })))
+    sb.from('siparis_satir').select('id, adet, birim_fiyat, urun:urun_id(ad, bos_doner)').eq('siparis_id', s.id).then(({ data }) => {
+      const r = (data ?? []) as unknown as { id: number; adet: number; birim_fiyat: number; urun: { ad: string; bos_doner: boolean } | null }[]
+      setTupler(r.filter((x) => x.urun?.bos_doner).map((x) => ({ id: x.id, ad: x.urun!.ad, adet: Number(x.adet), fiyat: Math.max(0, Number(x.birim_fiyat)), emanet: 0, arizali: 0 })))
       setVarolan(r.filter((x) => x.urun && !x.urun.bos_doner && depozitMi(x.urun.ad)).map((x) => ({ ad: x.urun!.ad, adet: Number(x.adet) })))
     })
     sb.rpc('musteri_fiyatlari', { p_musteri: s.musteri_id }).then(({ data }) => setDepozitler(((data ?? []) as { urun_id: number; ad: string; fiyat: number }[]).filter((x) => depozitMi(x.ad)).map((x) => ({ urun_id: x.urun_id, ad: x.ad, fiyat: Number(x.fiyat) }))))
@@ -180,6 +181,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
                 {bos < 0 && <small className="fazla">Depozitli, emanet ve arızalı toplamı {x.adet} adedi geçemez.</small>}
               </div>
             })}
+            {degisim > 0 && <div className="m-uyari yesil">Arızalı değişim ücretsiz: {tl(degisim)} düşüldü.{onceOdendi ? ' Önceden ödenen para müşterinin hesabında alacak kalır.' : ''}</div>}
           </div>
         )}
       </div>
