@@ -166,16 +166,20 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         </div>)}
         {tupler.length > 0 && (
           <div className="m-odeme-tup">
-            <b>Müşteriden ne alındı?</b>
-            <table>
-              <thead><tr><th>Ürün</th><th>Boş</th><th>Depozitli</th><th>Emanet</th><th>Arızalı</th></tr></thead>
-              <tbody>{tupler.map((x, i) => {
-                const bos = bosu(x)
-                return <tr key={x.id}><td>{x.adet} × {x.ad}</td><td><b style={{ color: bos < 0 ? '#B91C1C' : undefined }}>{bos}</b></td>
-                  <td><b>{pay[x.id] ?? 0}</b></td>{(['emanet', 'arizali'] as const).map((k) => <td key={k}><input inputMode="numeric" aria-label={`${x.ad} ${k}`} value={x[k] || ''} placeholder="0" onChange={(e) => { const v = Math.max(0, parseInt(e.target.value) || 0); setTupler((l) => l.map((y, j) => (j === i ? { ...y, [k]: v } : y))) }} /></td>)}</tr>
-              })}</tbody>
-            </table>
-            <small>Hepsi boş alındıysa dokunmayın.</small>
+            <b>Müşteri boş durumu nedir?</b>
+            <small>Boşu varsa bu ekranı dikkate almayın.</small>
+            {tupler.map((x) => {
+              const bos = bosu(x), depozitli = pay[x.id] ?? 0
+              const yaz = (k: 'emanet' | 'arizali', v: number) => { setHata(''); setTupler((l) => l.map((y) => (y.id === x.id ? { ...y, [k]: v } : y))) }
+              return <div key={x.id} className="m-bos-urun">
+                <b>{x.adet} × {x.ad}{depozitli > 0 && <small> ({depozitli} depozitli)</small>}</b>
+                {([['emanet', 'Emanet kaldı'], ['arizali', 'Arızalı değişim']] as const).map(([k, ad]) => <div key={k} className={`m-bos-satir ${x[k] ? 'dolu' : ''}`}>
+                  <span>{ad}</span>
+                  <button disabled={!x[k] || bekle} aria-label={`${x.ad} ${ad} azalt`} onClick={() => yaz(k, x[k] - 1)}>−</button><b className="adet">{x[k]}</b><button disabled={bos <= 0 || bekle} aria-label={`${x.ad} ${ad} artır`} onClick={() => yaz(k, x[k] + 1)}>+</button>
+                </div>)}
+                {bos < 0 && <small className="fazla">Depozitli, emanet ve arızalı toplamı {x.adet} adedi geçemez.</small>}
+              </div>
+            })}
           </div>
         )}
       </div>
