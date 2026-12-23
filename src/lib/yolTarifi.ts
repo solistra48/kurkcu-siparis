@@ -1,5 +1,5 @@
 // Google Haritalar'a adresin tamamı değil "cadde/sokak + bina no" gönderilir; apartman, kat, daire yazınca Google bulamıyor.
-type Yer = { enlem: number | null; boylam: number | null; adres: string | null; mahalle?: string | null; semt?: string | null }
+type Yer = { enlem: number | null; boylam: number | null; adres: string | null; mahalle?: string | null; semt?: string | null; konum_arama?: string | null }
 
 const MAHALLE: [RegExp, string][] = [
   [/HAT[İI]P[İI]R[İI]M[İI]|H\s*\.\s*[İI]R[İI]M[İI]/, 'HATİPİRİMİ'], [/K\s*\.\s*ALTI|KEMERALTI/, 'KEMERALTI'], [/A\s*\.\s*ALAN|ARMUTALAN|(?<!\p{L})ARM(?!\p{L})/u, 'ARMUTALAN'], [/C\s*\.\s*AVLU|CAM[İI]\s*AVLU/, 'CAMİAVLU'],
@@ -39,13 +39,23 @@ export function binaAdi(adres: string) {
 }
 
 const konumlu = (s: Yer) => !!s.enlem && !!s.boylam
-const aranacak = (s: Yer) => [sokakVeNo(s.adres ?? '', s.semt) || binaAdi(s.adres ?? '') || [s.adres, s.mahalle, s.semt].filter(Boolean).join(' '), 'Marmaris'].join(' ')
-const haritaAra = (s: Yer) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(konumlu(s) ? `${s.enlem},${s.boylam}` : aranacak(s))}`
+// Merkezin haritada bakıp teyit ettiği arama varsa o, yoksa adres yazısından çıkarılan
+const aranacak = (s: Yer) => s.konum_arama?.trim() || [sokakVeNo(s.adres ?? '', s.semt) || binaAdi(s.adres ?? '') || [s.adres, s.mahalle, s.semt].filter(Boolean).join(' '), 'Marmaris'].join(' ')
+export const konumYazisi = (s: Yer) => konumlu(s) ? `${s.enlem},${s.boylam}` : aranacak(s)
+const haritaAra = (s: Yer) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(konumYazisi(s))}`
 
 // Kayıtlı konum varsa doğrudan oraya gider; yoksa cadde + bina no aranır, adreste cadde yazmıyorsa site/apartman adı, o da yoksa adresin tamamı
-export const yolTarifi = (s: Yer) => konumlu(s) ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}` : haritaAra(s)
+export const yolTarifi = (s: Yer) => konumlu(s) || s.konum_arama ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(konumYazisi(s))}` : haritaAra(s)
 export const haritaSayfasi = haritaAra
 // Sayfanın içine gömülen harita (anahtarsız); müşteri adı değil yalnız sokak ve bina no gider
-export const haritaGom = (s: Yer, uydu = false) => `https://www.google.com/maps?q=${encodeURIComponent(konumlu(s) ? `${s.enlem},${s.boylam}` : aranacak(s))}&hl=tr&z=17${uydu ? '&t=k' : ''}&output=embed`
+export const haritaGom = (s: Yer, uydu = false) => `https://www.google.com/maps?q=${encodeURIComponent(konumYazisi(s))}&hl=tr&z=17${uydu ? '&t=k' : ''}&output=embed`
 // Bulunan yerin ne kadar güvenilir olduğu ekranda yazar; aranacak hiçbir şey yoksa boş
-export const konumTuru = (s: Yer) => konumlu(s) ? 'kayitli' as const : /NO:/.test(sokakVeNo(s.adres ?? '', s.semt)) ? 'sokak' as const : !sokakVeNo(s.adres ?? '', s.semt) && binaAdi(s.adres ?? '') ? 'bina' as const : s.adres?.trim() || s.mahalle || s.semt ? 'yaklasik' as const : null
+export const konumTuru = (s: Yer) => konumlu(s) ? 'kayitli' as const : s.konum_arama ? 'teyitli' as const : /NO:/.test(sokakVeNo(s.adres ?? '', s.semt)) ? 'sokak' as const : !sokakVeNo(s.adres ?? '', s.semt) && binaAdi(s.adres ?? '') ? 'bina' as const : s.adres?.trim() || s.mahalle || s.semt ? 'yaklasik' as const : null
+
+// Haritada aranan yere yapıştırılan koordinat ya da Google Haritalar bağlantısı; düz yazıysa null
+export function koordinatBul(v: string): { enlem: number; boylam: number } | null {
+  let m = v.trim(); try { m = decodeURIComponent(m) } catch { /* yarım % işareti: olduğu gibi bakılır */ }
+  const b = [...m.matchAll(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/g)].at(-1) ?? /[?&](?:q|query|destination|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(m) ?? /^\(?(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\)?$/.exec(m)
+  return b ? { enlem: Number(b[1]), boylam: Number(b[2]) } : null
+}
+export const baglantiMi = (v: string) => /^\s*(https?:\/\/|maps\.app|goo\.gl)/i.test(v)

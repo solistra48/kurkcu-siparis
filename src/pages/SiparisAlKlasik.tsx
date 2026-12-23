@@ -312,7 +312,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         kaydedildi={(id) => { const listede = duzenlenen != null; setPencere(''); setDuzenlenen(null); if (!listede) { s.setAdresId(id); setAdresAcik(false) } s.yenile() }} />}
       {musteri && adresAcik && !pencere && <AdresSecPencere key={musteri.id} s={s} aktif={aktif} numara={telefonlar[0]?.numara ?? null} sec={(id) => { s.setAdresId(id); setAdresAcik(false); s.aramaRef.current?.focus() }}
         duzenle={(id) => { setDuzenlenen(id); setPencere('adresDuzenle') }} yeni={() => setPencere('yeniAdres')} kapat={() => setAdresAcik(false)} />}
-      {aktif && konumAcik && <KonumPencere adres={adres} musteriVar={!!musteri} adresSor={s.adresSor} sec={() => setAdresAcik(true)} kapat={() => konumAcikYap(false)} />}
+      {aktif && konumAcik && <KonumPencere adres={adres} musteriVar={!!musteri} adresSor={s.adresSor} yazimDegisti={s.adresDegisti} degisti={s.yenile} sec={() => setAdresAcik(true)} kapat={() => konumAcikYap(false)} />}
       {yeniAcik && <YeniMusteri ilk={s.arama} kapat={() => setYeniAcik(false)} acildi={(id) => { setYeniAcik(false); s.musteriAc(id) }} />}
     </div>
   )

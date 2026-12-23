@@ -13,7 +13,7 @@ type PS = {
   id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
-  enlem: number | null; boylam: number | null; semt: string | null; mahalle: string | null; telefon: string | null; arayan_numara: string | null
+  enlem: number | null; boylam: number | null; konum_arama?: string | null; semt: string | null; mahalle: string | null; telefon: string | null; arayan_numara: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; avans?: boolean; tekrar_arama: number; son_arama: string | null
 }
 type Ozet = { nakit: number; kart: number; teslim_etmeli: number | null; masraf: number }
@@ -68,7 +68,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
   const konumKaydet = (s: PS) => {
     if (!s.adres_id) return
     if (!navigator.geolocation) return setMesaj(['kirmizi', 'Bu cihaz konum vermiyor.'])
-    if (!confirm(`${s.enlem ? 'Bu adresin kayıtlı bir konumu var, yerine şimdi bulunduğunuz yer yazılacak.\n\n' : ''}Bu adresin konumundan emin misiniz? Kaydetmek istiyor musunuz?`)) return
+    if (!confirm(`${s.enlem || s.konum_arama ? 'Bu adresin kayıtlı bir konumu var, yerine şimdi bulunduğunuz yer yazılacak.\n\n' : ''}Bu adresin konumundan emin misiniz? Kaydetmek istiyor musunuz?`)) return
     setMesaj(['turuncu', 'Konum alınıyor…'])
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { error } = await sb.rpc('adres_konum_kaydet', { p_adres: s.adres_id, p_enlem: p.coords.latitude, p_boylam: p.coords.longitude })
@@ -120,7 +120,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
                 <div className="pl-ust"><span className={`etiket ${er}`}>{et}</span><b style={{ fontSize: 18 }}>{tl(s.tutar)}</b></div>
                 <div className="pl-dugmeler">
                   {(s.arayan_numara ?? s.telefon) && <a className="dugme" href={`tel:${s.arayan_numara ?? s.telefon}`}>Ara {telefonGoster(s.arayan_numara ?? s.telefon)}</a>}
-                  <a className="dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer">Yol tarifi{s.enlem ? ' ●' : ''}</a>
+                  <a className="dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer">Yol tarifi{s.enlem || s.konum_arama ? ' ●' : ''}</a>
                   <button className="dugme" onClick={() => konumKaydet(s)} disabled={!s.adres_id}>Konumu Kaydet</button>
                 </div>
                 <div className="pl-dugmeler">
