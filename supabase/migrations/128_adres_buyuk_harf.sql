@@ -1,0 +1,2 @@
+-- Adres yazıları (metin, tarif, apartman, kapı no) BÜYÜK harfe çevrildi; adres_buyuk_harf tetiği yeni ve düzeltilen adresleri de büyük kaydeder (tr_buyuk: i→İ, ı→I).
+-- Değişen satırların eski hâli public.adres_yedek_20261223 tablosunda. Uygulanan SQL Supabase'deki 128_adres_buyuk_harf göçündedir.
