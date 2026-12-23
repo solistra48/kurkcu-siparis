@@ -160,7 +160,10 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
         {turler.length > 0 && (onceOdendi ? <small style={{ color: '#5B6472' }}>Önceden ödenmiş siparişe depozitoyu merkez ekler.</small> : <div className="m-depozit">
           {turler.map(({ k, ad, l }) => acikTur[k] ? l.map((x) => {
-            const n = ek[x.urun_id] ?? 0, yaz = (v: number) => setEk((e) => ({ ...e, [x.urun_id]: v }))
+            const n = ek[x.urun_id] ?? 0, yaz = (v: number) => {
+              setEk((e) => ({ ...e, [x.urun_id]: v }))
+              if (!v && l.every((y) => y.urun_id === x.urun_id || !ek[y.urun_id])) setAcikTur((a) => ({ ...a, [k]: false })) // hepsi 0: satır yeniden "ekle" düğmesi olur
+            }
             return <div key={x.urun_id} className="m-depozit-satir"><span><b>{x.ad}</b><small>{tl(x.fiyat)}{n > 1 && ` × ${n} = ${tl(x.fiyat * n)}`}</small></span>
               <button disabled={!n || bekle} aria-label={`${x.ad} azalt`} onClick={() => yaz(n - 1)}>−</button><b className="adet">{n}</b><button disabled={yerVar(x) <= 0 || bekle} aria-label={`${x.ad} artır`} onClick={() => yaz(n + 1)}>+</button></div>
           }) : <button key={k} className="m-depozit-ekle" disabled={bekle || l.every((x) => yerVar(x) <= 0)} onClick={() => turAc(k, l)}>+ {ad}</button>)}
