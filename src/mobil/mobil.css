@@ -12,7 +12,9 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-ana { min-height: 100vh; background: linear-gradient(#0F1B2D, #1F3350); display: flex; flex-direction: column; align-items: center; padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); gap: 10px; }
 
 .m-sayfa { min-height: 100vh; background: var(--m-zemin); display: flex; flex-direction: column; }
-.m-ust { position: sticky; top: 0; z-index: 5; background: var(--m-mavi); color: #fff; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; min-height: 60px; }
+/* Sayfanın overflow ayarı sticky'yi bozduğu için çubuk fixed; boşluğunu .m-sayfa bırakır */
+.m-sayfa > .m-ust { position: fixed; top: 0; left: 0; right: 0; } .m-sayfa:has(> .m-ust) { padding-top: calc(64px + env(safe-area-inset-top)); }
+.m-ust { z-index: 5; background: var(--m-mavi); color: #fff; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; min-height: 60px; }
 .m-ust button { background: rgba(255,255,255,.15); border: none; border-radius: 12px; color: #fff; width: 52px; height: 48px; flex: none; display: grid; place-items: center; touch-action: manipulation; }
 .m-ust button:active { background: rgba(255,255,255,.35); }
 .m-ust button svg { width: 28px; height: 28px; }
