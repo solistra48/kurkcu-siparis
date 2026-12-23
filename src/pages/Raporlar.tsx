@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { saat, hataMetni, tl, tarih } from '../lib/format'
+import { saat, hataMetni, tl, tarih, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import YonetimRaporu from './YonetimRaporu'
 import TahsilatRaporu from './TahsilatRaporu'
@@ -32,11 +32,11 @@ export default function Raporlar({ yonetici, alt, setAlt }: { yonetici: boolean;
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Raporlar</h1>
         <div className="secim" style={{ minWidth: 760 }}>
-          <button className={sekme === 'yonetim' ? 'acik' : ''} onClick={() => setSekme('yonetim')}>Yönetim raporu</button>
-          <button className={sekme === 'tahsilat' ? 'acik' : ''} onClick={() => setSekme('tahsilat')}>Tahsilat raporu</button>
-          <button className={sekme === 'satis' ? 'acik' : ''} onClick={() => setSekme('satis')}>Stok satış raporu</button>
-          <button className={sekme === 'personel' ? 'acik' : ''} onClick={() => setSekme('personel')}>Personel raporu (aylık)</button>
-          <button className={sekme === 'arama' ? 'acik' : ''} onClick={() => setSekme('arama')}>Müşteri aramaları</button>
+          <button className={sekme === 'yonetim' ? 'acik' : ''} onClick={() => setSekme('yonetim')}>Yönetim Raporu</button>
+          <button className={sekme === 'tahsilat' ? 'acik' : ''} onClick={() => setSekme('tahsilat')}>Tahsilat Raporu</button>
+          <button className={sekme === 'satis' ? 'acik' : ''} onClick={() => setSekme('satis')}>Stok Satış Raporu</button>
+          <button className={sekme === 'personel' ? 'acik' : ''} onClick={() => setSekme('personel')}>Personel Raporu (Aylık)</button>
+          <button className={sekme === 'arama' ? 'acik' : ''} onClick={() => setSekme('arama')}>Müşteri Aramaları</button>
         </div>
       </div>
       {sekme === 'yonetim' ? <YonetimRaporu yonetici={yonetici} /> : sekme === 'tahsilat' ? <TahsilatRaporu /> : sekme === 'satis' ? (ozet ? <UrunToplamlari listeyeDon={() => setOzet(false)} /> : <StokSatis ozeteGec={() => setOzet(true)} />) : sekme === 'arama' ? <MusteriAramalari /> : <PersonelRaporu />}
@@ -76,12 +76,12 @@ function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
         <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bas} onChange={(e) => setBas(e.target.value)} aria-label="Başlangıç" />
         <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bit} onChange={(e) => setBit(e.target.value)} aria-label="Bitiş" />
         <button className="dugme" onClick={() => hizli(bugun(), bugun())}>Bugün</button>
-        <button className="dugme" onClick={() => hizli(...ayAraligi(buAy))}>Bu ay</button>
-        <button className="dugme" onClick={() => hizli(...ayAraligi(oncekiAy(buAy)))}>Geçen ay</button>
+        <button className="dugme" onClick={() => hizli(...ayAraligi(buAy))}>Bu Ay</button>
+        <button className="dugme" onClick={() => hizli(...ayAraligi(oncekiAy(buAy)))}>Geçen Ay</button>
         <select className="giris-kutu" style={{ width: 'auto' }} value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')} aria-label="Plasiyer">
-          <option value="">Tüm plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <option value="">Tüm Plasiyerler</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
         </select>
-        <button className="dugme" style={{ marginLeft: 'auto' }} onClick={listeyeDon}>← Satış listesi</button>
+        <button className="dugme" style={{ marginLeft: 'auto' }} onClick={listeyeDon}>← Satış Listesi</button>
         <button className="dugme ana" disabled={!veri?.length} onClick={excel}>Excel</button>
       </div>
       <p className="soluk" style={{ margin: 0 }}>Teslim edilen siparişlerden, teslim tarihine göre.</p>
@@ -143,8 +143,8 @@ function YemekMolalari({ ay }: { ay: string }) {
   return (
     <div className="kart">
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <h2 style={{ fontSize: 16, margin: 0 }}>🍽 Yemek molaları · {ayAdi(ay)}</h2>
-        {adlar.length > 1 && <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Mola plasiyeri" value={secili} onChange={(e) => setKim(e.target.value)}><option value="">Tüm personel</option>{adlar.map((a) => <option key={a}>{a}</option>)}</select>}
+        <h2 style={{ fontSize: 16, margin: 0 }}>🍽 Yemek Molaları · {ayAdi(ay)}</h2>
+        {adlar.length > 1 && <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Mola plasiyeri" value={secili} onChange={(e) => setKim(e.target.value)}><option value="">Tüm Personel</option>{adlar.map((a) => <option key={a}>{a}</option>)}</select>}
         <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!l.length} onClick={() => tabloExcel(`yemek-molalari-${ay}`, `Yemek molaları · ${ayAdi(ay)}`, ['Tarih', 'Personel', 'Başladı', 'Bitti', 'Süre (dk)', 'Biriken sipariş'],
           l.map((m) => [tarih(m.basladi), m.plasiyer?.ad ?? '', saat(m.basladi), suruyor(m) ? 'Sürüyor' : iptal(m) ? 'İptal' : saat(m.bitti ?? m.bitis), sure(m), m.biriken ?? 0]))}>Excel</button>
       </div>
@@ -192,7 +192,7 @@ function IlkGirisler({ ay }: { ay: string }) {
   return (
     <div className="kart">
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <h2 style={{ fontSize: 16, margin: 0 }}>☀ Uygulamaya ilk giriş · {ayAdi(ay)}</h2>
+        <h2 style={{ fontSize: 16, margin: 0 }}>☀ Uygulamaya İlk Giriş · {ayAdi(ay)}</h2>
         <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!l.length} onClick={() => tabloExcel(`ilk-girisler-${ay}`, `Uygulamaya ilk giriş · ${ayAdi(ay)}`, ['Tarih', ...kim.map((k) => k.ad)], gunler.map((g) => [tarih(g), ...kim.map((k) => ilk(g, k.id))]))}>Excel</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
@@ -244,7 +244,7 @@ function PersonelRaporu() {
       <div className="kart">
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="month" className="giris-kutu" style={{ width: 'auto' }} value={ay} max={bugun().slice(0, 7)} onChange={(e) => e.target.value && setAy(e.target.value)} aria-label="Ay" />
-          <button className="dugme" onClick={() => setAy(oncekiAy(ay))}>‹ Önceki ay</button>
+          <button className="dugme" onClick={() => setAy(oncekiAy(ay))}>‹ Önceki Ay</button>
           <b style={{ marginLeft: 8 }}>{ayAdi(ay)}</b>
           <span className="soluk">· toplam ciro {tl(toplamCiro)}</span>
           <button className="dugme ana" style={{ marginLeft: 'auto' }} disabled={!satanlar.length} onClick={excel}>Excel</button>
@@ -263,7 +263,7 @@ function PersonelRaporu() {
                   const f = fark(p)
                   return (
                     <tr key={p.plasiyer_id}>
-                      <td><b>{p.ad}</b>{p.tur !== 'plasiyer' && <small className="soluk"> · {p.tur === 'arac' ? 'araç' : 'tahsilatçı'}</small>}</td>
+                      <td><b>{buyuk(p.ad)}</b>{p.tur !== 'plasiyer' && <small className="soluk"> · {p.tur === 'arac' ? 'araç' : 'tahsilatçı'}</small>}</td>
                       <td style={sag}>{p.gun_sayisi || ''}</td><td style={sag}>{p.teslim_sayisi || ''}</td>
                       <td style={sag}>{adetYaz(p.tup_adet)}</td><td style={sag}>{adetYaz(p.su_adet)}</td>
                       <td style={{ ...sag, fontWeight: 700 }}>{tl(p.ciro)}</td>
@@ -286,7 +286,7 @@ function PersonelRaporu() {
       <IlkGirisler ay={ay} />
       <YemekMolalari ay={ay} />
       <div className="kart">
-        <h2 style={{ fontSize: 16, margin: 0 }}>Sipariş alan personel · {ayAdi(ay)}</h2>
+        <h2 style={{ fontSize: 16, margin: 0 }}>Sipariş Alan Personel · {ayAdi(ay)}</h2>
         {!alanlar.length ? <p className="soluk">Bu ay sipariş kaydı yok.</p> : (
           <table className="liste">
             <thead><tr><th>Personel</th><th style={sag}>Aldığı sipariş</th><th style={sag}>Teslim edilen</th><th style={sag}>İptal</th><th style={sag}>Teslim edilenlerin cirosu</th></tr></thead>

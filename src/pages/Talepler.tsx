@@ -30,7 +30,7 @@ export default function Talepler() {
         <h1 style={{ fontSize: 20, marginRight: 'auto' }}>Talepler</h1>
         <div className="secim" style={{ minWidth: 320 }}>
           <button className={sekme === 'bekleyen' ? 'acik' : ''} onClick={() => setSekme('bekleyen')}>Bekleyen</button>
-          <button className={sekme === 'gecmis' ? 'acik' : ''} onClick={() => setSekme('gecmis')}>Son 14 gün</button>
+          <button className={sekme === 'gecmis' ? 'acik' : ''} onClick={() => setSekme('gecmis')}>Son 14 Gün</button>
         </div>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
@@ -96,12 +96,12 @@ function TalepKarti({ t, depolar, bitti }: { t: Talep; depolar: Depo[]; bitti: (
             <option value="">Seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
           </select>
         </label>
-        <label className="alan" style={{ flex: 1, minWidth: 200 }}>Not (plasiyer görür)<input className="giris-kutu" value={not} onChange={(e) => setNot(e.target.value)} placeholder="Örn. akşam araçla gelecek" /></label>
+        <label className="alan" style={{ flex: 1, minWidth: 200 }}>NOT (plasiyer görür)<input className="giris-kutu" value={not} onChange={(e) => setNot(e.target.value)} placeholder="Örn. akşam araçla gelecek" /></label>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={reddet}>Reddet</button>
-        <button className="dugme ana" disabled={bekle} onClick={karsila}>{bekle ? 'Kaydediliyor…' : 'Karşıla (transfer fişi oluştur)'}</button>
+        <button className="dugme ana" disabled={bekle} onClick={karsila}>{bekle ? 'Kaydediliyor…' : 'Karşıla (Transfer Fişi Oluştur)'}</button>
       </div>
     </div>
   )

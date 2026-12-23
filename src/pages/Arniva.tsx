@@ -22,7 +22,7 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunOnce = (n: number) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10)
 const kucuk = (s: string) => s.toLocaleLowerCase('tr-TR')
 const SAYFA = 1000
-export const TAH_YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka', cek: 'Çek Senet', iade: 'Nakit İade' }
+export const TAH_YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka', cek: 'Çek / Senet', iade: 'Nakit İade' }
 export const tahYontem = (x: Tah) => (x.avans ? 'Kredi Kartı (avans)' : TAH_YONTEM[x.yontem] ?? x.yontem)
 const SEKIL: [string, string, (x: Tah) => boolean][] = [
   ['', 'Hepsi', () => true],
@@ -31,7 +31,7 @@ const SEKIL: [string, string, (x: Tah) => boolean][] = [
   ['havale', 'Banka', (x) => x.yontem === 'havale' && !x.avans],
   ['diger', 'Diğer', (x) => !['nakit', 'kart', 'havale'].includes(x.yontem) && !x.avans],
 ]
-const ODEME: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka', cek: 'Çek Senet' }
+const ODEME: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka', cek: 'Çek / Senet' }
 const firmaOku = () => { try { return localStorage.getItem('arniva_firma') ?? '' } catch { return '' } }
 
 async function sayfali<T>(sorgu: (i: number) => PromiseLike<{ data: unknown; error: unknown }>) {
@@ -71,9 +71,9 @@ export default function Arniva({ alt, setAlt }: { alt: string; setAlt: (a: strin
         <input type="date" className="k-kutu" value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
         <input type="date" className="k-kutu" value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
         <select className="k-kutu" value={goster} onChange={(e) => setGoster(e.target.value as typeof goster)} aria-label="Gösterilecekler">
-          <option value="gitmedi">Arniva'ya işlenmeyenler</option><option value="gitti">İşlenenler</option><option value="">Hepsi</option>
+          <option value="gitmedi">Arniva'ya İşlenmeyenler</option><option value="gitti">İşlenenler</option><option value="">Hepsi</option>
         </select>
-        <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="k-ara">ARA: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {mesaj && !hata && <div className="k-mesaj tamam" onClick={() => setMesaj('')}>{mesaj}</div>}
@@ -135,9 +135,9 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
   const tikla = (x: Sip, e: MouseEvent) => (e.ctrlKey || e.metaKey ? sec(x.id) : ac(x.id))
   return <>
     <div className="k-arac">
-      <button className="k-btn turuncu" disabled={!secilenler.length} onClick={() => setPencere(secilenler.map((x) => x.id))}>Arniva'ya gönder</button>
+      <button className="k-btn turuncu" disabled={!secilenler.length} onClick={() => setPencere(secilenler.map((x) => x.id))}>Arniva'ya Gönder</button>
       {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(secilenler.reduce((t, x) => t + tutar(x), 0))}</b>}
-      {z.dolu && <button className="k-btn turuncu" onClick={z.temizle}>✕ Süzgeci temizle</button>}
+      {z.dolu && <button className="k-btn turuncu" onClick={z.temizle}>✕ Süzgeci Temizle</button>}
       <small className="k-ipucu">Teslim edilen siparişler Arniva'da Teklif &amp; Siparişler → Alınan Siparişler'e yazılır.</small>
     </div>
     <div className="k-liste">
@@ -236,11 +236,11 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
 
   return <>
     <div className="k-arac">
-      <button className="k-btn turuncu" disabled={!secilenler.some((x) => !islendi(x))} onClick={() => setPencere(secilenler.filter((x) => !islendi(x)))}>Arniva'ya gönder</button>
-      <button className="k-btn mavi" disabled={bekle || !secilenler.some((x) => !islendi(x))} onClick={() => elle(true)} title="Arniva'ya elle girdiğiniz tahsilatları işaretler">Elle işlendi</button>
-      <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => gon(x)?.durum === 'elle')} onClick={() => elle(false)}>İşareti kaldır</button>
+      <button className="k-btn turuncu" disabled={!secilenler.some((x) => !islendi(x))} onClick={() => setPencere(secilenler.filter((x) => !islendi(x)))}>Arniva'ya Gönder</button>
+      <button className="k-btn mavi" disabled={bekle || !secilenler.some((x) => !islendi(x))} onClick={() => elle(true)} title="Arniva'ya elle girdiğiniz tahsilatları işaretler">Elle İşlendi</button>
+      <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => gon(x)?.durum === 'elle')} onClick={() => elle(false)}>İşareti Kaldır</button>
       {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(topla(secilenler))}</b>}
-      {z.dolu && <button className="k-btn turuncu" onClick={z.temizle}>✕ Süzgeci temizle</button>}
+      {z.dolu && <button className="k-btn turuncu" onClick={z.temizle}>✕ Süzgeci Temizle</button>}
       <div className="k-sekil" role="group" aria-label="Ödeme şekli" style={{ marginLeft: 'auto' }}>
         {SEKIL.map(([k, ad, f]) => <button key={k} className={sekil === k ? 'acik' : ''} aria-pressed={sekil === k} onClick={() => { setSekil(k); setSecili(new Set()) }}>{ad} <small>({tarihli.filter(f).length})</small></button>)}
       </div>

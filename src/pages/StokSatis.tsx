@@ -89,13 +89,13 @@ export default function StokSatis({ ozeteGec }: { ozeteGec: () => void }) {
         <select className="k-kutu" value={grup} onChange={(e) => { setGrup(e.target.value); setUrun('') }} aria-label="Stok grubu"><option value="">Tüm Stok Grupları</option>{gruplar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
         <select className="k-kutu" value={urun} onChange={(e) => setUrun(e.target.value)} aria-label="Stok"><option value="">Tüm Stoklar</option>{urunler.filter((u) => !grup || u.grup_id === Number(grup)).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
         <button className="ss-ara" onClick={() => void yukle()}>Ara</button>
-        {suzgecVar && <button onClick={() => { setSuz({}); setDepo(''); setGrup(''); setUrun('') }}>Filtreyi temizle</button>}
+        {suzgecVar && <button onClick={() => { setSuz({}); setDepo(''); setGrup(''); setUrun('') }}>Filtreyi Temizle</button>}
       </div>
       <div className="ss-ust">
         <button disabled={!gorunen.length} onClick={() => void disa('yazdir')}>Yazdır</button>
         <button disabled={!gorunen.length} onClick={() => void disa('pdf')}>PDF</button>
         <button disabled={!gorunen.length} onClick={() => void disa('excel')}>Excel</button>
-        <button style={{ marginLeft: 'auto' }} onClick={ozeteGec}>Ürün toplamları</button>
+        <button style={{ marginLeft: 'auto' }} onClick={ozeteGec}>Ürün Toplamları</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       <div className="ss-kap">
@@ -106,7 +106,7 @@ export default function StokSatis({ ozeteGec }: { ozeteGec: () => void }) {
           </thead>
           <tbody>
             {(hepsi ? gorunen : gorunen.slice(0, ILK)).map((x) => <tr key={x.id} title={`Fiş ${x.fis}`}>{KOLON.map((c) => <td key={c.k} className={c.sayi ? 'sayi' : ''}>{c.yaz(x)}</td>)}</tr>)}
-            {!hepsi && gorunen.length > ILK && <tr><td colSpan={11} className="ss-bos"><button onClick={() => setHepsi(true)}>Kalan {gorunen.length - ILK} satırı da göster</button></td></tr>}
+            {!hepsi && gorunen.length > ILK && <tr><td colSpan={11} className="ss-bos"><button onClick={() => setHepsi(true)}>Kalan {gorunen.length - ILK} Satırı da Göster</button></td></tr>}
             {!gorunen.length && <tr><td colSpan={11} className="ss-bos">{veri ? 'Veri bulunamadı' : 'Yükleniyor…'}</td></tr>}
           </tbody>
           <tfoot><tr><td colSpan={5}>{gorunen.length} satır</td><td className="sayi">Ortalama Fiyat</td><td className="sayi">{ort}</td><td className="sayi">Toplamlar</td><td className="sayi">{say(adet, 0)}</td><td /><td className="sayi">{say(tutar)}</td></tr></tfoot>

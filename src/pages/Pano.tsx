@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { depozitDagit, depozitMi } from '../lib/depozit'
 import { odemeDurumu } from '../lib/teslimKural'
-import { sayiOku, tl, saat, beklemeBasi, bugunMu, dakikaGecti, sureYaz, tarih, bekleRengi, hataMetni } from '../lib/format'
+import { sayiOku, tl, saat, beklemeBasi, bugunMu, dakikaGecti, sureYaz, tarih, bekleRengi, hataMetni, buyuk } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
@@ -20,7 +20,7 @@ type P = { id: number; ad: string; telefon?: string | null; depo?: { id: number;
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
 const plasiyerDegis = (l: P[], id: number | null) => ({ plasiyer_id: id, depo_id: l.find((p) => p.id === id)?.depo?.map((d) => d.id).sort((a, b) => a - b)[0] ?? null })
 
-const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin zorunlu', 'kirmizi'] : ['Tahsil edilecek', '']
+const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin Zorunlu', 'kirmizi'] : ['Tahsil Edilecek', '']
 
 export default function Pano() {
   const [liste, setListe] = useState<S[]>([])
@@ -86,7 +86,7 @@ export default function Pano() {
   return (
     <main className="sayfa">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 8 }}>
-        <div><h1 style={{ fontSize: 24 }}>Bugünkü siparişler</h1><span className="soluk kucuk">Canlı · yeni sipariş gelince kendiliğinden yenilenir</span></div>
+        <div><h1 style={{ fontSize: 24 }}>Bugünkü Siparişler</h1><span className="soluk kucuk">Canlı · yeni sipariş gelince kendiliğinden yenilenir</span></div>
         <button className="dugme" onClick={() => yukle()}>Yenile</button>
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
@@ -101,23 +101,23 @@ export default function Pano() {
         const l = (molalar ?? []).filter(molada)
         return l.length > 0 && <div className="uyari" style={{ background: 'var(--turuncu-acik)', color: 'var(--turuncu-yazi)', fontWeight: 600 }}>🍽 Yemek molasında: {l.map((m) => `${plasiyerler.find((p) => p.id === m.plasiyer_id)?.ad ?? ''} (${saat(m.bitis)}'e kadar)`).join(', ')}</div>
       })()}
-      {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri aç (başka pencerede olsanız da uyarı gelsin)</button>}
+      {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri Aç (Başka Pencerede Olsanız da Uyarı Gelsin)</button>}
 
       <div className="ozet">
-        <div className="kart"><span className="soluk kucuk">Toplam sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
+        <div className="kart"><span className="soluk kucuk">Toplam Sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
         <div className="kart" style={{ borderTop: '4px solid var(--turuncu)' }}><span className="soluk kucuk">Bekleyen</span><b>{bekleyen.length}</b><span className="kucuk" style={{ color: 'var(--kirmizi)' }}>{geciken} tanesi {GECIKME_DK} dk üstü{eski > 0 ? ` · ${eski} tanesi önceki günlerden` : ''}</span></div>
-        <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
-        <div className="kart"><span className="soluk kucuk">İptal edilen</span><b>{liste.filter((x) => x.durum === 'iptal').length}</b></div>
-        <div className="kart"><span className="soluk kucuk">Ortalama teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
+        <div className="kart" style={{ borderTop: '4px solid var(--yesil)' }}><span className="soluk kucuk">Teslim Edilen</span><b>{teslim.length}</b><span className="soluk kucuk">{tl(teslim.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
+        <div className="kart"><span className="soluk kucuk">İptal Edilen</span><b>{liste.filter((x) => x.durum === 'iptal').length}</b></div>
+        <div className="kart"><span className="soluk kucuk">Ortalama Teslim</span><b>{ortSure != null ? `${ortSure} dk` : '—'}</b></div>
       </div>
 
       {ozet.length > 0 && (
         <div className="kart" style={{ overflowX: 'auto' }}>
-          <h2 style={{ fontSize: 16 }}>Plasiyerlere göre</h2>
+          <h2 style={{ fontSize: 16 }}>Plasiyerlere Göre</h2>
           <table className="liste">
             <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Ort. süre</th><th className="sag">En uzun</th><th className="sag">{GECIKME_DK} dk üstü</th><th className="sag">Tutar</th></tr></thead>
             <tbody>{ozet.map((x) => (
-              <tr key={x.p.id}><td><b>{x.p.ad}</b> <span className="soluk">· {x.p.depo?.[0]?.ad}</span></td>
+              <tr key={x.p.id}><td><b>{buyuk(x.p.ad)}</b> <span className="soluk">· {x.p.depo?.[0]?.ad}</span></td>
                 <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td>
                 <td className="sag">{perf[x.p.id]?.ort_dk != null ? `${perf[x.p.id].ort_dk} dk` : '—'}</td><td className="sag">{perf[x.p.id]?.en_uzun_dk != null ? `${perf[x.p.id].en_uzun_dk} dk` : '—'}</td>
                 <td className="sag" style={{ color: perf[x.p.id]?.gec_45 ? 'var(--kirmizi)' : undefined, fontWeight: 700 }}>{perf[x.p.id]?.gec_45 ?? 0}</td><td className="sag">{tl(x.tutar)}</td></tr>
@@ -128,7 +128,7 @@ export default function Pano() {
 
       <div className="secim" style={{ maxWidth: 520 }}>
         <button className={sekme === 'bekleyen' ? 'acik' : ''} onClick={() => setSekme('bekleyen')}>Bekleyen ({bekleyen.length})</button>
-        <button className={sekme === 'teslim' ? 'acik' : ''} onClick={() => setSekme('teslim')}>Teslim edilen ({teslim.length})</button>
+        <button className={sekme === 'teslim' ? 'acik' : ''} onClick={() => setSekme('teslim')}>Teslim Edilen ({teslim.length})</button>
         <button className={sekme === 'tumu' ? 'acik' : ''} onClick={() => setSekme('tumu')}>Tümü ({aktif.length})</button>
       </div>
 
@@ -139,7 +139,7 @@ export default function Pano() {
             if (!kartlar.length && sekme === 'bekleyen') return null
             return (
               <div key={p.id} className="pano-kolon">
-                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{p.ad}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.depo?.[0]?.ad}{p.telefon && <>{p.depo?.[0] ? ' · ' : ''}<Tel no={p.telefon} /></>}</span></div>
+                <div style={{ padding: '4px 4px 2px' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{buyuk(p.ad)}</b><span className="kucuk">{kartlar.length}</span></div><span className="soluk kucuk">{p.depo?.[0]?.ad}{p.telefon && <>{p.depo?.[0] ? ' · ' : ''}<Tel no={p.telefon} /></>}</span></div>
                 {kartlar.map((s) => <Kart key={s.id} s={s} plasiyerler={plasiyerler} guncelle={guncelle} teslim={() => setTeslimEdilen(s)} />)}
               </div>
             )
@@ -155,11 +155,11 @@ export default function Pano() {
             <tbody>{teslim.map((s) => {
               const dk = s.teslim_zamani ? Math.round((new Date(s.teslim_zamani).getTime() - new Date(beklemeBasi(s)).getTime()) / 60000) : null
               const [et, renk] = odemeEtiket(s)
-              return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{s.plasiyer}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
+              return <tr key={s.id}><td>{saat(s.teslim_zamani)}</td><td><b>{s.musteri}</b></td><td>{buyuk(s.plasiyer)}</td><td>{s.tip === 'ariza' ? <span style={{ color: ARIZA_RENK }}><b>ARIZA</b> · {s.cozum}</span> : s.urunler}</td><td className="sag">{s.tip === 'ariza' ? '' : tl(s.tutar)}</td>
                 <td><span className={`etiket ${renk}`}>{et}</span></td><td className="sag" style={{ color: dk != null ? bekleRengi(dk) : undefined, fontWeight: 600 }}>{dk != null ? sureYaz(dk) : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
-                  {/TÜP|DAMACANA/.test(s.urunler ?? '') && <><button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => setBirak(s)}>Emanet kaldı</button>{' '}</>}
-                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi geri al</button>{' '}
+                  {/TÜP|DAMACANA/.test(s.urunler ?? '') && <><button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => setBirak(s)}>Emanet Kaldı</button>{' '}</>}
+                  <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => confirm(`${s.musteri} siparişi tekrar bekleyenlere alınsın mı?`) && geriAl(s.id)}>Teslimi Geri Al</button>{' '}
                   <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi (fiş ${s.fis_no}, ${tl(s.tutar)}) teslim edilmiş. Yine de iptal edilsin mi?\n\nÜrünler depoya döner, teslimde alınan ödeme (onaylanmış olsa da) silinir.`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
                 </td></tr>
             })}</tbody>
@@ -245,9 +245,9 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
         {tekli && !parasiz && <div className="secim">
           {sec('nakit', 'Nakit')}{sec('kart', 'Kart')}{sec('havale', 'Banka')}
           <button className={tur === 'cari' ? 'acik' : ''} disabled={!s.cari_verilir} onClick={() => setTur('cari')}>Cari</button>
-          {onceOdendi && <button className={tur === 'odendi' ? 'acik' : ''} onClick={() => setTur('odendi')}>Önceden ödendi</button>}
+          {onceOdendi && <button className={tur === 'odendi' ? 'acik' : ''} onClick={() => setTur('odendi')}>Önceden Ödendi</button>}
         </div>}
-        {parasiz && Number(s.tutar) < 0 && <div className="secim"><button className={iadeCari ? '' : 'acik'} onClick={() => setIadeCari(false)}>Nakit verildi</button><button className={iadeCari ? 'acik' : ''} onClick={() => setIadeCari(true)}>Hesabına yaz</button></div>}
+        {parasiz && Number(s.tutar) < 0 && <div className="secim"><button className={iadeCari ? '' : 'acik'} onClick={() => setIadeCari(false)}>Nakit Verildi</button><button className={iadeCari ? 'acik' : ''} onClick={() => setIadeCari(true)}>Hesabına Yaz</button></div>}
         {parasiz && <div className="uyari yesil">{Number(s.tutar) === 0 ? 'Alınacak para yok.' : iadeCari ? `${tl(-Number(s.tutar))} müşterinin hesabına alacak yazılacak.` : `Müşteriye ${tl(-Number(s.tutar))} nakit verildi. DEPOZİT İADE masrafına yazılır, plasiyerin vereceği nakitten düşer.`}</div>}
         {!s.cari_verilir && !parasiz && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)' }}>Cari verilmez: ödeme alınmadan teslim kapatılamaz.</span>}
         {tur === 'para' && !parasiz && <>
@@ -258,12 +258,12 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
                 <button className="odeme-sil" aria-label={`${i + 1}. ödemeyi sil`} onClick={() => parcaSil(i)}>✕</button>
               </div>}
               <div style={{ display: 'flex', gap: 8 }}>
-                <label className="alan" style={{ flex: 1 }}>{tekli ? 'Alınan tutar' : `${ODEME_AD[o.yontem]} tutarı`}<input className="giris-kutu" inputMode="decimal" value={o.tutar} aria-label={`${i + 1}. ödeme tutarı`} onFocus={(e) => e.target.select()} onChange={(e) => yaz(i, { tutar: e.target.value })} /></label>
-                {bankaIster(o.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(o.pos)} value={o.pos} aria-label={`${i + 1}. ödeme bankası`} onChange={(e) => yaz(i, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+                <label className="alan" style={{ flex: 1 }}>{tekli ? 'ALINAN TUTAR' : `${ODEME_AD[o.yontem]} TUTARI`}<input className="giris-kutu" inputMode="decimal" value={o.tutar} aria-label={`${i + 1}. ödeme tutarı`} onFocus={(e) => e.target.select()} onChange={(e) => yaz(i, { tutar: e.target.value })} /></label>
+                {bankaIster(o.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(o.pos)} value={o.pos} aria-label={`${i + 1}. ödeme bankası`} onChange={(e) => yaz(i, { pos: e.target.value })}><option value="">Banka Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
               </div>
             </div>
           ))}
-          <button className="dugme" style={{ alignSelf: 'flex-start' }} disabled={odemeler.length >= 4} onClick={parcaEkle}>{tekli ? (indirimli ? '+ Parçalı ödeme ya da indirim' : '+ Parçalı ödeme') : '+ Ödeme ekle'}</button>
+          <button className="dugme" style={{ alignSelf: 'flex-start' }} disabled={odemeler.length >= 4} onClick={parcaEkle}>{tekli ? (indirimli ? '+ Parçalı Ödeme ya da İndirim' : '+ Parçalı Ödeme') : '+ Ödeme Ekle'}</button>
           {(!tekli || kalan !== 0) && <div className={`odeme-ozet ${kalan > 0 ? 'eksik' : ''}`}><span>Alınan <b>{tl(alinan - indirim)}</b>{indirim > 0 && <> · İndirim <b>{tl(indirim)}</b></>}</span><b>{kalan > 0 ? `Eksik: ${tl(kalan)}` : kalan < 0 ? `Fazla: ${tl(-kalan)}` : '✓ Tamam'}</b></div>}
           {(durum.engel || durum.uyari) && <div className={`uyari ${durum.engel ? 'kirmizi' : 'turuncu'}`}>⚠ {durum.engel || durum.uyari}</div>}
         </>}
@@ -288,7 +288,7 @@ export function TeslimPencere({ s, poslar, kapat, bitti, indirimli }: { indiriml
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle || tupHatali} onClick={onayla}>Teslim edildi</button>
+          <button className="dugme ana" disabled={bekle || tupHatali} onClick={onayla}>Teslim Edildi</button>
         </div>
       </div>
     </div>
@@ -312,9 +312,9 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
           if (!c?.trim()) return
           const { error } = await sb.rpc('ariza_kapat', { p_siparis: s.id, p_cozum: c })
           if (error) { hataKaydet(error); alert(hataMetni(error)) }
-        }}>Arıza giderildi</button>
+        }}>Arıza Giderildi</button>
         <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, s.baska_depo ? { plasiyer_id: Number(e.target.value) || null } : plasiyerDegis(plasiyerler, Number(e.target.value) || null))}>
-          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
         </select>
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} arıza kaydı iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
       </div>
@@ -332,9 +332,9 @@ function Kart({ s, plasiyerler, guncelle, teslim }: { s: S; plasiyerler: P[]; gu
       {!!s.tekrar_arama && <span className="etiket kirmizi" style={{ alignSelf: 'flex-start' }}>Tekrar aradı{s.tekrar_arama > 1 ? ` ×${s.tekrar_arama}` : ''} · {saat(s.son_arama ?? null)}</span>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span className={`etiket ${er}`}>{et}</span><b>{tl(s.tutar)}</b></div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={teslim}>Teslim edildi</button>
+        <button className="dugme" style={{ padding: '4px 8px', fontSize: 12 }} onClick={teslim}>Teslim Edildi</button>
         <select aria-label="Plasiyeri değiştir" className="dugme" style={{ padding: '4px 6px', fontSize: 12 }} value={s.plasiyer_id ?? ''} onChange={(e) => guncelle(s.id, s.baska_depo ? { plasiyer_id: Number(e.target.value) || null } : plasiyerDegis(plasiyerler, Number(e.target.value) || null))}>
-          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <option value="">Plasiyer…</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
         </select>
         <button className="dugme" style={{ padding: '4px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${s.musteri} siparişi iptal edilsin mi?`) && guncelle(s.id, { durum: 'iptal' })}>İptal</button>
       </div>

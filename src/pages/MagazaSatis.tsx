@@ -152,7 +152,7 @@ export default function MagazaSatis() {
                     <td>{s.adet === oto[f.urun_id] ? <span title="Depozitli seçilen tüpten geldi"><b>{s.adet}</b> <small className="soluk">otomatik</small></span> : <AdetKutusu ad={f.ad} adet={s.adet} yaz={(n) => yaz(f.urun_id, { adet: n })} />}</td>
                     <td><FiyatKutusu ad={f.ad} fiyat={fiyat} listeFiyati={Number(f.fiyat)} elle={s.fiyat != null} yaz={(n) => yaz(f.urun_id, { fiyat: n ?? undefined })} /></td>
                     <td><b>{tl2(fiyat * s.adet)}</b></td>
-                    <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => { const tup = e.target.value as Tup; setHata(tup === 'depozitli' && !depozitBul(f.ad, urunler ?? []) ? `${f.ad} için depozito ürünü tanımlı değil, elle ekleyin.` : ''); yaz(f.urun_id, { tup }) }}><option value="bos">Boş alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
+                    <td>{tupler.has(f.urun_id) && <select className="k-kutu" aria-label={`${f.ad} tüp durumu`} value={s.tup} onChange={(e) => { const tup = e.target.value as Tup; setHata(tup === 'depozitli' && !depozitBul(f.ad, urunler ?? []) ? `${f.ad} için depozito ürünü tanımlı değil, elle ekleyin.` : ''); yaz(f.urun_id, { tup }) }}><option value="bos">Boş Alındı</option><option value="depozitli">Depozitli</option><option value="emanet">Emanet</option></select>}</td>
                   </tr>
                 ))}
                 {!satirlar.length && <tr><td colSpan={5} style={{ padding: 24, textAlign: 'center' }}>Soldan ürüne dokunarak ekleyin.</td></tr>}
@@ -162,8 +162,8 @@ export default function MagazaSatis() {
           <div className="k-toplam">{kategoriAd && <span className="k-kategori-ad">{kategoriAd} fiyatı</span>}<span>Toplam</span><b>{tl2(toplam)}</b></div>
           <div className="k-magaza-odeme">
             <div className="k-odeme-tipi">{ODEME.map(([k, v]) => <button key={k} className={odeme === k ? 'acik' : ''} aria-pressed={odeme === k} onClick={() => setOdeme(k)}>{v}</button>)}</div>
-            {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" {...bankaBos(pos)} value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
-            {odeme === 'nakit' && <label>Verilen<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `Para üstü: ${tl2(nakitVerilen - toplam)}` : ''}</b></label>}
+            {odeme !== 'nakit' && <select className="k-kutu" aria-label="Banka" {...bankaBos(pos)} value={pos} onChange={(e) => setPos(e.target.value)}><option value="">Banka Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>}
+            {odeme === 'nakit' && <label>VERİLEN<input className="k-kutu" inputMode="decimal" value={verilen} onChange={(e) => setVerilen(e.target.value)} /><b>{nakitVerilen >= toplam && toplam > 0 ? `PARA ÜSTÜ: ${tl2(nakitVerilen - toplam)}` : ''}</b></label>}
             <input className="k-kutu" placeholder="Not (isteğe bağlı)" aria-label="Not" value={notu} onChange={(e) => setNotu(e.target.value)} />
           </div>
         </section>

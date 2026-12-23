@@ -47,9 +47,9 @@ export default function DepoFisleri({ yonetici, acilis, setAlt }: { yonetici: bo
     <main className="klasik k-tam k-fis">
       <div className="k-baslik">Depo Fişleri</div>
       <div className="k-sekmeler k-fis-sekme">
-        <button className={liste || acilis ? '' : 'acik'} onClick={() => { setListe(false); setAlt('') }}>YENİ FİŞ</button>
-        <button className={liste && !acilis ? 'acik' : ''} onClick={() => { setListe(true); setAlt('') }}>FİŞ LİSTESİ</button>
-        <button className={acilis ? 'acik' : ''} onClick={() => setAlt('acilis')}>AÇILIŞ FİŞİ</button>
+        <button className={liste || acilis ? '' : 'acik'} onClick={() => { setListe(false); setAlt('') }}>Yeni Fiş</button>
+        <button className={liste && !acilis ? 'acik' : ''} onClick={() => { setListe(true); setAlt('') }}>Fiş Listesi</button>
+        <button className={acilis ? 'acik' : ''} onClick={() => setAlt('acilis')}>Açılış Fişi</button>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {/* Fiş yazılırken listeye bakılıp dönülürse girilenler kalsın diye gizlenir, kapatılmaz */}
@@ -88,7 +88,7 @@ function FisListesi({ depolar, yonetici }: { depolar: Depo[]; yonetici: boolean 
         <input type="date" className="k-kutu" value={bas} onChange={(e) => setBas(e.target.value)} aria-label="Başlangıç" />
         <input type="date" className="k-kutu" value={bit} onChange={(e) => setBit(e.target.value)} aria-label="Bitiş" />
         <select className="k-kutu" value={filtre} onChange={(e) => setFiltre(Number(e.target.value) || '')} aria-label="Depo">
-          <option value="">Tüm depolar</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+          <option value="">Tüm Depolar</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
         </select>
         <button className="k-btn mavi" onClick={yukle}>Yenile</button>
       </div>
@@ -217,14 +217,14 @@ function YeniFis({ gizli, setIslem, depolar, urunler }: { gizli: boolean; setIsl
   return (
     <div className="k-fis-govde" hidden={gizli}>
       <div className="k-fis-ust">
-        <label>Tarih</label><input type="date" className="k-kutu" value={gun} min={gunIst(6)} max={gunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
-        <label>İşlem</label><select className="k-kutu" value="transfer" onChange={(e) => setIslem(e.target.value as Islem)} aria-label="İşlem">{ISLEMLER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <label>Depodan</label>{depoSec(cikis, setCikis, 'Depodan')}
-        <label>Kullanıcı</label>{salt(kullanici, 'Kullanıcı')}
-        <label>Evrak No</label>{salt('Kaydedince verilir', 'Evrak No')}
-        <label>Şube Adı</label>{salt('KÜRKÇÜ TİCARET', 'Şube Adı')}
-        <label>Depoya</label>{depoSec(giris, setGiris, 'Depoya')}
-        <label>Evrak Açıklama</label><input className="k-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" aria-label="Evrak Açıklama" />
+        <label>TARİH</label><input type="date" className="k-kutu" value={gun} min={gunIst(6)} max={gunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
+        <label>İŞLEM</label><select className="k-kutu" value="transfer" onChange={(e) => setIslem(e.target.value as Islem)} aria-label="İşlem">{ISLEMLER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <label>DEPODAN</label>{depoSec(cikis, setCikis, 'Depodan')}
+        <label>KULLANICI</label>{salt(kullanici, 'Kullanıcı')}
+        <label>EVRAK NO</label>{salt('Kaydedince verilir', 'Evrak No')}
+        <label>ŞUBE ADI</label>{salt('KÜRKÇÜ TİCARET', 'Şube Adı')}
+        <label>DEPOYA</label>{depoSec(giris, setGiris, 'Depoya')}
+        <label>EVRAK AÇIKLAMA</label><input className="k-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" aria-label="Evrak Açıklama" />
       </div>
       <FisStokAra kutu={aramaKutusu} urunler={urunler} ekli={ek} sec={sec} />
       {hata && <div className="k-mesaj hata">{hata}</div>}

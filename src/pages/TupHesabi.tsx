@@ -35,7 +35,7 @@ const isaretli = (n: number) => (n ? `${n > 0 ? '+' : '−'}${Math.abs(n).toLoca
 const FarkH = ({ n }: { n: number }) => <span className={n < 0 ? 'th-eksik' : n > 0 ? 'th-fazla' : 'th-tam'}>{n === 0 ? 'Tam' : `${Math.abs(n)} ${n < 0 ? 'eksik' : 'fazla'}`}</span>
 const farkYaz = (n: number) => (n === 0 ? 'Tam' : `${Math.abs(n)} ${n < 0 ? 'eksik' : 'fazla'}`)
 
-const SEKMELER = [['ozet', 'GENEL KONTROL'], ['dolu', 'DOLULAR'], ['bos', 'BOŞLAR'], ['satis', 'SATIŞ'], ['fark', 'DEPO FARKLARI']] as const
+const SEKMELER = [['ozet', 'Genel Kontrol'], ['dolu', 'Dolular'], ['bos', 'Boşlar'], ['satis', 'Satış'], ['fark', 'Depo Farkları']] as const
 
 // Akşam elle yazılabilen satırlar; yazılmayan kutuda programın bulduğu adet geçerlidir
 type Kalem = 'takas_giden' | 'takas_gelen' | 'depozit' | 'depozit_iade' | 'emanet_kalan' | 'emanet_gelen'
@@ -81,7 +81,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
 
   const ust = !disGun && (
     <>
-      <h1 className="k-baslik">GÜNLÜK TÜP HESABI</h1>
+      <h1 className="k-baslik">Günlük Tüp Hesabı</h1>
       <div className="th-arac">
         <button className="k-btn beyaz" onClick={() => setIcGun(new Date(+new Date(gun) - 864e5).toISOString().slice(0, 10))} aria-label="Önceki gün">‹</button>
         <input className="k-kutu" type="date" value={gun} max={bugunIst()} onChange={(e) => e.target.value && setIcGun(e.target.value)} aria-label="Tarih" />
@@ -226,7 +226,7 @@ export default function TupHesabi({ gun: disGun }: { gun?: string }) {
       {notlar.length > 0 && <details className="th-not"><summary>{[eksikSayim.length && `${eksikSayim.length} depo sayım göndermedi`, ilkler.length && `${ilkler.length} depoda ilk sayım`, eskiler.length && `${eskiler.length} depoda eski sayım`].filter(Boolean).join(' · ')}</summary>{notlar.map((x) => <p key={x}>{x}</p>)}</details>}
       <div className="k-sekmeler th-sekme">
         {SEKMELER.map(([k, ad]) => <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
-        {(sekme === 'dolu' || sekme === 'fark') && <button className="k-btn beyaz th-arac-dugme" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana depoyu topla' : 'Ana depoyu araç araç göster'}</button>}
+        {(sekme === 'dolu' || sekme === 'fark') && <button className="k-btn beyaz th-arac-dugme" onClick={() => setAnaAcik((a) => !a)}>{anaAcik ? 'Ana Depoyu Topla' : 'Ana Depoyu Araç Araç Göster'}</button>}
       </div>
       {bolum('ozet', <>{tablo('GENEL KONTROL', BOYLAR, BOY_AD, 'boy', ozetSira)}
         {elleYazilir && <div className="th-kaydet">

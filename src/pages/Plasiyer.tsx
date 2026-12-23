@@ -2,7 +2,7 @@ import { AVANS_NOTU } from '../lib/avans'
 import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, saat, dakikaGecti, bekleRengi, hataMetni, telefonGoster } from '../lib/format'
+import { tl, saat, dakikaGecti, bekleRengi, hataMetni, telefonGoster, buyuk } from '../lib/format'
 import { TeslimPencere, type S } from './Pano'
 import { TahsilatPencere } from './Kasa'
 import { siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli, GECIKME_DK } from '../lib/bildirim'
@@ -17,7 +17,7 @@ type PS = {
 }
 type Ozet = { nakit: number; kart: number; teslim_etmeli: number | null; masraf: number }
 
-const odemeEtiket = (s: PS): [string, string] => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin al', 'kirmizi'] : ['Tahsil edilecek', '']
+const odemeEtiket = (s: PS): [string, string] => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin Al', 'kirmizi'] : ['Tahsil Edilecek', '']
 const yolTarifi = (s: PS) => s.enlem && s.boylam
   ? `https://www.google.com/maps/dir/?api=1&destination=${s.enlem},${s.boylam}`
   : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.adres, s.mahalle, s.semt, 'Marmaris'].filter(Boolean).join(' '))}`
@@ -89,7 +89,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
     <main className="plasiyer-ekran">
       {yonetici && (
         <select className="giris-kutu" value={secili ?? ''} onChange={(e) => setSecili(Number(e.target.value) || null)} aria-label="Plasiyer">
-          <option value="">Plasiyer seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <option value="">Plasiyer Seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
         </select>
       )}
       {!secili ? <p className="soluk">{yonetici ? 'Hangi plasiyerin ekranını görmek istediğinizi seçin.' : 'Hesabınıza plasiyer atanmamış. Yöneticiye haber verin.'}</p> : (
@@ -104,7 +104,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
           {mesaj && <div className={`uyari ${mesaj[0]}`} onClick={() => setMesaj(null)}>{mesaj[1]}</div>}
           {arayan.length > 0 && <div className="uyari kirmizi"><b>Müşteri tekrar aradı: {arayan.map((s) => s.musteri).join(', ')}</b></div>}
           {geciken > 0 && <div className="uyari kirmizi">{geciken} sipariş {GECIKME_DK} dakikayı geçti.</div>}
-          {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" onClick={izin.iste}>Bildirimleri aç</button>}
+          {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" onClick={izin.iste}>Bildirimleri Aç</button>}
 
           {bekleyen.length === 0 && <div className="kart" style={{ alignItems: 'center' }}><b>Bekleyen sipariş yok</b><span className="soluk">Yeni sipariş gelince burada görünür.</span></div>}
           {bekleyen.map((s) => {
@@ -123,10 +123,10 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
                 <div className="pl-dugmeler">
                   {(s.arayan_numara ?? s.telefon) && <a className="dugme" href={`tel:${s.arayan_numara ?? s.telefon}`}>Ara {telefonGoster(s.arayan_numara ?? s.telefon)}</a>}
                   <a className="dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer">Yol tarifi{s.enlem ? ' ●' : ''}</a>
-                  <button className="dugme" onClick={() => konumKaydet(s)} disabled={!s.adres_id}>Konumu kaydet</button>
+                  <button className="dugme" onClick={() => konumKaydet(s)} disabled={!s.adres_id}>Konumu Kaydet</button>
                 </div>
                 <div className="pl-dugmeler">
-                  <button className="dugme ana" onClick={() => setTeslimEdilen(s)}>Teslim et</button>
+                  <button className="dugme ana" onClick={() => setTeslimEdilen(s)}>Teslim Et</button>
                 </div>
               </div>
             )
@@ -134,7 +134,7 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
 
           {teslim.length > 0 && (
             <div className="kart">
-              <button className="pl-baslik" onClick={() => setTeslimAcik((x) => !x)}>Bugün teslim edilenler ({teslim.length}) {teslimAcik ? '▲' : '▼'}</button>
+              <button className="pl-baslik" onClick={() => setTeslimAcik((x) => !x)}>Bugün Teslim Edilenler ({teslim.length}) {teslimAcik ? '▲' : '▼'}</button>
               {teslimAcik && teslim.map((s) => (
                 <div key={s.id} className="pl-satir">
                   <span>{saat(s.teslim_zamani)} · {s.musteri}<br /><span className="soluk kucuk">{s.urunler}</span></span>
@@ -145,9 +145,9 @@ export default function Plasiyer({ plasiyerId, yonetici, sayimaGit, gunSonuGit }
           )}
 
           <div className="pl-dugmeler alt">
-            <button className="dugme buyuk" onClick={() => setTahsilat(true)}>Tahsilat al</button>
-            <button className="dugme buyuk koyu" onClick={gunSonuGit}>Gün sonu</button>
-            {depoVar && <button className="dugme buyuk koyu" onClick={sayimaGit}>Depo sayımı</button>}
+            <button className="dugme buyuk" onClick={() => setTahsilat(true)}>Tahsilat Al</button>
+            <button className="dugme buyuk koyu" onClick={gunSonuGit}>Gün Sonu</button>
+            {depoVar && <button className="dugme buyuk koyu" onClick={sayimaGit}>Depo Sayımı</button>}
           </div>
         </>
       )}

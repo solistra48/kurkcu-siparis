@@ -48,10 +48,10 @@ export default function Musteriler({ yonetici, ilk }: { yonetici: boolean; ilk?:
           <button className="dugme ana" onClick={() => setYeniAcik(true)}>+ Yeni</button>
         </div>
         <input className="giris-kutu" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setOzelliler(null) }} placeholder="Ad, telefon ya da MAVA kodu" />
-        <button className="dugme" onClick={ozelleriGoster}>Özel fiyatı olan müşteriler</button>
+        <button className="dugme" onClick={ozelleriGoster}>Özel Fiyatı Olan Müşteriler</button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: '70vh', overflow: 'auto' }}>
           {ozelliler ? ozelliler.map((o) => (
-            <button key={o.id} className="sonuc" style={secili === o.id ? { background: 'var(--mavi-acik)' } : undefined} onClick={() => setSecili(o.id)}><span>{o.ad}</span><span className="soluk">{o.adet} özel fiyat</span></button>
+            <button key={o.id} className="sonuc" style={secili === o.id ? { background: 'var(--mavi-acik)' } : undefined} onClick={() => setSecili(o.id)}><span>{o.ad}</span><span className="soluk">{o.adet} Özel Fiyat</span></button>
           )) : sonuc.map((x) => (
             <button key={x.id} className="sonuc" style={{ flexDirection: 'column', alignItems: 'flex-start', ...(secili === x.id ? { background: 'var(--mavi-acik)' } : {}) }} onClick={() => setSecili(x.id)}>
               <span><b>{adSoyad(x)}</b>{x.grup && x.grup !== 'NORMAL' ? <small className="soluk"> · {x.grup}</small> : null}</span>
@@ -103,7 +103,7 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
         </div>
       </div>
       <div className="secim" style={{ maxWidth: 620 }}>
-        {([['bilgi', 'Bilgiler'], ['fiyat', 'Özel fiyatlar'], ['adres', 'Adres ve telefon'], ['gecmis', 'Siparişler']] as [Sekme, string][]).map(([k, ad]) =>
+        {([['bilgi', 'Bilgiler'], ['fiyat', 'Özel Fiyatlar'], ['adres', 'Adres ve Telefon'], ['gecmis', 'Siparişler']] as [Sekme, string][]).map(([k, ad]) =>
           <button key={k} className={sekme === k ? 'acik' : ''} onClick={() => setSekme(k)}>{ad}</button>)}
       </div>
       {sekme === 'bilgi' ? <Bilgiler m={m} gruplar={gruplar} bitti={yukle} />
@@ -121,10 +121,10 @@ function MusteriKarti({ id, yonetici }: { id: number; yonetici: boolean }) {
                 </tr>
               ))}</tbody>
             </table>
-            <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={() => { setAdres(null); setPencere('adres') }}>+ Yeni adres</button>
+            <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={() => { setAdres(null); setPencere('adres') }}>+ Yeni Adres</button>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <b>Telefonlar:</b>{m.telefonlar.map((t) => <span key={t.numara} className={`etiket ${t.ana ? 'mavi' : ''}`}><Tel no={t.numara} /></span>)}
-              <button className="dugme" onClick={() => setPencere('telefon')}>Telefonları düzenle</button>
+              <button className="dugme" onClick={() => setPencere('telefon')}>Telefonları Düzenle</button>
             </div>
           </>
         ) : <Gecmis id={m.id} />}
@@ -150,18 +150,18 @@ function Bilgiler({ m, gruplar, bitti }: { m: Kart; gruplar: { id: number; ad: s
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <label className="alan">Ad<input className="giris-kutu" value={f.ad} onChange={(e) => yaz({ ad: e.target.value })} /></label>
-        <label className="alan">Soyad<input className="giris-kutu" value={f.soyad} onChange={(e) => yaz({ soyad: e.target.value })} /></label>
-        <label className="alan">Ünvan (firma)<input className="giris-kutu" value={f.unvan} onChange={(e) => yaz({ unvan: e.target.value })} /></label>
-        <label className="alan">Müşteri grubu
+        <label className="alan">AD<input className="giris-kutu" value={f.ad} onChange={(e) => yaz({ ad: e.target.value })} /></label>
+        <label className="alan">SOYAD<input className="giris-kutu" value={f.soyad} onChange={(e) => yaz({ soyad: e.target.value })} /></label>
+        <label className="alan">ÜNVAN (firma)<input className="giris-kutu" value={f.unvan} onChange={(e) => yaz({ unvan: e.target.value })} /></label>
+        <label className="alan">MÜŞTERİ GRUBU
           <select className="giris-kutu" value={f.grup_id ?? ''} onChange={(e) => yaz({ grup_id: Number(e.target.value) || null })}>
             <option value="">—</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
           </select>
         </label>
-        <label className="alan">Vergi dairesi<input className="giris-kutu" value={f.vergi_dairesi} onChange={(e) => yaz({ vergi_dairesi: e.target.value })} /></label>
-        <label className="alan">Vergi / TC no<input className="giris-kutu" value={f.vergi_no} onChange={(e) => yaz({ vergi_no: e.target.value })} /></label>
+        <label className="alan">VERGİ DAİRESİ<input className="giris-kutu" value={f.vergi_dairesi} onChange={(e) => yaz({ vergi_dairesi: e.target.value })} /></label>
+        <label className="alan">VERGİ / TC NO<input className="giris-kutu" value={f.vergi_no} onChange={(e) => yaz({ vergi_no: e.target.value })} /></label>
       </div>
-      <label className="alan">Müşteri notu (sipariş alırken görünür)<textarea className="giris-kutu" rows={2} value={f.notlar} onChange={(e) => yaz({ notlar: e.target.value })} /></label>
+      <label className="alan">MÜŞTERİ NOTU (sipariş alırken görünür)<textarea className="giris-kutu" rows={2} value={f.notlar} onChange={(e) => yaz({ notlar: e.target.value })} /></label>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={f.cari_verilir} onChange={(e) => yaz({ cari_verilir: e.target.checked })} />Veresiye (cari) verilir</label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={f.aktif} onChange={(e) => yaz({ aktif: e.target.checked })} />Aktif</label>

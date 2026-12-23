@@ -82,7 +82,7 @@ export default function IleriPencere({ s, kapat, adresSor }: { s: SiparisDurumu;
         </footer>
     </>}>
           <div className="it-sekme" role="tablist">
-            <button role="tab" aria-selected={sekme === 'yeni'} onClick={() => { setHata(''); setSekme('yeni') }}>Yeni sipariş</button>
+            <button role="tab" aria-selected={sekme === 'yeni'} onClick={() => { setHata(''); setSekme('yeni') }}>Yeni Sipariş</button>
             <button role="tab" aria-selected={sekme === 'bekleyen'} onClick={() => { setHata(''); setSekme('bekleyen') }}>Bekleyenler{!!liste?.length && <i>{liste.length}</i>}</button>
           </div>
 

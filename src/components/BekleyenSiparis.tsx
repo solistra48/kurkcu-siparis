@@ -16,7 +16,7 @@ type Veri = { d: Detay; pl: Plasiyer | null; aramalar: string[]; bekleyen: numbe
 
 const TEKRAR_DK = 2 // aynı sipariş için bu süre içinde ikinci bildirim gitmez (siparis_tekrar_aradi)
 const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka' }
-const odemeAd = (o: string) => (o === 'cari' ? 'Cari' : o === 'tahsil_edildi' ? 'Ödendi' : 'Tahsil edilecek')
+const odemeAd = (o: string) => (o === 'cari' ? 'Cari' : o === 'tahsil_edildi' ? 'Ödendi' : 'Tahsil Edilecek')
 // İleri tarihli sipariş, zamanı gelince sıraya girer
 const baslangic = (d: { olusturuldu: string; ileri_tarih: string | null }) => (d.ileri_tarih && new Date(d.ileri_tarih) > new Date(d.olusturuldu) ? d.ileri_tarih : d.olusturuldu)
 const sure = (dk: number) => [dk >= 1440 && `${Math.floor(dk / 1440)} gün`, dk >= 60 && `${Math.floor((dk % 1440) / 60)} saat`, `${dk % 60} dk`].filter(Boolean).join(' ')
@@ -113,7 +113,7 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
 
   if (kapali) return null
   if (kapanis) return <div className="arayan-siparis kapandi" role="status"><b>✓ {kapanis}</b></div>
-  if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={() => void yukle()}>Tekrar dene</button></div> : null
+  if (!v) return hata ? <div className="arayan-siparis"><b>Bekleyen sipariş bilgisi alınamadı: {hata}</b><button className="as-dugme" onClick={() => void yukle()}>Tekrar Dene</button></div> : null
   const { d, pl, aramalar } = v
   const dk = dakikaGecti(baslangic(d))
   const bugun = new Date(d.olusturuldu).toDateString() === new Date().toDateString()
@@ -146,9 +146,9 @@ function Panel({ id, arayan, degisti }: { id: number; arayan?: string | null; de
       {hata && <b>{hata}</b>}
       <div className="as-dugmeler">
         <button className="as-dugme" disabled={kontrol === 'bakiliyor'} onClick={kontrolEt}>{kontrol === 'bakiliyor' ? 'Kontrol ediliyor…' : kontrol === 'bekliyor' ? '✓ Bakıldı, daha teslim edilmedi' : 'Tekrar kontrol et'}</button>
-        {degisti && <button className="as-dugme duzelt" disabled={bekle} onClick={duzeltAc}>{d.tip === 'ariza' ? 'Kaydı düzelt' : 'Siparişi düzelt'}</button>}
+        {degisti && <button className="as-dugme duzelt" disabled={bekle} onClick={duzeltAc}>{d.tip === 'ariza' ? 'Kaydı Düzelt' : 'Siparişi Düzelt'}</button>}
         <button className="as-dugme ana" disabled={bekle || yeniGitti || !pl} onClick={tekrarAradi}>{!pl ? 'Plasiyer atanmamış' : bekle ? 'Gönderiliyor…' : yeniGitti ? `✓ Plasiyere bildirildi · ${saat(son!)}` : '📞 Tekrar aradı, plasiyere bildir'}</button>
-        {degisti && <button className="as-dugme iptal" disabled={bekle} onClick={iptalEt}>{d.tip === 'ariza' ? 'Kaydı iptal et' : 'Sipariş iptal'}</button>}
+        {degisti && <button className="as-dugme iptal" disabled={bekle} onClick={iptalEt}>{d.tip === 'ariza' ? 'Kaydı İptal Et' : 'Sipariş İptal'}</button>}
       </div>
       <small>Sıra, alınma saatine göredir; teslimat rotası değişebilir. Son kontrol: {v.kontrol.toLocaleTimeString('tr-TR')}</small>
       {duzen && createPortal(<SiparisDuzenle x={duzen.x} plasiyerler={duzen.plasiyerler} kapat={() => setDuzen(null)} kaydedildi={() => { setDuzen(null); yukle(); degisti?.() }} />, document.body)}

@@ -51,7 +51,7 @@ export default function EksiStok({ gun, tetik, bitti }: { gun: string; tetik: un
     return () => { iptal = true }
   }, [gun, tetik])
   return <>
-    <button className={`k-btn ${adet ? 'kirmizi' : 'beyaz'}`} style={{ height: 33 }} disabled={!gun} onClick={() => setAcik(true)}>Eksiye düşen stokları düzelt{adet ? ` (${adet})` : ''}</button>
+    <button className={`k-btn ${adet ? 'kirmizi' : 'beyaz'}`} style={{ height: 33 }} disabled={!gun} onClick={() => setAcik(true)}>Eksiye Düşen Stokları Düzelt{adet ? ` (${adet})` : ''}</button>
     {acik && <Pencere gun={gun} kapat={() => setAcik(false)} bitti={bitti} />}
   </>
 }
@@ -106,11 +106,11 @@ function Pencere({ gun, kapat, bitti }: { gun: string; kapat: () => void; bitti:
   return (
     <div className="pencere-arka">
       <div className="pencere hesap-al eksi-stok" role="dialog" aria-modal="true" aria-label="Eksiye düşen stoklar">
-        <h2 style={{ margin: 0 }}>Eksiye düşen stoklar · {tarih(gun)}</h2>
+        <h2 style={{ margin: 0 }}>Eksiye Düşen Stoklar · {tarih(gun)}</h2>
         {mesaj && <div className="k-mesaj tamam" style={{ margin: 0 }} role="status">✓ {mesaj}</div>}
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }} role="alert">{hata}</div>}
         {!v ? !hata && <p>Yükleniyor…</p> : !satirlar.length ? <p style={{ fontSize: 16 }}>Ekside stok yok.</p> : <>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>Hepsini şu depodan al
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>HEPSİNİ ŞU DEPODAN AL
             <select className="k-kutu" style={{ width: 230 }} value="" aria-label="Hepsini şu depodan al" onChange={(e) => { const k = Number(e.target.value); setHata(''); setMesaj(''); if (k) setV((x) => x && { ...x, satirlar: x.satirlar.map((s) => (s.depo === k ? s : { ...s, kaynak: k, secili: true })) }) }}>
               <option value="">Seçin</option>{v.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
             </select></label>
@@ -132,7 +132,7 @@ function Pencere({ gun, kapat, bitti }: { gun: string; kapat: () => void; bitti:
           {!gunUygun ? <div className="k-mesaj hata" style={{ margin: 0 }}>Depo fişi yalnız bugün ve önceki 6 gün için kesilebilir.</div>
             : <p className="ho-bilgi">{fisler.length ? <>Onaylarsanız <b>{tarih(gun)}</b> tarihli {fisler.length} depo fişi kaydedilir: {fisler.map((f) => `${depoAd(f.kaynak) || '?'} → ${depoAd(f.depo)}`).join(', ')}. Yanlış olursa Depo Fişleri'nden iptal edebilirsiniz.</> : 'Fişe girecek ürünleri işaretleyin.'}</p>}
         </>}
-        <div className="ho-alt">{satirlar.length > 0 && <button className="ho-kapat" disabled={bekle || !secili.length || !gunUygun} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Onayla ve fişi kaydet'}</button>}<button className="dugme" disabled={bekle} onClick={kapat}>Kapat</button></div>
+        <div className="ho-alt">{satirlar.length > 0 && <button className="ho-kapat" disabled={bekle || !secili.length || !gunUygun} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Onayla ve Fişi Kaydet'}</button>}<button className="dugme" disabled={bekle} onClick={kapat}>Kapat</button></div>
       </div>
     </div>
   )

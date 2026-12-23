@@ -2,7 +2,7 @@ import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { benzerSor, istekBitti, istekNo } from '../lib/istek'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster } from '../lib/format'
+import { aramaMetni, tl, saat, adSoyad, hataMetni, telefonGoster, buyuk } from '../lib/format'
 import { bugunIst, eskiTaslaklariAt, hesapTaslagi, oku as sakliOku, sayimTaslagi, sil as sakliSil, yaz as sakliYaz } from '../lib/depoKuyruk'
 import { gonder, sonHali, sonHaliYaz } from '../lib/gonder'
 import { useTaslak } from '../lib/useTaslak'
@@ -98,14 +98,14 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
         <GunSeridi gun={gun} tetik={bilgi} depoAcik={depoAcik} depoAc={depoAc} siparislere={siparisler} kasa={hesap && kasaOzet} kasaAcik={kasaAcik} kasaAc={kasaAcKapa} />
         <div style={{ display: 'flex', gap: 0, flexWrap: 'wrap', alignItems: 'center' }}>
           <select className="k-kutu" style={{ width: 190 }} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
-            <option value="">ANA DEPO (tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+            <option value="">ANA DEPO (Tümü)</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
           </select>
           <input className="k-kutu" style={{ width: 165 }} type="date" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Tarih" />
           <button className="k-btn kirmizi" style={{ height: 33 }} onClick={yukle}>Ara</button>
-          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><EksiStok gun={gun} tetik={bilgi} bitti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} /><button className="k-btn beyaz" style={{ height: 33 }} aria-expanded={depoAcik === 'ana'} onClick={() => depoAc('ana')}>Ana Depo Kontrol {depoAcik === 'ana' ? '▲' : '▼'}</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat ekle</button></div>
+          <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}><EksiStok gun={gun} tetik={bilgi} bitti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} /><button className="k-btn beyaz" style={{ height: 33 }} aria-expanded={depoAcik === 'ana'} onClick={() => depoAc('ana')}>Ana Depo Kontrol {depoAcik === 'ana' ? '▲' : '▼'}</button><button className="k-btn beyaz" style={{ height: 33 }} onClick={tupHesabi}>Günlük Tüp Hesabı</button><button className="k-btn mavi" style={{ height: 33 }} onClick={() => setTahsilatAcik(true)}>+ Tahsilat Ekle</button></div>
         </div>
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
-        {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O güne git</button></div>)}
+        {acilan.filter((g) => g !== gun).map((g) => <div key={g} className="k-mesaj hata" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10 }}><span><b>{new Date(g).toLocaleDateString('tr-TR')}</b> kasası kapandıktan sonra değişti, yeniden kapatılması gerekiyor.</span><button className="k-btn beyaz" onClick={() => setGun(g)}>O Güne Git</button></div>)}
 
         {depoAcik && gun && <Depolar key={`${gun}-${depoAcik}`} ilkGun={gun} bolum={depoAcik} kapat={() => setDepoAcik(null)} degisti={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} />}
         {hesap && aksam?.gun === gun && <KasaBolumu aksam={aksam} gun={gun} hesap={hesap} masraflar={masraflar} yenile={yukle} poslar={poslar} acik={kasaAcik} bildir={setKasaOzet} />}
@@ -171,7 +171,7 @@ function DepoStok({ depo, ad, gun, tetik }: { ad: string; depo: number; gun: str
   if (sirala) l.sort((a, b) => { const f = STOK_KOLON[sirala.k][1], x = f(a), y = f(b); return (typeof x === 'number' ? x - (y as number) : x.localeCompare(y as string, 'tr')) * (sirala.ters ? -1 : 1) })
   return (
     <section>
-      <h3 className="stok-baslik">STOK RAPORU · {ad}</h3>
+      <h3 className="stok-baslik">Stok Raporu · {ad}</h3>
       {hata ? <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div> : <div style={{ overflowX: 'auto', background: 'var(--kart)' }}>
         <table className="k-tablo kasa stok-rapor">
           <thead><tr>{STOK_KOLON.map(([ad], i) => <th key={ad} aria-sort={sirala?.k === i ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: i, ters: s?.k === i ? !s.ters : i > 0 }))}>{ad}{sirala?.k === i ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}</tr>
@@ -255,7 +255,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
   return (
     <div className="kh">
       <section>
-        <h3 className="kh-ad">KASA HESABI</h3>
+        <h3 className="kh-ad">Kasa Hesabı</h3>
         <div className="kh-ic" onKeyDown={enterleIlerle}>
         <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
         <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Merkez / Ofis nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
@@ -284,24 +284,24 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
         <div className="k-hesap"><span>Sayılan</span><b style={{ fontSize: 18 }}>{sayi(sayilan)}</b></div>
         <div className={`kh-durum ${durumRenk}`}>{durum}</div>
         {!kapali && degisti && <div className="kh-durum acikvar" style={{ fontSize: 14 }}>Kapandıktan sonra rakam değişti ({saat(degisti)}). Kontrol edip günü yeniden kapatın.</div>}
-        {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı tekrar aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ {degisti ? 'Günü yeniden kapat' : 'Günü kapat'}</button>}
+        {kapali ? <button className="k-btn beyaz" onClick={ac}>Kasayı Tekrar Aç</button> : <button className="k-btn yesil" onClick={kapat}>✓ {degisti ? 'Günü Yeniden Kapat' : 'Günü Kapat'}</button>}
         <span style={{ fontSize: 12 }}>Küpürle sadece günün nakdi sayılır. Ertesi güne devir = devir + sayılan nakit − bankaya yatan (pazar atlanır).</span>
         </div>
       </section>
       <section className="kh-masraf" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h3 style={{ color: 'var(--baslik)', fontSize: 16 }}>MASRAFLAR</h3>
+        <h3 style={{ color: 'var(--baslik)', fontSize: 16 }}>Masraflar</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }} onKeyDown={enterleIlerle}>
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.kalem_id} onChange={(e) => setM({ ...m, kalem_id: e.target.value })} aria-label="Masraf kalemi">
-            <option value="">Kalem seçin</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+            <option value="">Kalem Seçin</option>{kalemler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
           </select>
           <input className="k-kutu" style={{ flex: '2 1 200px' }} placeholder="Açıklama" value={m.aciklama} onChange={(e) => setM({ ...m, aciklama: e.target.value })} />
           <input className="k-kutu" style={{ flex: '1 1 100px', textAlign: 'right' }} placeholder="Tutar" inputMode="decimal" value={m.tutar} onChange={(e) => setM({ ...m, tutar: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && masrafEkle()} />
           <select className="k-kutu" style={{ flex: '1 1 140px' }} value={m.odeme} onChange={(e) => setM({ ...m, odeme: e.target.value })} aria-label="Ödeme">
-            <option value="kasadan_nakit">Kasadan nakit</option><option value="kart">Kart</option><option value="plasiyer_odedi">Plasiyer ödedi</option>
+            <option value="kasadan_nakit">Kasadan Nakit</option><option value="kart">Kart</option><option value="plasiyer_odedi">Plasiyer Ödedi</option>
           </select>
           {m.odeme === 'plasiyer_odedi' && (
             <select className="k-kutu" style={{ flex: '1 1 150px' }} value={m.plasiyer_id} onChange={(e) => setM({ ...m, plasiyer_id: e.target.value })} aria-label="Ödeyen plasiyer">
-              <option value="">Hangi plasiyer?</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+              <option value="">Hangi plasiyer?</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
             </select>
           )}
           <button className="k-btn turuncu" onClick={masrafEkle}>Ekle</button>
@@ -310,7 +310,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
           <table className="k-tablo sol">
             <thead><tr><th>SAAT</th><th>KALEM</th><th>AÇIKLAMA</th><th>ÖDEME</th><th>TUTAR</th><th></th></tr></thead>
             <tbody>
-              {masraflar.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td>{x.kalem?.ad}</td><td>{x.aciklama}</td><td>{odemeAd[x.odeme]}{x.plasiyer ? ` · ${x.plasiyer.ad}` : ''}</td><td>{sayi(x.tutar)}</td>
+              {masraflar.map((x) => <tr key={x.id}><td>{saat(x.zaman)}</td><td>{x.kalem?.ad}</td><td>{x.aciklama}</td><td>{odemeAd[x.odeme]}{x.plasiyer ? ` · ${buyuk(x.plasiyer.ad)}` : ''}</td><td>{sayi(x.tutar)}</td>
                 <td><button className="k-btn kirmizi" style={{ padding: '2px 8px' }} onClick={() => masrafSil(x.id)} aria-label="Masrafı sil">✕</button></td></tr>)}
               {masraflar.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center' }}>Masraf yok</td></tr>}
             </tbody>
@@ -320,7 +320,7 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
         <KalemOzeti kalemler={kalemler} masraflar={masraflar} />
         {hata && <div className="k-mesaj hata" style={{ margin: 0 }}>{hata}</div>}
         <SatisDisi gun={gun} yenile={yenile} />
-        <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar: aksam.masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam, avans })}>⬇ Excel (akşam hesap düzeni)</button>
+        <button className="k-btn yesil" style={{ alignSelf: 'flex-start' }} onClick={() => hesapExcel({ gun, hesap, masraflar: aksam.masraflar, kalemler, personel, poslar, banka: bankaTutar, kupur, sayilan, kartToplam, avans })}>⬇ Excel (Akşam Hesap Düzeni)</button>
       </section>
     </div>
   )
@@ -388,7 +388,7 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Tahsilat ekle">
-        <h2 style={{ fontSize: 18 }}>Tahsilat ekle (cariden)</h2>
+        <h2 style={{ fontSize: 18 }}>Tahsilat Ekle (Cariden)</h2>
         {!musteri ? (
           <>
             <input className="giris-kutu" autoFocus placeholder="Müşteri: telefon, isim…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -398,15 +398,15 @@ export function TahsilatPencere({ kapat, bitti, plasiyer, musteriBaslangic, tasl
           <div className="uyari turuncu" style={{ display: 'flex', justifyContent: 'space-between' }}><b>{adSoyad(musteri)}</b><span>Bakiye: {bakiye != null ? tl(bakiye) : '—'}{plasiyer && sinir != null && <> · En fazla: {tl(Math.max(0, sinir))}</>}</span><button className="dugme" style={{ padding: '2px 8px' }} onClick={() => setMusteri(null)}>Değiştir</button></div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
-          <label className="alan" style={{ flex: 1 }}>Tutar<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
-          <label className="alan" style={{ flex: 1 }}>Şekli<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
-            <option value="nakit">Nakit</option><option value="kart">Kredi kartı</option><option value="avans">Avans (kredi kartı)</option><option value="havale">Banka</option>{!cekYok && <option value="cek">Çek / senet</option>}{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
+          <label className="alan" style={{ flex: 1 }}>TUTAR<input className="giris-kutu" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} /></label>
+          <label className="alan" style={{ flex: 1 }}>ŞEKLİ<select className="giris-kutu" value={f.yontem} onChange={(e) => setF({ ...f, yontem: e.target.value })}>
+            <option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="avans">Avans (Kredi Kartı)</option><option value="havale">Banka</option>{!cekYok && <option value="cek">Çek / Senet</option>}{!plasiyer && <option value="indirim">İndirim</option>}</select></label>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {bankali(f.yontem) && <label className="alan" style={{ flex: 1 }}>Hangi banka?<select className="giris-kutu" {...bankaBos(f.pos)} value={f.pos} onChange={(e) => setF({ ...f, pos: e.target.value })}><option value="">Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
-          {!plasiyer && <label className="alan" style={{ flex: 1 }}>Personel<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">Merkez / Ofis</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          {!plasiyer && <label className="alan" style={{ flex: 1 }}>PERSONEL<select className="giris-kutu" value={f.plasiyer} onChange={(e) => setF({ ...f, plasiyer: e.target.value })}><option value="">Merkez / Ofis</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}</select></label>}
         </div>
-        <label className="alan">Açıklama<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
+        <label className="alan">AÇIKLAMA<input className="giris-kutu" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>{taslakAd && dolu && <button className="dugme" style={{ marginRight: 'auto' }} onClick={() => { setMusteri(null); setQ(''); setBakiye(null); setF({ tutar: '', yontem: 'nakit', pos: '', plasiyer: plasiyer ? String(plasiyer) : '', aciklama: '' }) }}>Temizle</button>}<button className="dugme" onClick={kapat}>{taslakAd ? 'Kapat' : 'Vazgeç'}</button><button className="dugme ana" disabled={bekle} onClick={kaydet}>Kaydet</button></div>
       </div>
@@ -434,10 +434,10 @@ function HesapHucreleri({ id, b, gun, nakit, ac, topluAc, sil }: { id: number; b
     <td className="hk-teslim">
       {l.map((t) => <div key={t.id}><b>{sayi(t.tutar)}</b> <small>{t.kasa_gun !== gun ? `${new Date(t.kasa_gun).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })} kasasında` : saat(t.zaman)}</small><button className="hk-sil" onClick={() => sil(t.id)} aria-label="Hesap teslimini sil" title="Hesap teslimini sil">✕</button></div>)}
       {l.length > 0 && Math.abs(kalan) >= 0.01 && <div className="hk-kalan">{sayi(Math.abs(kalan))} {kalan > 0 ? 'kaldı' : 'fazla'}</div>}
-      {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="Açık günlerin hesabını birlikte al" onClick={() => topluAc(id)}>{d.acik_gun} gün birikti · <u>{sayi(d.acik_tutar)}</u></button>}
+      {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="Açık günlerin hesabını birlikte al" onClick={() => topluAc(id)}>{d.acik_gun} Gün Birikti · <u>{sayi(d.acik_tutar)}</u></button>}
     </td>
     <td className="hk-depo">{b.depo[id] && <button className="db-git" onClick={() => ac(id)}><DepoOzet d={b.depo[id]} /></button>}</td>
-    <td className="hk-dugme">{hesapli && <button className={`k-btn ${l.length ? 'beyaz' : 'mavi'}`} onClick={() => ac(id)}>{l.length ? 'Düzelt' : 'Hesap al'}</button>}</td>
+    <td className="hk-dugme">{hesapli && <button className={`k-btn ${l.length ? 'beyaz' : 'mavi'}`} onClick={() => ac(id)}>{l.length ? 'Düzelt' : 'Hesap Al'}</button>}</td>
   </>
 }
 
@@ -637,12 +637,12 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
       <div className="pencere hesap-al" role="dialog" aria-label="Hesap al">
         <div className="ho-ust">
           <div><h2>{d.plasiyer.toLocaleUpperCase('tr-TR')}</h2><span>{eski && !birlikte ? `${saat(eski.zaman)}’de alınan hesap düzeltiliyor · ` : ''}{depo ? `${depo.ad} · ` : ''}{new Date(gun).toLocaleDateString('tr-TR')}</span></div>
-          {depo && depoGor && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya dön' : depo.zaman ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
+          {depo && depoGor && gun >= bugunIst(6) && gun <= bugunIst() && <button onClick={() => setSay((s) => !s)}>{say ? 'Tabloya Dön' : depo.zaman ? 'Sayımı Düzenle' : 'Sayımı Gir'}</button>}
           <button onClick={yenile}>Yenile</button><button onClick={kapat} aria-label="Kapat">✕</button>
         </div>
 
         {depo && depoGor && <>
-          <h3>Depo stoğu</h3>
+          <h3>Depo Stoğu</h3>
           {say ? <DepoRapor depo={depo} kisi={depo.kisi} plasiyer={d.plasiyer_id} gun={gun} gonderildi={() => { setSay(false); yenile() }}
             beklenen={depo.satirlar.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! }))} />
             : <DepoOklu beklenmez={depo.id === MERKEZ_DEPO} satirlar={depo.satirlar} standart={standart} geldi={!!depo.zaman} gun={gun} kisi={depo.ortak ? depo.ad : d.plasiyer.toLocaleUpperCase('tr-TR')} />}
@@ -677,7 +677,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
         {cari && cari.tutar > 0 && <p className="ho-bilgi"><b>Cari tahsilat: {sayi(cari.tutar)} TL</b> (müşterilerin eski borcundan alınan{cari.teslimde > 0 ? `, ${sayi(cari.teslimde)} TL'si teslimde sipariş tutarından fazla alınan` : ''}). Yukarıdaki nakit ve kart rakamlarının içindedir.</p>}
         <input className="giris-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); taslakYaz({ aciklama: e.target.value }) }} placeholder="Not (isteğe bağlı)" aria-label="Not" />
         {hata && <div className="uyari kirmizi">{hata}</div>}
-        <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !gunler || !tutar.trim()} onClick={kaydet}>{eski ? 'Hesabı düzelt' : 'Hesabı kapat'}</button><button className="dugme" onClick={kapat}>Kapat</button>{taslakVar && <span className="ho-bilgi" style={{ alignSelf: 'center' }}>Yazdığınız tutarlar taslak olarak saklanıyor.</span>}</div>
+        <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !gunler || !tutar.trim()} onClick={kaydet}>{eski ? 'Hesabı Düzelt' : 'Hesabı Kapat'}</button><button className="dugme" onClick={kapat}>Kapat</button>{taslakVar && <span className="ho-bilgi" style={{ alignSelf: 'center' }}>Yazdığınız tutarlar taslak olarak saklanıyor.</span>}</div>
         </>}
       </div>
     </div>
@@ -707,10 +707,10 @@ function SatisDisi({ gun, yenile }: { gun: string; yenile: () => void }) {
   }
   return (
     <>
-      <h3 style={{ color: 'var(--baslik)', fontSize: 16, marginTop: 8 }}>SATIŞ DIŞI NAKİT GİRİŞ / ÇIKIŞ</h3>
+      <h3 style={{ color: 'var(--baslik)', fontSize: 16, marginTop: 8 }}>Satış Dışı Nakit Giriş / Çıkış</h3>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, background: '#2C3E50', padding: 8 }}>
         <select className="k-kutu" style={{ flex: '1 1 120px' }} value={f.yon} onChange={(e) => setF({ ...f, yon: e.target.value })} aria-label="Yön">
-          <option value="giris">Kasaya giren</option><option value="cikis">Kasadan çıkan</option>
+          <option value="giris">Kasaya Giren</option><option value="cikis">Kasadan Çıkan</option>
         </select>
         <input className="k-kutu" style={{ flex: '3 1 220px' }} placeholder="Açıklama (zorunlu)" value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} />
         <input className="k-kutu" style={{ flex: '1 1 100px', textAlign: 'right' }} placeholder="Tutar" inputMode="decimal" value={f.tutar} onChange={(e) => setF({ ...f, tutar: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && ekle()} />

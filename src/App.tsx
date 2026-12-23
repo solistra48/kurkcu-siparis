@@ -133,10 +133,10 @@ export default function App() {
     <>
       <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
         komut={() => setKomutAcik(true)} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
-          ...(sayfa === 'siparis' ? [[`Sipariş Al görünümü: ${klasik ? 'Klasik' : 'Yeni'} (değiştir)`, () => setKlasik((k) => !k)] as const] : []),
-          ['Telefon görünümü', () => mobilSec(true)],
+          ...(sayfa === 'siparis' ? [[`Sipariş Al Görünümü: ${klasik ? 'Klasik' : 'Yeni'} (Değiştir)`, () => setKlasik((k) => !k)] as const] : []),
+          ['Telefon Görünümü', () => mobilSec(true)],
           ...(ben.rol === 'yonetici' ? [['Yedek ve Kontrol', () => setYedekAcik(true)] as const] : []),
-          ['Sorun bildir', () => setSorunAcik(true)],
+          ['Sorun Bildir', () => setSorunAcik(true)],
           ['Çıkış', () => { sb.auth.signOut() }],
         ]} />
       {sayfa === 'yonetim' && !sadecePlasiyer ? <SiparisYonetimi siparisAl={() => setSayfa('siparis')} />
@@ -183,7 +183,7 @@ function SorunPencere({ ekran, kapat }: { ekran: string; kapat: () => void }) {
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sorun bildir">
-        <h2 style={{ fontSize: 18 }}>Sorun bildir</h2>
+        <h2 style={{ fontSize: 18 }}>Sorun Bildir</h2>
         {durum === 'tamam' ? (
           <>
             <div className="uyari yesil">Kaydedildi. Claude'a "sorun bildirdim" yazmanız yeterli, ayrıntılar kayıtta.</div>
@@ -223,7 +223,7 @@ function YedekPencere({ kapat }: { kapat: () => void }) {
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yedekler">
-        <h2 style={{ fontSize: 18 }}>Para hesabı kontrolü</h2>
+        <h2 style={{ fontSize: 18 }}>Para Hesabı Kontrolü</h2>
         <ParaTesti />
         <h2 style={{ fontSize: 18 }}>Yedekler</h2>
         <DriveYedek />

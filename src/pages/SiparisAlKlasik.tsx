@@ -158,7 +158,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
               {!musteri && !s.araniyor && s.sonuclar.length === 0 && (s.aramaHatasi
                 ? <div className="k-sonuclar"><button onClick={() => void s.hemenAra()}><b>Arama yapılamadı.</b> İnternet bağlantısını kontrol edip buraya basın, yeniden arar.</button></div>
                 : telefonMu(s.arama) && s.arama.replace(/\D/g, '').length < 4 ? s.arama.trim().length > 0 && <div className="k-sonuclar"><p>Telefonla aramak için en az 4 rakam yazın (son 4 rakam da olur).</p></div>
-                  : s.bulunamadi && <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt bulunamadı · <b>+ Yeni müşteri ekle</b></button></div>)}
+                  : s.bulunamadi && <div className="k-sonuclar"><button onClick={() => setYeniAcik(true)}>Kayıt Bulunamadı · <b>+ Yeni Müşteri Ekle</b></button></div>)}
             </div>
           </div>
           <div className="k-satir k-bolum"><label>GRUBU</label><div className="k-ic"><select className="k-kutu" aria-label="Müşteri grubu" disabled={!musteri} value={musteri?.grup_id ?? ''} title="Grubu değişen müşteri bu grupla kaydedilir, fiyatları gruba göre yenilenir"
@@ -172,7 +172,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {musteri && <button className="k-btn beyaz" onClick={() => setPencere('telefon')}>+ Ekle</button>}
           </div></div>
           <div className="k-satir"><label>ADRES</label><div className="k-ic">
-            {musteri && musteri.adresler.length > 1 && <button className={`k-btn k-adres-sec ${s.adresSor ? 'sor' : ''}`} title="Müşterinin adresleri" onClick={() => setAdresAcik(true)}>{s.adresSor ? `${musteri.adresler.length} adresten seçin` : `${adres?.tip || 'Adres'} · ${musteri.adresler.length} adres`} ▾</button>}
+            {musteri && musteri.adresler.length > 1 && <button className={`k-btn k-adres-sec ${s.adresSor ? 'sor' : ''}`} title="Müşterinin adresleri" onClick={() => setAdresAcik(true)}>{s.adresSor ? `${musteri.adresler.length} Adresten Seçin` : `${adres?.tip || 'Adres'} · ${musteri.adresler.length} Adres`} ▾</button>}
             {adresKutu('metin', 'Adres')}
             {s.adresDegisti && <><button className="k-btn yesil" disabled={s.adresBekle} onClick={s.adresKaydet}>{s.adresBekle ? '…' : '✓ Adresi Kaydet'}</button><button className="k-btn beyaz" onClick={s.adresVazgec}>Vazgeç</button></>}
           </div></div>
@@ -192,26 +192,26 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
             <select className={`k-kutu ${musteri && !s.plasiyerId ? 'degisti' : ''}`} title={musteri && !s.plasiyerId ? 'Plasiyer seçilmedi: sipariş kimsenin telefonuna düşmez' : undefined} value={s.plasiyerId ?? ''} onChange={(e) => s.plasiyerSec(e.target.value)} aria-label="Plasiyer">
-              <option value=""></option>{s.secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}{s.digerVar && <option value="diger">Diğer plasiyerler…</option>}
+              <option value=""></option>{s.secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{s.molaBitisi(p.id) ? ` 🍽 Yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}{s.digerVar && <option value="diger">Diğer Plasiyerler…</option>}
             </select>
             <label className="ara">DEPO</label><select className={`k-kutu ${s.baskaDepo ? 'degisti' : ''}`} aria-label="Depo" title="Ürünün alınacağı depo. Seçmezseniz plasiyerin kendi deposu." value={s.depoId ?? ''} onChange={(e) => s.setDepoId(Number(e.target.value))}><option value=""></option>{s.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
           </div></div>
           <div className="k-satir k-bolum"><label>ÖDEME <kbd>F7</kbd> <kbd>F8</kbd></label><div className="k-ic">
             <select className="k-kutu" aria-label="Ödeme şekli" value={s.yontem} onChange={(e) => yontemSec(e.target.value as Yontem)}>
-              <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option><option value="avans">Avans (fatura ister)</option>
+              <option value=""></option><option value="nakit">Nakit (F7)</option><option value="kart">Kredi Kartı (F8)</option><option value="havale">Banka</option><option value="avans">Avans (Fatura İster)</option>
             </select>
             {(s.yontem === 'kart' || s.yontem === 'havale') && <select className={`k-kutu ${s.posId ? '' : 'degisti'}`} value={s.posId ?? ''} onChange={(e) => s.setPosId(Number(e.target.value) || null)} aria-label="Banka" {...(s.bankaEksik ? bankaBos(s.posId) : {})}>
-              <option value="">Banka seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+              <option value="">Banka Seçin</option>{s.poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
             </select>}
             <label className="ara">DURUMU</label>
             <select className="k-kutu" value={s.odeme} onChange={(e) => durumSec(e.target.value)}>
               <option value="tahsil_edilecek">Tahsil Edilecek</option>
-              <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (verilmez)' : ''}</option>
+              <option value="cari" disabled={!musteri?.cari_verilir}>Cari{musteri && !musteri.cari_verilir ? ' (Verilmez)' : ''}</option>
             </select>
           </div></div>
           {s.yontem === 'avans' && <div className="k-uyari turuncu" role="status">Plasiyere uyarı çıkacak: <b>{AVANS_NOTU}</b></div>}
           <div className="k-satir"><label>NOT</label><div className="k-ic"><input className="k-kutu" value={s.notlar} onChange={(e) => s.setNotlar(e.target.value)} /></div></div>
-          {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik gönder</option><option value="elle">Bana pencere aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}
+          {s.ileri && <div className="k-satir"><label>İLERİ TARİH</label><div className="k-ic"><input className="k-kutu degisti" type="datetime-local" aria-label="İleri tarih" value={s.ileri} onChange={(e) => s.setIleri(e.target.value)} /><select className="k-kutu" style={{ maxWidth: 190 }} aria-label="Saati gelince" value={s.ileriElle ? 'elle' : 'oto'} onChange={(e) => s.setIleriElle(e.target.value === 'elle')}><option value="oto">Otomatik Gönder</option><option value="elle">Bana Pencere Aç</option></select><button className="k-btn beyaz" onClick={() => s.setIleri('')}>Kaldır</button></div></div>}
         </section>
 
         {/* SAĞ: ürünler ve sepet */}
@@ -260,7 +260,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             {/* Müşteri tekrar aradıysa bekleyen siparişi burada; ürün eklenince sepetin altına iner */}
             {s.bekleyen.length > 0 && <BekleyenSiparisler key={musteri?.id} idler={s.bekleyen.map((b) => b.id)} arayan={s.arayan} degisti={s.yenile} />}
           </div>
-          <div className="k-toplam">{sonSiparis && <button className="k-btn beyaz k-tekrar" onClick={tekrarla} title={sonSiparis.satirlar.map((x) => `${Number(x.adet)} × ${x.urun?.ad}`).join('\n')}>↻ Son siparişi tekrarla <kbd>F6</kbd></button>}<span>Toplam</span><b>{tl2(s.toplam)}</b></div>
+          <div className="k-toplam">{sonSiparis && <button className="k-btn beyaz k-tekrar" onClick={tekrarla} title={sonSiparis.satirlar.map((x) => `${Number(x.adet)} × ${x.urun?.ad}`).join('\n')}>↻ Son Siparişi Tekrarla <kbd>F6</kbd></button>}<span>Toplam</span><b>{tl2(s.toplam)}</b></div>
         </section>
       </div>
 

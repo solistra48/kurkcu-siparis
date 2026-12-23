@@ -23,7 +23,7 @@ export default function CepHatlari({ arar, setArar }: { arar: boolean; setArar: 
   }
   return (
     <div className="kart" style={{ maxWidth: 620 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Bağlı cep telefonu</h2>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Bağlı Cep Telefonu</h2>
       <p className="soluk" style={{ margin: 0 }}>Telefon çalınca müşteri programda açılır; programdaki telefon işaretine basınca bu telefon arar. Telefondaki Kürkçü Ticaret uygulamasında ana menüdeki "Telefon bağlantısı"ndan açılır.</p>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {liste && (liste.length ? <table className="tablo"><thead><tr><th>Telefon</th><th>Açıldı</th><th>Son gelen</th><th>Arama yapar</th><th /></tr></thead><tbody>

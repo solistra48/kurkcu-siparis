@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { adSoyad, tarih, tl } from '../lib/format'
+import { adSoyad, tarih, tl, buyuk } from '../lib/format'
 import type { SiparisDurumu } from '../lib/useSiparis'
 import Tel from './Tel'
 
@@ -40,7 +40,7 @@ export default function AdresSecPencere({ s, numara, aktif, sec, duzenle, yeni, 
                 <td><b>{a.tip || '—'}</b>{a.id === son?.adres_id && <small className="as-son">Son sipariş {tarih(son.olusturuldu)}</small>}{!s.adresSor && a.id === s.adresId && <small>Seçili</small>}</td>
                 <td>{a.metin || [a.apartman, a.dis_kapi && `No ${a.dis_kapi}`, a.ic_kapi && `Daire ${a.ic_kapi}`].filter(Boolean).join(' · ') || <span className="borc">Adres yazılmamış</span>}{a.tarif && <small>{a.tarif}</small>}</td>
                 <td>{a.semt?.ad ?? '—'}</td>
-                <td>{s.plasiyerler.find((p) => p.id === a.semt?.plasiyer_id)?.ad ?? '—'}</td>
+                <td>{buyuk(s.plasiyerler.find((p) => p.id === a.semt?.plasiyer_id)?.ad ?? '—')}</td>
                 <td><button className="k-btn beyaz" onClick={(e) => { e.stopPropagation(); duzenle(a.id) }} aria-label={`${k + 1}. adresi düzelt`}>✎ Düzelt</button></td>
               </tr>
             ))}</tbody>

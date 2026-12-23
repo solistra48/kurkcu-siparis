@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Mouse
 import { sb, hataKaydet } from '../lib/supabase'
 import { pencereVar, useTuslar } from '../lib/tus'
 import { useGunDonumu } from '../lib/gunDonumu'
-import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
+import { adSoyad, hataMetni, saat, tarih, tl, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import { EmanetBirak } from '../components/Emanet'
 import { TahsilatEkle } from './TahsilatYonetimi'
@@ -247,11 +247,11 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <button className="k-btn yesil" onClick={siparisAl}>+ Ekle</button>
         <button className="k-btn mavi" disabled={secilenler.length !== 1} onClick={() => void duzenleAc(secilenler[0])}>Düzenle</button>
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'iptal')} onClick={iptalEt}>İptal</button>
-        <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet kaldı</button>
+        <button className="k-btn beyaz" disabled={secilenler.length !== 1 || secilenler[0].durum !== 'teslim' || secilenler[0].tip === 'ariza'} onClick={() => setBirak(secilenler[0])}>Emanet Kaldı</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
         <select className="k-btn mavi k-secmeli" title="Önce listeden siparişleri seçin" aria-label="Seçili siparişlerin plasiyerini değiştir" disabled={bekle || !secilenler.some((x) => x.durum === 'yeni')} value="" onChange={(e) => e.target.value && plasiyerVer(Number(e.target.value))}>
-          <option value="">Plasiyer değiştir ▾</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+          <option value="">Plasiyer Değiştir ▾</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
         </select>
         <select className="k-kutu" aria-label="Belge türünü değiştir" disabled={bekle || !secilenler.length} value="" onChange={(e) => e.target.value && guncelle(secilenler.map((x) => x.id), { belge_tipi: e.target.value })}>
           <option value="">Belge Türü…</option>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -259,7 +259,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
         <input type="date" className="k-kutu" value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
         <input type="date" className="k-kutu" value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
         <select className="k-kutu" value={durum} onChange={(e) => setDurum(e.target.value)} aria-label="Sipariş durumu">
-          <option value="">Bütün durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">Bütün Durumlar</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <button className="k-btn mavi" onClick={() => yenile()}>Yenile</button>
         <input className="k-kutu k-tek-ara" placeholder="Ara" aria-label="Ara" value={q} onChange={(e) => setQ(e.target.value)} />

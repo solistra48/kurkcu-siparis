@@ -42,7 +42,7 @@ export default function CariAktarim() {
       <div className="kart">
         <span>MAVA'dan aldığınız <b>Toplu Ekstre</b> Excel dosyasını seçin. Bütün müşterilerin hareketleri ve bakiyeleri programa yazılır.</span>
         {son && <div className="uyari yesil">Yüklü olan: {son.dosya} · {sayi(son.satir)} hareket, {sayi(son.musteri)} müşteri · {tarih(son.son_tarih)} gününe kadar · {tarih(son.zaman)} {saat(son.zaman)}'de yüklendi</div>}
-        <label className="alan">Excel dosyası<input className="giris-kutu" type="file" accept=".xlsx" disabled={!!durum} onChange={(e) => { void sec(e.target.files?.[0]); e.target.value = '' }} /></label>
+        <label className="alan">EXCEL DOSYASI<input className="giris-kutu" type="file" accept=".xlsx" disabled={!!durum} onChange={(e) => { void sec(e.target.files?.[0]); e.target.value = '' }} /></label>
         {durum && <div role="status"><b>{durum === 'okunuyor' ? `Dosya okunuyor… ${sayi(n)} hareket` : `Yükleniyor… ${sayi(n)} / ${sayi(d?.satirlar.length ?? 0)}`}</b>
           {durum === 'yukleniyor' && <progress style={{ width: '100%' }} max={d?.satirlar.length ?? 1} value={n} />}<br /><small className="soluk">Bu sayfayı kapatmayın.</small></div>}
         {hata && <div className="uyari kirmizi">{hata}</div>}
@@ -52,7 +52,7 @@ export default function CariAktarim() {
             {satir(`Borçlu müşteri: ${sayi(d.borclu)}`, tl(d.borc))}{satir(`Alacaklı müşteri: ${sayi(d.alacakli)}`, tl(d.alacak))}
           </tbody></table>
           <small className="soluk">Her satırın bakiyesi MAVA'nın yazdığıyla karşılaştırıldı, hepsi tutuyor.{son ? ' Yükleyince önceki aktarımın yerine geçer.' : ''}</small>
-          <button className="dugme ana buyuk" onClick={basla}>Cari hesaplara yükle</button>
+          <button className="dugme ana buyuk" onClick={basla}>Cari Hesaplara Yükle</button>
         </>}
         {sonuc && <div className="uyari yesil"><b>Yüklendi.</b> {sayi(sonuc.satir)} hareket, {sayi(sonuc.musteri)} müşteri. Borçlu {sayi(sonuc.borclu)} müşteri, toplam {tl(sonuc.borc)}. Alacaklı {sayi(sonuc.alacakli)} müşteri, toplam {tl(sonuc.alacak)}.</div>}
       </div>

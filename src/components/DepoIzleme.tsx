@@ -48,7 +48,7 @@ export default function DepoIzleme({ gun, depolar, ac }: { gun: string; depolar:
           return (
             <section key={d.id} className={`ds-kart${g ? '' : ' yok'}`}>
               <div className="dy-bas"><h2>{d.ad}</h2>{g ? <span className="saat">{saat(g.zaman)}</span> : <span className="yok">Gönderilmedi</span>}</div>
-              <div className="dy-alt"><span>{kisiler || d.ad}</span>{g?.gonderen && v.ofis.has(g.gonderen) && <em>yönetici girdi</em>}<button type="button" className="sessiz" onClick={() => ac(d.id)}>{g ? 'Düzelt' : 'Sayım gir'}</button></div>
+              <div className="dy-alt"><span>{kisiler || d.ad}</span>{g?.gonderen && v.ofis.has(g.gonderen) && <em>yönetici girdi</em>}<button type="button" className="sessiz" onClick={() => ac(d.id)}>{g ? 'Düzelt' : 'Sayım Gir'}</button></div>
               {g && <table>
                 <thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead>
                 <tbody>{satir.map((x) => (

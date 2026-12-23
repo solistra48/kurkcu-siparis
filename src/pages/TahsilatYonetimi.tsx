@@ -17,7 +17,7 @@ type T = {
 type Ad = { id: number; ad: string }
 type Kolon = { k: string; ad: string; sag?: boolean; deger: (x: T) => string; sira?: (x: T) => number }
 
-const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans', havale: 'Banka', cek: 'Çek Senet', indirim: 'İndirim', iade: 'Nakit İade' }
+const YONTEM: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', avans: 'Avans', havale: 'Banka', cek: 'Çek / Senet', indirim: 'İndirim', iade: 'Nakit İade' }
 const DURUM: Record<string, string> = { islemde: 'İşlemde', silindi: 'Silindi' }
 const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const gunu = (z: string) => new Date(new Date(z).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -157,20 +157,20 @@ export default function TahsilatYonetimi() {
         <button className="k-btn kirmizi" disabled={bekle || !secilenler.some((x) => x.durum !== 'silindi')} onClick={() => durumYap('silindi', secilenler.filter((x) => x.durum !== 'silindi'))}>Sil</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={excel}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => print()}>Yazdır</button>
-        <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => x.durum !== 'islemde')} onClick={() => durumYap('islemde', secilenler.filter((x) => x.durum !== 'islemde'))} title="Silinen tahsilatı geri getirir">Geri getir</button>
+        <button className="k-btn beyaz" disabled={bekle || !secilenler.some((x) => x.durum !== 'islemde')} onClick={() => durumYap('islemde', secilenler.filter((x) => x.durum !== 'islemde'))} title="Silinen tahsilatı geri getirir">Geri Getir</button>
         {secilenler.length > 0 && <b>{secilenler.length} seçili · {tl(secilenler.reduce((t, x) => t + Number(x.tutar), 0))}</b>}
       </div>
       <div className="k-arac">
         <input type="date" className="k-kutu" value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
         <input type="date" className="k-kutu" value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
         <select className="k-kutu" value={durum} onChange={(e) => setDurum(e.target.value)} aria-label="Durum"><option value="">Silinmeyenler</option>{Object.entries(DURUM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select className={`k-kutu ${suz.yapan ? 'k-suzulu' : ''}`} value={suz.yapan ?? ''} onChange={(e) => suzYaz('yapan', e.target.value)} aria-label="Tahsilat yapan"><option value="">Tahsilat yapan: herkes</option>{secenek('yapan').map((v) => <option key={v}>{v}</option>)}</select>
+        <select className={`k-kutu ${suz.yapan ? 'k-suzulu' : ''}`} value={suz.yapan ?? ''} onChange={(e) => suzYaz('yapan', e.target.value)} aria-label="Tahsilat yapan"><option value="">Tahsilat Yapan: Herkes</option>{secenek('yapan').map((v) => <option key={v}>{v}</option>)}</select>
         <div className="k-sekil" role="group" aria-label="Ödeme şekli">
           {['', ...Object.values(YONTEM)].map((v) => <button key={v} className={(suz.tip ?? '') === v ? 'acik' : ''} aria-pressed={(suz.tip ?? '') === v} onClick={() => suzYaz('tip', v)}>{v || 'Hepsi'}</button>)}
         </div>
         <button className="k-btn mavi" onClick={yenile}>Yenile</button>
-        {suzuluMu && <button className="k-btn turuncu" onClick={() => { setSuz({}); setQ('') }}>✕ Süzgeci temizle</button>}
-        <label className="k-ara">Ara: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        {suzuluMu && <button className="k-btn turuncu" onClick={() => { setSuz({}); setQ('') }}>✕ Süzgeci Temizle</button>}
+        <label className="k-ara">ARA: <input className="k-kutu" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       {mesaj && !hata && <div className="k-mesaj tamam" onClick={() => setMesaj('')}>{mesaj}</div>}
@@ -222,7 +222,7 @@ function OzetPencere({ sekiller, tip, yapan, sec }: { sekiller: T[]; tip: string
     <aside className="k-ozet" aria-label="Tahsilat özeti">
       <header><b>{yapan || 'Bütün tahsilatlar'}</b><button onClick={() => ac(false)} aria-label="Özeti küçült" title="Küçült">—</button></header>
       <div className="k-ozet-sekil">
-        {satirlar.map((x) => <button key={x.k} className={`y-${x.k} ${tip === x.ad ? 'acik' : ''}`} aria-pressed={tip === x.ad} onClick={() => sec('tip', tip === x.ad ? '' : x.ad)}><span>{x.k === 'avans' ? '· bunun avansı' : x.ad}</span><b>{tl(topla(x.l))}</b></button>)}
+        {satirlar.map((x) => <button key={x.k} className={`y-${x.k} ${tip === x.ad ? 'acik' : ''}`} aria-pressed={tip === x.ad} onClick={() => sec('tip', tip === x.ad ? '' : x.ad)}><span>{x.k === 'avans' ? '· Bunun Avansı' : x.ad}</span><b>{tl(topla(x.l))}</b></button>)}
         <button className={`toplam ${tip ? '' : 'acik'}`} aria-pressed={!tip} onClick={() => sec('tip', '')}><span>Toplam</span><b>{tl(topla(para))}</b></button>
       </div>
     </aside>
@@ -335,8 +335,8 @@ function TahsilatFormu({ t, ilk, siparis, plasiyerler, poslar, kapat, bitti }: {
           </div>
         )}
         <div className="tah-alanlar">
-          <label className="alan">Tarih<input type="date" className="giris-kutu" disabled={kilitli} max={bugun()} value={gun} onChange={(e) => e.target.value && setGun(e.target.value)} /></label>
-          <label className="alan">Tahsilat yapan<select className="giris-kutu" disabled={kilitli} value={yapan} onChange={(e) => setYapan(e.target.value)}><option value="">{buyuk(MERKEZ)}</option>{t?.plasiyer_id && !plasiyerler.some((p) => p.id === t.plasiyer_id) && <option value={t.plasiyer_id}>{buyuk(t.plasiyer?.ad ?? '')}</option>}{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+          <label className="alan">TARİH<input type="date" className="giris-kutu" disabled={kilitli} max={bugun()} value={gun} onChange={(e) => e.target.value && setGun(e.target.value)} /></label>
+          <label className="alan">TAHSİLAT YAPAN<select className="giris-kutu" disabled={kilitli} value={yapan} onChange={(e) => setYapan(e.target.value)}><option value="">{buyuk(MERKEZ)}</option>{t?.plasiyer_id && !plasiyerler.some((p) => p.id === t.plasiyer_id) && <option value={t.plasiyer_id}>{buyuk(t.plasiyer?.ad ?? '')}</option>}{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}</select></label>
         </div>
         <table className="k-tablo tah-satirlar">
           <thead><tr><th>ÖDEME ŞEKLİ</th><th>TUTAR</th><th>BANKA / VADE / FİŞ</th><th>AÇIKLAMA</th>{!t && <th />}</tr></thead>
@@ -344,16 +344,16 @@ function TahsilatFormu({ t, ilk, siparis, plasiyerler, poslar, kapat, bitti }: {
             <tr key={s.no}>
               <td><select className="k-kutu" aria-label="Ödeme şekli seç" disabled={kilitli} value={s.yontem} onChange={(e) => yaz(s.no, { yontem: e.target.value })}>{Object.entries(YONTEM).filter(([k]) => (k !== 'iade' || t?.yontem === 'iade') && (!t?.siparis_id || (t.yontem === 'indirim' ? k === 'indirim' : ['nakit', 'kart', 'havale'].includes(k) || k === t.yontem))).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
               <td><input className="k-kutu" aria-label="Tutar" autoFocus={!!ilk} inputMode="decimal" disabled={kilitli} value={s.tutar} onChange={(e) => yaz(s.no, { tutar: e.target.value })} style={{ textAlign: 'right' }} /></td>
-              <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" {...bankaBos(s.pos)} disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
+              <td>{bankali(s.yontem) ? <select className="k-kutu" aria-label="Banka" {...bankaBos(s.pos)} disabled={kilitli} value={s.pos} onChange={(e) => yaz(s.no, { pos: e.target.value })}><option value="">Banka Seçin</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
                 : s.yontem === 'cek' ? <input type="date" className="k-kutu" aria-label="Vade tarihi" disabled={kilitli} value={s.vade} onChange={(e) => yaz(s.no, { vade: e.target.value })} />
-                : s.yontem === 'indirim' && !t && acikSiparis.length ? <select className="k-kutu" aria-label="İndirim yapılan sipariş" value={indirimYeri(s)} onChange={(e) => yaz(s.no, { siparis: e.target.value })}>{acikSiparis.map((x) => <option key={x.id} value={x.id}>Fiş {x.fis_no} · {tarih(x.teslim_zamani)} · kalan {tl(x.kalan)}</option>)}<option value="">Eski borçtan</option></select> : '—'}</td>
+                : s.yontem === 'indirim' && !t && acikSiparis.length ? <select className="k-kutu" aria-label="İndirim yapılan sipariş" value={indirimYeri(s)} onChange={(e) => yaz(s.no, { siparis: e.target.value })}>{acikSiparis.map((x) => <option key={x.id} value={x.id}>Fiş {x.fis_no} · {tarih(x.teslim_zamani)} · Kalan {tl(x.kalan)}</option>)}<option value="">Eski Borçtan</option></select> : '—'}</td>
               <td><input className="k-kutu" aria-label="Açıklama" disabled={kilitli} value={s.aciklama} onChange={(e) => yaz(s.no, { aciklama: e.target.value })} /></td>
               {!t && <td><button className="dugme" aria-label="Satırı sil" disabled={satirlar.length === 1} onClick={() => setSatirlar((l) => l.filter((x) => x.no !== s.no))}>✕</button></td>}
             </tr>
           ))}</tbody>
         </table>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          {!t ? <button className="dugme" onClick={() => setSatirlar((l) => [...l, bosSatir()])}>+ Ödeme satırı ekle</button> : <span />}
+          {!t ? <button className="dugme" onClick={() => setSatirlar((l) => [...l, bosSatir()])}>+ Ödeme Satırı Ekle</button> : <span />}
           <b style={{ fontSize: 18 }}>Toplam: {tl(toplam)}</b>
         </div>
         {hata && <div className="uyari kirmizi">{hata}</div>}

@@ -62,7 +62,7 @@ export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti, kon
   if (!gunler) return hata ? <div className="uyari kirmizi">{hata}</div> : <p>Yükleniyor…</p>
   return (
     <>
-      <h3>Hesabı alınmamış günler</h3>
+      <h3>Hesabı Alınmamış Günler</h3>
       <div className="ho-kay"><table className="ho-odeme ho-gunler">
         <thead><tr><th>Gün</th><th>Nakit</th><th>Masraf</th><th>Kredi kartı</th><th>Teslim edeceği nakit</th><th>Kaydedilecek nakit</th><th>Fark</th></tr></thead>
         <tbody>
@@ -89,7 +89,7 @@ export default function TopluHesap({ plasiyer, gun, gunAlindi, kapat, bitti, kon
       <input className="giris-kutu" value={f.aciklama} onChange={(e) => degis({ aciklama: e.target.value })} placeholder="Not (isteğe bağlı)" aria-label="Not" />
       <p className="ho-bilgi">Nakdin tamamı <b>{gunYaz(gun)}</b> kasasına girer. Günlerin rakamları kendi tarihinde kalır, önceki kasalar değişmez.</p>
       {hata && <div className="uyari kirmizi" role="alert">{hata}</div>}
-      <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !secili.length || nakit == null || bozuk} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : `${secili.length} günün hesabını kapat`}</button><button className="dugme" onClick={kapat}>Kapat</button></div>
+      <div className="ho-alt"><button className="ho-kapat" disabled={bekle || !secili.length || nakit == null || bozuk} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : `${secili.length} Günün Hesabını Kapat`}</button><button className="dugme" onClick={kapat}>Kapat</button></div>
     </>
   )
 }

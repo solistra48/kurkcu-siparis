@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl, tarih } from '../lib/format'
+import { hataMetni, tl, tarih, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 
 type Donem = { donem: string; siparis: number; ciro: number; nakit: number; kart_banka: number; veresiye: number; tahsilat: number; maliyet: number; maliyet_tam: boolean; masraf: number; gider: number }
@@ -55,7 +55,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
           <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bas} onChange={(e) => setBas(e.target.value)} aria-label="Başlangıç" />
           <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bit} onChange={(e) => setBit(e.target.value)} aria-label="Bitiş" />
           <select className="giris-kutu" style={{ width: 'auto' }} value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')} aria-label="Plasiyer">
-            <option value="">TÜMÜ</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            <option value="">Tümü</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
           </select>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             <button className="dugme" onClick={() => print()}>Yazdır</button>
@@ -65,13 +65,13 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button className="dugme" onClick={() => aralik(b, b, 'gun')}>Bugün</button>
           <button className="dugme" onClick={() => aralik(gunEkle(b, -1), gunEkle(b, -1), 'gun')}>Dün</button>
-          <button className="dugme" onClick={() => aralik(ayIlk(b), b, 'gun')}>Bu ay (günlük)</button>
-          <button className="dugme" onClick={() => aralik(gecenAy, aySon(gecenAy), 'gun')}>Geçen ay (günlük)</button>
-          <button className="dugme" onClick={() => aralik(`${y}-01-01`, `${y}-12-31`, 'ay')}>Bu yıl (aylık)</button>
-          <button className="dugme" onClick={() => aralik(`${Number(y) - 1}-01-01`, `${Number(y) - 1}-12-31`, 'ay')}>Geçen yıl (aylık)</button>
+          <button className="dugme" onClick={() => aralik(ayIlk(b), b, 'gun')}>Bu Ay (Günlük)</button>
+          <button className="dugme" onClick={() => aralik(gecenAy, aySon(gecenAy), 'gun')}>Geçen Ay (Günlük)</button>
+          <button className="dugme" onClick={() => aralik(`${y}-01-01`, `${y}-12-31`, 'ay')}>Bu Yıl (Aylık)</button>
+          <button className="dugme" onClick={() => aralik(`${Number(y) - 1}-01-01`, `${Number(y) - 1}-12-31`, 'ay')}>Geçen Yıl (Aylık)</button>
           <div className="secim" style={{ marginLeft: 'auto', minWidth: 180 }}>
-            <button className={gruplama === 'gun' ? 'acik' : ''} onClick={() => setGruplama('gun')}>Gün gün</button>
-            <button className={gruplama === 'ay' ? 'acik' : ''} onClick={() => setGruplama('ay')}>Ay ay</button>
+            <button className={gruplama === 'gun' ? 'acik' : ''} onClick={() => setGruplama('gun')}>Gün Gün</button>
+            <button className={gruplama === 'ay' ? 'acik' : ''} onClick={() => setGruplama('ay')}>Ay Ay</button>
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
       {!veri ? !hata && <p>Yükleniyor…</p> : <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 16, alignItems: 'start' }}>
           <div className="kart">
-            <h2 style={{ fontSize: 16, margin: 0 }}>KASA DÖKÜM RAPORU</h2>
+            <h2 style={{ fontSize: 16, margin: 0 }}>Kasa Döküm Raporu</h2>
             <table className="liste">
               <thead><tr><th>Kasa</th><th style={sag}>Cariden</th><th style={sag}>Satış</th><th style={sag}>Toplam</th></tr></thead>
               <tbody>
@@ -90,7 +90,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
             <small className="soluk">Cariden: siparişe bağlı olmayan tahsilat (eski borç ödemesi). Satış: teslimde alınan ödeme.</small>
           </div>
           <div className="kart">
-            <h2 style={{ fontSize: 16, margin: 0 }}>TOPLAM SATIŞ RAPORU</h2>
+            <h2 style={{ fontSize: 16, margin: 0 }}>Toplam Satış Raporu</h2>
             <table className="liste">
               <thead><tr><th>Belge türü</th><th style={sag}>Tutar</th></tr></thead>
               <tbody>
@@ -102,10 +102,10 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
         </div>
 
         <div className="kart">
-          <h2 style={{ fontSize: 16, margin: 0 }}>{gruplama === 'ay' ? 'AYLIK' : 'GÜNLÜK'} SATIŞ VE KÂRLILIK</h2>
+          <h2 style={{ fontSize: 16, margin: 0 }}>{gruplama === 'ay' ? 'Aylık' : 'Günlük'} Satış ve Kârlılık</h2>
           {yonetici && (maliyetEksik || !veri.gider_var) && (
             <div className="uyari">
-              {maliyetEksik && <div>Kâr hesabı eksik: {veri.alis_eksik} üründe alış fiyatı girilmemiş. Bu ürünlerin maliyeti 0 sayılıyor. Alış fiyatları Tanımlar → Stok kartları'ndan girilir.</div>}
+              {maliyetEksik && <div>Kâr hesabı eksik: {veri.alis_eksik} üründe alış fiyatı girilmemiş. Bu ürünlerin maliyeti 0 sayılıyor. Alış fiyatları Tanımlar → Stok Kartları'ndan girilir.</div>}
               {!veri.gider_var && <div>Resmi giderler (Arniva) henüz yüklenmedi. Yüklenince "Resmi gider" sütunu ve net kâr dolacak.</div>}
             </div>
           )}

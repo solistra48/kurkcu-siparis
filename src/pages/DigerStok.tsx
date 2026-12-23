@@ -47,7 +47,7 @@ export default function DigerStok({ depo, depolar, sec }: { depo: number | ''; d
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <b style={{ fontSize: 17 }}>Diğer ürünlerin stoğu{depoAd ? ` · ${depoAd}` : ''}</b>
         <input className="giris-kutu" style={{ width: 220, marginLeft: 'auto' }} placeholder="Ürün ara" aria-label="Ürün ara" value={ara} onChange={(e) => setAra(e.target.value)} />
-        <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Stok deposu" value={depo} onChange={(e) => sec(Number(e.target.value) || '')}><option value="">Sayım için depo seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
+        <select className="giris-kutu" style={{ width: 'auto' }} aria-label="Stok deposu" value={depo} onChange={(e) => sec(Number(e.target.value) || '')}><option value="">Sayım İçin Depo Seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
       </div>
       <span className="soluk kucuk">Satışta teslim edilince düşer, alış faturasıyla artar, depo fişiyle yer değiştirir. İlk kez başlarken depoda olanı sayıp yazın. Boş bıraktığınız ürün değişmez.</span>
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
@@ -69,7 +69,7 @@ export default function DigerStok({ depo, depolar, sec }: { depo: number | ''; d
           </table>
         </div>
       )}
-      {depo && <button className="dugme ana buyuk" disabled={!dolu.length || hatali || bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : `Sayımı kaydet${dolu.length ? ` (${dolu.length} ürün)` : ''}`}</button>}
+      {depo && <button className="dugme ana buyuk" disabled={!dolu.length || hatali || bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : `Sayımı Kaydet${dolu.length ? ` (${dolu.length} ürün)` : ''}`}</button>}
     </div>
   )
 }

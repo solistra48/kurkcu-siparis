@@ -2,7 +2,7 @@ import { istekBitti, istekNo } from '../lib/istek'
 import { iadeMi } from '../lib/depozit'
 import { useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl, telefonGoster } from '../lib/format'
+import { hataMetni, tl, telefonGoster, buyuk } from '../lib/format'
 
 // "jan da vit 1 propan 7000 tl dükkana at" gibi bir cümleden sipariş taslağı çıkarır; kullanıcı onaylayınca kaydeder
 type Urun = { id: number; ad: string; normal_fiyat: number }
@@ -101,7 +101,7 @@ export default function KomutSiparis({ kapat }: { kapat: () => void }) {
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" style={{ maxWidth: 720 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Komutla sipariş">
-        <h2 style={{ fontSize: 18 }}>⚡ Komutla sipariş</h2>
+        <h2 style={{ fontSize: 18 }}>⚡ Komutla Sipariş</h2>
         <div style={{ display: 'flex', gap: 8 }}>
           <input className="giris-kutu" autoFocus value={metin} onChange={(e) => { setMetin(e.target.value); setCozuldu(false) }} onKeyDown={(e) => e.key === 'Enter' && coz()}
             placeholder="Örn. jan da vit 1 propan 7000 tl dükkana at" />
@@ -138,15 +138,15 @@ export default function KomutSiparis({ kapat }: { kapat: () => void }) {
             <b style={{ marginLeft: 'auto' }}>Toplam: {tl(toplam)}</b>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <label className="alan">Plasiyer<select className="giris-kutu" value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')}><option value="">Atanmadı</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
-            <label className="alan">Ödeme<select className="giris-kutu" value={odeme} onChange={(e) => setOdeme(e.target.value)}><option value="tahsil_edilecek">Teslimde alınacak</option><option value="cari">Veresiye (cari)</option></select></label>
+            <label className="alan">PLASİYER<select className="giris-kutu" value={plasiyer} onChange={(e) => setPlasiyer(Number(e.target.value) || '')}><option value="">Atanmadı</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}</select></label>
+            <label className="alan">ÖDEME<select className="giris-kutu" value={odeme} onChange={(e) => setOdeme(e.target.value)}><option value="tahsil_edilecek">Teslimde Alınacak</option><option value="cari">Veresiye (Cari)</option></select></label>
           </div>
-          <label className="alan">Not<input className="giris-kutu" value={notlar} onChange={(e) => setNotlar(e.target.value)} /></label>
+          <label className="alan">NOT<input className="giris-kutu" value={notlar} onChange={(e) => setNotlar(e.target.value)} /></label>
         </>}
         {durum && <div className={`uyari ${durum.t}`}>{durum.m}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Kapat</button>
-          {cozuldu && <button className="dugme ana" disabled={bekle || !musteri || !kalemler.length} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Siparişi gönder'}</button>}
+          {cozuldu && <button className="dugme ana" disabled={bekle || !musteri || !kalemler.length} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Siparişi Gönder'}</button>}
         </div>
       </div>
     </div>

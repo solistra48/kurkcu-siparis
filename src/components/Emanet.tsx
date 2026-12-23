@@ -54,7 +54,7 @@ export function EmanetUyari({ l, ad, mobil }: { l?: EmanetSatir[]; ad: string; m
   return <>
     <div className={`emanet-uyari${mobil ? ' mobil' : ''}`} role="alert">
       <span>{l.map((x) => <span key={x.urun_id} className="emanet-satir">⚠ <b>{x.emanette} adet {x.urun} emanet bırakıldı.</b> {tarih(x.son_tarih)}{x.son_plasiyer ? ` · ${x.son_plasiyer}` : ''}</span>)}</span>
-      <button type="button" onClick={() => setAcik(true)}>Emaneti aldım</button>
+      <button type="button" onClick={() => setAcik(true)}>Emaneti Aldım</button>
     </div>
     {acik && <EmanetAl l={l} ad={ad} mobil={mobil} kapat={() => setAcik(false)} />}
   </>
@@ -74,7 +74,7 @@ export function EmanetAl({ l, ad, mobil, kapat }: { l: EmanetSatir[]; ad: string
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     dispatchEvent(new Event(EMANET_DEGISTI)); kapat()
   }
-  return <AdetPencere baslik="Emaneti aldım" aciklama={`${ad} · kaç tane aldıysanız onu bırakın.`} dugme="✓ Aldım" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil}
+  return <AdetPencere baslik="Emaneti Aldım" aciklama={`${ad} · kaç tane aldıysanız onu bırakın.`} dugme="✓ Aldım" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil}
     kalemler={l.map((x) => ({ id: x.urun_id, ad: x.urun, en: x.emanette, adet: adet[x.urun_id] ?? 0, not: `müşteride ${x.emanette} tane` }))} yaz={(id, n) => setAdet((a) => ({ ...a, [id]: n }))}>
     {!mobil && <label className="alan">Hangi depoya girecek?<select className="giris-kutu" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">Seçin</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
   </AdetPencere>
@@ -102,6 +102,6 @@ export function EmanetBirak({ siparis, ad, mobil, kapat, bitti }: { siparis: num
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     dispatchEvent(new Event(EMANET_DEGISTI)); bitti()
   }
-  return <AdetPencere baslik="Emanet kaldı" aciklama={`${ad} · boşu müşteride kalan ürünü seçin.`} dugme="✓ Kaydet" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil} kalemler={k}
+  return <AdetPencere baslik="Emanet Kaldı" aciklama={`${ad} · boşu müşteride kalan ürünü seçin.`} dugme="✓ Kaydet" hata={hata} bekle={bekle} bitir={bitir} kapat={kapat} mobil={mobil} kalemler={k}
     yaz={(id, n) => { setHata(''); setK((l) => l?.map((x) => (x.id === id ? { ...x, adet: n } : x)) ?? l) }} />
 }

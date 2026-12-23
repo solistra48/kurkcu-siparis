@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { bankaBos, bankaUyar } from '../lib/bankaUyari'
-import { adSoyad, hataMetni, tarih, tl } from '../lib/format'
+import { adSoyad, hataMetni, tarih, tl, buyuk } from '../lib/format'
 import { BELGE, DURUM, depoBul, tutar, type Ham, type Plasiyer } from '../lib/siparisDuzen'
 import type { Fiyat } from '../lib/useSiparis'
 import FisStokAra from './FisStokAra'
@@ -114,25 +114,25 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere k-duzenle" role="dialog" aria-label="Sipariş düzenleme" onClick={(e) => e.stopPropagation()}>
-        <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · fiş {x.fis_no}</h2>
+        <h2 style={{ fontSize: 18 }}>Sipariş Düzenleme · Fiş {x.fis_no}</h2>
         <b>{adSoyad(x.musteri ?? {})}</b>
         <div className="k-duzenle-ust">
-          <label className="alan">Durum<select className="giris-kutu" disabled={!iptalMi && (x.durum !== 'teslim' || x.tip === 'ariza')} value={yeniye ? 'yeni' : x.durum} onChange={(e) => yeniyeSec(e.target.value === 'yeni')}>{(x.durum === 'teslim' || iptalMi ? [x.durum, 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
-          <label className="alan">Plasiyer<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
-          <label className="alan">Depo<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
-          <label className="alan">Belge tipi<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          {x.tip !== 'ariza' && <label className="alan">Ödeme tipi<select className="giris-kutu" disabled={!urunlu} value={odeme} onChange={(e) => { setHata(''); setOdeme(e.target.value) }}>
-            <option value="">{bitti ? '—' : 'Teslimde belli olacak'}</option><option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="havale">Banka</option><option value="avans">Avans (fatura ister)</option>
-            <option value="cari" disabled={!cariOlur && x.odeme_durumu !== 'cari'}>Cari{cariOlur ? '' : ' (verilmez)'}</option></select></label>}
-          {urunlu && bankali && <label className="alan">Banka<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')} {...(odeme === 'havale' ? bankaBos(pos) : {})}>
-            <option value="">{odeme === 'kart' ? 'Teslimde belli olacak' : 'Banka seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
+          <label className="alan">DURUM<select className="giris-kutu" disabled={!iptalMi && (x.durum !== 'teslim' || x.tip === 'ariza')} value={yeniye ? 'yeni' : x.durum} onChange={(e) => yeniyeSec(e.target.value === 'yeni')}>{(x.durum === 'teslim' || iptalMi ? [x.durum, 'yeni'] : [x.durum]).map((d) => <option key={d} value={d}>{DURUM[d] ?? d}</option>)}</select></label>
+          <label className="alan">PLASİYER<select className="giris-kutu" disabled={bitti} value={plasiyer} onChange={(e) => plasiyerSec(Number(e.target.value) || '')}><option value="">Atanmamış</option>{secenek.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}</select></label>
+          <label className="alan">DEPO<select className="giris-kutu" disabled={bitti} value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}><option value="">—</option>{depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>
+          <label className="alan">BELGE TİPİ<select className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)}>{Object.entries(BELGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {x.tip !== 'ariza' && <label className="alan">ÖDEME TİPİ<select className="giris-kutu" disabled={!urunlu} value={odeme} onChange={(e) => { setHata(''); setOdeme(e.target.value) }}>
+            <option value="">{bitti ? '—' : 'Teslimde Belli Olacak'}</option><option value="nakit">Nakit</option><option value="kart">Kredi Kartı</option><option value="havale">Banka</option><option value="avans">Avans (Fatura İster)</option>
+            <option value="cari" disabled={!cariOlur && x.odeme_durumu !== 'cari'}>Cari{cariOlur ? '' : ' (Verilmez)'}</option></select></label>}
+          {urunlu && bankali && <label className="alan">BANKA<select className="giris-kutu" value={pos} onChange={(e) => setPos(Number(e.target.value) || '')} {...(odeme === 'havale' ? bankaBos(pos) : {})}>
+            <option value="">{odeme === 'kart' ? 'Teslimde Belli Olacak' : 'Banka Seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
         </div>
         {yeniye && iptalMi && <div className="uyari turuncu">Kaydedince sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider (ileri tarihliyse saati gelince)' : '. Plasiyer seçilmemiş, kimseye bildirim gitmez'}.</div>}
         {yeniye && !iptalMi && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
         {!urunlu ? <>
           <Detay x={{ ...x, notlar: null }} />
-          {iptalMi && !yeniye && <div className="uyari turuncu">Bu sipariş iptal edilmiş. Yeniden gönderilecekse yeni siparişe çevirin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni siparişe çevir</button></div>}
-          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni siparişe çevir</button></div>}
+          {iptalMi && !yeniye && <div className="uyari turuncu">Bu sipariş iptal edilmiş. Yeniden gönderilecekse yeni siparişe çevirin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni Siparişe Çevir</button></div>}
+          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni Siparişe Çevir</button></div>}
         </> : <>
           {degisecek && <div className="uyari turuncu" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span><b>{degisecek.ad}</b> yerine gelecek ürünü seçin.</span><button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDegisecek(null)}>Vazgeç</button></div>}
           <FisStokAra kutu={arama} urunler={stoklar} ekli={satirlar.map((s) => s.urun_id)} sec={ekle} yazi={(u, e) => `${e ? '✓ ' : ''}${tl(u.fiyat)}`} />
@@ -149,7 +149,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
           </table>
           <div className="k-duzenle-toplam"><span>{urunDegisti && yeniTutar !== tutar(x) ? `Eski tutar ${tl(tutar(x))}` : ''}</span><b>Toplam: {tl(yeniTutar)}</b></div>
         </>}
-        <label className="alan">Not<textarea className="giris-kutu" rows={2} value={notu} onChange={(e) => setNotu(e.target.value)} /></label>
+        <label className="alan">NOT<textarea className="giris-kutu" rows={2} value={notu} onChange={(e) => setNotu(e.target.value)} /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>

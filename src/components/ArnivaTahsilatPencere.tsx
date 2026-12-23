@@ -146,23 +146,23 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
   return (
     <div className="pencere-arka">
       <div className="pencere arniva" role="dialog" aria-label="Tahsilatları Arniva'ya gönder">
-        <header><h2>Arniva'ya tahsilat gönder</h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
+        <header><h2>Arniva'ya Tahsilat Gönder</h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
         <div className="ic">
-          {hata && <div className="k-mesaj hata" style={{ margin: '0 0 12px' }}>{hata} {yok && <>Aktarıcı kuruluysa <a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfasını</a> açıp kontrol edin. </>}<button className="baglanti" onClick={yukle}>Yeniden dene</button></div>}
+          {hata && <div className="k-mesaj hata" style={{ margin: '0 0 12px' }}>{hata} {yok && <>Aktarıcı kuruluysa <a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfasını</a> açıp kontrol edin. </>}<button className="baglanti" onClick={yukle}>Yeniden Dene</button></div>}
           {veri && !tahsilatVar && <div className="k-mesaj uyari" style={{ margin: '0 0 12px' }}>Arniva'dan kasa ve banka hesabı gelmedi. Ana bilgisayardaki ApiP.exe tahsilat bölümü olan yeni sürüm değil ya da aktarıcı eski (1.4 gerekir). Yeni sürümleri kurup yeniden deneyin.</div>}
           {!veri ? !hata && <p>Arniva'dan cari, kasa ve banka listesi alınıyor…</p> : <>
             {tahsilatVar && <>
-              <h3>Arniva hesapları</h3>
+              <h3>Arniva Hesapları</h3>
               <table className="k-tablo"><thead><tr><th>Bizde</th><th>Arniva'da gideceği yer</th></tr></thead><tbody>
                 {anahtarlar.map((p) => <tr key={p.anahtar}><td><b>{p.tur === 'kasa' ? 'Nakit' : p.tip === 61 ? `Kredi kartı · ${p.ad}` : `Banka · ${p.ad}`}</b></td>
                   <td><select className="k-kutu" aria-label={`${p.ad} Arniva hesabı`} value={hesap[p.anahtar]?.hesap_id ?? ''} onChange={(e) => hesapYaz(p.anahtar, e.target.value)}>
-                    <option value="">{p.tur === 'kasa' ? 'Kasa seçin' : p.tip === 61 ? 'POS hesabı seçin' : 'Banka hesabı seçin'}</option>
+                    <option value="">{p.tur === 'kasa' ? 'Kasa Seçin' : p.tip === 61 ? 'POS Hesabı Seçin' : 'Banka Hesabı Seçin'}</option>
                     {secenekler(p).map((k) => <option key={k.id} value={k.id}>{k.kodu} · {k.adi}</option>)}
                   </select></td></tr>)}
               </tbody></table>
             </>}
             {musteriler.some((x) => !cari[x.musteri_id!]) && <>
-              <h3>Arniva carisi seçilmemiş müşteriler (bir kez yapılır)</h3>
+              <h3>Arniva Carisi Seçilmemiş Müşteriler (Bir Kez Yapılır)</h3>
               <table className="k-tablo"><thead><tr><th>Müşteri</th><th>Arniva carisi</th></tr></thead><tbody>
                 {musteriler.filter((x) => !cari[x.musteri_id!]).map((x) => <tr key={x.musteri_id}><td><b>{adSoyad(x.musteri ?? {})}</b><br /><small>{x.musteri?.mava_kodu}</small></td>
                   <td><CariSec x={x} veri={veri} kilit={!!is} sec={(y) => cariYaz(x.musteri_id!, y)} acildi={(y) => { setVeri((v) => v && { ...v, cariler: [...v.cariler, y] }); return cariYaz(x.musteri_id!, y) }} /></td></tr>)}
@@ -179,7 +179,7 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
                   <td>{'engel' in p ? '' : <>{p.tur === 'kasa' ? 'Kasa fişi' : 'Banka fişi'}<br /><small>{hesap[p.anahtar]?.adi ?? ''}</small></>}</td>
                   <td className="sag">{x.yontem === 'iade' ? '−' : ''}{tl(x.tutar)}</td>
                   <td>{g?.durum === 'gitti' ? <b className="k-yesil-yazi">✓ Fiş {g.fisno}{g.mesaj ? ` · ${g.mesaj}` : ''}</b>
-                    : bakilmali(g) ? <><span className="k-kirmizi-yazi">Arniva'da KT-T{x.id} belge numarasıyla bakın.</span> <button className="baglanti" disabled={!!is} onClick={() => arnivadaYok(x)}>Arniva'da yok</button></>
+                    : bakilmali(g) ? <><span className="k-kirmizi-yazi">Arniva'da KT-T{x.id} belge numarasıyla bakın.</span> <button className="baglanti" disabled={!!is} onClick={() => arnivadaYok(x)}>Arniva'da Yok</button></>
                     : n ? n : g?.durum === 'hata' ? <span className="k-kirmizi-yazi">Hata: {g.mesaj}</span> : 'Hazır'}</td>
                 </tr>
               })}
@@ -189,7 +189,7 @@ export default function ArnivaTahsilatPencere({ liste, kapat }: { liste: Tah[]; 
         <footer>
           <span className="bosluk">{is || (veri && `${gidecek.length} tahsilat gönderilmeye hazır · ${tl(topla(gidecek))}`)}</span>
           <button className="k-btn beyaz" disabled={!!is} onClick={() => kapat(degisti)}>Kapat</button>
-          <button className="k-btn yesil" disabled={!tahsilatVar || !gidecek.length || !!is} onClick={gonder}>Arniva'ya gönder</button>
+          <button className="k-btn yesil" disabled={!tahsilatVar || !gidecek.length || !!is} onClick={gonder}>Arniva'ya Gönder</button>
         </footer>
       </div>
     </div>

@@ -53,7 +53,7 @@ export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: M
       {kutu('metin', 'Adres', { placeholder: 'ÖRNEK MAH. 12. SOKAK NO:3/4' })}
       {eskiBilgi && <div className="soluk">Eski kayıttaki bilgi: {eskiBilgi}</div>}
       {kutu('tarif', 'Tarif')}
-      <label className="alan">Semt
+      <label className="alan">SEMT
         <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}><option value="">—</option>{semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select>
       </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={f.varsayilan} onChange={(e) => setF({ ...f, varsayilan: e.target.checked })} /> Varsayılan adres</label>
@@ -82,7 +82,7 @@ export function TelefonPencere({ musteri, kapat, degisti }: { musteri: Musteri; 
               {!t.ana && <button className="dugme" style={{ padding: '3px 8px', fontSize: 12 }} onClick={async () => {
                 await sb.from('musteri_telefon').update({ ana: false }).eq('musteri_id', musteri.id)
                 islem(sb.from('musteri_telefon').update({ ana: true }).eq('musteri_id', musteri.id).eq('numara', t.numara))
-              }}>Ana yap</button>}{' '}
+              }}>Ana Yap</button>}{' '}
               <button className="dugme" style={{ padding: '3px 8px', fontSize: 12, color: 'var(--kirmizi)' }} onClick={() => confirm(`${telefonGoster(t.numara)} silinsin mi?`) && islem(sb.from('musteri_telefon').delete().eq('musteri_id', musteri.id).eq('numara', t.numara))}>Sil</button>
             </td></tr>
         ))}

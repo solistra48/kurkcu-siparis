@@ -22,8 +22,10 @@ export const telefonGoster = (n: string | null | undefined) => {
   return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : n
 }
 
+// Kişi adları her ekranda BÜYÜK harfle yazılır
+export const buyuk = (v: string | null | undefined) => (v ?? '').toLocaleUpperCase('tr-TR')
 export const adSoyad = (m: { ad?: string | null; soyad?: string | null; unvan?: string | null }) =>
-  [m.ad, m.soyad].filter(Boolean).join(' ') || m.unvan || 'İsimsiz müşteri'
+  buyuk([m.ad, m.soyad].filter(Boolean).join(' ') || m.unvan || 'İsimsiz müşteri')
 
 export const bekleRengi = (dk: number) => (dk < 20 ? 'var(--yesil)' : dk < 40 ? 'var(--turuncu)' : 'var(--kirmizi)')
 

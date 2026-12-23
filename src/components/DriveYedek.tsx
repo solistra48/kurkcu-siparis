@@ -24,10 +24,10 @@ export default function DriveYedek() {
       <div className={`uyari ${!d || eski ? 'turuncu' : 'yesil'}`}>
         <b>{!d ? 'Google Drive kopyası kurulu değil' : eski ? 'Google Drive kopyası durmuş' : '✓ Yedekler Google Drive\'a gidiyor'}</b>
         {d && <small> (son: {tarih(d.son)} {saat(d.son)} · {d.adet} dosya)</small>}
-        {!kurulum && <div><button className="dugme" style={{ marginTop: 6 }} onClick={() => setKurulum(true)}>{d ? 'Yeniden kur' : 'Kur'}</button></div>}
+        {!kurulum && <div><button className="dugme" style={{ marginTop: 6 }} onClick={() => setKurulum(true)}>{d ? 'Yeniden Kur' : 'Kur'}</button></div>}
       </div>
       {kurulum && <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <li><button className="dugme ana" onClick={() => void kopyala()}>Kodu kopyala</button> {mesaj && <b role="status">{mesaj}</b>}
+        <li><button className="dugme ana" onClick={() => void kopyala()}>Kodu Kopyala</button> {mesaj && <b role="status">{mesaj}</b>}
           {kod && <textarea className="giris-kutu" readOnly rows={4} value={kod} onFocus={(e) => e.target.select()} aria-label="Drive kodu" />}</li>
         <li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer">Google sayfasını açın</a>, içindeki yazıyı silip kodu yapıştırın.</li>
         <li>Üstteki disket simgesine, sonra <b>Çalıştır</b>'a basın.</li>

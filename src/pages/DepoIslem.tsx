@@ -9,7 +9,7 @@ type Urun = { id: number; kod: string | null; ad: string; takip: boolean; grup: 
 type Emanet = { musteri_id: number; ad: string | null; soyad: string | null; urun_id: number; urun: string; emanette: number }
 type Hesap = { kim: string; boy: string; fark: number; son_gun: string }
 export type Islem = 'transfer' | 'takas' | 'emanet'
-export const ISLEMLER: [Islem, string][] = [['transfer', 'TRANSFER'], ['takas', 'TAKAS'], ['emanet', 'EMANET GELEN']]
+export const ISLEMLER: [Islem, string][] = [['transfer', 'Transfer'], ['takas', 'Takas'], ['emanet', 'Emanet Gelen']]
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 const KUTULAR = [['vd', 'Verilen dolu'], ['vb', 'Verilen boş'], ['ad', 'Alınan dolu'], ['ab', 'Alınan boş']] as const
 
@@ -83,15 +83,15 @@ export default function DepoIslem({ islem, setIslem, depolar, urunler }: { islem
   return (
     <div className="k-fis-govde k-acilis">
       <div className="k-fis-ust">
-        <label>Tarih</label><input type="date" className="k-kutu" value={gun} min={gunIst(6)} max={gunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
-        <label>İşlem</label><select className="k-kutu" value={islem} onChange={(e) => setIslem(e.target.value as Islem)} aria-label="İşlem">{ISLEMLER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <label>Depo</label>
+        <label>TARİH</label><input type="date" className="k-kutu" value={gun} min={gunIst(6)} max={gunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
+        <label>İŞLEM</label><select className="k-kutu" value={islem} onChange={(e) => setIslem(e.target.value as Islem)} aria-label="İşlem">{ISLEMLER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <label>DEPO</label>
         <select className="k-kutu" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
           <option value="">Seçin</option>
-          {([['ana', 'Ana depo'], ['arac', 'Araçlar'], ['plasiyer', 'Plasiyer depoları']] as const).map(([t, b]) => <optgroup key={t} label={b}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</optgroup>)}
+          {([['ana', 'Ana Depo'], ['arac', 'Araçlar'], ['plasiyer', 'Plasiyer Depoları']] as const).map(([t, b]) => <optgroup key={t} label={b}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</optgroup>)}
         </select>
-        {takas ? <><label>Kiminle</label><input className="k-kutu" list="takas-kim" value={kim} onChange={(e) => { setMesaj(null); setKim(e.target.value.toLocaleUpperCase('tr-TR')) }} placeholder="Bayi adı" aria-label="Kiminle" /><datalist id="takas-kim">{[...new Set(hesaplar.map((x) => x.kim))].map((x) => <option key={x} value={x} />)}</datalist></>
-          : <><label>Ara</label><input className="k-kutu" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Müşteri adı" aria-label="Müşteri ara" /></>}
+        {takas ? <><label>KİMİNLE</label><input className="k-kutu" list="takas-kim" value={kim} onChange={(e) => { setMesaj(null); setKim(e.target.value.toLocaleUpperCase('tr-TR')) }} placeholder="Bayi adı" aria-label="Kiminle" /><datalist id="takas-kim">{[...new Set(hesaplar.map((x) => x.kim))].map((x) => <option key={x} value={x} />)}</datalist></>
+          : <><label>ARA</label><input className="k-kutu" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Müşteri adı" aria-label="Müşteri ara" /></>}
       </div>
       {takas && <FisStokAra kutu={arama} urunler={tupler} ekli={ek} sec={(u) => { setMesaj(null); setEk((x) => (x.includes(u.id) ? x : [...x, u.id])); odak.current = `${u.id}-vb` }} />}
       {mesaj && <div className={`k-mesaj ${mesaj[0]}`} role="status">{mesaj[1]}</div>}

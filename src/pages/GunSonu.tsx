@@ -1,7 +1,7 @@
 import { avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { tl, hataMetni } from '../lib/format'
+import { tl, hataMetni, buyuk } from '../lib/format'
 import Masraflarim from '../components/Masraflarim'
 
 type KasaSatir = { plasiyer_id: number; ciro: number; nakit: number; banka: number; cek: number; indirim: number; pos: Record<string, number>; siparisten_tahsil: number; veresiye: number; fazla?: number; cariden_tahsil: number; masraf: number }
@@ -49,7 +49,7 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
       <div style={{ display: 'flex', gap: 6 }}>
         {yonetici && (
           <select className="giris-kutu" value={secili ?? ''} onChange={(e) => setSecili(Number(e.target.value) || null)} aria-label="Plasiyer">
-            <option value="">Plasiyer seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}
+            <option value="">Plasiyer Seçin</option>{plasiyerler.map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}
           </select>
         )}
         <select className="giris-kutu" value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Gün">
@@ -69,8 +69,8 @@ export default function GunSonu({ plasiyerId, yonetici }: { plasiyerId: number |
             {satir('Nakit tahsilat', Number(kasa?.nakit ?? 0))}
             {satir('Kart (POS toplamı)', kartSistem)}
             {avans > 0 && satir('· bunun avansı', avans)}
-            {Number(kasa?.banka) > 0 && satir('Banka / havale', Number(kasa?.banka))}
-            {Number(kasa?.cek) > 0 && satir('Çek / senet', Number(kasa?.cek))}
+            {Number(kasa?.banka) > 0 && satir('Banka / Havale', Number(kasa?.banka))}
+            {Number(kasa?.cek) > 0 && satir('Çek / Senet', Number(kasa?.cek))}
             {Number(kasa?.indirim) > 0 && satir('İndirim', Number(kasa?.indirim))}
             {satir('Veresiye (cari) verilen', Number(kasa?.veresiye ?? 0), 'var(--mavi-yazi)')}
             {Number(kasa?.cariden_tahsil) > 0 && satir('Cariden tahsilat', Number(kasa?.cariden_tahsil))}

@@ -13,7 +13,7 @@ export default function MusteriPencere({ ilk, yonetici, kapat }: { ilk?: number;
   return (
     <div className="pencere-arka">
       <div ref={ic} className="mp-ic" role="dialog" aria-label="Müşteri Yönetimi">
-        <button className="dugme koyu" onClick={kapat}>✕ Siparişe dön</button>
+        <button className="dugme koyu" onClick={kapat}>✕ Siparişe Dön</button>
         <Musteriler yonetici={yonetici} ilk={ilk} />
       </div>
     </div>

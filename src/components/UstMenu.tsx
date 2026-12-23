@@ -52,10 +52,10 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
         {yonetici && <button className={sayfa === 'arniva' ? 'acik' : ''} onClick={() => { git('arniva'); setAcik('') }} title="Siparişleri ve tahsilatları Arniva'ya aktar">{ciz('M4 12h12M12 6l6 6-6 6M20 4v16')}<span>Arniva</span></button>}
       </nav>
       <nav className="menu menu-sag">
-        <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla sipariş</span></button>
+        <button onClick={() => { komut(); setAcik('') }} title="Yazarak sipariş ver">{ciz('M13 2L4 14h7l-1 8 9-12h-7z')}<span>Komutla Sipariş</span></button>
         <IleriDugme ikon={ciz('M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M5 3L2 6M19 3l3 3')} tikla={() => setAcik('')} />
         {whatsapp}
-        <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek molası{molada ? ` (${molada})` : ''}</span></button>
+        <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek Molası{molada ? ` (${molada})` : ''}</span></button>
         <button onClick={() => { tema(); setAcik('') }} title={karanlik ? 'Aydınlık moda geç' : 'Karanlık moda geç'} aria-label={karanlik ? 'Aydınlık moda geç' : 'Karanlık moda geç'}>{ciz(karanlik ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5' : 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z')}<span className="tema-ad">{karanlik ? 'Aydınlık' : 'Karanlık'}</span></button>
         <div className="menu-grup">
           {grupDugme('kullanici', <>{ciz('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6')}<span>{kullanici} ▾</span></>)}

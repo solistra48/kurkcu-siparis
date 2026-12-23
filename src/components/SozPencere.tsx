@@ -37,11 +37,11 @@ export default function SozPencere({ musteri, soz, kapat, bitti }: { musteri: { 
         <div className="alan" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>Ne zaman ödeyecek?
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{gunler().map(([a, g]) => <button key={a} type="button" className={`dugme ${gun === g ? 'koyu' : ''}`} style={{ padding: '6px 10px' }} onClick={() => { setGun(g); setHata('') }}>{a}</button>)}</div>
           <input type="date" className="giris-kutu" value={gun} min={bugunIst()} onChange={(e) => { setGun(e.target.value); setHata('') }} aria-label="Söz tarihi" /></div>
-        <label className="alan">Tutar<input className="giris-kutu" inputMode="decimal" value={tutar} onFocus={(e) => e.target.select()} onChange={(e) => setTutar(e.target.value)} aria-label="Söz tutarı" /></label>
-        <label className="alan">Not<input className="giris-kutu" value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Örn. maaş günü, öğleden sonra arayın" /></label>
+        <label className="alan">TUTAR<input className="giris-kutu" inputMode="decimal" value={tutar} onFocus={(e) => e.target.select()} onChange={(e) => setTutar(e.target.value)} aria-label="Söz tutarı" /></label>
+        <label className="alan">NOT<input className="giris-kutu" value={notu} onChange={(e) => setNotu(e.target.value)} placeholder="Örn. maaş günü, öğleden sonra arayın" /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', gap: 8 }}>
-          {soz && <button type="button" className="dugme" style={{ color: 'var(--kirmizi)', marginRight: 'auto' }} disabled={bekle} onClick={() => confirm('Ödeme sözü kaldırılsın mı?') && void gonder(null)}>Sözü kaldır</button>}
+          {soz && <button type="button" className="dugme" style={{ color: 'var(--kirmizi)', marginRight: 'auto' }} disabled={bekle} onClick={() => confirm('Ödeme sözü kaldırılsın mı?') && void gonder(null)}>Sözü Kaldır</button>}
           <button type="button" className="dugme" style={{ marginLeft: soz ? undefined : 'auto' }} onClick={kapat}>Vazgeç</button><button className="dugme ana" disabled={bekle}>Kaydet</button>
         </div>
       </form>

@@ -11,7 +11,7 @@ type S = {
 }
 type Esleme = { id: string; kodu: string | null; adi: string }
 type Gonderim = { siparis_id: number; irsaliye_id: string; durum: string; fisno: string | null; mesaj: string | null }
-const ODEME: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi kartı', havale: 'Banka', cek: 'Çek Senet' }
+const ODEME: Record<string, string> = { nakit: 'Nakit', kart: 'Kredi Kartı', havale: 'Banka', cek: 'Çek / Senet' }
 const SECIM = 'id, fis_no, durum, tip, olusturuldu, teslim_zamani, odeme_yontemi, musteri_id, musteri:musteri_id(ad, soyad, unvan, vergi_no, vergi_dairesi), satirlar:siparis_satir(id, adet, birim_fiyat, urun_id, urun:urun_id(kod, ad, kdv))'
 const tutar = (x: S) => x.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0)
 const yerel = (z: string) => new Date(+new Date(z) + 3 * 3600e3).toISOString()
@@ -128,12 +128,12 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
   return (
     <div className="pencere-arka">
       <div className="pencere arniva" role="dialog" aria-label="Arniva'ya gönder">
-        <header><h2>Arniva'ya sipariş gönder <small style={{ fontWeight: 400 }}>(Alınan Siparişler)</small></h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
+        <header><h2>Arniva'ya Sipariş Gönder <small style={{ fontWeight: 400 }}>(Alınan Siparişler)</small></h2>{veri && <span className="firma">Firma {veri.firma.replace('/', ' · Dönem ')}</span>}</header>
         <div className="ic">
-          {hata && <div className="k-mesaj hata" style={{ margin: '0 0 12px' }}>{hata} {yok && <>Aktarıcı kuruluysa <a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfasını</a> açıp kontrol edin. </>}{!is && <button className="baglanti" onClick={yukle}>Yeniden dene</button>}</div>}
+          {hata && <div className="k-mesaj hata" style={{ margin: '0 0 12px' }}>{hata} {yok && <>Aktarıcı kuruluysa <a href={AKTARICI_AYAR} target="_blank" rel="noreferrer">ayar sayfasını</a> açıp kontrol edin. </>}{!is && <button className="baglanti" onClick={yukle}>Yeniden Dene</button>}</div>}
           {!veri ? !hata && <p>Arniva'dan cari ve stok listesi alınıyor…</p> : <>
             {urunler.some(([id]) => !stok[id]) && <>
-              <h3>Önce ürünleri eşleştirin (bir kez yapılır)</h3>
+              <h3>Önce Ürünleri Eşleştirin (Bir Kez Yapılır)</h3>
               <table className="k-tablo"><thead><tr><th>Bizdeki ürün</th><th>KDV</th><th>Arniva stok kartı</th></tr></thead><tbody>
                 {urunler.filter(([id]) => !stok[id]).map(([id, u]) => <tr key={id}><td>{u.ad}<br /><small>{u.kod}</small></td><td>%{u.kdv}</td><td><Sec ad={u.ad} liste={veri.stoklar} sec={(s) => stokYaz(id, s)} ek={(s) => (s.kdv != null ? `KDV %${s.kdv}` : '')} /></td></tr>)}
               </tbody></table>
@@ -158,11 +158,11 @@ export default function ArnivaPencere({ idler, kapat }: { idler: number[]; kapat
           </>}
         </div>
         <footer>
-          {veri && <label>Arniva şubesi <select className="k-kutu" value={sube} disabled={!!is} onChange={(e) => { setSube(e.target.value); try { localStorage.setItem(`arniva_sube_${veri.firma}`, e.target.value) } catch { /* hatırlanmasa da olur */ } }}>
+          {veri && <label>ARNİVA ŞUBESİ <select className="k-kutu" value={sube} disabled={!!is} onChange={(e) => { setSube(e.target.value); try { localStorage.setItem(`arniva_sube_${veri.firma}`, e.target.value) } catch { /* hatırlanmasa da olur */ } }}>
             <option value="">Seçin…</option>{veri.subeler.map((d) => <option key={d.id} value={d.id}>{d.adi}</option>)}</select></label>}
           <span className="bosluk">{is || (veri && `${gidecek.length} sipariş · ${tl(gidecek.reduce((t, x) => t + tutar(x), 0))}`)}</span>
           <button className="k-btn beyaz" disabled={!!is} onClick={() => kapat(oldu)}>Kapat</button>
-          <button className="k-btn yesil" disabled={!veri || !sube || !gidecek.length || !!is} onClick={gonder}>Arniva'ya gönder</button>
+          <button className="k-btn yesil" disabled={!veri || !sube || !gidecek.length || !!is} onClick={gonder}>Arniva'ya Gönder</button>
         </footer>
       </div>
     </div>
@@ -198,7 +198,7 @@ export function CariSec({ x, c, veri, kilit, sec, acildi }: { x: { musteri: S['m
     <input className="k-kutu" placeholder="TC kimlik / vergi no" aria-label="TC kimlik ya da vergi no" maxLength={11} value={f.vno} onChange={(e) => setF({ ...f, vno: e.target.value.replace(/\D/g, '') })} />
     <input className="k-kutu" placeholder="Vergi dairesi (şirketse)" aria-label="Vergi dairesi" maxLength={20} value={f.vdairesi} onChange={(e) => setF({ ...f, vdairesi: e.target.value })} />
     {hata && <small className="hata-yazi">{hata}</small>}
-    <span><button className="k-btn mavi" disabled={bekle} onClick={kaydet}>{bekle ? 'Açılıyor…' : 'Arniva’da aç'}</button> <button className="k-btn beyaz" disabled={bekle} onClick={() => setYeni(false)}>Vazgeç</button></span>
+    <span><button className="k-btn mavi" disabled={bekle} onClick={kaydet}>{bekle ? 'Açılıyor…' : 'Arniva’da Aç'}</button> <button className="k-btn beyaz" disabled={bekle} onClick={() => setYeni(false)}>Vazgeç</button></span>
   </div>
-  return <><Sec ad={ad} liste={veri.cariler} sec={(y) => { setAc(false); sec(y) }} /><button className="baglanti" onClick={() => setYeni(true)}>+ Yeni cari aç</button></>
+  return <><Sec ad={ad} liste={veri.cariler} sec={(y) => { setAc(false); sec(y) }} /><button className="baglanti" onClick={() => setYeni(true)}>+ Yeni Cari Aç</button></>
 }

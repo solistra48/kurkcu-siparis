@@ -9,7 +9,7 @@ import SozPencere from '../components/SozPencere'
 import './klasik.css'
 
 // Sütun başlarındaki arama kutuları; hepsi birlikte süzer
-const KOLON = [['ad', 'Müşteri adı'], ['gsm', 'GSM'], ['semt', 'Semt'], ['satis', 'Son satış'], ['odeme', 'Son ödeme'], ['bakiye', 'Bakiye'], ['durum', 'Durum']] as const
+const KOLON = [['ad', 'Müşteri Adı'], ['gsm', 'GSM'], ['semt', 'Semt'], ['satis', 'Son Satış'], ['odeme', 'Son Ödeme'], ['bakiye', 'Bakiye'], ['durum', 'Durum']] as const
 type Kolon = (typeof KOLON)[number][0]
 const buyuk = (v: string) => v.trim().toLocaleUpperCase('tr-TR')
 // B: müşteri bize borçlu, A: bizden alacaklı
@@ -64,7 +64,7 @@ export default function BorcluListesi() {
   const soz = (x: Borclu) => {
     const s = sozler[x.musteri_id]
     if (!s && Number(x.bakiye) <= 0) return null
-    return <button className={`soz-dg ${s?.durum ?? ''}`} title={s?.notu ?? undefined} onClick={() => setSozAc(x)}>{!s ? '+ Söz yaz' : s.durum === 'odedi' ? '✓ Ödedi' : `${s.durum === 'bugun' ? 'Bugün' : tarih(s.tarih)} · ${tl(s.tutar)}${s.durum === 'gecikti' ? ' · tutmadı' : ''}`}</button>
+    return <button className={`soz-dg ${s?.durum ?? ''}`} title={s?.notu ?? undefined} onClick={() => setSozAc(x)}>{!s ? '+ Söz Yaz' : s.durum === 'odedi' ? '✓ Ödedi' : `${s.durum === 'bugun' ? 'Bugün' : tarih(s.tarih)} · ${tl(s.tutar)}${s.durum === 'gecikti' ? ' · tutmadı' : ''}`}</button>
   }
   return (
     <div className="sayfa bk-sayfa">
@@ -75,19 +75,19 @@ export default function BorcluListesi() {
             {([['', 'Tümü'], ['B', 'Borçlular'], ['A', 'Alacaklılar']] as const).map(([k, a]) => <button key={k} className={durum === k ? 'acik' : ''} onClick={() => setSuz((s) => ({ ...s, durum: k }))}>{a}</button>)}
           </div>
           <select className="giris-kutu" style={{ width: 'auto' }} value={semt} onChange={(e) => setSemt(e.target.value)} aria-label="Semt">
-            <option value="">Tüm semtler</option>{semtler.map((b) => <option key={b}>{b}</option>)}
+            <option value="">Tüm Semtler</option>{semtler.map((b) => <option key={b}>{b}</option>)}
           </select>
           <select className="giris-kutu" style={{ width: 'auto' }} value={plasiyer} onChange={(e) => setPlasiyer(e.target.value)} aria-label="Plasiyer">
-            <option value="">Tüm plasiyerler</option>{plListe.map((b) => <option key={b}>{b}</option>)}
+            <option value="">Tüm Plasiyerler</option>{plListe.map((b) => <option key={b}>{b}</option>)}
           </select>
-          {suzgecVar && <button className="dugme" onClick={temizle}>Filtreyi temizle</button>}
+          {suzgecVar && <button className="dugme" onClick={temizle}>Filtreyi Temizle</button>}
           <button className="dugme" onClick={yukle}>Yenile</button>
           <button className="dugme ana" disabled={!cikacak.length || !!hazirlaniyor} onClick={() => disa('excel')}>{hazirlaniyor === 'excel' ? 'Hazırlanıyor…' : `Excel · ${alacakli ? 'alacaklılar' : 'borçlular'} (${dosyaAdi()})`}</button>
           <button className="dugme koyu" disabled={!cikacak.length || !!hazirlaniyor} onClick={() => disa('pdf')}>{hazirlaniyor === 'pdf' ? 'Hazırlanıyor…' : `PDF · ${alacakli ? 'alacaklılar' : 'borçlular'} (${dosyaAdi()})`}</button>
         </div>
         <p style={{ margin: 0, color: 'var(--soluk)', fontSize: 14 }}>Açılış bakiyesi, siparişler ve tahsilatlara göre. B: müşteri bize borçlu. A: fazla ödeme yapmış, bizden alacaklı. Excel ve PDF'e borçlular çıkar; Durum'dan A seçilirse alacaklılar çıkar. Dosya adı yarının tarihidir.</p>
         <div className="secim" style={{ maxWidth: 760 }} role="group" aria-label="Ödeme sözü">
-          {([['', 'Hepsi'], ['bugun', `Bugün ödeyecek (${sozSay(['bugun'])})`], ['gecikti', `Sözünü tutmadı (${sozSay(['gecikti'])})`], ['soz', `Söz verenler (${sozSay(['bugun', 'gecikti', 'ileri'])})`]] as const).map(([k, a]) => <button key={k} className={sozSuz === k ? 'acik' : ''} onClick={() => setSozSuz(k)}>{a}</button>)}
+          {([['', 'Hepsi'], ['bugun', `Bugün Ödeyecek (${sozSay(['bugun'])})`], ['gecikti', `Sözünü Tutmadı (${sozSay(['gecikti'])})`], ['soz', `Söz Verenler (${sozSay(['bugun', 'gecikti', 'ileri'])})`]] as const).map(([k, a]) => <button key={k} className={sozSuz === k ? 'acik' : ''} onClick={() => setSozSuz(k)}>{a}</button>)}
         </div>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         {!liste ? !hata && <p>Yükleniyor…</p> : (

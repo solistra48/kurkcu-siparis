@@ -257,3 +257,8 @@ button.kutu { border: 1px solid #C2410C; max-width: 220px; padding: 4px 10px; fo
 
 /* Seçilmemiş banka kutusu göze çarpsın */
 select[data-banka-bos] { border: 2px solid #D9480F !important; background-color: #FFF4E5 !important; }
+
+/* Yazı düzeni: tablo başlıkları ve alan adları BÜYÜK; düğme, menü, seçenek ve sayfa başlıkları Her Kelimesi Büyük; uyarı ve açıklamalar düz cümle.
+   Tablo başlığını kodda nasıl yazarsanız yazın burada büyür. Telefon ekranları ve DEPO sayım tasarımı kendi düzeninde kalır. */
+th { text-transform: uppercase; }
+:is(.m-ana, .m-sayfa, .m-perde, .m-odeme, .ds) th { text-transform: none; }

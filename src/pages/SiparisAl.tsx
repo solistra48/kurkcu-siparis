@@ -57,7 +57,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
               </div>
             )}
             {!musteri && arama.length >= 2 && !araniyor && sonuclar.length === 0 && (
-              <button className="dugme" onClick={() => setYeniAcik(true)}>+ Yeni müşteri ekle</button>
+              <button className="dugme" onClick={() => setYeniAcik(true)}>+ Yeni Müşteri Ekle</button>
             )}
           </div>
 
@@ -65,7 +65,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
             <div className="kart">
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <div><h1 style={{ fontSize: 22 }}>{adSoyad(musteri)}</h1><div className="soluk kucuk">MAVA kodu {musteri.mava_kodu ?? '—'}</div></div>
-                <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={iptal} title="Esc">Sipariş iptal</button>
+                <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={iptal} title="Esc">Sipariş İptal</button>
               </div>
               <div className="etiketler">
                 <span className="etiket mavi">Grup: {musteri.grup?.ad ?? 'NORMAL'}</span>
@@ -155,18 +155,18 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           )}
           <div className="toplam"><span>Toplam</span><b>{tl(toplam)}</b></div>
 
-          <label className="alan">Plasiyer
+          <label className="alan">PLASİYER
             <select className="giris-kutu" value={plasiyerId ?? ''} onChange={(e) => plasiyerSec(e.target.value)}>
-              <option value="">— seçin —</option>
-              {secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} deposu` : ' · deposu yok'}</option>)}
-              {digerVar && <option value="diger">Diğer plasiyerler…</option>}
+              <option value="">— Seçin —</option>
+              {secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} Deposu` : ' · Deposu Yok'}</option>)}
+              {digerVar && <option value="diger">Diğer Plasiyerler…</option>}
             </select>
           </label>
 
           <div className="alan" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>Ödeme
             <div className="secim">
-              <button className={odeme === 'tahsil_edilecek' ? 'acik' : ''} onClick={() => setOdeme('tahsil_edilecek')}>Kapıda tahsil</button>
-              <button className={odeme === 'cari' ? 'acik' : ''} disabled={!musteri?.cari_verilir} onClick={() => setOdeme('cari')}>Cari (veresiye)</button>
+              <button className={odeme === 'tahsil_edilecek' ? 'acik' : ''} onClick={() => setOdeme('tahsil_edilecek')}>Kapıda Tahsil</button>
+              <button className={odeme === 'cari' ? 'acik' : ''} disabled={!musteri?.cari_verilir} onClick={() => setOdeme('cari')}>Cari (Veresiye)</button>
             </div>
             {musteri && !musteri.cari_verilir && <span className="kucuk" style={{ color: 'var(--kirmizi-yazi)', fontWeight: 400 }}>Cari verilmez: plasiyer tahsil etmeden sipariş kapanmaz.</span>}
           </div>
@@ -180,23 +180,23 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <label className="alan" style={{ flex: 1 }}>İleri tarih
+            <label className="alan" style={{ flex: 1 }}>İLERİ TARİH
               <input className="giris-kutu" type="datetime-local" value={ileri} onChange={(e) => setIleri(e.target.value)} />
             </label>
-            <label className="alan" style={{ flex: 1 }}>DNA şifresi
+            <label className="alan" style={{ flex: 1 }}>DNA ŞİFRESİ
               <input className="giris-kutu" value={dna} onChange={(e) => setDna(e.target.value)} placeholder="Milangaz kampanya" />
             </label>
           </div>
-          <label className="alan">Not
+          <label className="alan">NOT
             <input className="giris-kutu" value={notlar} onChange={(e) => setNotlar(e.target.value)} placeholder="Örn. zile basmayın, arayın" />
           </label>
 
           {kayit.durum === 'hata' && <div className="uyari kirmizi">{kayit.mesaj}</div>}
           {arizaMesaj && <div className="uyari" style={{ background: 'var(--ariza-acik)', color: ARIZA_RENK }} onClick={() => setArizaMesaj('')}>{arizaMesaj}</div>}
           <button className="dugme ana buyuk" disabled={!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor'} onClick={kaydet}>
-            {kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Siparişi kaydet (Ctrl+Enter)'}
+            {kayit.durum === 'kaydediliyor' ? 'Kaydediliyor…' : 'Siparişi Kaydet (Ctrl+Enter)'}
           </button>
-          <button className="dugme" style={{ borderColor: ARIZA_RENK, color: ARIZA_RENK, fontWeight: 700 }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>Arıza kaydı oluştur</button>
+          <button className="dugme" style={{ borderColor: ARIZA_RENK, color: ARIZA_RENK, fontWeight: 700 }} disabled={!musteri} onClick={() => { setArizaMesaj(''); setArizaAcik(true) }}>Arıza Kaydı Oluştur</button>
           {gecmis[0] && <span className="soluk kucuk">Son sipariş {tarih(gecmis[0].olusturuldu)} {saat(gecmis[0].olusturuldu)}</span>}
         </section>
       </div>
@@ -248,26 +248,26 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yeni müşteri">
-        <h2 style={{ fontSize: 18 }}>Yeni müşteri</h2>
+        <h2 style={{ fontSize: 18 }}>Yeni Müşteri</h2>
         <div style={{ display: 'flex', gap: 8 }}>{alan('ad', 'Ad', { autoFocus: true })}{alan('soyad', 'Soyad')}</div>
         {alan('telefon', 'Telefon', { inputMode: 'tel' })}
         {kayitli.length > 0 && <div className="uyari kirmizi" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <b>Bu numara zaten kayıtlı. Yeni kayıt açılmaz.</b>
-          {kayitli.map((k) => <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><span><b>{k.ad}</b>{k.semt ? ` · ${k.semt}` : ''}{k.aktif ? '' : ' (pasif)'}</span><button className="dugme ana" onClick={() => acildi(k.id)}>Bu müşteriyi aç</button></div>)}
+          {kayitli.map((k) => <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><span><b>{k.ad}</b>{k.semt ? ` · ${k.semt}` : ''}{k.aktif ? '' : ' (pasif)'}</span><button className="dugme ana" onClick={() => acildi(k.id)}>Bu Müşteriyi Aç</button></div>)}
         </div>}
-        <label className="alan">Müşteri grubu
+        <label className="alan">MÜŞTERİ GRUBU
           <select className="giris-kutu" value={f.grup_id} onChange={(e) => setF({ ...f, grup_id: e.target.value })}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</select>
         </label>
-        <label className="alan">Semt
+        <label className="alan">SEMT
           <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}>
-            <option value="">— seçin —</option>{semtler.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
+            <option value="">— Seçin —</option>{semtler.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
           </select>
         </label>
         {alan('metin', 'Adres')}{alan('tarif', 'Tarif')}
         <span className="soluk kucuk">Yeni müşteri "cari verilmez" olarak açılır. Veresiye izni müşteri kartından verilir.</span>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" disabled={bekle || kayitli.length > 0} onClick={kaydet}>Kaydet ve aç</button>
+          <button className="dugme" onClick={kapat}>Vazgeç</button><button className="dugme ana" disabled={bekle || kayitli.length > 0} onClick={kaydet}>Kaydet ve Aç</button>
         </div>
       </div>
     </div>

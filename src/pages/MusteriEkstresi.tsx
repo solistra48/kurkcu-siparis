@@ -180,7 +180,7 @@ export default function MusteriEkstresi() {
             <tr className="k-suz">{KOLON.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => { const v = e.target.value; setSuz((s) => ({ ...s, [c.k]: v })) }} /></th>)}</tr>
           </thead>
           <tbody>
-            {!hepsi && gorunen.length > ILK && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}><button className="k-btn mavi" onClick={() => setHepsi(true)}>Daha eski {(gorunen.length - ILK).toLocaleString('tr-TR')} hareketi de göster</button></td></tr>}
+            {!hepsi && gorunen.length > ILK && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}><button className="k-btn mavi" onClick={() => setHepsi(true)}>Daha Eski {(gorunen.length - ILK).toLocaleString('tr-TR')} Hareketi de Göster</button></td></tr>}
             {(hepsi ? gorunen : gorunen.slice(-ILK)).map((x) => <tr key={x.no} className={`tikla ${secili === x.no ? 'secili' : ''}`} tabIndex={0} onClick={() => ac(x)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ac(x) } }}>{KOLON.map((c) => <td key={c.k} className={c.deger ? 'sag' : ''}>{c.yaz(x)}</td>)}</tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}>{!musteri ? 'Müşteri seçin' : veri ? 'Veri Bulunamadı' : hata ? 'Liste alınamadı' : 'Yükleniyor…'}</td></tr>}
           </tbody>

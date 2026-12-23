@@ -32,13 +32,13 @@ function UrunDuzelt({ s, urunler, kaydet, kapat }: { s: YSatir; urunler: YUrun[]
         <header><span>Satılan ürün<small>{gunYaz(s.tarih)}{s.fis ? ` · Fiş ${s.fis}` : ''} · {para(s.borc)} TL</small></span><button onClick={kapat}>Kapat</button></header>
         <div className="me-ic">
           {l.map((x, i) => <div className="cy-kalem" key={i}>
-            <select className="k-kutu" autoFocus={i === 0} aria-label="Ürün" value={x.ad} onChange={(e) => yaz(i, { ad: e.target.value })}><option value="">Ürün seçin</option>{urunler.map((u) => <option key={u.ad} value={u.ad}>{u.ad} · {para(u.normal)}</option>)}</select>
+            <select className="k-kutu" autoFocus={i === 0} aria-label="Ürün" value={x.ad} onChange={(e) => yaz(i, { ad: e.target.value })}><option value="">Ürün Seçin</option>{urunler.map((u) => <option key={u.ad} value={u.ad}>{u.ad} · {para(u.normal)}</option>)}</select>
             <input className="k-kutu" aria-label="Adet" inputMode="decimal" value={x.adet} onChange={(e) => yaz(i, { adet: e.target.value })} />
           </div>)}
           <div className="cy-alt">
             <button className="k-btn mavi" onClick={() => setL((x) => [...x, { ad: '', adet: '1' }])}>+ Ürün</button>
             <button className="k-btn kirmizi" disabled={!temiz.length} onClick={() => kaydet(temiz)}>Tamam</button>
-            {s.elle && <button className="k-btn" onClick={() => kaydet([])}>Düzeltmeyi kaldır</button>}
+            {s.elle && <button className="k-btn" onClick={() => kaydet([])}>Düzeltmeyi Kaldır</button>}
           </div>
           <p>Yalnız bu sayfadaki hesabı değiştirir; müşterinin carisine dokunmaz.</p>
         </div>
@@ -147,7 +147,7 @@ export default function CariYaslandirma() {
           <tbody>
             {y?.satirlar.map((x) => <tr key={x.no}>
               <td>{gunYaz(x.tarih)}</td><td>{x.islem}</td><td>{x.fis}</td>
-              <td>{x.duzeltilir ? <button className="cy-urun" title="Ürünü düzelt" onClick={() => setDuzelt(x)}>{satirYaz(x.satir) || 'Ürün seçin'}<span className={`cy-et cy-gizli ${x.elle ? 'elle' : x.tahmini ? '' : 'yok'}`}>{x.elle ? 'düzeltildi' : x.tahmini ? 'tahmini' : 'bilinmiyor'}</span></button> : satirYaz(x.satir) || x.aciklama}</td>
+              <td>{x.duzeltilir ? <button className="cy-urun" title="Ürünü düzelt" onClick={() => setDuzelt(x)}>{satirYaz(x.satir) || 'Ürün seçin'}<span className={`cy-et cy-gizli ${x.elle ? 'elle' : x.tahmini ? '' : 'yok'}`}>{x.elle ? 'Düzeltildi' : x.tahmini ? 'Tahmini' : 'Bilinmiyor'}</span></button> : satirYaz(x.satir) || x.aciklama}</td>
               <td className="sag">{x.gun}</td><td className="sag cy-gizli">{x.borc ? para(x.borc) : ''}</td>
               <td className="sag">{x.guncel ? para(x.guncel) : ''}</td><td className="sag">{x.alacak ? para(x.alacak) : ''}</td><td className="sag">{bak(x.bakiye)}</td>
             </tr>)}

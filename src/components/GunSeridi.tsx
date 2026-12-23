@@ -37,8 +37,8 @@ export default function GunSeridi({ gun, tetik, depoAcik, depoAc, kasa, kasaAcik
     setAdimlar([
       { ad: 'Siparişler', git: siparislere,
         kalemler: bekleyen.map((x) => ({ ad: [x.musteri?.ad, x.musteri?.soyad].filter(Boolean).join(' ') || `Fiş ${x.fis_no}`, durum: 'bekliyor', yazi: x.plasiyer?.ad ?? 'plasiyer seçilmemiş' })) },
-      { ad: 'Plasiyer depoları', bolum: 'diger', kalemler: depolar.filter((x) => !x.ana_depo && x.id !== MERKEZ_DEPO && kullanilan.has(x.id)).map(sayim) },
-      { ad: 'Ana depo', bolum: 'ana', kalemler: depolar.filter((x) => x.ana_depo).map((x) => { const y = sayim(x); return y.durum === 'bekliyor' ? { ad: y.ad, durum: 'tamam' } : y }) },
+      { ad: 'Plasiyer Depoları', bolum: 'diger', kalemler: depolar.filter((x) => !x.ana_depo && x.id !== MERKEZ_DEPO && kullanilan.has(x.id)).map(sayim) },
+      { ad: 'Ana Depo', bolum: 'ana', kalemler: depolar.filter((x) => x.ana_depo).map((x) => { const y = sayim(x); return y.durum === 'bekliyor' ? { ad: y.ad, durum: 'tamam' } : y }) },
     ])
   }, [gun]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAdimlar(null), [gun])

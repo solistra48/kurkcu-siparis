@@ -24,7 +24,7 @@ export default function TahsilatciKutusu() {
       {[...new Set(l.map((x) => x.liste_id))].map((id) => {
         const s = l.filter((x) => x.liste_id === id), b = s[0], hazir = s.filter((x) => x.hazir).length
         return (
-          <SagPanel key={id} ad="Tahsilat listesi" ozet={`${tarih(b.gonderildi)} ${saat(b.gonderildi)} · ${hazir} / ${s.length} fatura hazır`} renk={hazir === s.length ? 'yesil' : undefined} anahtar="panel:tahsilat">
+          <SagPanel key={id} ad="Tahsilat Listesi" ozet={`${tarih(b.gonderildi)} ${saat(b.gonderildi)} · ${hazir} / ${s.length} fatura hazır`} renk={hazir === s.length ? 'yesil' : undefined} anahtar="panel:tahsilat">
             {b.notu && <p className="soluk" style={{ margin: 0 }}>{b.notu}</p>}
             {s.map((x) => (
               <div key={x.musteri_id} className={`tl-satir ${x.hazir ? 'hazir' : ''}`}>

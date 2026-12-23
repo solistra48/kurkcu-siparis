@@ -72,16 +72,16 @@ export default function DepoAcilis({ depolar, urunler, bolumler }: { depolar: De
   return (
     <div className="k-fis-govde k-acilis">
       <div className="k-fis-ust">
-        <label>Tarih</label><input type="date" className="k-kutu" value={gun} min={gunIst(31)} max={gunIst()} onChange={(e) => { if (e.target.value) { setGun(e.target.value); degis() } }} aria-label="Açılış tarihi" />
-        <label>İşlem</label><input className="k-kutu salt" readOnly value="AÇILIŞ" aria-label="İşlem" />
-        <label>Depo</label>
+        <label>TARİH</label><input type="date" className="k-kutu" value={gun} min={gunIst(31)} max={gunIst()} onChange={(e) => { if (e.target.value) { setGun(e.target.value); degis() } }} aria-label="Açılış tarihi" />
+        <label>İŞLEM</label><input className="k-kutu salt" readOnly value="AÇILIŞ" aria-label="İşlem" />
+        <label>DEPO</label>
         <select className="k-kutu" value={depo} disabled={!kayit} onChange={(e) => ac(Number(e.target.value) || '')} aria-label="Depo">
           <option value="">Seçin</option>
           {([['ana', 'Ana depo'], ['arac', 'Araçlar'], ['plasiyer', 'Plasiyer depoları']] as const).map(([t, baslik]) => (
             <optgroup key={t} label={baslik}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{girildi(d.id) ? '✓ ' : ''}{d.ad}</option>)}</optgroup>
           ))}
         </select>
-        <label>Evrak Açıklama</label><input className="k-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); degis() }} aria-label="Evrak Açıklama" />
+        <label>EVRAK AÇIKLAMA</label><input className="k-kutu" value={aciklama} onChange={(e) => { setAciklama(e.target.value); degis() }} aria-label="Evrak Açıklama" />
       </div>
       <FisStokAra kutu={arama} urunler={stoklar} ekli={ek} sec={sec} />
       <p className="k-acilis-not"><span>Seçtiğiniz günün <b>sabahı</b>, satış başlamadan önce depoda olanları yazın.</span>{kayit && <b className="sag">{depolar.filter((d) => girildi(d.id)).length} / {depolar.length} depo girildi (✓)</b>}</p>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { saat, tarih } from '../lib/format'
+import { saat, tarih, buyuk } from '../lib/format'
 
 type G = { no: string; ozet: string | null; hata: string; geldi: string; plasiyer: { ad: string } | null }
 // Plasiyerin internetsizken girip sonradan yazılamayan kaydı (örn. sipariş bu arada iptal edilmiş) burada kalır, merkez elle halleder
@@ -14,9 +14,9 @@ export default function GonderimHatalari() {
   if (!l.length) return null
   return (
     <aside className="kart soz-kutu" aria-label="Kaydedilemeyen plasiyer kayıtları" style={{ border: '2px solid var(--kirmizi)' }}>
-      <h2 style={{ fontSize: 18, color: 'var(--kirmizi)' }}>Plasiyerden gelip kaydedilemeyen ({l.length})</h2>
+      <h2 style={{ fontSize: 18, color: 'var(--kirmizi)' }}>Plasiyerden Gelip Kaydedilemeyen ({l.length})</h2>
       {l.map((x) => <div key={x.no} style={{ border: '1px solid var(--kirmizi)', background: 'var(--kirmizi-acik)', borderRadius: 8, padding: '8px 10px' }}>
-        <b>{x.plasiyer?.ad ?? ''}</b> <span className="soluk">{tarih(x.geldi)} {saat(x.geldi)}</span><div>{x.ozet}</div><div style={{ color: 'var(--kirmizi)', fontWeight: 600 }}>{x.hata}</div>
+        <b>{buyuk(x.plasiyer?.ad)}</b> <span className="soluk">{tarih(x.geldi)} {saat(x.geldi)}</span><div>{x.ozet}</div><div style={{ color: 'var(--kirmizi)', fontWeight: 600 }}>{x.hata}</div>
         <button className="dugme" style={{ padding: '4px 10px', marginTop: 4 }} onClick={async () => { const { error } = await sb.from('gonderim').update({ goruldu: new Date().toISOString() }).eq('no', x.no); if (error) hataKaydet(error); void yukle() }}>Hallettim</button>
       </div>)}
     </aside>

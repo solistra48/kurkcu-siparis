@@ -46,9 +46,9 @@ export default function AlisFaturalari({ yonetici }: { yonetici: boolean }) {
         <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bas} onChange={(e) => setBas(e.target.value)} aria-label="Başlangıç" />
         <input type="date" className="giris-kutu" style={{ width: 'auto' }} value={bit} onChange={(e) => setBit(e.target.value)} aria-label="Bitiş" />
         <select className="giris-kutu" style={{ width: 'auto' }} value={ted} onChange={(e) => setTed(Number(e.target.value) || '')} aria-label="Tedarikçi">
-          <option value="">Bütün tedarikçiler</option>{tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
+          <option value="">Bütün Tedarikçiler</option>{tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
         </select>
-        <button className="dugme ana" onClick={() => setYeni(true)}>+ Yeni alış faturası</button>
+        <button className="dugme ana" onClick={() => setYeni(true)}>+ Yeni Alış Faturası</button>
       </div>
       {hata && <div className="uyari kirmizi" onClick={() => setHata('')}>{hata}</div>}
       <div className="kart">
@@ -70,7 +70,7 @@ export default function AlisFaturalari({ yonetici }: { yonetici: boolean }) {
                     </table>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
                       <span className="soluk">{[f.aciklama, f.bos_iade && 'Dolu kadar boş depodan düşüldü'].filter(Boolean).join(' · ')}</span>
-                      {yonetici && f.durum === 'aktif' && <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={() => iptal(f)}>Faturayı iptal et</button>}
+                      {yonetici && f.durum === 'aktif' && <button className="dugme" style={{ color: 'var(--kirmizi)' }} onClick={() => iptal(f)}>Faturayı İptal Et</button>}
                     </div>
                   </td></tr>
                 ) : null,
@@ -147,25 +147,25 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" style={{ maxWidth: 900 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Yeni alış faturası">
-        <h2 style={{ fontSize: 18 }}>Yeni alış faturası</h2>
+        <h2 style={{ fontSize: 18 }}>Yeni Alış Faturası</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 8 }}>
-          <label className="alan">Tedarikçi
+          <label className="alan">TEDARİKÇİ
             <div style={{ display: 'flex', gap: 6 }}>
               <select className="giris-kutu" value={ted} onChange={(e) => setTed(Number(e.target.value) || '')}><option value="">Seçin</option>{tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}</select>
               {yonetici && <button className="dugme" title="Yeni tedarikçi" onClick={tedEkle}>+</button>}
             </div>
           </label>
-          <label className="alan">Fatura / irsaliye no<input className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)} /></label>
-          <label className="alan">Fatura tarihi<input type="date" className="giris-kutu" value={tar} min={gunEkle(bugun(), -60)} max={bugun()} onChange={(e) => setTar(e.target.value)} /></label>
+          <label className="alan">FATURA / İRSALİYE NO<input className="giris-kutu" value={belge} onChange={(e) => setBelge(e.target.value)} /></label>
+          <label className="alan">FATURA TARİHİ<input type="date" className="giris-kutu" value={tar} min={gunEkle(bugun(), -60)} max={bugun()} onChange={(e) => setTar(e.target.value)} /></label>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
           <label className="alan">Hangi depoya girecek?
             <select className="giris-kutu" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')}>
-              <option value="">Stoğa girme (sadece fiyat ve kayıt)</option>
-              {(['ana', 'arac', 'plasiyer'] as const).map((t) => <optgroup key={t} label={t === 'ana' ? 'Ana depo' : t === 'arac' ? 'Araçlar' : 'Plasiyer depoları'}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</optgroup>)}
+              <option value="">Stoğa Girme (Sadece Fiyat ve Kayıt)</option>
+              {(['ana', 'arac', 'plasiyer'] as const).map((t) => <optgroup key={t} label={t === 'ana' ? 'Ana Depo' : t === 'arac' ? 'Araçlar' : 'Plasiyer Depoları'}>{depolar.filter((d) => d.tur === t).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</optgroup>)}
             </select>
           </label>
-          <label className="alan">Açıklama<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" /></label>
+          <label className="alan">AÇIKLAMA<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. plaka, şoför" /></label>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="liste">
@@ -198,7 +198,7 @@ function YeniFatura({ tedarikciler, yonetici, tedYenile, kapat, bitti }: { tedar
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Faturayı kaydet'}</button>
+          <button className="dugme ana" disabled={bekle} onClick={kaydet}>{bekle ? 'Kaydediliyor…' : 'Faturayı Kaydet'}</button>
         </div>
       </div>
     </div>

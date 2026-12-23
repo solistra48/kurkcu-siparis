@@ -1,7 +1,7 @@
 import CepAyari from '../components/CepAyari'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, tl, tarih, saat, sayiOku } from '../lib/format'
+import { hataMetni, tl, tarih, saat, sayiOku, buyuk } from '../lib/format'
 
 type Urun = {
   id: number; kod: string | null; ad: string; grup_id: number | null; normal_fiyat: number | null; alis_fiyati: number | null
@@ -12,7 +12,7 @@ type Grup = { id: number; ad: string; sira: number }
 type MGrup = { id: number; ad: string }
 type GFiyat = { grup_id: number; urun_id: number; fiyat: number }
 type Sekme = 'semtpl' | 'stok' | 'grup' | 'fiyat' | 'mgrup' | 'plasiyer' | 'diger' | 'personel' | 'cep'
-const SEKMELER: [Sekme, string][] = [['stok', 'Stok kartları'], ['grup', 'Ürün grupları'], ['fiyat', 'Grup fiyatları'], ['mgrup', 'Müşteri grupları'], ['semtpl', 'Semt – kullanıcı'], ['plasiyer', 'Plasiyer ve depolar'], ['diger', 'Masraf ve POS'], ['cep', 'Cep telefonu'], ['personel', 'Personel ve kullanıcılar']]
+const SEKMELER: [Sekme, string][] = [['stok', 'Stok Kartları'], ['grup', 'Ürün Grupları'], ['fiyat', 'Grup Fiyatları'], ['mgrup', 'Müşteri Grupları'], ['semtpl', 'Semt – Kullanıcı'], ['plasiyer', 'Plasiyer ve Depolar'], ['diger', 'Masraf ve POS'], ['cep', 'Cep Telefonu'], ['personel', 'Personel ve Kullanıcılar']]
 const BIRIMLER = ['Adet', 'Kg', 'Litre', 'Koli', 'Paket', 'Metre']
 const gunIst = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const sayi = sayiOku
@@ -34,14 +34,14 @@ export default function Tanimlar({ yonetici, alt, setAlt }: { yonetici: boolean;
       {sekme === 'stok' ? <StokKartlari yonetici={yonetici} />
         : sekme === 'grup' ? <UrunGruplari yonetici={yonetici} />
         : sekme === 'fiyat' ? <GrupFiyatlari yonetici={yonetici} />
-        : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
+        : sekme === 'mgrup' ? <BasitListe tablo="musteri_grubu" baslik="Müşteri Grupları" yonetici={yonetici} aktifVar={false} aciklama="Müşteri grubunun fiyatları 'Grup Fiyatları' sekmesinden girilir. Müşterinin grubu müşteri kartından değiştirilir." />
         : sekme === 'semtpl' ? <SemtKullanici yonetici={yonetici} />
         : sekme === 'plasiyer' ? <Plasiyerler yonetici={yonetici} />
         : sekme === 'cep' ? <CepAyari />
         : sekme === 'personel' ? <p className="soluk">Bu bölümü sadece müdür görebilir.</p>
         : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
-            <BasitListe tablo="masraf_kalemi" baslik="Masraf kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
-            <BasitListe tablo="pos" baslik="POS cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />
+            <BasitListe tablo="masraf_kalemi" baslik="Masraf Kalemleri" yonetici={yonetici} aktifVar aciklama="Pasif kalem masraf girişinde görünmez, eski kayıtlarda kalır." />
+            <BasitListe tablo="pos" baslik="POS Cihazları" yonetici={yonetici} aktifVar aciklama="Pasif POS gün sonu ve teslimde görünmez." />
           </div>}
     </main>
   )
@@ -92,10 +92,10 @@ function StokKartlari({ yonetici }: { yonetici: boolean }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="giris-kutu" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, kod ya da barkod ara" />
         <select className="giris-kutu" style={{ width: 'auto' }} value={grup} onChange={(e) => setGrup(Number(e.target.value) || '')} aria-label="Grup">
-          <option value="">Tüm gruplar</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
+          <option value="">Tüm Gruplar</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
         </select>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={pasif} onChange={(e) => setPasif(e.target.checked)} />Pasifleri de göster</label>
-        {yonetici && <button className="dugme ana" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle('yeni')}>+ Yeni stok kartı</button>}
+        {yonetici && <button className="dugme ana" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle('yeni')}>+ Yeni Stok Kartı</button>}
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {!urunler ? <p>Yükleniyor…</p> : (
@@ -161,33 +161,33 @@ function StokKarti({ urun, gruplar, yonetici, kapat, bitti }: { urun: Urun | nul
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Stok kartı">
-        <h2 style={{ fontSize: 18 }}>{urun ? 'Stok kartı' : 'Yeni stok kartı'}</h2>
+        <h2 style={{ fontSize: 18 }}>{urun ? 'Stok Kartı' : 'Yeni Stok Kartı'}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
-          <label className="alan">Stok kodu<input className="giris-kutu" disabled={dis} value={f.kod} onChange={(e) => yaz({ kod: e.target.value })} /></label>
-          <label className="alan">Ürün adı<input className="giris-kutu" disabled={dis} value={f.ad} onChange={(e) => yaz({ ad: e.target.value })} placeholder="Örn. 12 KG LPG ŞİŞMAN TÜP" /></label>
+          <label className="alan">STOK KODU<input className="giris-kutu" disabled={dis} value={f.kod} onChange={(e) => yaz({ kod: e.target.value })} /></label>
+          <label className="alan">ÜRÜN ADI<input className="giris-kutu" disabled={dis} value={f.ad} onChange={(e) => yaz({ ad: e.target.value })} placeholder="Örn. 12 KG LPG ŞİŞMAN TÜP" /></label>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 8 }}>
-          <label className="alan">Grup
+          <label className="alan">GRUP
             <select className="giris-kutu" disabled={dis} value={f.grup_id ?? ''} onChange={(e) => yaz({ grup_id: Number(e.target.value) || null })}>
               <option value="">Grupsuz</option>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}
             </select>
           </label>
-          <label className="alan">Birim
+          <label className="alan">BİRİM
             <select className="giris-kutu" disabled={dis} value={f.birim} onChange={(e) => yaz({ birim: e.target.value })}>{BIRIMLER.map((b) => <option key={b}>{b}</option>)}</select>
           </label>
-          <label className="alan">Sıra<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.sira} onChange={(e) => yaz({ sira: e.target.value })} /></label>
+          <label className="alan">SIRA<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.sira} onChange={(e) => yaz({ sira: e.target.value })} /></label>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8, alignItems: 'end' }}>
-          <label className="alan">Satış fiyatı (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.normal_fiyat} onChange={(e) => yaz({ normal_fiyat: e.target.value })} /></label>
-          <label className="alan">Alış fiyatı (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.alis_fiyati} onChange={(e) => yaz({ alis_fiyati: e.target.value })} /></label>
+          <label className="alan">SATIŞ FİYATI (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.normal_fiyat} onChange={(e) => yaz({ normal_fiyat: e.target.value })} /></label>
+          <label className="alan">ALIŞ FİYATI (₺)<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.alis_fiyati} onChange={(e) => yaz({ alis_fiyati: e.target.value })} /></label>
           <label className="alan">KDV %<input className="giris-kutu" disabled={dis} inputMode="decimal" value={f.kdv} onChange={(e) => yaz({ kdv: e.target.value })} /></label>
           <div style={{ paddingBottom: 10 }}>{k != null && <span style={{ color: k < 0 ? 'var(--kirmizi)' : 'var(--yesil)', fontWeight: 700 }}>Kâr %{k}</span>}</div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <label className="alan">Barkod<input className="giris-kutu" disabled={dis} value={f.barkod} onChange={(e) => yaz({ barkod: e.target.value })} /></label>
-          <label className="alan">Kritik stok (dolu adet)<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.kritik_stok} onChange={(e) => yaz({ kritik_stok: e.target.value })} placeholder="Altına düşünce uyarı" /></label>
+          <label className="alan">BARKOD<input className="giris-kutu" disabled={dis} value={f.barkod} onChange={(e) => yaz({ barkod: e.target.value })} /></label>
+          <label className="alan">KRİTİK STOK (dolu adet)<input className="giris-kutu" disabled={dis} inputMode="numeric" value={f.kritik_stok} onChange={(e) => yaz({ kritik_stok: e.target.value })} placeholder="Altına düşünce uyarı" /></label>
         </div>
-        <label className="alan">Açıklama<input className="giris-kutu" disabled={dis} value={f.aciklama} onChange={(e) => yaz({ aciklama: e.target.value })} /></label>
+        <label className="alan">AÇIKLAMA<input className="giris-kutu" disabled={dis} value={f.aciklama} onChange={(e) => yaz({ aciklama: e.target.value })} /></label>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" disabled={dis} checked={f.bos_doner} onChange={(e) => yaz({ bos_doner: e.target.checked })} />Boş döner (tüp, damacana: depoda dolu/boş takip edilir)</label>
           <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" disabled={dis} checked={f.aktif} onChange={(e) => yaz({ aktif: e.target.checked })} />Aktif (satışta görünür)</label>
@@ -264,7 +264,7 @@ function UrunGruplari({ yonetici }: { yonetici: boolean }) {
         <div style={{ display: 'flex', gap: 8, maxWidth: 560 }}>
           <input className="giris-kutu" style={{ maxWidth: 120 }} value={yeni.kod} onChange={(e) => setYeni({ ...yeni, kod: e.target.value })} placeholder="Grup kodu" />
           <input className="giris-kutu" value={yeni.ad} onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} placeholder="Yeni grup adı" />
-          <button className="dugme ana" disabled={!yeni.ad.trim()} onClick={() => { calis(sb.from('urun_grubu').insert({ kod: yeni.kod.trim() || null, ad: yeni.ad.trim().toLocaleUpperCase('tr-TR'), sira: Math.max(0, ...gruplar.map((g) => g.sira)) + 1 })); setYeni({ kod: '', ad: '' }) }}>Yeni stok grubu</button>
+          <button className="dugme ana" disabled={!yeni.ad.trim()} onClick={() => { calis(sb.from('urun_grubu').insert({ kod: yeni.kod.trim() || null, ad: yeni.ad.trim().toLocaleUpperCase('tr-TR'), sira: Math.max(0, ...gruplar.map((g) => g.sira)) + 1 })); setYeni({ kod: '', ad: '' }) }}>Yeni Stok Grubu</button>
         </div>
       )}
       <small className="soluk">Değeri değiştirip kutudan çıkınca kaydedilir. SG türü (TÜP / SU) raporlarda tüp ve su adetlerini ayırır. Sekme sırası, Sipariş Al'daki ürün sekmelerinin sırasıdır. Hesap kodları muhasebe bağlantısı için saklanır.</small>
@@ -403,7 +403,7 @@ function Plasiyerler({ yonetici }: { yonetici: boolean }) {
             calis(depoAc(ad, data.id))
           }}>Ekle</button>
         </div>}
-        <small className="soluk">Yeni plasiyer eklenince adına bir depo da açılır. Ayrılan plasiyeri silmeyin, pasife alın; eski kayıtları korunur. Hangi semte kimin gittiği 'Semt – kullanıcı' sekmesinden seçilir.</small>
+        <small className="soluk">Yeni plasiyer eklenince adına bir depo da açılır. Ayrılan plasiyeri silmeyin, pasife alın; eski kayıtları korunur. Hangi semte kimin gittiği 'Semt – Kullanıcı' sekmesinden seçilir.</small>
       </div>
       <div className="kart">
         <h2 style={{ fontSize: 16, margin: 0 }}>Depolar</h2>
@@ -454,7 +454,7 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
             <tr key={x.id} style={!pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: 'var(--turuncu-acik)' } : undefined}>
               <td><b>{x.ad}</b></td>
               <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}>
-                <option value="">Boş</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{y.ad}{y.aktif ? '' : ' (pasif)'}</option>)}
+                <option value="">Boş</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{buyuk(y.ad)}{y.aktif ? '' : ' (Pasif)'}</option>)}
               </select></td>
             </tr>
           ))}</tbody>
@@ -478,15 +478,15 @@ function DepoSecimi() {
   const { mesaj, calis } = useKaydet(yukle)
   return (
     <div className="kart" style={{ maxWidth: 640 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerin deposu</h2>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Plasiyerin Deposu</h2>
       {mesaj && <div className="uyari kirmizi">{mesaj}</div>}
       <table className="liste">
         <thead><tr><th>Kullanıcı</th><th>Depo</th></tr></thead>
         <tbody>{pl.map((p) => (
           <tr key={p.id} style={!p.depo_id ? { background: 'var(--turuncu-acik)' } : undefined}>
-            <td><b>{p.ad}</b></td>
+            <td><b>{buyuk(p.ad)}</b></td>
             <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${p.ad} deposu`} value={p.depo_id ?? ''} onChange={(e) => calis(sb.from('plasiyer').update({ depo_id: Number(e.target.value) || null }).eq('id', p.id))}>
-              <option value="">Depo seçilmedi</option>{dp.filter((y) => y.aktif || y.id === p.depo_id).map((y) => <option key={y.id} value={y.id}>{y.ad}</option>)}
+              <option value="">Depo Seçilmedi</option>{dp.filter((y) => y.aktif || y.id === p.depo_id).map((y) => <option key={y.id} value={y.id}>{y.ad}</option>)}
             </select></td>
           </tr>
         ))}</tbody>

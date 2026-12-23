@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
-import { hataMetni, saat } from '../lib/format'
+import { hataMetni, saat, buyuk } from '../lib/format'
 import { molada, useMolalar } from '../lib/mola'
 
 // Arıza kaydı: sipariş gibi plasiyere düşer, telefonda farklı renkte görünür
@@ -35,7 +35,7 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" style={{ maxWidth: 560, borderTop: `6px solid ${ARIZA_RENK}` }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Arıza kaydı">
-        <h2 style={{ fontSize: 18, color: ARIZA_RENK }}>Arıza kaydı · {musteriAd}</h2>
+        <h2 style={{ fontSize: 18, color: ARIZA_RENK }}>Arıza Kaydı · {musteriAd}</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {HAZIR.map((h) => {
             const acik = konu.includes(h)
@@ -43,20 +43,20 @@ export function ArizaPencere({ musteriId, musteriAd, adresId, plasiyerId, plasiy
               onClick={() => setKonu((k) => (acik ? k.filter((x) => x !== h) : [...k, h]))}>{h}</button>
           })}
         </div>
-        <label className="alan">Ayrıntılı açıklama
+        <label className="alan">AYRINTILI AÇIKLAMA
           <textarea className="giris-kutu" rows={5} value={aciklama} onChange={(e) => setAciklama(e.target.value)} autoFocus
             placeholder="Örn. Dün aldığı 12 kg tüp dedantörü takınca kokuyor. Mutfakta, ocağın altında. Akşam 18:00'den sonra evde." />
         </label>
-        <label className="alan">Plasiyer
+        <label className="alan">PLASİYER
           <select className="giris-kutu" value={plasiyer} onChange={(e) => (e.target.value === 'diger' ? setHepsi(true) : setPlasiyer(Number(e.target.value) || ''))}>
-            <option value="">Seçin</option>{(hepsi ? plasiyerler : semttekiler).map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}{!hepsi && semttekiler.length < plasiyerler.length && <option value="diger">Diğer plasiyerler…</option>}
+            <option value="">Seçin</option>{(hepsi ? plasiyerler : semttekiler).map((p) => <option key={p.id} value={p.id}>{buyuk(p.ad)}</option>)}{!hepsi && semttekiler.length < plasiyerler.length && <option value="diger">Diğer Plasiyerler…</option>}
           </select>
         </label>
         {mola && <div className="uyari kirmizi" style={{ fontWeight: 600 }}>🍽 {plAd} yemekte. Bu kayıt ona {saat(mola.bitis)}'den sonra düşer. Gaz kaçağıysa kendisini telefonla arayın ya da başka plasiyer seçin.</div>}
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>
-          <button className="dugme" style={{ background: ARIZA_RENK, color: '#fff', borderColor: ARIZA_RENK, fontWeight: 700 }} disabled={bekle} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Arıza kaydını gönder'}</button>
+          <button className="dugme" style={{ background: ARIZA_RENK, color: '#fff', borderColor: ARIZA_RENK, fontWeight: 700 }} disabled={bekle} onClick={gonder}>{bekle ? 'Gönderiliyor…' : 'Arıza Kaydını Gönder'}</button>
         </div>
       </div>
     </div>

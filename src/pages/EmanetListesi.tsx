@@ -67,13 +67,13 @@ export default function EmanetListesi() {
       <div className="k-arac k-tek">
         <input type="date" className="k-kutu" disabled={hepsi} value={bas} max={bit} onChange={(e) => e.target.value && setBas(e.target.value)} aria-label="Başlangıç tarihi" />
         <input type="date" className="k-kutu" disabled={hepsi} value={bit} min={bas} onChange={(e) => e.target.value && setBit(e.target.value)} aria-label="Bitiş tarihi" />
-        <button className={`k-btn ${hepsi ? 'mavi' : 'beyaz'}`} aria-pressed={hepsi} onClick={() => setHepsi((x) => !x)}>Bütün tarihler</button>
-        <select className="k-kutu" style={{ width: 170 }} value={durum} onChange={(e) => setDurum(e.target.value as typeof durum)} aria-label="Durum"><option value="">Hepsi</option><option value="musteride">Hâlâ müşteride</option><option value="alindi">Geri alınanlar</option></select>
+        <button className={`k-btn ${hepsi ? 'mavi' : 'beyaz'}`} aria-pressed={hepsi} onClick={() => setHepsi((x) => !x)}>Bütün Tarihler</button>
+        <select className="k-kutu" style={{ width: 170 }} value={durum} onChange={(e) => setDurum(e.target.value as typeof durum)} aria-label="Durum"><option value="">Hepsi</option><option value="musteride">Hâlâ Müşteride</option><option value="alindi">Geri Alınanlar</option></select>
         <button className="k-btn kirmizi" onClick={() => void yukle()}>Ara</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => void disa('yazdir')}>Yazdır</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => void disa('excel')}>Excel</button>
         <button className="k-btn beyaz" disabled={!gorunen.length} onClick={() => void disa('pdf')}>PDF</button>
-        {eski > 0 && <button className="k-btn turuncu" style={{ marginLeft: 12 }} onClick={() => { setHepsi(true); setDurum('musteride') }}>Diğer günlerden müşteride {eski} adet daha var · göster</button>}
+        {eski > 0 && <button className="k-btn turuncu" style={{ marginLeft: 12 }} onClick={() => { setHepsi(true); setDurum('musteride') }}>Diğer Günlerden Müşteride {eski} Adet Daha Var · Göster</button>}
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}
       <div className="k-liste ms-liste" ref={kay}>
@@ -84,7 +84,7 @@ export default function EmanetListesi() {
           </thead>
           <tbody>
             {gorunen.map((x) => <tr key={x.id}>{KOLON.map((c) => <td key={c.k} style={c.k === 'adet' ? { textAlign: 'right' } : c.k === 'durum' ? { color: x.alindi ? 'var(--yesil-yazi)' : 'var(--turuncu)', fontWeight: 700 } : undefined}>{c.yaz(x)}</td>)}
-              <td>{!x.alindi && <button className="k-btn yesil el-al" onClick={() => setAl(x)}>Emaneti aldım</button>}</td></tr>)}
+              <td>{!x.alindi && <button className="k-btn yesil el-al" onClick={() => setAl(x)}>Emaneti Aldım</button>}</td></tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length + 1} style={{ textAlign: 'center' }}>{veri ? 'Emanet kaydı yok' : hata ? 'Liste alınamadı' : 'Yükleniyor…'}</td></tr>}
           </tbody>
           <tbody ref={bosluk} aria-hidden="true"><tr className="ms-bosluk"><td colSpan={KOLON.length + 1} /></tr></tbody>

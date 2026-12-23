@@ -90,7 +90,7 @@ export function IleriDugme({ ikon, tikla }: { ikon: ReactNode; tikla: () => void
   const [acik, setAcik] = useState(false)
   const sayi = useIleriListe().liste?.length ?? 0
   return <>
-    <button onClick={() => { tikla(); setAcik(true) }} title="Bekleyen ileri tarihli siparişler">{ikon}<span>İleri tarihli{sayi > 0 && <i className="menu-sayi">{sayi}</i>}</span></button>
+    <button onClick={() => { tikla(); setAcik(true) }} title="Bekleyen ileri tarihli siparişler">{ikon}<span>İleri Tarihli{sayi > 0 && <i className="menu-sayi">{sayi}</i>}</span></button>
     {acik && <IleriCerceve baslik="İleri Tarihli Siparişler" kapat={() => setAcik(false)} sutun={ileriSutun(sayi)} alt={<footer><button className="it-vazgec" onClick={() => setAcik(false)}>Kapat</button></footer>}><IleriListe /></IleriCerceve>}
   </>
 }

@@ -87,7 +87,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
   const sayim = (d: Depo) => {
     const g = gon(d.id), s = g ? kontrolSonucu(kontrol(d.id)) : null, f = s ? [...s.dolu, ...s.toplam.map((x) => `toplam ${x}`)] : []
     return <td className="dp-sayim" onClick={(e) => e.stopPropagation()}><div>{!g ? <span className="ad-bekle">{v?.son[d.id] ? `Son sayım ${tarih(v.son[d.id])}` : 'Hiç sayılmadı'}</span> : !s ? <span>İlk sayım {saat(g.zaman)}</span> : f.length ? <span className="th-eksik">{f.join(' · ')}</span> : <span className="th-tam">✓ Tutuyor</span>}
-      {(g || girilir) && <button className={`k-btn ${g ? 'beyaz' : 'mavi'}`} onClick={() => ac(d.id, !g)}>{g ? 'Aç' : 'Sayım gir'}</button>}</div></td>
+      {(g || girilir) && <button className={`k-btn ${g ? 'beyaz' : 'mavi'}`} onClick={() => ac(d.id, !g)}>{g ? 'Aç' : 'Sayım Gir'}</button>}</div></td>
   }
   const isim = (d: Depo) => (d.tur === 'ana' ? `${d.ad} (araç dışı)` : d.ad)
   const degis = async (d: Depo) => {
@@ -112,7 +112,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
   const Kap = bolum ? 'section' : 'main'
   return (
     <Kap className={bolum ? 'dp-gomulu' : 'klasik'} aria-label={bolum && (bolum === 'ana' ? 'Ana depo' : 'Plasiyer depoları')}>
-      {!bolum && <><h1 className="k-baslik">DEPOLAR</h1>
+      {!bolum && <><h1 className="k-baslik">Depolar</h1>
       <div className="th-arac">
         <button className="k-btn beyaz" onClick={() => oynat(-1)} aria-label="Önceki gün">‹</button>
         <input className="k-kutu" type="date" value={gun} max={bugunIst()} onChange={(e) => e.target.value && setGun(e.target.value)} aria-label="Tarih" />
@@ -121,14 +121,14 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
       </div></>}
       <div className="th" style={{ padding: bolum ? 12 : '12px 16px 24px' }}>
         {hata ? <div className="k-mesaj hata">{hata}</div> : !v ? <p>Yükleniyor…</p> : <>
-          {bolum !== 'diger' && <><div className="th-bas"><b>Ana depodaki depolar</b><span>{tikli} / {ana.length} kontrol edildi</span>{girilir && <span className="dp-ipucu">Doluları kontrol edip tikleyin, sayım olarak işlenir. Boşları toplam satırına toplu yazın.</span>}{kapatDugme}</div>
+          {bolum !== 'diger' && <><div className="th-bas"><b>Ana Depodaki Depolar</b><span>{tikli} / {ana.length} kontrol edildi</span>{girilir && <span className="dp-ipucu">Doluları kontrol edip tikleyin, sayım olarak işlenir. Boşları toplam satırına toplu yazın.</span>}{kapatDugme}</div>
           {tikHata && <div className="k-mesaj hata" role="alert">{tikHata}</div>}
           <div className="th-kay"><table className="th-tablo dp-tablo">{bas('DEPO', true, 'KONTROL')}<tbody>
             {ana.map((d) => { const t = !!gon(d.id); return <tr key={d.id} className={t ? 'dp-tikli' : undefined} onClick={() => void degis(d)}>
               <td><label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={t} disabled={bekle != null || !girilir} onChange={() => void degis(d)} aria-label={`${d.ad} kontrol edildi`} /><span>{isim(d)}</span></label></td>{hucre([d.id], 'gizle')}{anaDurum(d)}</tr> })}
-            <tr className="vurgu"><td>ANA DEPO TOPLAMI</td>{hucre(anaIds, 'kutu')}<td className="dp-sayim"><div><span>{bosMesaj ? <span className="th-tam" role="status">{bosMesaj}</span> : `${tikli} / ${ana.length} kontrol edildi`}</span>{girilir && <button className="k-btn yesil dp-bos-kaydet" disabled={bekle != null || bosYanlis || !Object.keys(bosYazi).length} onClick={() => void bosKaydet()}>Boşu kaydet</button>}</div></td></tr>
+            <tr className="vurgu"><td>ANA DEPO TOPLAMI</td>{hucre(anaIds, 'kutu')}<td className="dp-sayim"><div><span>{bosMesaj ? <span className="th-tam" role="status">{bosMesaj}</span> : `${tikli} / ${ana.length} kontrol edildi`}</span>{girilir && <button className="k-btn yesil dp-bos-kaydet" disabled={bekle != null || bosYanlis || !Object.keys(bosYazi).length} onClick={() => void bosKaydet()}>Boşu Kaydet</button>}</div></td></tr>
           </tbody></table></div></>}
-          {bolum !== 'ana' && <><div className="th-bas"><b>{bolum ? 'Plasiyer depoları' : 'Diğer depolar'}</b>{kapatDugme}</div>
+          {bolum !== 'ana' && <><div className="th-bas"><b>{bolum ? 'Plasiyer Depoları' : 'Diğer Depolar'}</b>{kapatDugme}</div>
           <div className="th-kay"><table className="th-tablo dp-tablo">{bas('DEPO', false)}<tbody>
             {diger.map((d) => <tr key={d.id}><td>{isim(d)}</td>{hucre([d.id])}{sayim(d)}</tr>)}
             <tr className="ara"><td>{bolum ? 'Plasiyer depoları toplamı' : 'Diğer depolar toplamı'}</td>{hucre(diger.map((d) => d.id))}<td /></tr>
@@ -139,7 +139,7 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
       {v && sd && (
         <div className="pencere-arka"><div className="pencere hesap-al" role="dialog" aria-label={sd.ad}>
           <div className="ho-ust"><div><h2>{isim(sd)}</h2><span>{tarih(gun)}</span></div>
-            {girilir && <button onClick={() => setSayAcik((s) => !s)}>{sayAcik ? 'Tabloya dön' : sd.ana_depo ? 'Adetleri düzelt' : gon(sd.id) ? 'Sayımı düzenle' : 'Sayımı gir'}</button>}
+            {girilir && <button onClick={() => setSayAcik((s) => !s)}>{sayAcik ? 'Tabloya Dön' : sd.ana_depo ? 'Adetleri Düzelt' : gon(sd.id) ? 'Sayımı Düzenle' : 'Sayımı Gir'}</button>}
             <button onClick={() => setSecili(null)} aria-label="Kapat">✕</button></div>
           {sd.tur === 'ana' && <p className="ho-bilgi">Buraya yalnız araçların ve TIR'ların dışında kalan tüpleri yazın; araçlardakiler kendi satırında sayılıyor.</p>}
           {sayAcik ? <DepoRapor key={`${sd.id}-${gun}`} depo={sd} kisi="" plasiyer={null} gun={gun} ana={arac} mevcutla={sd.ana_depo} gonderildi={() => { setSayAcik(false); void kaydedildi() }}

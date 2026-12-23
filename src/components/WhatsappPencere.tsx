@@ -62,28 +62,28 @@ export default function WhatsappPencere({ musteri, arayan, aranan, toplam, yonet
           <small className="soluk">Kutudan çıkınca kaydedilir. Mesajda {'{ad}'} müşterinin adı, {'{tutar}'} ekrandaki siparişin toplamı olur.</small>
           {hata && <div className="uyari kirmizi">{hata}</div>}
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <button className="dugme" onClick={() => kaydet(sb.from('whatsapp_mesaj').insert({ ad: 'Yeni mesaj', metin: '', sira: 100 }))}>+ Yeni mesaj</button>
+            <button className="dugme" onClick={() => kaydet(sb.from('whatsapp_mesaj').insert({ ad: 'Yeni mesaj', metin: '', sira: 100 }))}>+ Yeni Mesaj</button>
             <button className="dugme ana" onClick={() => { sec(null); setDuzenle(false) }}>Tamam</button>
           </div>
         </> : <>
           {cepler.length > 0 && <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-            <label className="alan" style={{ flex: 1 }}>Numara
+            <label className="alan" style={{ flex: 1 }}>NUMARA
               <select className="giris-kutu" value={numara} onChange={(e) => setNumara(e.target.value)} aria-label="Numara">{cepler.map((n) => <option key={n} value={n}>{telefonGoster(n)}{arayanNo === n ? (kayitli.includes(n) ? ' · arayan' : ' · arayan, bu müşteride kayıtlı değil') : ''}</option>)}</select>
             </label>
-            {yeni == null && <button className="dugme" onClick={() => setYeni('')}>+ Başka numara</button>}
+            {yeni == null && <button className="dugme" onClick={() => setYeni('')}>+ Başka Numara</button>}
           </div>}
           {yeni != null && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <input className="giris-kutu" style={{ flex: '1 1 180px' }} inputMode="tel" autoFocus aria-label="Yeni numara" placeholder="Yeni numara: 0532 123 45 67" value={yeni} onChange={(e) => setYeni(telefonYaz(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter' && !bekle) void numaraEkle(true) }} />
-            <button className="dugme ana" disabled={bekle} onClick={() => numaraEkle(true)}>Müşteriye kaydet</button>
-            <button className="dugme" disabled={bekle} onClick={() => numaraEkle(false)}>Sadece bu sefer</button>
+            <button className="dugme ana" disabled={bekle} onClick={() => numaraEkle(true)}>Müşteriye Kaydet</button>
+            <button className="dugme" disabled={bekle} onClick={() => numaraEkle(false)}>Sadece Bu Sefer</button>
             {cepler.length > 0 && <button className="dugme" onClick={() => { setYeni(null); setHata('') }}>Vazgeç</button>}
           </div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button className={`dugme ${secili == null ? 'koyu' : ''}`} onClick={() => sec(null)}>Boş sohbet</button>
+            <button className={`dugme ${secili == null ? 'koyu' : ''}`} onClick={() => sec(null)}>Boş Sohbet</button>
             {(mesajlar ?? []).map((m) => <button key={m.id} className={`dugme ${secili === m.id ? 'koyu' : ''}`} onClick={() => sec(m)}>{m.ad}</button>)}
-            {yonetici && <button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle(true)}>✎ Mesajları düzenle</button>}
+            {yonetici && <button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDuzenle(true)}>✎ Mesajları Düzenle</button>}
           </div>
-          <label className="alan">Mesaj<textarea className="giris-kutu" rows={9} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Boş bırakırsanız sadece sohbet açılır" aria-label="Mesaj" /></label>
+          <label className="alan">MESAJ<textarea className="giris-kutu" rows={9} value={metin} onChange={(e) => setMetin(e.target.value)} placeholder="Boş bırakırsanız sadece sohbet açılır" aria-label="Mesaj" /></label>
           {eksik && <div className="uyari kirmizi">Bu mesajda doldurulmamış yer var. "Mesajları düzenle"den IBAN ve hesap adını bir kez yazın.</div>}
           {hata && <div className="uyari kirmizi">{hata}</div>}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

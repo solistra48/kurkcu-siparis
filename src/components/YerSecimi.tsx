@@ -1,9 +1,10 @@
+import { buyuk } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
 import type { Semt, Yer } from '../lib/useSiparis'
 
 type Ad = { id: number; ad: string }
-const secenekler = (l: Ad[]) => l.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)
+const secenekler = (l: Ad[]) => l.map((x) => <option key={x.id} value={x.id}>{buyuk(x.ad)}</option>)
 
 // Sipariş alırken semt, mahalle ve sokak seçimi; semt değişince mahalle ve sokak boşalır
 export default function YerSecimi({ semtler, yer, sec, kapali, sinif, etiket }: { semtler: Semt[]; yer: Yer; sec: (y: Yer) => void; kapali: boolean; sinif: string; etiket?: string }) {

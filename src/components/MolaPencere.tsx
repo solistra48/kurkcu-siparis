@@ -53,7 +53,7 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
   const suren = (id: number) => molalar.find((m) => m.plasiyer_id === id && molada(m))
   const sirali = [...(pl ?? [])].sort((a, b) => Number(!!suren(b.id)) - Number(!!suren(a.id)))
   return (
-    <Pencere genis baslik="Yemek molası" kapat={kapat}>
+    <Pencere genis baslik="Yemek Molası" kapat={kapat}>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {!pl ? <p>Yükleniyor…</p> : (
         <div style={{ maxHeight: '65vh', overflow: 'auto' }}>
@@ -70,12 +70,12 @@ export default function MolaPencere({ kapat }: { kapat: () => void }) {
                     {sec && son && <div className="kucuk" style={{ marginTop: 4 }}>{kalan < 1 && 'Bugünkü 1 saatini kullandı, 1 saat daha yazılır. '}{+anla(sec.saat) > Date.now() ? <b style={{ color: 'var(--kirmizi)' }}>Saat şu andan ileri olamaz.</b> : <><b>{sec.saat} – {saat(son.toISOString())}</b>{+son <= Date.now() ? ' · süresi dolmuş, yalnız kayda geçer' : ' · bu saate kadar sipariş düşmez'}</>}</div>}</td>
                   <td>{bekleyen[p.id] ? <b>{bekleyen[p.id]}</b> : ''}</td>
                   <td style={{ textAlign: 'right' }}>{m
-                    ? <button className="dugme" disabled={mesgul != null} onClick={() => iptal(p.id)}>Molayı iptal et</button>
+                    ? <button className="dugme" disabled={mesgul != null} onClick={() => iptal(p.id)}>Molayı İptal Et</button>
                     : sec ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                         <input type="time" className="giris-kutu" style={{ width: 160, padding: '8px 10px', fontSize: 18, fontWeight: 700 }} autoFocus value={sec.saat} aria-label={`${p.ad} yemeğe çıkış saati`} onChange={(e) => { setHata(''); setCikis({ id: p.id, saat: e.target.value }) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void kaydet() } }} />
                         <button className="dugme ana" disabled={mesgul != null} onClick={kaydet}>Kaydet</button>
                         <button className="dugme" disabled={mesgul != null} onClick={() => { setHata(''); setCikis(null) }}>Vazgeç</button></span>
-                    : <button className="dugme ana" disabled={mesgul != null} onClick={() => { setHata(''); setCikis({ id: p.id, saat: simdi() }) }}>Yemeğe çıkar</button>}</td>
+                    : <button className="dugme ana" disabled={mesgul != null} onClick={() => { setHata(''); setCikis({ id: p.id, saat: simdi() }) }}>Yemeğe Çıkar</button>}</td>
                 </tr>
               )
             })}</tbody>

@@ -73,14 +73,14 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
             <button type="button" className={sekme === 'izle' ? 'acik' : undefined} onClick={() => setSekme('izle')}>Depo İzleme</button>
           </div>
           <div className="dy-ek">
-            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Günlük tüp hesabı</button>
-            <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => setSekme('diger')}>Diğer ürünler</button>
+            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Günlük Tüp Hesabı</button>
+            <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => setSekme('diger')}>Diğer Ürünler</button>
           </div>
         </>}
         {sekme !== 'diger' && gunSec}
         {ofis && sekme === 'sayim' && (
           <select className="dy-depo" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
-            <option value="">Depo seçin</option>
+            <option value="">Depo Seçin</option>
             {(['plasiyer', 'arac'] as const).map((t) => (
               <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : 'Araçlar'}>
                 {depolar.filter((x) => x.tur === t && !x.ana_depo).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
@@ -130,7 +130,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
       <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b>Günün hareketleri</b>
-          <button className="dugme koyu" onClick={() => setHareketAcik(true)}>Hareket ekle</button>
+          <button className="dugme koyu" onClick={() => setHareketAcik(true)}>Hareket Ekle</button>
         </div>
         {hareketler.length === 0 ? <span className="soluk">Bu gün için hareket yok.</span> : (
           <div style={{ overflowX: 'auto' }}>
@@ -197,21 +197,21 @@ function HareketPencere({ gun, depo, depolar, urunler, kapat, bitti }: { gun: st
   return (
     <div className="pencere-arka" onClick={kapat}>
       <div className="pencere" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Hareket ekle">
-        <h2 style={{ fontSize: 18 }}>Hareket ekle · {depo.ad}</h2>
-        <label className="alan">İşlem
+        <h2 style={{ fontSize: 18 }}>Hareket Ekle · {depo.ad}</h2>
+        <label className="alan">İŞLEM
           <select className="giris-kutu" value={tur} onChange={(e) => setTur(e.target.value)}>
-            <option value="transfer">Transfer (yükleme / boş iade / araçlar arası)</option>
-            <option value="alim">Alım: Milangaz'dan gelen</option>
+            <option value="transfer">Transfer (Yükleme / Boş İade / Araçlar Arası)</option>
+            <option value="alim">Alım: Milangaz'dan Gelen</option>
             <option value="tedarikci_iade">Tedarikçiye gönderilen (boş, arızalı)</option>
-            <option value="emanet_iade">Emanet iadesi: müşteri tüpü geri verdi</option>
+            <option value="emanet_iade">Emanet İadesi: Müşteri Tüpü Geri Verdi</option>
             <option value="duzeltme">Düzeltme (+/−)</option>
           </select>
         </label>
         {tur === 'transfer' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <div className="secim" style={{ flex: 1, minWidth: 200 }}>
-              <button className={yon === 'gelen' ? 'acik' : ''} onClick={() => setYon('gelen')}>Bu depoya gelen</button>
-              <button className={yon === 'giden' ? 'acik' : ''} onClick={() => setYon('giden')}>Bu depodan giden</button>
+              <button className={yon === 'gelen' ? 'acik' : ''} onClick={() => setYon('gelen')}>Bu Depoya Gelen</button>
+              <button className={yon === 'giden' ? 'acik' : ''} onClick={() => setYon('giden')}>Bu Depodan Giden</button>
             </div>
             <select className="giris-kutu" style={{ flex: 1, minWidth: 160 }} value={karsi} onChange={(e) => setKarsi(Number(e.target.value) || '')} aria-label="Karşı depo">
               <option value="">{yon === 'gelen' ? 'Nereden?' : 'Nereye?'}</option>
@@ -220,7 +220,7 @@ function HareketPencere({ gun, depo, depolar, urunler, kapat, bitti }: { gun: st
           </div>
         )}
         {tur === 'emanet_iade' && (
-          <label className="alan">Müşteri
+          <label className="alan">MÜŞTERİ
             {musteri ? <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{musteri.ad}</b><button className="dugme" onClick={() => setMusteri(null)}>Değiştir</button></div> : (
               <>
                 <input className="giris-kutu" value={musteriAra} onChange={(e) => setMusteriAra(e.target.value)} placeholder="Ad veya telefon" />
@@ -243,7 +243,7 @@ function HareketPencere({ gun, depo, depolar, urunler, kapat, bitti }: { gun: st
           </div>
         ))}
         <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={() => setSatirlar((l) => [...l, { urun_id: '', durum: l[l.length - 1]?.durum ?? 'dolu', miktar: '' }])}>+ Satır</button>
-        <label className="alan">Açıklama<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. depo fişi no, plaka" /></label>
+        <label className="alan">AÇIKLAMA<input className="giris-kutu" value={aciklama} onChange={(e) => setAciklama(e.target.value)} placeholder="Örn. depo fişi no, plaka" /></label>
         {hata && <div className="uyari kirmizi">{hata}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="dugme" onClick={kapat}>Vazgeç</button>

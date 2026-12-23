@@ -2,7 +2,7 @@ import { siparisIzle } from '../lib/canli'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { bildirimGoster, bip } from '../lib/bildirim'
-import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
+import { adSoyad, hataMetni, saat, tarih, tl, buyuk } from '../lib/format'
 
 type Kayit = {
   id: number; fis_no: number; ileri_tarih: string; notlar: string | null
@@ -49,11 +49,11 @@ export default function SaatiGelen() {
           <div key={k.id} className="sg-kart">
             <div className="sg-ad"><b>{adSoyad(k.musteri ?? {})}</b><b>{tarih(k.ileri_tarih)} {saat(k.ileri_tarih)}</b></div>
             <span>{k.satirlar.map((s) => `${Number(s.adet)} × ${s.urun?.ad ?? ''}`).join(', ')} · {tl(k.satirlar.reduce((t, s) => t + Number(s.adet) * Number(s.birim_fiyat), 0))}</span>
-            <span>Plasiyer: <b>{k.plasiyer?.ad ?? 'Atanmamış'}</b> · fiş {k.fis_no}</span>
+            <span>Plasiyer: <b>{buyuk(k.plasiyer?.ad ?? 'Atanmamış')}</b> · fiş {k.fis_no}</span>
             {k.notlar && <span>Not: {k.notlar}</span>}
             <div className="sg-tus">
-              <button className="k-btn yesil" disabled={mesgul} onClick={() => yap(sb.rpc('ileri_siparis_gonder', { p_siparis: k.id }))}>Plasiyere gönder</button>
-              <button className="k-btn beyaz" disabled={mesgul} onClick={() => yap(sb.from('siparis').update({ ileri_tarih: new Date(Date.now() + 15 * 60_000).toISOString() }).eq('id', k.id).eq('ileri_bekliyor', true))}>15 dk sonra hatırlat</button>
+              <button className="k-btn yesil" disabled={mesgul} onClick={() => yap(sb.rpc('ileri_siparis_gonder', { p_siparis: k.id }))}>Plasiyere Gönder</button>
+              <button className="k-btn beyaz" disabled={mesgul} onClick={() => yap(sb.from('siparis').update({ ileri_tarih: new Date(Date.now() + 15 * 60_000).toISOString() }).eq('id', k.id).eq('ileri_bekliyor', true))}>15 dk Sonra Hatırlat</button>
             </div>
           </div>
         ))}
