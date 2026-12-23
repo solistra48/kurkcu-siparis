@@ -129,3 +129,31 @@
 .k-siparis.k-sade .k-tablo tr.tikla.tikla:hover td { background: #C4DDF7; }
 .k-son-farkli { color: #C2410C; } .k-urunler small { color: #5B6472; font-weight: 400; }
 .k-sade .k-btn.k-tah { background: #15803D; color: #fff; font-weight: 700; } .k-sade .k-btn.k-tah:hover { background: #166534; }
+
+/* Sipariş Al: MAVA'nın gri tonları (yalnız aydınlık mod). Üstten alta koyulaşan gri zemin, lacivert başlık ve çubuklar; işlev renkleri değişmez.
+   Kaldırmak için bu bölümü silmek yeter. Geçiş, etiketler okunur kalsın diye formun altında orta gride durur. */
+:root:not([data-tema="karanlik"]) {
+  .k-siparis.k-sade { background: linear-gradient(180deg, #F5F6F7 0%, #D0D5D9 35%, #A1ABB4 72%, #86929E 88%, #4E6071 100%); }
+  .k-siparis.k-sade > .k-baslik { background: linear-gradient(90deg, #FDFDFD 0%, #2A3F54 45%, #2A3F54 55%, #FDFDFD 100%); color: #fff; text-align: center; border-bottom: 0; }
+  .k-siparis.k-sade .kutu-serit { background: #F0F1F3; border-bottom-color: #CCCCCC; }
+  .k-siparis.k-sade .k-form { background: transparent; border-color: transparent; }
+  .k-siparis.k-sade .k-satir.k-bolum { border-top-color: rgba(42, 63, 84, .18); }
+  .k-siparis.k-sade .k-satir > label, .k-siparis.k-sade .k-ic label.ara { color: #16222F; }
+  .k-siparis.k-sade .k-kutu:not(.degisti):not(.elle), .k-siparis.k-sade .k-adres-sec:not(.sor), .k-siparis.k-sade .k-sekmeler button.k-urun-ara { background-color: #fff; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-kutu.salt:not(.degisti):not(.elle), .k-siparis.k-sade .k-kutu:disabled:not(.degisti):not(.elle) { background-color: #EEEEEE; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-kutu:focus:not(.salt):not(.elle) { border-color: #2563EB; }
+  .k-siparis.k-sade .kutu-serit .kutu:not(.acik):not(.yeni), .k-siparis.k-sade .kutu-ekle { background: #fff; border-color: #CCCCCC; }
+  .k-siparis.k-sade .kutu-serit .kutu.acik { background: #2A3F54; border-color: #2A3F54; }
+  .k-siparis.k-sade .k-sekmeler { background: #F0F1F3; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-sekmeler button.acik { background: #2A3F54; }
+  .k-siparis.k-sade .k-tablo-kutu { background: transparent; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-tablo thead th { background: #2A3F54; color: #fff; border-bottom-color: #2A3F54; }
+  .k-siparis.k-sade .k-urunler tbody td, .k-siparis.k-sade .k-urunler tbody tr:nth-child(even) td { background: transparent; border-bottom-color: #5B6A79; color: #111827; }
+  .k-siparis.k-sade .k-urunler small { color: #2A3F54; }
+  .k-siparis.k-sade .k-tablo tr.tikla.tikla:hover td { background: #fff; }
+  .k-siparis.k-sade .k-sepet { background: #fff; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-sag .k-toplam, .k-siparis.k-sade .k-alt .k-cubuk { background: #2A3F54; border-color: #2A3F54; }
+  .k-siparis.k-sade .k-cubuk .k-btn:not(.kirmizi):not(.yesil):not(.k-wa), .k-siparis.k-sade .k-form .k-btn.beyaz { background: #fff; border-color: #CCCCCC; }
+  .k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #E2E5E8; }
+  .k-siparis.k-sade .k-cubuk .k-btn.k-btn.k-btn.k-btn:disabled { background: #D0D5D9; border-color: #D0D5D9; color: #4E5F71; }
+}
