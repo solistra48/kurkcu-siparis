@@ -1,5 +1,5 @@
 // Google Haritalar'a adresin tamamı değil "cadde/sokak + bina no" gönderilir; apartman, kat, daire yazınca Google bulamıyor.
-type Yer = { enlem: number | null; boylam: number | null; adres: string | null; mahalle?: string | null; semt?: string | null; konum_arama?: string | null }
+type Yer = { enlem: number | null; boylam: number | null; adres: string | null; mahalle?: string | null; semt?: string | null; konum_arama?: string | null; konum_kaynak?: string | null }
 
 const MAHALLE: [RegExp, string][] = [
   [/HAT[İI]P[İI]R[İI]M[İI]|H\s*\.\s*[İI]R[İI]M[İI]/, 'HATİPİRİMİ'], [/K\s*\.\s*ALTI|KEMERALTI/, 'KEMERALTI'], [/A\s*\.\s*ALAN|ARMUTALAN|(?<!\p{L})ARM(?!\p{L})/u, 'ARMUTALAN'], [/C\s*\.\s*AVLU|CAM[İI]\s*AVLU/, 'CAMİAVLU'],
@@ -50,7 +50,7 @@ export const haritaSayfasi = haritaAra
 // Sayfanın içine gömülen harita (anahtarsız); müşteri adı değil yalnız sokak ve bina no gider
 export const haritaGom = (s: Yer, uydu = false) => `https://www.google.com/maps?q=${encodeURIComponent(konumYazisi(s))}&hl=tr&z=17${uydu ? '&t=k' : ''}&output=embed`
 // Bulunan yerin ne kadar güvenilir olduğu ekranda yazar; aranacak hiçbir şey yoksa boş
-export const konumTuru = (s: Yer) => konumlu(s) ? 'kayitli' as const : s.konum_arama ? 'teyitli' as const : /NO:/.test(sokakVeNo(s.adres ?? '', s.semt)) ? 'sokak' as const : !sokakVeNo(s.adres ?? '', s.semt) && binaAdi(s.adres ?? '') ? 'bina' as const : s.adres?.trim() || s.mahalle || s.semt ? 'yaklasik' as const : null
+export const konumTuru = (s: Yer) => konumlu(s) || s.konum_arama ? (s.konum_kaynak === 'plasiyer' ? 'plasiyer' as const : 'teyitli' as const) : /NO:/.test(sokakVeNo(s.adres ?? '', s.semt)) ? 'sokak' as const : !sokakVeNo(s.adres ?? '', s.semt) && binaAdi(s.adres ?? '') ? 'bina' as const : s.adres?.trim() || s.mahalle || s.semt ? 'yaklasik' as const : null
 
 // Haritada aranan yere yapıştırılan koordinat ya da Google Haritalar bağlantısı; düz yazıysa null
 export function koordinatBul(v: string): { enlem: number; boylam: number } | null {
@@ -59,3 +59,5 @@ export function koordinatBul(v: string): { enlem: number; boylam: number } | nul
   return b ? { enlem: Number(b[1]), boylam: Number(b[2]) } : null
 }
 export const baglantiMi = (v: string) => /^\s*(https?:\/\/|maps\.app|goo\.gl)/i.test(v)
+// Yol tarifi düğmesinin altındaki yazı; teyitsiz adreste boş
+export const teyitYazisi = (s: Yer) => ({ plasiyer: 'plasiyer teyitli', teyitli: 'teyitli' } as Record<string, string>)[konumTuru(s) ?? ''] ?? ''

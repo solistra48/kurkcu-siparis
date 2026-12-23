@@ -8,7 +8,7 @@ import type { Adres } from '../lib/useSiparis'
 import './konum.css'
 
 const KENARLAR = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
-const TUR = { kayitli: ['✓ Kayıtlı konum', 'yesil'], teyitli: ['✓ Teyitli', 'yesil'], deneme: ['Kaydedilmedi', 'turuncu'], sokak: ['Adresten bulundu', 'mavi'], bina: ['Bina adından · yaklaşık', 'turuncu'], yaklasik: ['Yaklaşık', 'turuncu'] } as const
+const TUR = { plasiyer: ['✓ Plasiyer teyitli', 'yesil'], teyitli: ['✓ Teyitli', 'yesil'], deneme: ['Kaydedilmedi', 'turuncu'], sokak: ['Adresten bulundu', 'mavi'], bina: ['Bina adından · yaklaşık', 'turuncu'], yaklasik: ['Yaklaşık', 'turuncu'] } as const
 const ilkYer = (): Cerceve => ({ w: 460, h: 380, x: innerWidth - 480, y: innerHeight - 485 })
 
 // Adresi haritada gösteren pencere: başlığından taşınır, bütün kenar ve köşelerinden büyütülür; arkada sipariş yazılmaya devam eder
@@ -37,7 +37,7 @@ export default function KonumPencere({ adres, musteriVar, adresSor, yazimDegisti
     const f = () => { if (cerceve.current && document.activeElement === cerceve.current) { cerceve.current.blur(); window.focus() } }
     addEventListener('pointermove', f, true); return () => removeEventListener('pointermove', f, true)
   }, [])
-  const yer = adres && { enlem: adres.enlem, boylam: adres.boylam, adres: adres.metin, mahalle: adres.mahalle?.ad, semt: adres.semt?.ad, konum_arama: adres.konum_arama }
+  const yer = adres && { enlem: adres.enlem, boylam: adres.boylam, adres: adres.metin, mahalle: adres.mahalle?.ad, semt: adres.semt?.ad, konum_arama: adres.konum_arama, konum_kaynak: adres.konum_kaynak }
   const kayitli = !!adres && !!(adres.enlem || adres.konum_arama)
   // Kutuya yazılan yer; adres değişince ya da kaydedilince boşalır, harita yine adresin kendi yerini gösterir
   const anahtar = `${adres?.id}/${adres?.metin}/${adres?.enlem}/${adres?.boylam}/${adres?.konum_arama}`
