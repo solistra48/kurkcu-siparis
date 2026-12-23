@@ -256,11 +256,10 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
 }
 
 // ---------- Teslim Edilenler ----------
-// Müşteri adı ve adresi tek satırda; sığmayan adresin sonu … olur, satıra dokununca tamamı açılır
+// Müşteri adı ve adresi tek satırda; adres yalnız hatırlatmak için, sığmayan sonu … olur
 function TeslimAdi({ s }: { s: PS }) {
-  const [tam, setTam] = useState(false)
   const a = s.adres?.trim() || [s.mahalle ?? s.semt, s.apartman, s.dis_kapi && `No ${s.dis_kapi}`].filter(Boolean).join(' · ')
-  return <div className={`m-tad ${tam ? 'tam' : ''}`} onClick={() => setTam(!tam)}><b>{s.musteri}</b>{a && <span className="m-tadres"> · {a}</span>}</div>
+  return <div className="m-tad"><b>{s.musteri}</b>{a && <span className="m-tadres"> · {a}</span>}</div>
 }
 
 export function TeslimEdilenler({ plasiyer }: { plasiyer: number | null }) {
