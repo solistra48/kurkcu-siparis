@@ -213,7 +213,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
 // Fatura isteyen müşterinin siparişleri Avans olarak gider
 export function FaturaSecimi({ ister, sec }: { ister: boolean; sec: (v: boolean) => void }) {
   return (
-    <div className="alan" role="group" aria-label="Fatura">FATURA
+    <div role="group" aria-label="Fatura" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>FATURA
       <div className="secim" style={{ maxWidth: 320 }}>
         <button type="button" className={ister ? '' : 'acik'} aria-pressed={!ister} onClick={() => sec(false)}>İstemez</button>
         <button type="button" className={ister ? 'acik' : ''} aria-pressed={ister} onClick={() => sec(true)}>İster</button>
