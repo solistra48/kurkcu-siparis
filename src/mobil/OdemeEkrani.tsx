@@ -208,7 +208,7 @@ export default function OdemeEkrani({ s, poslar, kapat, bitti }: { s: OdemeSipar
         <div className="m-odeme-perde">
           <form className="m-odeme-form" onSubmit={(e) => { e.preventDefault(); formKaydet() }}>
             <h2>{form.no == null ? 'Ödeme Ekle' : 'Ödeme Düzenle'}</h2>
-            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).filter(([k]) => !(s.avans && k === 'kart')).map(([k, v]) => <option key={k} value={k}>{s.avans && k === 'nakit' ? 'Nakit (cari fişi yazın)' : v}</option>)}</select>
+            <select aria-label="Ödeme yöntemi" value={form.f.yontem} onChange={(e) => fYaz({ yontem: e.target.value as Yontem | '' })}><option value="">Ödeme Yöntemi Seçin</option>{Object.entries(YONTEM).filter(([k]) => k !== (s.avans ? 'kart' : 'avans')).map(([k, v]) => <option key={k} value={k}>{s.avans && k === 'nakit' ? 'Nakit (cari fişi yazın)' : v}</option>)}</select>
             <select aria-label="Banka" disabled={!form.f.yontem || form.f.yontem === 'nakit'} value={form.f.yontem === 'nakit' ? '' : form.f.pos} onChange={(e) => fYaz({ pos: e.target.value })}><option value="">{form.f.yontem === 'nakit' ? 'Nakitte banka seçilmez' : 'Banka Seçin'}</option>{poslar.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select>
             <input type="date" aria-label="Vade" value={form.f.vade} onChange={(e) => fYaz({ vade: e.target.value })} />
             <input aria-label="Açıklama" placeholder="Açıklama" value={form.f.aciklama} onChange={(e) => fYaz({ aciklama: e.target.value })} />
