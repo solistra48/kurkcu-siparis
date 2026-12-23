@@ -3,12 +3,12 @@ import { oku, yaz } from '../lib/depoKuyruk'
 import { sigdir, surukle, type Cerceve } from '../lib/konum'
 import { hataMetni } from '../lib/format'
 import { sb, hataKaydet } from '../lib/supabase'
-import { baglantiMi, haritaGom, haritaSayfasi, konumTuru, konumYazisi, koordinatBul } from '../lib/yolTarifi'
+import { baglantiMi, haritaGom, haritaSayfasi, konumTuru, konumYazisi, koordinatBul, teyitEden } from '../lib/yolTarifi'
 import type { Adres } from '../lib/useSiparis'
 import './konum.css'
 
 const KENARLAR = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
-const TUR = { plasiyer: ['✓ Plasiyer teyitli', 'yesil'], teyitli: ['✓ Teyitli', 'yesil'], deneme: ['Kaydedilmedi', 'turuncu'], sokak: ['Adresten bulundu', 'mavi'], bina: ['Bina adından · yaklaşık', 'turuncu'], yaklasik: ['Yaklaşık', 'turuncu'] } as const
+const TUR = { teyitli: ['✓ Teyitli', 'yesil'], deneme: ['Kaydedilmedi', 'turuncu'], sokak: ['Adresten bulundu', 'mavi'], bina: ['Bina adından · yaklaşık', 'turuncu'], yaklasik: ['Yaklaşık', 'turuncu'] } as const
 const ilkYer = (): Cerceve => ({ w: 460, h: 380, x: innerWidth - 480, y: innerHeight - 485 })
 
 // Adresi haritada gösteren pencere: başlığından taşınır, bütün kenar ve köşelerinden büyütülür; arkada sipariş yazılmaya devam eder
@@ -37,7 +37,7 @@ export default function KonumPencere({ adres, musteriVar, adresSor, yazimDegisti
     const f = () => { if (cerceve.current && document.activeElement === cerceve.current) { cerceve.current.blur(); window.focus() } }
     addEventListener('pointermove', f, true); return () => removeEventListener('pointermove', f, true)
   }, [])
-  const yer = adres && { enlem: adres.enlem, boylam: adres.boylam, adres: adres.metin, mahalle: adres.mahalle?.ad, semt: adres.semt?.ad, konum_arama: adres.konum_arama, konum_kaynak: adres.konum_kaynak }
+  const yer = adres && { enlem: adres.enlem, boylam: adres.boylam, adres: adres.metin, mahalle: adres.mahalle?.ad, semt: adres.semt?.ad, konum_arama: adres.konum_arama, konum_kaynak: adres.konum_kaynak, konum_tarihi: adres.konum_tarihi, konum_eden: adres.konum_eden }
   const kayitli = !!adres && !!(adres.enlem || adres.konum_arama)
   // Kutuya yazılan yer; adres değişince ya da kaydedilince boşalır, harita yine adresin kendi yerini gösterir
   const anahtar = `${adres?.id}/${adres?.metin}/${adres?.enlem}/${adres?.boylam}/${adres?.konum_arama}`
@@ -88,6 +88,7 @@ export default function KonumPencere({ adres, musteriVar, adresSor, yazimDegisti
           : kayitli && deneme == null ? <button className="k-btn beyaz" disabled={bekle} onClick={() => void yazKonum(true)}>Teyidi Kaldır</button>
             : <button className="k-btn yesil" disabled={bekle || yazimDegisti} title={yazimDegisti ? 'Önce adresi kaydedin' : 'Plasiyerin yol tarifi buraya gider'} onClick={() => void yazKonum(false)}>{bekle ? '…' : '✓ Doğru, Kaydet'}</button>}
       </div>}
+      {goster && deneme == null && teyitEden(yer) && <div className="konum-eden">✓ Teyit eden: <b>{teyitEden(yer)}</b></div>}
       {hata?.a === anahtar && <div className="konum-hata" role="alert">{hata.v}</div>}
       <div className="konum-govde">
         {goster ? <iframe key={src} ref={cerceve} src={src} title="Harita" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />

@@ -201,3 +201,4 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
   .m-logo { height: 70px; } .m-menu { gap: 6px; } .m-menu button { min-height: 62px; font-size: 17px; } .m-menu button.ilk { min-height: 72px; }
   .m-ikon, .m-menu button.ilk .m-ikon { width: 40px; height: 40px; } .m-alt-linkler { padding-top: 8px; } .m-alt-linkler button { padding: 7px 14px; font-size: 14px; }
 }
+.m-teyit { color: #14532D; font-size: 14px; }

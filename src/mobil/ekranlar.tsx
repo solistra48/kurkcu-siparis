@@ -1,4 +1,4 @@
-import { yolTarifi, teyitYazisi } from '../lib/yolTarifi'
+import { yolTarifi, teyitEden } from '../lib/yolTarifi'
 import { AVANS_NOTU, avansTopla, gunAvansi } from '../lib/avans'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { siparisIzle } from '../lib/canli'
@@ -25,7 +25,7 @@ type PS = {
   id: number; fis_no: number; durum: string; odeme_durumu: string; olusturuldu: string; teslim_zamani: string | null
   ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; musteri_id: number; musteri: string; cari_verilir: boolean
   adres_id: number | null; adres: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null
-  enlem: number | null; boylam: number | null; konum_arama?: string | null; konum_kaynak?: string | null; semt: string | null; mahalle: string | null; telefon: string | null
+  enlem: number | null; boylam: number | null; konum_arama?: string | null; konum_kaynak?: string | null; konum_tarihi?: string | null; konum_eden?: string | null; semt: string | null; mahalle: string | null; telefon: string | null
   urunler: string | null; tutar: number; odeme_yontemi: string | null; avans?: boolean; tekrar_arama: number; son_arama: string | null
   tip: string; cozum: string | null; arayan_numara: string | null; odemeler?: string | null
 }
@@ -147,6 +147,7 @@ function AdresKutusu({ s }: { s: PS }) {
       <b>{s.adres || kapi || 'Adres yazılmamış, müşteriyi arayın'}</b>
       {s.adres && kapi && <span>{kapi}</span>}
       {s.tarif && <span>Tarif: {s.tarif}</span>}
+      {teyitEden(s) && <span className="m-teyit">✓ Konumu teyit eden: <strong>{teyitEden(s)}</strong></span>}
     </div>
   )
 }
@@ -211,7 +212,7 @@ function SiparisDetay({ s, kapat, teslim, mesaj }: { s: PS; kapat: () => void; t
         {s.notlar && <div style={{ color: '#9A3412' }}>Not: {s.notlar}</div>}
         <div className="m-dugmeler">
           <AraDugmeleri s={s} />
-          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{teyitYazisi(s) && <small>{teyitYazisi(s)}</small>}</a>
+          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{teyitEden(s) && <small>konum teyitli</small>}</a>
         </div>
         <button className="m-dugme-buyuk yesil" onClick={teslim}>Ödeme al · Teslim et</button>
         <div className="m-dugmeler">
@@ -243,7 +244,7 @@ function ArizaDetay({ s, kapat, mesaj }: { s: PS; kapat: () => void; mesaj: (m: 
         <div style={{ background: '#F5F0FF', borderRadius: 10, padding: 10, whiteSpace: 'pre-wrap', fontSize: 16 }}>{s.notlar}</div>
         <div className="m-dugmeler">
           <AraDugmeleri s={s} />
-          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{teyitYazisi(s) && <small>{teyitYazisi(s)}</small>}</a>
+          <a className="m-dugme" href={yolTarifi(s)} target="_blank" rel="noreferrer"><Ikon ad="yol" />Yol tarifi{teyitEden(s) && <small>konum teyitli</small>}</a>
         </div>
         <textarea className="m-secim" rows={3} value={cozum} onChange={(e) => setCozum(e.target.value)} placeholder="Ne yaptınız? Örn. dedantör değiştirildi, kaçak yok" />
         {hata && <div className="m-uyari kirmizi">{hata}</div>}
