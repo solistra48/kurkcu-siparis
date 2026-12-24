@@ -11,6 +11,14 @@ const gun = (s: ESatir) => gunu(s).split('-').reverse().join('.')
 const ODEME: Record<string, [string, string]> = { nakit: ['NAKİT', 'cash'], havale: ['BANKA', 'bank'], kart: ['KREDİ KARTI', 'card'], cek: ['ÇEK / SENET', 'other'], indirim: ['İNDİRİM', 'other'], iade: ['NAKİT İADE', 'other'] }
 const RENK: Record<string, string> = { cash: '#5fa8e8', bank: '#f5a04a', card: '#b48ce6', other: '#9aa7b3' }
 const tur = (s: ESatir | undefined) => (s?.odeme ? ODEME[s.odeme]?.[1] ?? 'other' : 'other')
+// Birden çok adresi olan müşteride her adresin kendi rengi olur; sıra listedeki ilk görünüşe göredir
+const ADRES_RENK = ['#1f6fb5', '#c2570c', '#15803d', '#9333ea', '#be185d', '#0f766e', '#a16207', '#4b5563']
+const adresYaz = (s: ESatir) => [s.adres?.tip, s.adres?.metin].filter(Boolean).join(' · ') || 'Adres yazılmamış'
+const urunYaz = (l: ESatir[]) => {
+  const t = new Map<string, number>()
+  for (const s of l) for (const u of s.satirlar ?? []) t.set(u.ad, (t.get(u.ad) ?? 0) + Number(u.adet))
+  return [...t].map(([ad, n]) => `${n.toLocaleString('tr-TR')} × ${ad}`).join(', ')
+}
 const SERIT = 6, EN_COK_SERIT = 10
 // "sisman 12kg" = "12 KG LPG ŞİŞMAN TÜP"
 const sade = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/(\d)\s+(?=[a-z])/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -34,6 +42,7 @@ function Ayrinti({ s, ara }: { s: ESatir; ara: string[] }) {
   if (s.islem === 'Sipariş') return (
     <>
       {s.kisi && <div className="e-teslim">Teslim eden: {s.kisi}</div>}
+      {s.adres && <div className="e-teslim">Adres: {adresYaz(s)}</div>}
       <table className="e-ic-tablo">
         <thead><tr>{['KOD', 'ÜRÜN', 'ADET', 'BİRİM FİYAT', 'TUTAR'].map((b) => <td key={b}>{b}</td>)}</tr></thead>
         <tbody>
@@ -54,7 +63,7 @@ function Ayrinti({ s, ara }: { s: ESatir; ara: string[] }) {
 
 // Ekranın alt yarısında açılan müşteri ekstresi; üst kenarından sürüklenerek büyütülür
 export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: number; ad: string | null; soyad: string | null }; telefon?: string | null; kapat: () => void }) {
-  const [v, setV] = useState<{ id: number; toplam: number; satirlar: ESatir[] } | null>(null)
+  const [v, setV] = useState<{ id: number; toplam: number; adres_sayisi?: number; satirlar: ESatir[] } | null>(null)
   const [adet, setAdet] = useState(300)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
@@ -62,6 +71,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   const [acik, setAcik] = useState<number | null>(null)
   const [ara, setAra] = useState('')
   const [yer, setYer] = useState(0)
+  const [adres, setAdres] = useState<number | null>(null)
   const [boy, setBoy] = useState(() => { try { return Math.min(92, Math.max(25, Number(localStorage.getItem('ekstre_boy')) || 50)) } catch { return 50 } })
   const govde = useRef<HTMLDivElement>(null)
   const istek = useRef(0)
@@ -74,12 +84,21 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
     if (error) { hataKaydet(error); setHata(hataMetni(error)); return }
     setV({ id: musteri.id, toplam: 0, satirlar: [], ...(data as object | null) })
   }, [musteri.id])
-  useEffect(() => { setV(null); setAdet(300); setSecili(null); setAcik(null); setAra(''); void yukle(300) }, [yukle])
+  useEffect(() => { setV(null); setAdet(300); setSecili(null); setAcik(null); setAra(''); setAdres(null); void yukle(300) }, [yukle])
   useEffect(() => {
     const t = (e: KeyboardEvent) => { if (e.key === 'Escape' && ![...document.querySelectorAll('.pencere-arka')].some((p) => !p.querySelector('.ekstre'))) kapat() }
     addEventListener('keydown', t); return () => removeEventListener('keydown', t)
   }, [kapat])
   const satirlar = useMemo(() => (v?.id === musteri.id ? v.satirlar : []), [v, musteri.id])
+  const adresler = useMemo(() => {
+    const m = new Map<number, { id: number; ad: string; renk: string; l: ESatir[] }>()
+    if (Number(v?.adres_sayisi) > 1) for (const s of satirlar) if (s.adres_id != null) {
+      const a = m.get(s.adres_id)
+      if (a) a.l.push(s); else m.set(s.adres_id, { id: s.adres_id, ad: adresYaz(s), renk: ADRES_RENK[m.size % ADRES_RENK.length], l: [s] })
+    }
+    return m
+  }, [satirlar, v?.adres_sayisi])
+  const adresli = adresler.size > 0, secilen = adres == null ? undefined : adresler.get(adres)
   const { kalan, odeyen, baglar, serit } = useMemo(() => {
     const d = cariDagit(satirlar), s = seritle(d.bag), odeyen = new Map<number, number[]>()
     for (const [t, m] of d.bag) for (const i of m.keys()) odeyen.set(i, [...(odeyen.get(i) ?? []), t])
@@ -91,10 +110,11 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   const puan = useMemo(() => odemePuani(satirlar.slice(0, 300), bugunIst()), [satirlar])
   const kelime = useMemo(() => sade(ara).split(' ').filter(Boolean), [ara])
   const bulunan = useMemo(() => (kelime.length ? satirlar.flatMap((s, i) => {
+    if (secilen && s.adres_id !== secilen.id) return []
     const metin = [(s.satirlar ?? []).map((u) => u.ad), s.not, s.aciklama, arizaliYaz(s)].flat().map((x) => sade(x ?? ''))
     return metin.some((m) => kelime.every((k) => m.includes(k))) ? [i] : []
-  }) : []), [kelime, satirlar])
-  useEffect(() => { setYer(0) }, [kelime])
+  }) : []), [kelime, satirlar, secilen])
+  useEffect(() => { setYer(0) }, [kelime, secilen])
   const git = (n: number) => { if (!bulunan.length) return; const y = (n + bulunan.length) % bulunan.length; setYer(y); setSecili(satirlar[bulunan[y]].no); govde.current?.querySelector(`[data-i="${bulunan[y]}"]`)?.scrollIntoView({ block: 'center' }) }
   const surukle = (e: React.PointerEvent) => {
     e.preventDefault()
@@ -125,14 +145,21 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
         <button className="e-kapat" aria-label="Ekstreyi kapat" onClick={kapat}>✕</button>
       </div>
       <div className={`e-bakiye ${bakiye > 0.005 ? 'borc' : ''}`}><span>BAKİYE :</span><strong className={bakiye < -0.005 ? 'alacak' : ''}>{v ? `${para(Math.abs(bakiye))} TL (${bakiye > 0.005 ? 'BORÇ' : bakiye < -0.005 ? 'ALACAK' : 'SIFIR'})` : '—'}</strong></div>
+      {adresli && <div className="e-adresler">
+        <button className={secilen ? '' : 'acik'} aria-pressed={!secilen} onClick={() => setAdres(null)}>Tüm adresler</button>
+        {[...adresler.values()].map((a) => <button key={a.id} className={secilen === a ? 'acik' : ''} aria-pressed={secilen === a} title={a.ad} onClick={() => setAdres(secilen === a ? null : a.id)}><i style={{ background: a.renk }} /><span>{a.ad}</span><b>{a.l.length}</b></button>)}
+        {secilen && <p><b>Bu adrese giden:</b> {urunYaz(secilen.l) || '—'} · <b>{para(secilen.l.reduce((t, s) => t + Number(s.borc), 0))} TL</b></p>}
+      </div>}
       <div className="e-govde" ref={govde}>
         {hata && <div className="e-mesaj hata">{hata}</div>}
         {!v && !hata && <div className="e-mesaj">Ekstre yükleniyor…</div>}
         {bos && <div className="e-mesaj">Bu müşteriye ait ekstre hareketi yok.</div>}
         {satirlar.length > 0 && (
-          <table className="e-tablo">
-            <thead><tr>{['TARİH', 'İŞLEM', 'ÜRÜN NOTU', 'TESLİM EDEN', 'AÇIKLAMA', 'BORÇ', 'ALACAK', 'BAKİYE'].map((b) => <td key={b}>{b}</td>)}</tr></thead>
+          <table className={`e-tablo ${adresli ? 'e-adresli' : ''}`}>
+            <thead><tr>{['TARİH', 'İŞLEM', ...(adresli ? ['ADRES / ÜRÜN'] : []), 'ÜRÜN NOTU', 'TESLİM EDEN', 'AÇIKLAMA', 'BORÇ', 'ALACAK', 'BAKİYE'].map((b) => <td key={b}>{b}</td>)}</tr></thead>
             <tbody>{satirlar.flatMap((s, i) => {
+              if (secilen && s.adres_id !== secilen.id) return []
+              const yerAdres = s.adres_id != null ? adresler.get(s.adres_id) : undefined
               const acikKalan = kalan.get(i), satis = acikKalan != null, kapandi = satis && acikKalan === 0, odeyenler = (odeyen.get(i) ?? []).map((t) => satirlar[t])
               const ayniGun = kapandi && odeyenler.length > 0 && odeyenler.every((t) => gunu(t) === gunu(s)), bulundu = bulunan.includes(i)
               const yontemler = [...new Set(odeyenler.map((t) => (t.odeme ? ODEME[t.odeme]?.[0] : undefined)).filter(Boolean))]
@@ -141,9 +168,11 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
               return [
                 <tr key={s.no} data-i={i} className={sinif} tabIndex={0} aria-expanded={acik === s.no} title="Belge içeriğini aç / kapat"
                   onClick={() => { setSecili(s.no); setAcik((a) => (a === s.no ? null : s.no)) }} onKeyDown={(e) => { if (e.key === 'Enter') { setSecili(s.no); setAcik((a) => (a === s.no ? null : s.no)) } }}>
-                  <td>{gun(s)}</td><td>{s.islem}</td><td>{s.islem === 'Tahsilat' ? s.kisi ?? '—' : s.not ?? '—'}</td><td className="e-kisi">{s.islem === 'Sipariş' ? s.kisi ?? '—' : '—'}</td>
-                  <td className="e-aciklama" style={serit ? { paddingLeft: 10 + serit * SERIT } : undefined}>
-                    <Cizgiler i={i} l={baglar[i]} serit={serit} satirlar={satirlar} />
+                  <td>{gun(s)}</td><td>{s.islem}</td>
+                  {adresli && <td className="e-adres">{yerAdres ? <><span title={yerAdres.ad}><i style={{ background: yerAdres.renk }} />{yerAdres.ad}</span><b>{urunYaz([s])}</b></> : s.mava && s.islem === 'Sipariş' ? <em>MAVA kaydı, adres yok</em> : '—'}</td>}
+                  <td>{s.islem === 'Tahsilat' ? s.kisi ?? '—' : s.not ?? '—'}</td><td className="e-kisi">{s.islem === 'Sipariş' ? s.kisi ?? '—' : '—'}</td>
+                  <td className="e-aciklama" style={serit && !secilen ? { paddingLeft: 10 + serit * SERIT } : undefined}>
+                    {!secilen && <Cizgiler i={i} l={baglar[i]} serit={serit} satirlar={satirlar} />}
                     {ayniGun ? <span className={`e-etiket e-${tur(odeyenler[0])}`}>{yontemler.length ? `${yontemler.join(' + ')} ÖDENDİ` : 'ÖDENDİ'}</span>
                       : kapandi ? <span className="e-etiket e-cari-odendi">CARİ ÖDENDİ</span>
                         : satis ? <span className="e-etiket e-cari-acik">{acikKalan < Math.round(s.borc * 100) ? `CARİ · kalan ${para(acikKalan / 100)}` : 'CARİ'}</span>
@@ -154,7 +183,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
                   <td className="e-para">{Number(s.borc) ? para(s.borc) : '—'}</td><td className="e-para">{Number(s.alacak) ? para(s.alacak) : '—'}</td>
                   <td className="e-para">{para(Math.abs(s.bakiye))} ({Number(s.bakiye) < -0.005 ? 'A' : 'B'})</td>
                 </tr>,
-                ...(acik === s.no ? [<tr key={`a${s.no}`} className="e-ayrinti"><td colSpan={8}><Ayrinti s={s} ara={kelime} /></td></tr>] : []),
+                ...(acik === s.no ? [<tr key={`a${s.no}`} className="e-ayrinti"><td colSpan={adresli ? 9 : 8}><Ayrinti s={s} ara={kelime} /></td></tr>] : []),
               ]
             })}</tbody>
           </table>

@@ -3,6 +3,7 @@ export type EUrun = { kod: string | null; ad: string; adet: number; fiyat: numbe
 export type ESatir = {
   no: number; tarih: string; mava: boolean; islem: 'Sipariş' | 'Tahsilat' | 'Devir'; fis: string | null; aciklama: string | null; not: string | null; kisi: string | null
   odeme: string | null; banka: string | null; borc: number; alacak: number; bakiye: number; satirlar: EUrun[] | null
+  adres_id?: number | null; adres?: { tip: string | null; metin: string | null } | null
 }
 const kurus = (n: number) => Math.round(Number(n) * 100)
 // Arızalı değişim yalnız bilgi olarak yazılır, tutarı ve bakiyeyi etkilemez

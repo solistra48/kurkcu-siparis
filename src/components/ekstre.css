@@ -30,3 +30,10 @@
 @media (max-width: 900px) { .e-ust { flex-wrap: wrap; } .e-puan-ic span { display: none; } }
 
 .e-arizali { color: #B45309; }
+
+/* Birden çok adresi olan müşteri: adres süzgeci ve sütunu */
+.e-adresler { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 6px 9px; background: #f7fafc; border-bottom: 1px solid #c5d3df; flex-shrink: 0; max-height: 96px; overflow: auto; }
+.e-adresler button { display: flex; align-items: center; gap: 6px; max-width: 330px; min-height: 26px; padding: 3px 9px; border: 1px solid #a9bccb; border-radius: 4px; background: #fff; color: #20384c; font: inherit; font-weight: 600; cursor: pointer; } .e-adresler button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .e-adresler button.acik { background: #263e54; border-color: #263e54; color: #fff; }
+.e-adresler p { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; color: #20384c; } .e-adresler i, .e-adres i { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.e-adres { min-width: 210px; } .e-adres span { display: block; } .e-adres i { margin-right: 6px; } .e-adres b { display: block; padding-left: 15px; } .e-adres em { color: #5c7082; font-style: normal; }
+.e-tablo.e-adresli > thead td:nth-child(6) { text-align: left; }
