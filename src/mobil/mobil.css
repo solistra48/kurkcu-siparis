@@ -205,3 +205,6 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 }
 .m-teyit { color: #14532D; font-size: 14px; }
 .m-tad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .m-tadres { font-size: 12px; font-weight: 500; color: #1E3A8A; }
+/* 7 ve daha çok satır da kaydırmadan sığsın */
+.m-menu.cok button { min-height: 64px; padding-block: 6px; } .m-menu.cok button.ilk { min-height: 78px; }
+@media (max-height: 720px) { .m-menu.cok { gap: 5px; } .m-menu.cok button { min-height: 48px; padding-block: 4px; } .m-menu.cok button.ilk { min-height: 58px; } .m-menu.cok .m-ikon, .m-menu.cok button.ilk .m-ikon { width: 36px; height: 36px; } }

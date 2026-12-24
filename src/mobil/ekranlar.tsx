@@ -466,11 +466,11 @@ export function HesapEkstresi() {
 }
 
 // ---------- Sipariş Al ----------
-export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; bitti: () => void }) {
+export function MobilSiparisAl({ plasiyer, bitti, sinirli }: { plasiyer: number | null; bitti: () => void; sinirli: boolean }) {
   // Ürün eklenmiş ama gönderilmemiş sipariş, ekran kapansa da kalır
   const ad = `ofisTaslak:siparis${plasiyer ?? 0}:${gunIst()}`
   const [tas] = useState(() => oku<ReturnType<typeof useSiparis>['taslak']>(ad) ?? undefined)
-  const s = useSiparis({ taslak: tas })
+  const s = useSiparis({ taslak: tas, sinirli })
   const emanetler = useEmanetler([s.musteri?.id])
   const yazi = s.kayit.durum !== 'tamam' && s.taslak.musteri && Object.keys(s.taslak.sepet).length ? JSON.stringify(s.taslak) : ''
   useEffect(() => { if (yazi) yaz(ad, JSON.parse(yazi)); else sil(ad) }, [ad, yazi])
@@ -482,6 +482,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
   if (!s.musteri) return (
     <>
       <div className="m-arama"><Ikon ad="ara" /><input autoFocus value={s.arama} onChange={(e) => s.setArama(e.target.value)} placeholder="Müşteri adı ya da telefon" inputMode="search" /></div>
+      {s.araniyor && !s.sonuclar.length ? <p className="m-bos">Aranıyor…</p> : s.aramaHatasi ? <div className="m-uyari kirmizi">Arama yapılamadı. İnternetinizi kontrol edip yeniden yazın.</div> : s.bulunamadi ? <p className="m-bos">Müşteri bulunamadı. Kayıtlı değilse merkezi arayın.</p> : null}
       <div className="m-tablo">
         {s.sonuclar.map((x) => (
           <button key={x.id} className="m-tsatir" onClick={() => s.musteriAc(x.id)}>
@@ -514,6 +515,7 @@ export function MobilSiparisAl({ plasiyer, bitti }: { plasiyer: number | null; b
         </select>
       )}
       <EmanetUyari l={emanetler[s.musteri.id]} ad={adSoyad(s.musteri)} mobil />
+      {s.baskaBekleyen.map((b) => <div key={b.fis_no} className="m-uyari kirmizi">Bu müşterinin {b.plasiyer ? `${b.plasiyer} üzerinde` : 'merkezde'} bekleyen siparişi var: fiş {b.fis_no}, {tarih(b.olusturuldu)} {saat(b.olusturuldu)}</div>)}
       {s.bekleyen.length > 0 && <BekleyenSiparisler idler={s.bekleyen.map((b) => b.id)} />}
       <div className="m-gruplar">
         {s.gruplar.map((g) => <button key={g} className={g === grup ? 'acik' : ''} onClick={() => s.setSekme(g)}>{g}</button>)}

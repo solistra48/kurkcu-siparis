@@ -50,13 +50,13 @@ export default function Kullanicilar() {
     { k: 'kullanici', ad: 'Kullanıcı Adı', deger: (x) => x.kullanici },
     { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[yetkiBul(x.rol, plas(x))] ?? x.rol },
     { k: 'depo', ad: 'Depo', deger: (x) => dp.find((d) => d.id === plas(x)?.depo_id)?.ad ?? '' },
-    { k: 'arama', ad: 'Müşteri Arama', deger: (x) => (x.rol !== 'plasiyer' || x.musteri_arama ? 'Açık' : 'Kapalı') },
+    { k: 'arama', ad: 'Ekstre Yetkisi', deger: (x) => (x.rol !== 'plasiyer' || x.musteri_arama ? 'Açık' : 'Kapalı') },
     { k: 'son', ad: 'Son Giriş', deger: (x) => (x.son_giris ? `${tarih(x.son_giris)} ${saat(x.son_giris)}` : 'Hiç girmedi'), sira: (x) => x.son_giris ?? '' },
   ]
   const kol = kolonlar.find((c) => c.k === sirala.k)!
   const gorunen = (liste ?? []).filter((x) => sade(q).split(' ').every((s) => kolonlar.some((c) => sade(c.deger(x)).includes(s))))
     .sort((a, b) => Number(b.aktif) - Number(a.aktif) || (kol.sira ?? kol.deger)(a).localeCompare((kol.sira ?? kol.deger)(b), 'tr') * (sirala.ters ? -1 : 1))
-  const aramaDegis = (x: Kisi) => yap({ islem: 'guncelle', user_id: x.user_id, musteri_arama: !x.musteri_arama }, `${x.ad}: müşteri arama ${x.musteri_arama ? 'kapatıldı' : 'açıldı'}.`)
+  const aramaDegis = (x: Kisi) => yap({ islem: 'guncelle', user_id: x.user_id, musteri_arama: !x.musteri_arama }, `${x.ad}: ekstre yetkisi ${x.musteri_arama ? 'kapatıldı' : 'açıldı'}.`)
   const yap = async (b: Record<string, unknown>, basari: string) => { try { await personelIslem(b); setMesaj({ t: 'tamam', m: basari }) } catch (e) { setMesaj({ t: 'hata', m: hataMetni(e) }) } yukle() }
 
   return (
@@ -72,7 +72,7 @@ export default function Kullanicilar() {
           <thead><tr>{kolonlar.map((c) => <th key={c.k} aria-sort={sirala.k === c.k ? (sirala.ters ? 'descending' : 'ascending') : undefined}><button onClick={() => setSirala((s) => ({ k: c.k, ters: s.k === c.k ? !s.ters : false }))}>{c.ad}{sirala.k === c.k ? (sirala.ters ? ' ▼' : ' ▲') : ''}</button></th>)}<th>İşlemler</th></tr></thead>
           <tbody>
             {gorunen.map((x) => <tr key={x.user_id} className={`tikla ${secili === x.user_id ? 'secili' : ''} ${x.aktif ? '' : 'pasif'}`} onClick={() => setSecili(x.user_id)} onDoubleClick={() => setPencere(x)}>
-              {kolonlar.map((c) => <td key={c.k}>{c.k === 'arama' && x.rol === 'plasiyer' ? <button className={`ku-arama ${x.musteri_arama ? 'acik' : ''}`} role="switch" aria-checked={x.musteri_arama} aria-label={`${x.ad} müşteri arama`} title={x.musteri_arama ? 'Kapatmak için tıklayın' : 'Açmak için tıklayın'} onClick={(e) => { e.stopPropagation(); void aramaDegis(x) }} onDoubleClick={(e) => e.stopPropagation()}><i />{c.deger(x)}</button> : c.deger(x)}{c.k === 'ad' && !x.aktif && <span className="etiket kirmizi" style={{ marginLeft: 8 }}>Kapalı</span>}</td>)}
+              {kolonlar.map((c) => <td key={c.k}>{c.k === 'arama' && x.rol === 'plasiyer' ? <button className={`ku-arama ${x.musteri_arama ? 'acik' : ''}`} role="switch" aria-checked={x.musteri_arama} aria-label={`${x.ad} ekstre yetkisi`} title={x.musteri_arama ? 'Kapatmak için tıklayın' : 'Açmak için tıklayın'} onClick={(e) => { e.stopPropagation(); void aramaDegis(x) }} onDoubleClick={(e) => e.stopPropagation()}><i />{c.deger(x)}</button> : c.deger(x)}{c.k === 'ad' && !x.aktif && <span className="etiket kirmizi" style={{ marginLeft: 8 }}>Kapalı</span>}</td>)}
               <td className="ku-islem">
                 <button title="Düzenle" aria-label={`${x.ad} düzenle`} onClick={() => setPencere(x)}>✎</button>
                 {x.aktif ? <button className="sil" title="Girişini kapat (kayıtları silinmez)" aria-label={`${x.ad} girişini kapat`} onClick={() => confirm(`${x.ad} artık programa giremeyecek. Kayıtları silinmez, istediğiniz zaman yeniden açabilirsiniz.\n\nKapatılsın mı?`) && yap({ islem: 'guncelle', user_id: x.user_id, aktif: false }, `${x.ad} kapatıldı, artık giriş yapamaz.`)}>✕</button>
@@ -146,7 +146,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             {plasiyerMi && !tahsilatci && <label>DEPO<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
             {plasiyerMi && <label>{tahsilatci ? 'HESAP KAYDI' : 'PLASİYER KAYDI'}<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni Açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
-          {plasiyerMi && <label className="ku-tik"><input type="checkbox" checked={y.arama} onChange={(e) => yaz({ arama: e.target.checked })} /><span><b>Müşteri arama</b><small>Açıksa bütün müşterileri arar{tahsilatci ? ' ve ekstrelerine bakar' : ', ekstrelerine bakar ve telefondan sipariş alır'}. Kapalıysa bu ekranlar çıkmaz; tahsilat girmesi etkilenmez.</small></span></label>}
+          {plasiyerMi && <label className="ku-tik"><input type="checkbox" checked={y.arama} onChange={(e) => yaz({ arama: e.target.checked })} /><span><b>Ekstre yetkisi</b><small>Açıksa bütün müşterilerin hesap ekstresine bakar. Kapalıysa o ekran çıkmaz; sipariş alması ve tahsilat girmesi etkilenmez.</small></span></label>}
           {y.rol === 'yonetici' && <p className="ku-not">Müdür bütün sayfaları görür ve her şeyi yapabilir; kullanıcı ekleyip kapatabilir.</p>}
           {tahsilatci && <p className="ku-not">Tahsilatçı telefonda yalnız Tahsilat Listesi, Tahsilat, Hesap Ekstresi ve Kasa Raporu · Masraf ekranlarını görür. Sipariş ve depo ekranları çıkmaz.</p>}
           {plasiyerMi && !tahsilatci && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}

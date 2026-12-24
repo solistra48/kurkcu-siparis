@@ -33,6 +33,8 @@ const sonUrunleriBul = (l: SonHam[]) => {
   }
   return [...m.values()].sort((a, b) => b.kez - a.kez || b.tarih.localeCompare(a.tarih))
 }
+// Plasiyer telefonuna gelen müşteri kartı; bekleyen: müşterinin başka plasiyerdeki teslim edilmemiş siparişleri
+type Kart = { musteri: Musteri; fiyatlar: Fiyat[]; bakiye_gorur: boolean; bekleyen: { fis_no: number; olusturuldu: string; plasiyer: string | null }[] }
 // Para sipariş alınırken değil teslimde ya da Tahsilat'ta kasaya yazılır; "tahsil edildi" burada seçilemez
 export type OdemeDurumu = 'tahsil_edilecek' | 'cari'
 export type Belge = 'belgesiz' | 'yazarkasa' | 'irsaliye' | 'fatura'
@@ -49,7 +51,8 @@ export type Taslak = {
 // Müşteri üzerinden yazılarak düzeltilen adres alanları
 export type AdresYazi = Partial<Record<'metin' | 'tarif' | 'apartman' | 'dis_kapi' | 'ic_kapi', string>>
 // Kutu içinde (web): no = arayan numara, taslak = saklanan sipariş, gonderildi = sipariş kaydedilince kutu kapanır. Telefon ekranı ikisini de vermez.
-export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; taslak?: Taslak; gonderildi?: (mesaj: string) => void } = {}) {
+// sinirli: plasiyer telefonu; müşteri tabloları ona kapalıdır, seçtiği müşterinin kartı siparis_musteri ile gelir
+export function useSiparis({ no: kutuNo, taslak, gonderildi, sinirli = false }: { no?: string; taslak?: Taslak; gonderildi?: (mesaj: string) => void; sinirli?: boolean } = {}) {
   const [arama, setArama] = useState(taslak?.arama ?? kutuNo ?? '')
   const [sonuclar, setSonuclar] = useState<Sonuc[]>([])
   const [araniyor, setAraniyor] = useState(false)
@@ -72,6 +75,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const [gecmis, setGecmis] = useState<GecmisSiparis[]>([])
   const [sonUrunler, setSonUrunler] = useState<SonUrun[]>([])
   const [bakiye, setBakiye] = useState<number | null>(null)
+  const [baskaBekleyen, setBaskaBekleyen] = useState<Kart['bekleyen']>([])
   const [sekme, setSekme] = useState<string>('')
   const [sepet, setSepet] = useState<Record<number, number>>(taslak?.sepet ?? {})
   const [elFiyat, setElFiyat] = useState<Record<number, number>>(taslak?.elFiyat ?? {}) // bu siparişe özel birim fiyat
@@ -123,9 +127,11 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
   const musteriAc = useCallback(async (id: number, sepetiKoru = false) => {
     aramaSirasi.current++; setAraniyor(false); setSonuclar([])
     if (!sepetiKoru) { setBekleyenMusteri(null); setElPlasiyer(null); setYeniYer(null); setAdresYazi(null); setKayit({ durum: 'bos' }); setSepet({}); setElFiyat({}); setGeciciGrup(null); setNotlar(''); setDna(''); setIleri(''); setOdeme('tahsil_edilecek'); setYontem(''); setPosId(null) }
+    const kart = sinirli ? sb.rpc('siparis_musteri', { p_musteri: id }).then((r) => ({ error: r.error ?? (r.data ? null : { message: 'Müşteri bulunamadı' }), data: r.data as Kart | null })) : null
     const [m, f, g, b, su] = await Promise.all([
+      kart ? kart.then((k) => ({ error: k.error, data: k.data?.musteri })) :
       sb.from('musteri').select('id, aktif, mava_kodu, ad, soyad, unvan, cari_verilir, fatura_ister, bakiye_goster, notlar, grup_id, grup:musteri_grubu(ad), adresler:adres(id, tip, metin, tarif, apartman, dis_kapi, ic_kapi, varsayilan, enlem, boylam, konum_arama, konum_kaynak, konum_tarihi, konum_eden, semt(id, ad, plasiyer_id), mahalle(id, ad), sokak(id, ad)), telefonlar:musteri_telefon(numara, ana)').eq('id', id).single(),
-      sb.rpc('musteri_fiyatlari', { p_musteri: id }),
+      kart ? kart.then((k) => ({ error: k.error, data: k.data?.fiyatlar })) : sb.rpc('musteri_fiyatlari', { p_musteri: id }),
       sb.from('siparis').select('id, fis_no, durum, olusturuldu, adres_id, tip, satirlar:siparis_satir(adet, birim_fiyat, urun(ad))').eq('musteri_id', id).neq('durum', 'iptal').order('olusturuldu', { ascending: false }).limit(4),
       sb.rpc('musteri_bakiye', { p_musteri: id }),
       sb.from('siparis').select('olusturuldu, satirlar:siparis_satir(urun_id, adet, birim_fiyat)').eq('musteri_id', id).neq('durum', 'iptal').neq('tip', 'ariza').order('olusturuldu', { ascending: false }).limit(SON_SIPARIS),
@@ -144,10 +150,12 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
     setGecmis((g.data ?? []) as unknown as GecmisSiparis[])
     if (su.error) hataKaydet(su.error)
     setSonUrunler(sonUrunleriBul((su.data ?? []) as SonHam[]))
-    setBakiye(b.error ? null : Number(b.data))
+    const k = kart ? (await kart).data : null
+    setBaskaBekleyen(k?.bekleyen ?? [])
+    setBakiye(b.error || (k && !k.bakiye_gorur) ? null : Number(b.data)) // göremediği siparişler varsa bakiye yanlış çıkar, hiç gösterilmez
     setAdresId((onceki) => mm.adresler.some((a) => a.id === onceki) ? onceki : mm.adresler[0]?.id ?? null)
     setSekme((onceki) => sepetiKoru && onceki ? onceki : ((f.data ?? []) as Fiyat[])[0]?.grup ?? '')
-  }, [])
+  }, [sinirli])
 
   const ara = useCallback(async (q: string, otomatikAc = false) => {
     const sira = ++aramaSirasi.current
@@ -303,7 +311,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi }: { no?: string; ta
 
   return {
     arama, setArama: (v: string) => setArama(telefonYaz(v)), sonuclar, araniyor, bulunamadi: !!aramaSonu && !aramaSonu.hata && aramaSonu.q === arama && !sonuclar.length, aramaHatasi: !!aramaSonu?.hata && aramaSonu.q === arama, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id); setAdresSor(false) }, adresSor, adres, semtler, yer, setYer: setYeniYer,
-    fiyatlar, geciciGrup, setGeciciGrup: (id: number | null) => setGeciciGrup(id && id !== musteri?.grup_id ? id : null), gecmis, sonUrunler, bekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
+    fiyatlar, geciciGrup, setGeciciGrup: (id: number | null) => setGeciciGrup(id && id !== musteri?.grup_id ? id : null), gecmis, sonUrunler, bekleyen, baskaBekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
     plasiyerler, plasiyerId, setPlasiyerId: plasiyerElle, secilecekler, digerVar, plasiyerSec, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, ileriKaydet: kaydetAsil, bankaEksik: yontem === 'havale' && odeme !== 'cari' && !posId, temizle, aramaRef, bekleyenMusteri, arayan,
     hemenAra, aramayiKapat, adresYazi, adresYaz, adresVazgec, adresKaydet, adresBekle, adresDegisti: !!(yeniYer || adresYazi),

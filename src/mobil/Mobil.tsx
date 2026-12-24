@@ -22,19 +22,19 @@ import './mobil.css'
 
 export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
 type Ben = { rol: string; plasiyer_id: number | null; musteri_arama?: boolean }
-// Yönetici Kullanıcılar sayfasından müşteri aramayı açmadıysa bu ekranlar çıkmaz
-const ARAMALI: Ekran[] = ['ekstre', 'siparis']
+// Yönetici Kullanıcılar sayfasından ekstre yetkisini açmadıysa bu ekran çıkmaz; Sipariş Al her plasiyerde vardır
+const ARAMALI: Ekran[] = ['ekstre']
 
 const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'gelen', ad: 'Gelen Siparişler', ikon: 'saat' },
   { ekran: 'teslim', ad: 'Teslim Edilenler', ikon: 'tik' },
+  { ekran: 'siparis', ad: 'Sipariş Al', ikon: 'arti' },
   { ekran: 'liste', ad: 'Tahsilat Listesi', ikon: 'belge' },
   { ekran: 'tahsilat', ad: 'Tahsilat', ikon: 'para' },
   { ekran: 'kasa', ad: 'Kasa Raporu · Masraf', ikon: 'grafik' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
   { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },
-  { ekran: 'siparis', ad: 'Sipariş Al', ikon: 'arti' },
 ]
 
 // Tahsilatçının uygulaması: sipariş ve depo işi yok, yalnız bu ekranlar bu sırayla
@@ -140,7 +140,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         </div>
         <div className="m-logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
         <Bekleyenler />
-        <nav className={`m-menu${tahsilatci ? ' az' : ''}`}>
+        <nav className={`m-menu${tahsilatci ? ' az' : menu.length > 6 ? ' cok' : ''}`}>
           {menu.map((m) => {
             const sayi = m.ekran === 'gelen' ? sayilar.gelen : m.ekran === 'teslim' ? sayilar.teslim : null
             return (
@@ -184,7 +184,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor kilitli key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} degistirir={!plasiyerMi} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
-          : ekran === 'siparis' ? <MobilSiparisAl plasiyer={plasiyer} bitti={() => ac('gelen')} />
+          : ekran === 'siparis' ? <MobilSiparisAl sinirli={plasiyerMi} plasiyer={plasiyer} bitti={() => ac('gelen')} />
           : null}
       </div>
     </div>
