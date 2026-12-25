@@ -55,7 +55,7 @@ const telefonMu = () => innerWidth < 760 || !!(window as unknown as { Capacitor?
 
 const SAYFALAR = ['siparis', 'yonetim', 'tahsilat', 'magaza', 'pano', 'kasa', 'depo', 'plasiyer', 'gunsonu', 'borclu', 'fis', 'rapor', 'tanim', 'musteri', 'talep', 'alis', 'aktarim', 'tup', 'anadepo', 'depolar', 'mustok', 'ekstre', 'cariyas', 'emanet', 'arniva'] as const
 export type Sayfa = (typeof SAYFALAR)[number]
-type Ben = { rol: string; plasiyer_id: number | null }
+type Ben = { rol: string; plasiyer_id: number | null; depocu?: boolean; depo_giris?: boolean }
 
 export default function App() {
   const [oturum, setOturum] = useState<Session | null | undefined>(undefined)
@@ -106,7 +106,7 @@ export default function App() {
   useEffect(() => {
     const uid = oturum?.user.id
     if (!uid) { setBen(null); return }
-    sb.from('personel').select('rol, plasiyer_id, musteri_arama').eq('user_id', uid).maybeSingle().then(({ data }) => {
+    sb.from('personel').select('rol, plasiyer_id, musteri_arama, depocu, depo_giris').eq('user_id', uid).maybeSingle().then(({ data }) => {
       setBen(data ?? { rol: '', plasiyer_id: null })
       if (data?.rol === 'plasiyer') setYer(([x]) => [x === 'depo' || x === 'gunsonu' ? x : 'plasiyer', ''])
     })

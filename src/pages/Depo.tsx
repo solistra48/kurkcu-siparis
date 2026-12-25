@@ -5,6 +5,7 @@ import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import TupHesabi from './TupHesabi'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
+import AnaDepoListe from '../components/AnaDepoListe'
 import type { Kontrol } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor from '../components/DepoRapor'
@@ -22,13 +23,17 @@ const DURUM_AD: Record<string, string> = { dolu: 'Dolu', bos: 'Boş', arizali: '
 const gunIst = (fark = 0) => new Date(Date.now() + 3 * 3600e3 - fark * 864e5).toISOString().slice(0, 10)
 const GUN_ADI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 
-export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
+// depocu: Kullanıcılar sayfasında depocu işaretli plasiyer. Bütün depoları izler; giris de açıksa sayım girer. Fark ve hareketler yalnız ofiste görünür.
+export default function DepoSayfa({ ilk, depocu }: { ilk?: string; depocu?: { giris: boolean } } = {}) {
   const [gun, setGun] = useState(gunIst())
   const [depolar, setDepolar] = useState<Depo[]>([])
   const [urunler, setUrunler] = useState<Urun[]>([])
   const [depo, setDepo] = useState<number | ''>('')
   const [sekme, setSekme] = useState<'sayim' | 'izle' | 'ozet' | 'diger'>(ilk === 'diger' ? 'diger' : 'sayim')
   const [merkez, setMerkez] = useState(false)
+  const [acik, setAcik] = useState<number | 'ana' | null>(null) // yönetim ekranında açılan depo
+  const [bitti, setBitti] = useState('')
+  const depocuMu = !!depocu
   const [ofis, setOfis] = useState(false) // yönetici ve dükkan bütün depoları, plasiyer yalnız kendi deposunu görür
 
   useEffect(() => {
@@ -46,59 +51,62 @@ export default function DepoSayfa({ ilk }: { ilk?: string } = {}) {
       const p = uid ? (await sb.from('personel').select('rol, plasiyer_id').eq('user_id', uid).maybeSingle()).data : null
       const of = !!p && p.rol !== 'plasiyer'
       setOfis(of)
+      if (depocuMu) { if (!depocu.giris) setSekme('izle'); return }
       const kendi = dl.find((x) => p?.plasiyer_id && x.id === kullanan.find((y) => y.id === p.plasiyer_id)?.depo_id)
       setDepo(kendi?.id ?? '')
       if (!of) setDepolar(kendi && kendi.id !== MERKEZ_DEPO ? [kendi] : [])
       setMerkez(kendi?.id === MERKEZ_DEPO)
-      if (of) setSekme((s) => (s === 'diger' ? s : 'izle'))
     })()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const yonetim = ofis || depocuMu, girer = ofis || !!depocu?.giris
+  const sekmeSec = (s: typeof sekme) => { setSekme(s); setAcik(null); setBitti('') }
   const gunler = Array.from({ length: 7 }, (_, i) => gunIst(i))
-  const depoAc = (id: number) => { setDepo(id); setSekme('sayim'); scrollTo(0, 0) }
+  const depoAc = (id: number | 'ana') => { setAcik(id); setBitti(''); scrollTo(0, 0) }
 
   const gunSec = (
     <div className="dy-gunler" role="group" aria-label="Gün">
-      {gunler.map((g, i) => <button key={g} type="button" className={g === gun ? 'acik' : undefined} aria-pressed={g === gun} onClick={() => setGun(g)}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : GUN_ADI[new Date(g).getDay()]}<small>{tarih(g)}</small></button>)}
+      {gunler.map((g, i) => <button key={g} type="button" className={g === gun ? 'acik' : undefined} aria-pressed={g === gun} onClick={() => { setGun(g); setBitti('') }}>{i === 0 ? 'Bugün' : i === 1 ? 'Dün' : GUN_ADI[new Date(g).getDay()]}<small>{tarih(g)}</small></button>)}
     </div>
   )
-  const secili = depolar.find((x) => x.id === depo)
+  const secili = depolar.find((x) => x.id === (yonetim ? acik : depo))
   return (
     <main className="sayfa" style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
       <div className="ds dy">
-        <div className="ds-ust"><Logo /><div><h2>{ofis ? 'DEPO YÖNETİM' : 'DEPO'}</h2><p>{ofis ? 'Depo sayımı girişi ve izleme' : 'Gün sonu depo sayımı'}</p></div></div>
-        {ofis && <>
+        <div className="ds-ust"><Logo /><div><h2>{yonetim ? 'DEPO YÖNETİM' : 'DEPO'}</h2><p>{yonetim ? girer ? 'Depo sayımı girişi ve izleme' : 'Depo izleme' : 'Gün sonu depo sayımı'}</p></div></div>
+        {yonetim && girer && <>
           <div className="dy-sekme">
-            <button type="button" className={sekme === 'sayim' ? 'acik' : undefined} onClick={() => setSekme('sayim')}>Depo Girişi</button>
-            <button type="button" className={sekme === 'izle' ? 'acik' : undefined} onClick={() => setSekme('izle')}>Depo İzleme</button>
+            <button type="button" className={sekme === 'sayim' ? 'acik' : undefined} onClick={() => sekmeSec('sayim')}>Depo Girişi</button>
+            <button type="button" className={sekme === 'izle' ? 'acik' : undefined} onClick={() => sekmeSec('izle')}>Depo İzleme</button>
           </div>
-          <div className="dy-ek">
-            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => setSekme('ozet')}>Günlük Tüp Hesabı</button>
-            <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => setSekme('diger')}>Diğer Ürünler</button>
-          </div>
+          {ofis && <div className="dy-ek">
+            <button type="button" className={`sessiz${sekme === 'ozet' ? ' acik' : ''}`} onClick={() => sekmeSec('ozet')}>Günlük Tüp Hesabı</button>
+            <button type="button" className={`sessiz${sekme === 'diger' ? ' acik' : ''}`} onClick={() => sekmeSec('diger')}>Diğer Ürünler</button>
+          </div>}
         </>}
         {sekme !== 'diger' && gunSec}
-        {ofis && sekme === 'sayim' && (
-          <select className="dy-depo" value={depo} onChange={(e) => setDepo(Number(e.target.value) || '')} aria-label="Depo">
-            <option value="">Depo Seçin</option>
-            {(['plasiyer', 'arac'] as const).map((t) => (
-              <optgroup key={t} label={t === 'plasiyer' ? 'Plasiyer depoları' : 'Araçlar'}>
-                {depolar.filter((x) => x.tur === t && !x.ana_depo).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        )}
       </div>
       {ofis && sekme === 'diger' ? <DigerStok depo={depo} depolar={depolar} sec={setDepo} />
         : ofis && sekme === 'ozet' ? <TupHesabi gun={gun} />
-        : ofis && sekme === 'izle' ? <DepoIzleme gun={gun} depolar={depolar} ac={depoAc} />
-        : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={ofis} />
-        : <p className="soluk">{ofis ? 'Sayım girmek için depo seçin.' : merkez ? 'Merkezdeki hesaplarda depo sayımı yok.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
+        : yonetim && acik === 'ana' ? <>
+          <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
+          <AnaDepoListe key={gun} gun={gun} depolar={depolar.filter((x) => x.ana_depo)} girer={girer} eskiGun={ofis} />
+        </>
+        : yonetim && secili ? <>
+          <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
+          <Sayim key={`${secili.id}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={ofis} depocu={depocuMu} bitti={() => { setAcik(null); setBitti(`${secili.ad} sayımı gönderildi.`); scrollTo(0, 0) }} />
+        </>
+        : yonetim ? <>
+          {bitti && <div className="uyari yesil" role="status">✓ {bitti}</div>}
+          <DepoIzleme key={sekme} giris={sekme === 'sayim'} gun={gun} depolar={depolar} ac={girer ? depoAc : undefined} anaAc={() => depoAc('ana')} />
+        </>
+        : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={false} />
+        : <p className="soluk">{merkez ? 'Merkezdeki hesaplarda depo sayımı yok.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}
     </main>
   )
 }
 
-function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: Depo; depolar: Depo[]; urunler: Urun[]; yonetici: boolean }) {
+function Sayim({ gun, depo, depolar, urunler, yonetici, depocu, bitti }: { gun: string; depo: Depo; depolar: Depo[]; urunler: Urun[]; yonetici: boolean; depocu?: boolean; bitti?: () => void }) {
   const [kontrol, setKontrol] = useState<Kontrol[]>([])
   const [hareketler, setHareketler] = useState<Hareket[]>([])
   const [mesaj, setMesaj] = useState<[string, string] | null>(null)
@@ -125,9 +133,9 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
 
   return (
     <>
-      <DepoRapor kilitli={!yonetici} ana={depo.ana_depo} depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={() => void yukle()} />
+      <DepoRapor kilitli={!yonetici} kasaGizli={depocu} ana={depo.ana_depo} depo={depo} kisi={kisiler} plasiyer={depo.plasiyer_id} gun={gun} beklenen={yonetici ? kontrol.filter((x) => x.devir_gun).map((x) => ({ urun_id: x.urun_id, beklenen_dolu: x.olmali_dolu!, beklenen_bos: x.olmali_bos! })) : undefined} gonderildi={bitti ?? (() => void yukle())} />
       {mesaj && <div className={`uyari ${mesaj[0]}`}>{mesaj[1]}</div>}
-      <div className="kart">
+      {!depocu && <div className="kart">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b>Günün hareketleri</b>
           <button className="dugme koyu" onClick={() => setHareketAcik(true)}>Hareket Ekle</button>
@@ -149,7 +157,7 @@ function Sayim({ gun, depo, depolar, urunler, yonetici }: { gun: string; depo: D
             </table>
           </div>
         )}
-      </div>
+      </div>}
       {hareketAcik && <HareketPencere gun={gun} depo={depo} depolar={depolar} urunler={urunler} kapat={() => setHareketAcik(false)} bitti={() => { setHareketAcik(false); yukle() }} />}
     </>
   )

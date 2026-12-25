@@ -4,7 +4,7 @@ import { hataMetni, saat, tarih } from '../lib/format'
 import './klasik.css'
 import './kullanicilar.css'
 
-type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null; musteri_arama: boolean }
+type Kisi = { user_id: string; ad: string; rol: string; plasiyer_id: number | null; aktif: boolean; kullanici: string; son_giris: string | null; telefon: string | null; departman: string | null; musteri_arama: boolean; depocu?: boolean; depo_giris?: boolean }
 type Pl = { id: number; ad: string; depo_id: number | null; telefon: string | null; tur: string; aktif: boolean }
 type Dp = { id: number; ad: string; tur: string; aktif: boolean }
 const ROL: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', yonetici: 'Müdür' }
@@ -51,6 +51,7 @@ export default function Kullanicilar() {
     { k: 'yetki', ad: 'Yetki', deger: (x) => ROL[yetkiBul(x.rol, plas(x))] ?? x.rol },
     { k: 'depo', ad: 'Depo', deger: (x) => dp.find((d) => d.id === plas(x)?.depo_id)?.ad ?? '' },
     { k: 'arama', ad: 'Ekstre Yetkisi', deger: (x) => (x.rol !== 'plasiyer' || x.musteri_arama ? 'Açık' : 'Kapalı') },
+    { k: 'depocu', ad: 'Depocu', deger: (x) => (x.rol === 'plasiyer' && x.depocu ? (x.depo_giris ? 'İzler + Girer' : 'İzler') : '') },
     { k: 'son', ad: 'Son Giriş', deger: (x) => (x.son_giris ? `${tarih(x.son_giris)} ${saat(x.son_giris)}` : 'Hiç girmedi'), sira: (x) => x.son_giris ?? '' },
   ]
   const kol = kolonlar.find((c) => c.k === sirala.k)!
@@ -93,7 +94,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
   const bol = (k?.ad ?? '').trim().split(/\s+/)
   const kendi = pl.find((p) => p.id === k?.plasiyer_id)
   const [y, setY] = useState({ adi: bol.length > 1 ? bol.slice(0, -1).join(' ') : bol[0], soyadi: bol.length > 1 ? bol[bol.length - 1] : '', telefon: k?.telefon ?? kendi?.telefon ?? '', kullanici: k?.kullanici ?? '', sifre: '',
-    departman: k?.departman ?? '', rol: k ? yetkiBul(k.rol, kendi) : 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? ''), arama: k?.musteri_arama ?? false })
+    departman: k?.departman ?? '', rol: k ? yetkiBul(k.rol, kendi) : 'plasiyer', depo: String(kendi?.depo_id ?? ''), plasiyer: String(k?.plasiyer_id ?? ''), arama: k?.musteri_arama ?? false, depocu: k?.depocu ?? false, giris: k?.depo_giris ?? false })
   const [elle, setElle] = useState(!!k)
   const [hata, setHata] = useState('')
   const [mesgul, setMesgul] = useState(false)
@@ -119,7 +120,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
         if (error) throw error
         id = data.id; yeniAcildi = true
       }
-      const ortak = { ad, rol: plasiyerMi ? 'plasiyer' : y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman, musteri_arama: plasiyerMi && y.arama }
+      const ortak = { ad, rol: plasiyerMi ? 'plasiyer' : y.rol, plasiyer_id: id, telefon: y.telefon, departman: y.departman, musteri_arama: plasiyerMi && y.arama, depocu: plasiyerMi && !tahsilatci && y.depocu, depo_giris: plasiyerMi && !tahsilatci && y.depocu && y.giris }
       if (k) await personelIslem({ islem: 'guncelle', user_id: k.user_id, ...ortak, ...(y.kullanici !== k.kullanici ? { kullanici: y.kullanici } : {}), ...(y.sifre ? { sifre: y.sifre } : {}) })
       else await personelIslem({ islem: 'ekle', kullanici: y.kullanici, sifre: y.sifre, ...ortak })
       if (plasiyerMi && id && !yeniAcildi && (secilen?.tur !== tur || secilen?.depo_id !== depo || (secilen?.telefon ?? null) !== telefon)) { const { error } = await sb.from('plasiyer').update({ depo_id: depo, telefon, tur }).eq('id', id); if (error) throw error }
@@ -147,6 +148,8 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             {plasiyerMi && <label>{tahsilatci ? 'HESAP KAYDI' : 'PLASİYER KAYDI'}<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni Açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
           </div>
           {plasiyerMi && <label className="ku-tik"><input type="checkbox" checked={y.arama} onChange={(e) => yaz({ arama: e.target.checked })} /><span><b>Ekstre yetkisi</b><small>Açıksa bütün müşterilerin hesap ekstresine bakar. Kapalıysa o ekran çıkmaz; sipariş alması ve tahsilat girmesi etkilenmez.</small></span></label>}
+          {plasiyerMi && !tahsilatci && <label className="ku-tik"><input type="checkbox" checked={y.depocu} onChange={(e) => yaz({ depocu: e.target.checked, ...(e.target.checked ? {} : { giris: false }) })} /><span><b>Depocu</b><small>Telefonunda Depo Yönetim çıkar, bütün depoların sayımını izler.</small></span></label>}
+          {plasiyerMi && !tahsilatci && y.depocu && <label className="ku-tik ku-alt"><input type="checkbox" checked={y.giris} onChange={(e) => yaz({ giris: e.target.checked })} /><span><b>Depolara veri girebilsin</b><small>Bütün depoların sayımını girer ve düzeltir, ana depoyu kontrol eder. Hesabı alınan deponun sayımını değiştiremez.</small></span></label>}
           {y.rol === 'yonetici' && <p className="ku-not">Müdür bütün sayfaları görür ve her şeyi yapabilir; kullanıcı ekleyip kapatabilir.</p>}
           {tahsilatci && <p className="ku-not">Tahsilatçı telefonda yalnız Tahsilat Listesi, Tahsilat, Hesap Ekstresi ve Kasa Raporu · Masraf ekranlarını görür. Sipariş ve depo ekranları çıkmaz.</p>}
           {plasiyerMi && !tahsilatci && <p className="ku-not">Plasiyer yalnız telefon ekranlarını ve kendi siparişlerini görür, bilgisayar sayfalarına giremez.</p>}

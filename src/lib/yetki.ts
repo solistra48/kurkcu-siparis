@@ -25,7 +25,7 @@ export const GRUPLAR: Grup[] = [
     { ad: 'Talepler', sayfa: 'talep' },
     { ad: 'Depo Fişleri', sayfa: 'fis' },
     { ad: 'Depo Açılış Fişi', sayfa: 'fis', alt: 'acilis' },
-    { ad: 'Depo Sayımı', sayfa: 'depo' },
+    { ad: 'Depo Yönetim', sayfa: 'depo' },
     { ad: 'Diğer Ürünlerin Stoğu', sayfa: 'depo', alt: 'diger' },
   ] },
   { ad: 'Sipariş', maddeler: [

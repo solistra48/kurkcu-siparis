@@ -20,7 +20,8 @@ export const SECMELI = /SANAYİ|PROPAN|İZOMAX/ // listede yok, Ürünler'den ek
 const saatli = (z: string) => new Date(z).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
 const gecerliSayi = (v: string | undefined) => { const n = hesapla(v ?? ''); return n != null && n >= 0 ? n : null }
 
-export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, mevcutla, kilitli }: {
+export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, beklenen, gonderildi, ana, mevcutla, kilitli, kasaGizli }: {
+  kasaGizli?: boolean // depocu: başkasının nakit ve kart toplamı görünmez
   kilitli?: boolean // plasiyer: gönderdiği sayımı hesabı alınana kadar düzeltebilir
   depo: { id: number; ad: string }; kisi: string; plasiyer: number | null; gun?: string; beklenen?: Beklenen[]; gonderildi?: () => void
   mevcutla?: boolean // yalnız ana depo unsurları: kutular programdaki mevcutla dolu açılır
@@ -197,7 +198,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       </div>
       {kilitli && gitti && !bekleyen.length && (!duzelt || hesapVerildi) ? <div className="ds-kart"><h2>✓ Sayım gönderildi</h2><p>{son}</p>
         {durum && !durum[1] && <p>{durum[0]}</p>}
-        {hesapVerildi ? <p>Hesabınız alındı, sayım artık değişmez. Yanlış varsa merkezi arayın.</p> : <button type="button" className="ds-duzelt" onClick={() => { setDurum(null); setDuzelt(true); setSurum((x) => x + 1) }}>Sayımı düzelt</button>}</div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
+        {hesapVerildi ? <p>{kasaGizli ? 'Bu deponun hesabı' : 'Hesabınız'} alındı, sayım artık değişmez. Yanlış varsa merkezi arayın.</p> : <button type="button" className="ds-duzelt" onClick={() => { setDurum(null); setDuzelt(true); setSurum((x) => x + 1) }}>Sayımı düzelt</button>}</div> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) sor() }}>
         <div className="ds-kart ds-son"><p>{son}{taslakta && <><br /><b>Gönderilmemiş taslak açıldı.</b></>}</p>{taslakta && <button type="button" className="sessiz" onClick={() => { if (!confirm('Yazdığınız taslak silinsin mi?')) return; sil(taslakAd); setDurum(null); setSurum((x) => x + 1) }}>Taslağı sil</button>}</div>
         <div className="ds-kart"><h2>Depoda kalan ürünler</h2><p>{mevcutla ? 'Yalnız yanlış olan dolu adedi değiştirin. Boşlar burada değil, ana depo toplamı satırında yazılır.' : ana ? 'Saydığınız adetleri yazın. Boş bıraktığınız kutu 0 sayılır.' : 'Saydığın miktarı yaz. Ürün yoksa 0 gir.'}</p>{ikili()}</div>
         <div className="ds-gonder">
@@ -241,7 +242,7 @@ export default function DepoRapor({ depo, kisi, plasiyer, gun: secilenGun, bekle
       </dialog>
 
       <dialog ref={gecmisPen} onClose={() => setGecmisAcik(false)}>
-        {gecmisAcik && <Gecmis depo={depo.id} plasiyer={plasiyer} urunler={urunler} bekleyenler={bekleyen.map((r) => r.gun)} kapat={() => gecmisPen.current?.close()} />}
+        {gecmisAcik && <Gecmis depo={depo.id} plasiyer={kasaGizli ? null : plasiyer} urunler={urunler} bekleyenler={bekleyen.map((r) => r.gun)} kapat={() => gecmisPen.current?.close()} />}
       </dialog>
     </div>
   )

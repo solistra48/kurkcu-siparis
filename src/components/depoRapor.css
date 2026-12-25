@@ -107,3 +107,13 @@
 .ds-son { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .ds-son p { margin: 0; } .ds-son b { color: #9a6200; }
 @media (max-width: 600px) { .ds .ds-ikili th, .ds .ds-ikili td { width: 74px; padding-left: 3px; padding-right: 3px; } .ds .ds-ikili input[type=text] { width: 68px; } .ds .ds-ikili td:first-child { font-size: 13px; } .ds-ikili small { font-size: 11px; } }
 .ds .ds-duzelt { width: 100%; margin-top: 14px; min-height: 50px; border: 0; border-radius: 12px; background: #247b61; color: #fff; font-size: 16px; font-weight: 700; }
+/* Depo Girişi: her depo bir satır */
+.ds .dy-satir { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ds .dy-satir > div { min-width: 0; } .ds .dy-satir h2 { font-size: 18px; margin: 0 0 4px; } .ds .dy-satir p { margin: 0; font-size: 14px; } .ds .dy-satir button { flex: none; }
+.dy-satir .yok { color: #a93b32; } .dy-satir .var { color: #247b61; }
+.dy-kartlar .ds-kart.tamam { border-color: #9fcdbb; background: #f4fbf7; }
+.dy-islem { display: flex; gap: 8px; margin-top: 12px; } .dy-islem button { flex: 1; }
+.dy .eksi { color: #a93b32; } .ds .dy-kartlar td input[type=text] { width: 80px; padding: 8px; margin-left: auto; text-align: right; } .ds td input.kayitli { background: #edf6f1; }
+.ds .dy-mesaj { position: static; margin: 0 0 12px; }
+.dy-geri { align-self: flex-start; border: 0; background: #e2eee9; color: #247b61; border-radius: 11px; padding: 12px 16px; font: 700 15px Arial, sans-serif; cursor: pointer; margin-bottom: 12px; }
+.dy-geri:has(~ .dy-geri) { display: none; } /* iç içe ekranda yalnız sondaki geri düğmesi */

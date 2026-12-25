@@ -10,6 +10,8 @@ export function geriTusu() {
   if (perde) { perde.click(); return }
   const odeme = son('.m-odeme')
   if (odeme) { odeme.querySelector<HTMLElement>('.m-odeme-alt button')?.click(); return }
+  const depo = son('.dy-geri') // Depo Yönetim'de açık depodan listeye
+  if (depo) { depo.click(); return }
   if (location.hash.startsWith('#m-')) history.back()
 }
 declare global { interface Window { __geri?: () => void } }

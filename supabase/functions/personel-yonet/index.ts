@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     const b = await req.json()
     if (b.islem === 'liste') {
       const [{ data: p }, { data: kullanicilar }] = await Promise.all([
-        admin.from('personel').select('user_id, ad, rol, plasiyer_id, aktif, olusturuldu, telefon, departman, sayfalar, musteri_arama').order('olusturuldu'),
+        admin.from('personel').select('user_id, ad, rol, plasiyer_id, aktif, olusturuldu, telefon, departman, sayfalar, musteri_arama, depocu, depo_giris').order('olusturuldu'),
         admin.auth.admin.listUsers({ perPage: 1000 }),
       ])
       const e = new Map(kullanicilar.users.map((x) => [x.id, x]))
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
       if (b.rol === 'plasiyer' && !b.plasiyer_id) return cevap({ hata: 'Plasiyer girişi için plasiyer seçin' }, 400)
       const { data: yeni, error } = await admin.auth.admin.createUser({ email: eposta(kullanici), password: sifre, email_confirm: true })
       if (error) return cevap({ hata: /already|registered|exists/i.test(error.message) ? 'Bu kullanıcı adı zaten var' : error.message }, 400)
-      const { error: e2 } = await admin.from('personel').insert({ user_id: yeni.user.id, ad, rol: b.rol, plasiyer_id: b.plasiyer_id || null, aktif: true, telefon: metin(b.telefon), departman: metin(b.departman), sayfalar: sayfalar(b.sayfalar), musteri_arama: b.musteri_arama === true })
+      const { error: e2 } = await admin.from('personel').insert({ user_id: yeni.user.id, ad, rol: b.rol, plasiyer_id: b.plasiyer_id || null, aktif: true, telefon: metin(b.telefon), departman: metin(b.departman), sayfalar: sayfalar(b.sayfalar), musteri_arama: b.musteri_arama === true, depocu: b.depocu === true, depo_giris: b.depocu === true && b.depo_giris === true })
       if (e2) { await admin.auth.admin.deleteUser(yeni.user.id); throw e2 }
       return cevap({ tamam: true })
     }
@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
       for (const k of ['ad', 'rol', 'plasiyer_id', 'aktif']) if (k in b) alan[k] = b[k]
       for (const k of ['telefon', 'departman']) if (k in b) alan[k] = metin(b[k])
       if ('musteri_arama' in b) alan.musteri_arama = b.musteri_arama === true
+      if ('depocu' in b) { alan.depocu = b.depocu === true; alan.depo_giris = b.depocu === true && b.depo_giris === true }
       if ('sayfalar' in b) alan.sayfalar = sayfalar(b.sayfalar)
       if (Object.keys(alan).length) { const { error } = await admin.from('personel').update(alan).eq('user_id', b.user_id); if (error) throw error }
       if ('aktif' in b) await admin.auth.admin.updateUserById(b.user_id, { ban_duration: b.aktif ? 'none' : '876000h' })

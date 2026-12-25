@@ -20,8 +20,8 @@ import { geriTusu } from './geri'
 import { siparisIzle } from '../lib/canli'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste'
-type Ben = { rol: string; plasiyer_id: number | null; musteri_arama?: boolean }
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste' | 'depoyon'
+type Ben = { rol: string; plasiyer_id: number | null; musteri_arama?: boolean; depocu?: boolean; depo_giris?: boolean }
 // Yönetici Kullanıcılar sayfasından ekstre yetkisini açmadıysa bu ekran çıkmaz; Sipariş Al her plasiyerde vardır
 const ARAMALI: Ekran[] = ['ekstre']
 
@@ -33,6 +33,7 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'tahsilat', ad: 'Tahsilat', ikon: 'para' },
   { ekran: 'kasa', ad: 'Kasa Raporu · Masraf', ikon: 'grafik' },
   { ekran: 'depo', ad: 'Depo Sayımı', ikon: 'kutu' },
+  { ekran: 'depoyon', ad: 'Depo Yönetim', ikon: 'kutu' },
   { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },
 ]
@@ -115,12 +116,13 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
   useGunaydin(plasiyerMi ? ben.plasiyer_id : null)
   const { izin, iste } = useBildirimIzni()
   useEffect(() => { if (izin === 'default') void iste() }, [izin]) // eslint-disable-line react-hooks/exhaustive-deps
+  const depocu = plasiyerMi && !!ben.depocu
   const baslik = ekran === 'zrapor' ? 'Z Raporu' : MENU.find((m) => m.ekran === ekran)?.ad ?? ''
   const secili = plasiyerler.find((p) => p.id === plasiyer), plAd = secili?.ad
   const depoVar = !plasiyerMi || (!!secili && secili.depo?.[0]?.id !== MERKEZ_DEPO)
 
   const sayilar = useMenuSayilari(plasiyer, ekran === 'menu' && tahsilatci !== true)
-  const menu = (tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || depoVar) && (m.ekran !== 'talep' || secili?.talep_verir))).filter((m) => !aramaYok || !ARAMALI.includes(m.ekran))
+  const menu = (tahsilatci ? TAHSILATCI.map((e) => MENU.find((m) => m.ekran === e)!) : MENU.filter((m) => m.ekran !== 'liste' && (m.ekran !== 'depo' || (plasiyerMi && depoVar)) && (m.ekran !== 'depoyon' || !plasiyerMi || depocu) && (m.ekran !== 'talep' || secili?.talep_verir))).filter((m) => !aramaYok || !ARAMALI.includes(m.ekran))
 
   if (ekran === 'menu' || (tahsilatci && ekran !== 'zrapor' && !TAHSILATCI.includes(ekran)) || (aramaYok && ARAMALI.includes(ekran))) {
     const cikis = () => confirm(bekleyen ? `${bekleyen} kayıt daha gönderilmedi. Çıkarsanız, aynı hesapla yeniden girene kadar gitmez. Yine de çıkılsın mı?` : 'Hesabınızdan çıkılsın mı? Yeniden girmek için şifreniz gerekir.') && void sb.auth.signOut()
@@ -181,6 +183,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'liste' ? <TahsilatListesi />
           : ekran === 'tahsilat' ? <Tahsilatlar plasiyer={plasiyer} cekYok={plasiyerMi && tahsilatci !== true} />
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu degistirir={!plasiyerMi} plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
+          : ekran === 'depoyon' ? (!plasiyerMi ? <DepoSayfa /> : depocu ? <DepoSayfa depocu={{ giris: !!ben.depo_giris }} /> : <p className="m-bos">Bu ekran için yetkiniz yok.</p>)
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor kilitli key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} degistirir={!plasiyerMi} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
