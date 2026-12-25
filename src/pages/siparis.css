@@ -113,7 +113,6 @@
 
 .k-magaza.k-sade .k-kategori .k-ara { flex: 1 1 180px; width: auto; margin-left: auto; max-width: 340px; font-weight: 400; }
 
-.k-mesaj.k-mg { background: #E8F0FB; color: #1E3A8A; }
 
 /* Mağaza Satış: üstteki grup düğmelerinin hepsi mavi, alttaki ürün kutularının hepsi krem */
 .k-magaza.k-sade .k-sekmeler button { --z: #D3E3F8; --k: #94B6E3; --y: #1F3A5F; }

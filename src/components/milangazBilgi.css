@@ -1,0 +1,6 @@
+.mg-bilgi { position: fixed; right: 18px; bottom: 74px; z-index: 900; width: min(360px, calc(100vw - 36px)); box-sizing: border-box; padding: 12px 14px; border-radius: 10px; border-left: 7px solid #1D4ED8; background: #fff; color: #1F2D3D; box-shadow: 0 8px 28px #0F172A59; font: 14px/1.45 Arial, 'Helvetica Neue', sans-serif; }
+.mg-bilgi.tamam { border-left-color: #15803D; background: #ECFDF3; } .mg-bilgi.hata { border-left-color: #B91C1C; background: #FEF2F2; }
+.mg-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 16px; color: #1D4ED8; } .tamam .mg-bas { color: #166534; } .hata .mg-bas { color: #B91C1C; }
+.mg-bas button { border: 0; background: none; color: #475569; font-size: 15px; line-height: 1; padding: 4px; cursor: pointer; }
+.mg-kim { margin: 3px 0; color: #334155; }
+@media print { .mg-bilgi { display: none; } }

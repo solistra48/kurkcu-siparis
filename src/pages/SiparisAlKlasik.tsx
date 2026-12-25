@@ -5,7 +5,7 @@ import Tel from '../components/Tel'
 import { AdetKutusu, FiyatKutusu } from '../components/SepetKutulari'
 import IleriPencere from '../components/IleriPencere'
 import { useIleriListe } from '../lib/ileriListe'
-import { cep10, kodOnayla, milangazKapat, sifreIste, useMilangaz } from '../lib/milangaz'
+import { cep10, kodOnayla, sifreIste, useMilangaz } from '../lib/milangaz'
 import MusteriPencere from '../components/MusteriPencere'
 import WhatsappPencere from '../components/WhatsappPencere'
 import { pencereVar, useTuslar, yaziyiBitir } from '../lib/tus'
@@ -134,7 +134,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
   const mgOnayli = !!dna && mgBuKutu?.is === 'onay' && mgBuKutu.bitti && !mgBuKutu.hata && mgBuKutu.kod === dna
   const mgKapali = !musteri || !smsNo || mgSuruyor || mgOnayli
   const sifreAl = () => { if (!mgKapali) void sifreIste(smsNo, adSoyad(musteri), adres?.metin?.trim() ?? '') }
-  const sifreOnayla = () => { if (!mgKapali && dna) void kodOnayla(smsNo, dna) }
+  const sifreOnayla = () => { if (!mgKapali && dna) void kodOnayla(smsNo, dna, adSoyad(musteri)) }
   return (
     <div className="klasik k-tam k-sade k-siparis">
       <div className="k-baslik">Sipariş Al</div>
@@ -271,9 +271,6 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
       </div>
 
       {s.kayit.durum === 'hata' && <div className="k-mesaj hata">{s.kayit.mesaj}</div>}
-
-      {mgBuKutu && <div className={`k-mesaj ${!mgBuKutu.bitti ? 'k-mg' : mgBuKutu.hata ? 'hata' : 'tamam'}`} role="status" onClick={milangazKapat} title={mgBuKutu.bitti ? 'Kapatmak için tıklayın' : undefined}>
-        <b>{mgBuKutu.is === 'sifre' ? 'Milangaz şifresi' : 'DNA onayı'} · {telefonGoster('0' + mgBuKutu.telefon)}:</b> {mgBuKutu.metin}</div>}
 
       <div className="k-alt">
         <div className="k-cubuk">

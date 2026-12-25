@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 // Milangaz SMS şifresi ve DNA Tech onayı. Bu siteler başka sayfadan yönetilemediği için işi Firefox'taki
 // "Mava Milangaz Bağlantısı" eklentisi (1.8.0 ve sonrası) yapar; program yalnız isteği iletir ve sonucu gösterir.
-export type MilangazDurum = { telefon: string; is: 'sifre' | 'onay'; metin: string; bitti: boolean; hata: boolean; kod?: string }
+export type MilangazDurum = { telefon: string; ad?: string; is: 'sifre' | 'onay'; metin: string; bitti: boolean; hata: boolean; kod?: string }
 let durum: MilangazDurum | null = null
 let hazir = false
 let sayac = 0 // yalnız hazir değişince de ekran yenilensin
@@ -26,7 +26,7 @@ window.addEventListener('message', (e: MessageEvent) => {
   const y = m.tip === 'DURUM' || m.tip === 'HAZIR' ? m.durum : null
   if (y?.phone && y.text) {
     const is = y.context === 'DNA Tech' ? 'onay' : 'sifre'
-    yaz({ telefon: y.phone, is, metin: y.text, bitti: y.final !== false, hata: !!y.failed, kod: durum?.telefon === y.phone && durum.is === is ? durum.kod : undefined })
+    yaz({ telefon: y.phone, ad: durum?.telefon === y.phone ? durum.ad : undefined, is, metin: y.text, bitti: y.final !== false, hata: !!y.failed, kod: durum?.telefon === y.phone && durum.is === is ? durum.kod : undefined })
   }
 })
 gonder({ tip: 'SOR' })
@@ -37,7 +37,6 @@ const basla = async (d: MilangazDurum, m: object) => {
   if (!hazir) { yaz({ ...d, bitti: true, hata: true, metin: 'Milangaz eklentisi bulunamadı. Firefox\'ta 1.8.0 ya da daha yeni sürümü kurulu olmalı; kurduysanız sayfayı yenileyin.' }); return }
   yaz(d); gonder(m)
 }
-export const sifreIste = (telefon: string, ad: string, adres: string) => basla({ telefon, is: 'sifre', metin: 'Milangaz hazırlanıyor…', bitti: false, hata: false }, { tip: 'SIFRE', payload: { phone: telefon, name: ad, address: adres } })
-export const kodOnayla = (telefon: string, kod: string) => basla({ telefon, is: 'onay', metin: 'DNA Tech hazırlanıyor…', bitti: false, hata: false, kod }, { tip: 'ONAY', payload: { phone: telefon, code: kod } })
-export const milangazKapat = () => { if (durum?.bitti) yaz(null) }
+export const sifreIste = (telefon: string, ad: string, adres: string) => basla({ telefon, ad, is: 'sifre', metin: 'Milangaz hazırlanıyor…', bitti: false, hata: false }, { tip: 'SIFRE', payload: { phone: telefon, name: ad, address: adres } })
+export const kodOnayla = (telefon: string, kod: string, ad = '') => basla({ telefon, ad, is: 'onay', metin: 'DNA Tech hazırlanıyor…', bitti: false, hata: false, kod }, { tip: 'ONAY', payload: { phone: telefon, code: kod } })
 export function useMilangaz() { useSyncExternalStore((f) => { dinleyen.add(f); return () => dinleyen.delete(f) }, () => sayac); return durum }

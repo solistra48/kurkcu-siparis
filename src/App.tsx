@@ -32,6 +32,7 @@ import { useTema } from './lib/tema'
 import DriveYedek from './components/DriveYedek'
 import UstMenu from './components/UstMenu'
 import CariAktarim from './pages/CariAktarim'
+import MilangazBilgi from './components/MilangazBilgi'
 import SaatiGelen from './components/SaatiGelen'
 import MolaPencere from './components/MolaPencere'
 import { molada, useMolalar } from './lib/mola'
@@ -165,6 +166,7 @@ export default function App() {
       {/* Başka sayfadayken de açık kalır: aramalar gelmeye devam eder, yarım siparişler silinmez */}
       <SiparisKutulari kutular={kutular} ekranda={sayfa === 'siparis'} klasik={klasik} sayfayaGit={() => setSayfa('siparis')} />
       <SaatiGelen />
+      <MilangazBilgi />
       {molaAcik && <MolaPencere kapat={() => setMolaAcik(false)} />}
       {komutAcik && <KomutSiparis kapat={() => setKomutAcik(false)} />}
       {yedekAcik && <YedekPencere kapat={() => setYedekAcik(false)} />}
