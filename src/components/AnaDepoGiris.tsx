@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, saat, tarih } from '../lib/format'
 import { bugunIst } from '../lib/depoKuyruk'
@@ -41,6 +41,14 @@ export default function AnaDepoGiris({ gun, depolar, eskiGun, gonderildi }: { gu
     setBekle(false)
     if (error) { hataKaydet(error); setHata(hataMetni(error)) } else gonderildi()
   }
+  // "12+4+6" yazılıp kutudan çıkınca ya da Enter'a basınca kutuda 22 kalır; Enter sıradaki kutuya geçer (plasiyerin sayım ekranı gibi)
+  const topla = (c: string, x: string) => { if (!/[+-]/.test(x)) return; const n = hesapla(x.replace(/[\s+-]+$/, '')); if (n != null) setBos((o) => ({ ...o, [c]: String(n) })) }
+  const sonraki = (e: KeyboardEvent<HTMLInputElement>, c: string) => {
+    if (e.key !== 'Enter') return
+    topla(c, e.currentTarget.value)
+    const l = [...(e.currentTarget.form?.querySelectorAll('input') ?? [])], n = l[l.indexOf(e.currentTarget) + 1]
+    if (n) { e.preventDefault(); n.focus() }
+  }
   return (
     <form className="ds" noValidate onSubmit={(e) => { e.preventDefault(); if (!bekle) void gonder() }}>
       <div className="ds-kart dy-ana"><div className="dy-bas"><h2>ANA DEPO · Dolu</h2><button type="button" className="sessiz" onClick={() => void yukle()}>↻ Yenile</button></div>
@@ -48,7 +56,7 @@ export default function AnaDepoGiris({ gun, depolar, eskiGun, gonderildi }: { gu
         {v.dolu.length > 0 ? <table className="dy-toplam"><tbody>{v.dolu.map((u) => <tr key={u.id}><td>{u.ad}</td><td>{u.dolu}</td></tr>)}</tbody></table> : <p><b className="yok">{v.tikli ? 'Teyit edilenlerde dolu yok.' : 'Dolular henüz teyit edilmedi.'}</b></p>}</div>
       <div className="ds-kart"><h2>Boş</h2><p>{!yazar ? 'Eski günün sayımını merkez düzeltir.' : v.zaman ? `Son gönderim ${saat(v.zaman)}` : 'Saydığınız boşları yazın.'}</p>
         <table className="ds-ikili"><tbody>{ANA_BOYLAR.map((c) => <tr key={c}><td>{boyAd(c)}</td><td><input type="text" inputMode="numeric" autoComplete="off" disabled={!yazar} aria-label={`${boyAd(c)} boş`} placeholder="Adet" value={bos[c] ?? ''} className={bos[c] ? 'kayitli' : undefined}
-          onFocus={(e) => e.target.select()} onChange={(e) => { setHata(''); setBos((o) => ({ ...o, [c]: e.target.value })) }} onBlur={(e) => { if (/[+-]/.test(e.target.value)) { const n = hesapla(e.target.value.replace(/[\s+-]+$/, '')); if (n != null) setBos((o) => ({ ...o, [c]: String(n) })) } }} /></td></tr>)}</tbody></table></div>
+          onFocus={(e) => e.target.select()} onChange={(e) => { setHata(''); setBos((o) => ({ ...o, [c]: e.target.value })) }} onBlur={(e) => topla(c, e.target.value)} onKeyDown={(e) => sonraki(e, c)} /></td></tr>)}</tbody></table></div>
       {hata && <div className="ds-durum hata dy-mesaj" role="alert">{hata}</div>}
       {yazar && <div className="ds-gonder"><button disabled={bekle}>{bekle ? 'Gönderiliyor…' : v.zaman ? 'Düzeltilmiş boşları gönder' : 'Boşları gönder'}</button></div>}
     </form>
