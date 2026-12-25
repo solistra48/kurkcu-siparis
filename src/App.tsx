@@ -9,6 +9,7 @@ import { pencereVar, useTuslar } from './lib/tus'
 import Kullanicilar from './pages/Kullanicilar'
 import Giris from './pages/Giris'
 import WhatsappListesi from './components/WhatsappListesi'
+import AramaListesi from './components/AramaListesi'
 import SiparisKutulari from './components/SiparisKutulari'
 import { useKutular } from './lib/kutular'
 import MagazaSatis from './pages/MagazaSatis'
@@ -133,7 +134,7 @@ export default function App() {
   return (
     <>
       <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
-        komut={() => setKomutAcik(true)} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
+        komut={() => setKomutAcik(true)} aramalar={<AramaListesi ac={(no, ad) => { kutular.kisiAc(no, ad); setSayfa('siparis') }} />} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al Görünümü: ${klasik ? 'Klasik' : 'Yeni'} (Değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon Görünümü', () => mobilSec(true)],
           ...(ben.rol === 'yonetici' ? [['Yedek ve Kontrol', () => setYedekAcik(true)] as const] : []),
