@@ -90,7 +90,7 @@ export default function DepoSayfa({ ilk, depocu }: { ilk?: string; depocu?: { gi
         : ofis && sekme === 'ozet' ? <TupHesabi gun={gun} />
         : yonetim && acik === 'ana' ? <>
           <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
-          <AnaDepoGiris key={gun} gun={gun} depolar={depolar.filter((x) => x.ana_depo)} eskiGun={ofis} gonderildi={() => { setAcik(null); setBitti('ANA DEPO sayımı gönderildi.'); scrollTo(0, 0) }} />
+          <AnaDepoGiris key={gun} gun={gun} depolar={depolar.filter((x) => x.ana_depo)} eskiGun={ofis} gonderildi={() => { setAcik(null); setBitti('ANA DEPO boşları gönderildi.'); scrollTo(0, 0) }} />
         </>
         : yonetim && secili ? <>
           <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
