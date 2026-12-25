@@ -14,13 +14,24 @@ import { ARIZA_RENK } from '../components/ArizaPencere'
 import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; fiyat: number; depozitli: number; emanet: number; arizali: number }
-export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; avans?: boolean; adres: string | null; tarif: string | null; semt: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
+export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; avans?: boolean; adres: string | null; tarif: string | null; semt: string | null; mahalle?: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
 type Perf = { plasiyer_id: number; teslim_sayisi: number; ort_dk: number | null; en_uzun_dk: number | null; gec_45: number }
 type P = { id: number; ad: string; telefon?: string | null; depo?: { id: number; ad?: string }[] }
 // Stok, siparişin deposundan düşer: plasiyer değişince depo da yeni plasiyerin deposu olur
 const plasiyerDegis = (l: P[], id: number | null) => ({ plasiyer_id: id, depo_id: l.find((p) => p.id === id)?.depo?.map((d) => d.id).sort((a, b) => a - b)[0] ?? null })
 
 const odemeEtiket = (s: S) => s.odeme_durumu === 'cari' ? ['Cari', 'mavi'] : s.odeme_durumu === 'tahsil_edildi' ? ['Ödendi', 'yesil'] : !s.cari_verilir ? ['Peşin Zorunlu', 'kirmizi'] : ['Tahsil Edilecek', '']
+
+// Mahallesi yazılmamış adres semtiyle sayılır
+const mahalleSay = (l: S[]) => {
+  const m = new Map<string, { ad: string; adet: number; bekleyen: number }>()
+  for (const s of l) {
+    const ad = buyuk(s.mahalle || s.semt || 'Mahalle Yok'), x = m.get(ad) ?? { ad, adet: 0, bekleyen: 0 }
+    x.adet++; if (s.durum !== 'teslim') x.bekleyen++
+    m.set(ad, x)
+  }
+  return [...m.values()].sort((a, b) => b.adet - a.adet || a.ad.localeCompare(b.ad, 'tr'))
+}
 
 export default function Pano() {
   const [liste, setListe] = useState<S[]>([])
@@ -74,7 +85,7 @@ export default function Pano() {
   }, [teslim])
   const ozet = plasiyerler.map((p) => {
     const b = bekleyen.filter((s) => s.plasiyer_id === p.id), t = teslim.filter((s) => s.plasiyer_id === p.id)
-    return { p, b: b.length, t: t.length, tutar: [...b, ...t].reduce((x, s) => x + Number(s.tutar), 0) }
+    return { p, b: b.length, t: t.length, mahalleler: mahalleSay([...b, ...t]), tutar: [...b, ...t].reduce((x, s) => x + Number(s.tutar), 0) }
   }).filter((x) => x.b + x.t > 0)
   const atanmamis = bekleyen.filter((s) => !s.plasiyer_id)
   const uyarilar = useMemo(() => (yuklendi ? siparisUyarilari(liste) : null), [liste, tik, yuklendi]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -115,9 +126,10 @@ export default function Pano() {
         <div className="kart" style={{ overflowX: 'auto' }}>
           <h2 style={{ fontSize: 16 }}>Plasiyerlere Göre</h2>
           <table className="liste">
-            <thead><tr><th>Plasiyer</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Ort. süre</th><th className="sag">En uzun</th><th className="sag">{GECIKME_DK} dk üstü</th><th className="sag">Tutar</th></tr></thead>
+            <thead><tr><th>Plasiyer</th><th>Mahalleler</th><th className="sag">Bekleyen</th><th className="sag">Teslim</th><th className="sag">Ort. süre</th><th className="sag">En uzun</th><th className="sag">{GECIKME_DK} dk üstü</th><th className="sag">Tutar</th></tr></thead>
             <tbody>{ozet.map((x) => (
               <tr key={x.p.id}><td><b>{buyuk(x.p.ad)}</b> <span className="soluk">· {x.p.depo?.[0]?.ad}</span></td>
+                <td><div className="etiketler">{x.mahalleler.map((m) => <span key={m.ad} className={`etiket ${m.bekleyen ? 'turuncu' : ''}`} style={{ whiteSpace: 'nowrap' }}>{m.ad} <b style={{ fontSize: 14 }}>{m.adet}</b>{m.bekleyen > 0 && ` · ${m.bekleyen} bekliyor`}</span>)}</div></td>
                 <td className="sag" style={{ color: 'var(--turuncu)', fontWeight: 700 }}>{x.b}</td><td className="sag" style={{ color: 'var(--yesil)', fontWeight: 700 }}>{x.t}</td>
                 <td className="sag">{perf[x.p.id]?.ort_dk != null ? `${perf[x.p.id].ort_dk} dk` : '—'}</td><td className="sag">{perf[x.p.id]?.en_uzun_dk != null ? `${perf[x.p.id].en_uzun_dk} dk` : '—'}</td>
                 <td className="sag" style={{ color: perf[x.p.id]?.gec_45 ? 'var(--kirmizi)' : undefined, fontWeight: 700 }}>{perf[x.p.id]?.gec_45 ?? 0}</td><td className="sag">{tl(x.tutar)}</td></tr>
