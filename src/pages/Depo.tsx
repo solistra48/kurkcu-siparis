@@ -5,7 +5,7 @@ import { aramaMetni, saat, hataMetni, tarih } from '../lib/format'
 import TupHesabi from './TupHesabi'
 import DigerStok from './DigerStok'
 import DepoIzleme from '../components/DepoIzleme'
-import AnaDepoListe from '../components/AnaDepoListe'
+import AnaDepoGiris from '../components/AnaDepoGiris'
 import type { Kontrol } from '../components/DepoKontrol'
 import { MERKEZ_DEPO } from '../lib/merkez'
 import DepoRapor from '../components/DepoRapor'
@@ -90,7 +90,7 @@ export default function DepoSayfa({ ilk, depocu }: { ilk?: string; depocu?: { gi
         : ofis && sekme === 'ozet' ? <TupHesabi gun={gun} />
         : yonetim && acik === 'ana' ? <>
           <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
-          <AnaDepoListe key={gun} gun={gun} depolar={depolar.filter((x) => x.ana_depo)} girer={girer} eskiGun={ofis} />
+          <AnaDepoGiris key={gun} gun={gun} depolar={depolar.filter((x) => x.ana_depo)} eskiGun={ofis} gonderildi={() => { setAcik(null); setBitti('ANA DEPO sayımı gönderildi.'); scrollTo(0, 0) }} />
         </>
         : yonetim && secili ? <>
           <button type="button" className="dy-geri" onClick={() => setAcik(null)}>← Depolar</button>
@@ -98,7 +98,7 @@ export default function DepoSayfa({ ilk, depocu }: { ilk?: string; depocu?: { gi
         </>
         : yonetim ? <>
           {bitti && <div className="uyari yesil" role="status">✓ {bitti}</div>}
-          <DepoIzleme key={sekme} giris={sekme === 'sayim'} gun={gun} depolar={depolar} ac={girer ? depoAc : undefined} anaAc={() => depoAc('ana')} />
+          <DepoIzleme key={sekme} giris={sekme === 'sayim'} gun={gun} depolar={depolar} ac={girer ? depoAc : undefined} anaAc={girer ? () => depoAc('ana') : undefined} />
         </>
         : secili ? <Sayim key={`${depo}-${gun}`} gun={gun} depo={secili} depolar={depolar} urunler={urunler} yonetici={false} />
         : <p className="soluk">{merkez ? 'Merkezdeki hesaplarda depo sayımı yok.' : 'Hesabınıza depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.'}</p>}

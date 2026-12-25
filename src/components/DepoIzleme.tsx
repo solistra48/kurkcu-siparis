@@ -12,8 +12,8 @@ type Satir = { depo_id: number; urun_id: number; dolu: number; bos: number; dolu
 type Durum = { depo_id: number; urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; sayilan_dolu: number | null; sayilan_bos: number | null }
 type Kisi = { user_id: string; rol: string; depocu: boolean; plasiyer_id: number | null }
 
-// ac verilmezse (yalnız izleyen depocu) sayım düğmesi çıkmaz; ana depo her durumda açılıp bakılabilir
-export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: string; depolar: Depo[]; ac?: (id: number) => void; anaAc: () => void; giris?: boolean }) {
+// ac verilmezse (yalnız izleyen depocu) sayım düğmesi çıkmaz
+export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: string; depolar: Depo[]; ac?: (id: number) => void; anaAc?: () => void; giris?: boolean }) {
   const [v, setV] = useState<{ g: Gonderim[]; s: Satir[]; d: Durum[]; urun: Map<number, string>; giren: Map<string, Kisi>; kisi: { id: number; ad: string; depo_id: number | null }[] } | null>(null)
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
@@ -48,12 +48,12 @@ export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: st
     if (!k) return ''
     return k.rol !== 'plasiyer' ? 'yönetici girdi' : k.depocu && v.kisi.find((x) => x.id === k.plasiyer_id)?.depo_id !== d.id ? 'depocu girdi' : ''
   }
-  // Ana depo ve araçları tek satırdır: hepsi kontrol edilince gönderilmiş sayılır
-  const ana = depolar.filter((d) => d.ana_depo), anaTikli = ana.filter((d) => gon(d.id)).length, anaTamam = ana.length > 0 && anaTikli === ana.length
+  // Ana depo araçlarıyla tek depodur: ANA DEPO sayımı gelince gönderilmiş sayılır. Araçlar bilgisayarda tiklenir, burada yalnız sayısı yazar
+  const ana = depolar.filter((d) => d.ana_depo), anaD = ana.find((d) => d.tur === 'ana'), anaG = anaD && gon(anaD.id), anaTamam = !!anaG
+  const arac = ana.filter((d) => d !== anaD), anaAlt = `Araçlar ${arac.filter((d) => gon(d.id)).length} / ${arac.length} kontrol edildi`
   const digerleri = depolar.filter((d) => !d.ana_depo).sort((a, b) => a.id - b.id)
   const liste = digerleri.filter((d) => beklenir(d) || gon(d.id)), bosta = digerleri.filter((d) => !liste.includes(d))
   const giden = liste.filter((d) => gon(d.id)).length + Number(anaTamam), hepsi = liste.length + Number(ana.length > 0)
-  const anaYazi = anaTamam ? 'Gönderildi' : anaTikli ? `${anaTikli} / ${ana.length} kontrol edildi` : 'Gönderilmedi'
   const ust = <>
     <div className="dy-ozet"><b>{giden} / {hepsi} depo gönderildi · {tarih(gun)}</b><button type="button" className="sessiz" disabled={bekle} onClick={() => void yukle()}>↻ Yenile</button></div>
     {hata && <div className="ds-durum hata">{hata}</div>}
@@ -73,7 +73,7 @@ export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: st
       <div className="ds dy">
         {ust}
         <div className="dy-kartlar">
-          {ana.length > 0 && <section className="ds-kart dy-satir"><div><h2>ANA DEPO</h2><p>{ana.length} depo ve araç · <b className={anaTamam ? 'var' : 'yok'}>{anaYazi}</b></p></div><button type="button" className={anaTamam ? 'ikinci' : undefined} aria-label="ANA DEPO depo gir" onClick={anaAc}>{anaTamam ? 'Düzelt' : 'Depo Gir'}</button></section>}
+          {ana.length > 0 && <section className="ds-kart dy-satir"><div><h2>ANA DEPO</h2><p><b className={anaTamam ? 'var' : 'yok'}>{anaG ? `Gönderildi ${saat(anaG.zaman)}` : 'Gönderilmedi'}</b>{anaD && kimGirdi(anaD, anaG) && ` · ${kimGirdi(anaD, anaG)}`}<br />{anaAlt}</p></div><button type="button" className={anaTamam ? 'ikinci' : undefined} aria-label="ANA DEPO depo gir" onClick={anaAc}>{anaTamam ? 'Düzelt' : 'Depo Gir'}</button></section>}
           {liste.map(satir)}{bosta.map(satir)}
         </div>
       </div>
@@ -89,8 +89,8 @@ export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: st
       {ust}
       <div className="dy-kartlar">
         {ana.length > 0 && <section className={`ds-kart${anaTamam ? '' : ' yok'}`}>
-          <div className="dy-bas"><h2>ANA DEPO</h2><span className={anaTamam ? 'saat' : 'yok'}>{anaYazi}</span></div>
-          <div className="dy-alt"><span>{ana.length} depo ve araç toplamı</span><button type="button" className="sessiz" onClick={anaAc}>Araçları Gör</button></div>
+          <div className="dy-bas"><h2>ANA DEPO</h2><span className={anaTamam ? 'saat' : 'yok'}>{anaG ? saat(anaG.zaman) : 'Gönderilmedi'}</span></div>
+          <div className="dy-alt"><span>{anaAlt}</span>{anaAc && <button type="button" className="sessiz" onClick={anaAc}>{anaTamam ? 'Düzelt' : 'Sayım Gir'}</button>}</div>
           {(anaUrun.length > 0 || anaBos.length > 0) && <table>
             <thead><tr><th>Ürün</th><th>Dolu</th><th>Boş</th></tr></thead>
             <tbody>
@@ -98,6 +98,7 @@ export default function DepoIzleme({ gun, depolar, ac, anaAc, giris }: { gun: st
               {anaBos.map((x) => <tr key={x.b}><td>{x.b === 'DAM' ? 'Damacana' : `${x.b} KG`} boş toplamı</td><td /><td>{x.n}</td></tr>)}
             </tbody>
           </table>}
+          {anaG?.islem_notu && <p className="dy-not">Not: {anaG.islem_notu}</p>}
         </section>}
         {liste.map((d) => {
           const g = gon(d.id), kim = kimGirdi(d, g)

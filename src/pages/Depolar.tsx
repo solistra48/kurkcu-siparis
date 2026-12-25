@@ -12,7 +12,7 @@ import './klasik.css'
 import './tupHesabi.css'
 
 // Bütün depolar tek sayfada: seçilen günün içeriği, sayımı ve farkı. Sayım da buradan girilir. Sayılmayan depoda son sayım ve sonrasındaki hareketlerden kalan görünür.
-// Ana depo ve araçları sayılmaz: açılış fişi + depo fişleriyle mevcut yürür; kontrol edilip tiklenince dolusu o günün sayımı olur. Boşlar bütün ana depo için toplu satırında elle yazılır.
+// Ana depo ve araçları sayılmaz: mevcut depo fişleriyle yürür (araçlara açılış fişi gerekmez); kontrol edilip tiklenince dolusu o günün sayımı olur. Boşlar bütün ana depo için toplu satırında elle yazılır.
 export type DepoBolum = 'ana' | 'diger'
 type Depo = { id: number; ad: string; tur: string; ana_depo: boolean }
 type Durum = { depo_id: number; urun_id: number; devir_gun: string | null; beklenen_dolu: number; beklenen_bos: number; beklenen_arizali: number; sayilan_dolu: number | null; sayilan_bos: number | null; sayilan_arizali: number | null }
@@ -119,7 +119,6 @@ export default function Depolar({ ilkGun, bolum, degisti, kapat }: { ilkGun?: st
   }
   const anaDurum = (d: Depo) => {
     const g = gon(d.id), s = g && !g.tikli ? kontrolSonucu(kontrol(d.id)) : null, f = s ? s.dolu : []
-    if (!g && !v?.son[d.id]) return <td className="dp-sayim" onClick={(e) => e.stopPropagation()}><div><span className="ad-bekle">Açılış fişi yok</span><button className="k-btn beyaz" onClick={() => { location.hash = '#fis/acilis' }}>Aç</button></div></td>
     return <td className="dp-sayim" onClick={(e) => e.stopPropagation()}><div>{!g ? <span /> : f.length ? <span className="th-eksik">{f.join(' · ')}</span> : <span className="th-tam">✓ Kontrol edildi {saat(g.zaman)}</span>}
       {(g || girilir) && <button className="k-btn beyaz" onClick={() => ac(d.id, true)}>{girilir ? 'Düzelt' : 'Aç'}</button>}</div></td>
   }
