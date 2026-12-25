@@ -159,4 +159,14 @@
 }
 
 /* Milangaz: Şifre Al, şifre kutusu ve Onayla yan yana durur, satır bölünürken ayrılmaz */
-.k-sms { display: inline-flex; gap: 6px; align-items: center; } .k-sms .k-kutu { width: 118px; }
+.k-sms { display: inline-flex; gap: 4px; align-items: center; flex: 0 0 auto; } .k-sms .k-kutu { width: 118px; }
+/* Sağ çubukta bir düğme fazla: soldaki kendi yazısı kadar yer alır, kalan sağa kalır; hiçbir yazı kesilmez */
+@media (min-width: 1100px) {
+  .k-siparis.k-tam > .k-alt { grid-template-columns: max-content minmax(0, 1fr); gap: 6px; }
+  .k-siparis.k-tam .k-cubuk { gap: 4px; }
+  .k-siparis.k-tam .k-cubuk .k-sms .k-kutu { flex: none; width: clamp(92px, 7.6vw, 150px); padding-inline: 4px; }
+  .k-siparis.k-tam .k-cubuk .k-btn { white-space: nowrap; }
+}
+/* Dar ekranda aynı pencereyi açan ikinci telefon düğmesi (Ek Telefonlar kalır) ve kısayol yazıları gizlenir */
+@media (min-width: 1100px) and (max-width: 1500px) { .k-siparis.k-tam .k-telata { display: none; } }
+@media (min-width: 1100px) and (max-width: 1340px) { .k-siparis.k-tam .k-alt kbd { display: none; } }

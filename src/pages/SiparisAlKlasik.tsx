@@ -280,7 +280,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn kirmizi" disabled={!musteri} onClick={() => musteri && confirm(musteri.aktif ? 'Müşteri pasife alınsın mı? Aramalarda yine görünür ama pasif işaretlenir.' : 'Müşteri tekrar aktif yapılsın mı?') && musteriGuncelle({ aktif: !musteri.aktif })}>{musteri && !musteri.aktif ? 'Aktif Yap' : 'Pasife Al'}</button>
           <button className="k-btn turuncu" onClick={() => setPencere('ileri')}>İleri Tarihli <span className={`k-sayi ${ileriSayisi ? 'var' : ''}`}>{ileriSayisi}</span></button>
           <button className="k-btn acikmavi" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefonlar <span className="k-sayi">{musteri?.telefonlar.length ?? 0}</span></button>
-          <button className="k-btn beyaz" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
+          <button className="k-btn beyaz k-telata" disabled={!musteri} onClick={() => setPencere('telefon')}>Ek Telefon Ata</button>
           <button className="k-btn k-wa" disabled={!musteri} onClick={() => setPencere('whatsapp')} title="Müşteriyle WhatsApp'ta konuş">
             <img src={`${import.meta.env.BASE_URL}whatsapp.png`} alt="" width="24" height="24" style={{ verticalAlign: 'middle', marginRight: 6 }} />WhatsApp</button>
           <button className="k-btn turuncu" disabled={!musteri} onClick={() => setPencere('yeniAdres')}>+ Yeni Adres</button>
