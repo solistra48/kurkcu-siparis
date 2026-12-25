@@ -169,3 +169,8 @@
 /* Dar ekranda aynı pencereyi açan ikinci telefon düğmesi (Ek Telefonlar kalır) ve kısayol yazıları gizlenir */
 @media (min-width: 1100px) and (max-width: 1500px) { .k-siparis.k-tam .k-telata { display: none; } }
 @media (min-width: 1100px) and (max-width: 1340px) { .k-siparis.k-tam .k-alt kbd { display: none; } }
+/* Şifre Al mavi, Onayla yeşil — her görünümde ayrı renk */
+.k-sms .k-btn.sifre-al, .k-siparis.k-sade .k-sms .k-btn.sifre-al { background: #1D4ED8 !important; border-color: #1D4ED8 !important; color: #fff !important; }
+.k-sms .k-btn.sifre-onay, .k-siparis.k-sade .k-sms .k-btn.sifre-onay { background: #15803D !important; border-color: #15803D !important; color: #fff !important; }
+.k-sms .k-btn.sifre-al:hover:not(:disabled) { background: #1E40AF !important; } .k-sms .k-btn.sifre-onay:hover:not(:disabled) { background: #166534 !important; }
+.k-sms .k-btn:disabled { opacity: .5 !important; }

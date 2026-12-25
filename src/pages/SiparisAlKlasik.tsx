@@ -288,9 +288,9 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           <button className="k-btn turuncu" onClick={yeni}>+ Yeni Sipariş</button>
           <button className="k-btn kirmizi" disabled={!iptal} onClick={iptal} title="Ekrandaki siparişi iptal et, kutusunu kaldır">Sipariş İptal</button>
           <span className="k-sms">
-            <button className="k-btn yesilacik" disabled={mgKapali} onClick={sifreAl} title={!musteri ? undefined : !smsNo ? 'Müşterinin cep numarası yok' : `Milangaz kampanya şifresi ${telefonGoster('0' + smsNo)} numarasına SMS ile gider`}>{mgSuruyor && mg?.is === 'sifre' ? 'Bekleyin…' : 'Şifre Al'}</button>
+            <button className="k-btn sifre-al" disabled={mgKapali} onClick={sifreAl} title={!musteri ? undefined : !smsNo ? 'Müşterinin cep numarası yok' : `Milangaz kampanya şifresi ${telefonGoster('0' + smsNo)} numarasına SMS ile gider`}>{mgSuruyor && mg?.is === 'sifre' ? 'Bekleyin…' : 'Şifre Al'}</button>
             <input className="k-kutu" placeholder="DNA SMS şifresi" aria-label="DNA SMS şifresi" value={s.dna} onChange={(e) => s.setDna(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && dna) { e.preventDefault(); sifreOnayla() } }} />
-            <button className="k-btn yesilacik" disabled={mgKapali || !dna} onClick={sifreOnayla} title={musteri && !dna ? 'Önce müşterinin söylediği şifreyi yazın' : 'Yazılan şifreyi DNA Tech\'te onaylar'}>{mgSuruyor && mg?.is === 'onay' ? 'Bekleyin…' : mgOnayli ? '✓ Onaylandı' : 'Onayla'}</button>
+            <button className="k-btn sifre-onay" disabled={mgKapali || !dna} onClick={sifreOnayla} title={musteri && !dna ? 'Önce müşterinin söylediği şifreyi yazın' : 'Yazılan şifreyi DNA Tech\'te onaylar'}>{mgSuruyor && mg?.is === 'onay' ? 'Bekleyin…' : mgOnayli ? '✓ Onaylandı' : 'Onayla'}</button>
           </span>
           <button className="k-btn k-ariza" disabled={!musteri} onClick={() => { setArizaMesaj(''); if (s.adresSor) setAdresAcik(true); else setArizaAcik(true) }}>⚠ Arıza Kaydı</button>
           <button className="k-btn yesil" disabled={!musteri || s.satirlar.length === 0 || s.kayit.durum === 'kaydediliyor'} onClick={kaydet}>
