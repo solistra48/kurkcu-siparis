@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { hataMetni, tl, tarih, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
+import MasrafDokumu from '../components/MasrafDokumu'
 
 type Donem = { donem: string; siparis: number; ciro: number; nakit: number; kart_banka: number; veresiye: number; tahsilat: number; maliyet: number; maliyet_tam: boolean; masraf: number; gider: number }
 type Veri = { kasa: { ad: string; cariden: number; satis: number }[]; belge: { ad: string; tutar: number }[]; donem: Donem[]; gider_var: boolean; alis_eksik: number }
@@ -44,7 +45,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
   const baslik = `Yönetim Raporu ${tarih(bas)} – ${tarih(bit)}${plasiyer ? ' · ' + plasiyerler.find((p) => p.id === plasiyer)?.ad : ''}`
 
   const excel = () => veri && tabloExcel(`yonetim-raporu-${bas}-${bit}`, baslik,
-    [gruplama === 'ay' ? 'Ay' : 'Gün', 'Sipariş', 'Ciro', 'Nakit satış', 'Kart / banka', 'Veresiye', 'Tahsilat', 'Alış maliyeti', 'Brüt kâr', 'Plasiyer masrafı', 'Resmi gider', 'Net kâr'],
+    [gruplama === 'ay' ? 'Ay' : 'Gün', 'Sipariş', 'Ciro', 'Nakit satış', 'Kart / banka', 'Veresiye', 'Tahsilat', 'Alış maliyeti', 'Brüt kâr', 'Masraf', 'Resmi gider', 'Net kâr'],
     [...satirlar.map((d) => [donemAd(d.donem), d.siparis, n(d.ciro), n(d.nakit), n(d.kart_banka), n(d.veresiye), n(d.tahsilat), n(d.maliyet), n(d.ciro) - n(d.maliyet), n(d.masraf), n(d.gider), kar(d)]),
      ['TOPLAM', T('siparis'), T('ciro'), T('nakit'), T('kart_banka'), T('veresiye'), T('tahsilat'), T('maliyet'), T('ciro') - T('maliyet'), T('masraf'), T('gider'), T('ciro') - T('maliyet') - T('masraf') - T('gider')]])
 
@@ -113,7 +114,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
             <table className="liste">
               <thead><tr>
                 <th>{gruplama === 'ay' ? 'Ay' : 'Gün'}</th><th style={sag}>Sipariş</th><th style={sag}>Ciro</th><th style={sag}>Nakit</th><th style={sag}>Kart / banka</th><th style={sag}>Veresiye</th><th style={sag}>Tahsilat</th>
-                {yonetici && <><th style={sag}>Alış maliyeti</th><th style={sag}>Brüt kâr</th></>}<th style={sag}>Plasiyer masrafı</th>{yonetici && <><th style={sag}>Resmi gider</th><th style={sag}>Net kâr</th></>}
+                {yonetici && <><th style={sag}>Alış maliyeti</th><th style={sag}>Brüt kâr</th></>}<th style={sag}>Masraf</th>{yonetici && <><th style={sag}>Resmi gider</th><th style={sag}>Net kâr</th></>}
               </tr></thead>
               <tbody>
                 {satirlar.map((d) => {
@@ -138,8 +139,9 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
               </tbody>
             </table>
           </div>
-          <small className="soluk">Ciro: teslim edilen siparişler (arıza kayıtları hariç). Net kâr = ciro − alış maliyeti − plasiyer masrafları − resmi giderler. Gün gün görünümde hareket olmayan günler gizlenir.</small>
+          <small className="soluk">Ciro: teslim edilen siparişler (arıza kayıtları hariç). Net kâr = ciro − alış maliyeti − masraflar − resmi giderler. Gün gün görünümde hareket olmayan günler gizlenir.</small>
         </div>
+        <MasrafDokumu bas={bas} bit={bit} plasiyer={plasiyer} baslik={baslik.replace('Yönetim Raporu ', '')} />
       </>}
     </div>
   )
