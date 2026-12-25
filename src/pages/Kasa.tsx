@@ -125,7 +125,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
                   <td>{sayi(s.siparisten_tahsil)}</td><td>{sayi(s.veresiye)}</td><td>{sayi(s.cariden_tahsil)}{Number(s.fazla) > 0 && <small className="avans">teslimde {sayi(s.fazla)}</small>}</td><td>{sayi(s.toplam_tahsilat)}{bilgi.avans[s.plasiyer_id] > 0 && <small className="avans">avans {sayi(bilgi.avans[s.plasiyer_id])}</small>}</td>
                   <td style={{ color: renk(Number(s.balans)), fontWeight: 700 }}>{sayi(s.balans)}</td>
                   <td style={{ color: Number(s.masraf) ? 'var(--kirmizi-yazi)' : undefined }}>{sayi(s.masraf)}</td><td style={{ fontWeight: 700 }}>{sayi(s.teslim_nakit)}</td>
-                  <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} topluAc={(id) => { setAcToplu(true); setAcId(id) }} sil={hesapSil} />
+                  <HesapHucreleri id={s.plasiyer_id} b={bilgi} gun={gun} nakit={Number(s.teslim_nakit)} ac={setAcId} topluAc={(id) => { setAcToplu(true); setAcId(id) }} sil={hesapSil} yenile={() => setBilgi((x) => ({ ...x, yenile: x.yenile + 1 }))} />
                 </tr>
               ))}
               {satirlar && listelenen.length === 0 && <tr><td colSpan={16 + poslar.length} style={{ textAlign: 'center' }}>Bu gün için kayıt yok</td></tr>}
@@ -452,7 +452,7 @@ const HesapKutu = ({ k }: { k: Kutu }) => <i className={`hk-kutu ${k.renk}`} tit
 type HesapBilgi = { kutu: Record<number, Kutu>; depo: Record<number, DepoBilgi>; durum: Record<number, HesapDurum>; alinan: Record<number, Teslim[]>; kart: Record<number, number>; avans: Record<number, number>; yenile: number }
 const BOS_BILGI: HesapBilgi = { kutu: {}, depo: {}, durum: {}, alinan: {}, kart: {}, avans: {}, yenile: 0 }
 
-function HesapHucreleri({ id, b, gun, nakit, ac, topluAc, sil }: { id: number; b: HesapBilgi; gun: string; nakit: number; ac: (id: number) => void; topluAc: (id: number) => void; sil: (id: number) => void }) {
+function HesapHucreleri({ id, b, gun, nakit, ac, topluAc, sil, yenile }: { id: number; b: HesapBilgi; gun: string; nakit: number; ac: (id: number) => void; topluAc: (id: number) => void; sil: (id: number) => void; yenile: () => void }) {
   const d = b.durum[id], l = b.alinan[id] ?? [], kalan = Number(d?.teslim_etmeli ?? 0)
   const hesapli = !!d && (kalan || nakit || d.acik_gun || l.length || b.kart[id] || b.depo[id]?.zaman)
   return <>
@@ -461,7 +461,7 @@ function HesapHucreleri({ id, b, gun, nakit, ac, topluAc, sil }: { id: number; b
       {l.length > 0 && Math.abs(kalan) >= 0.01 && <div className="hk-kalan">{sayi(Math.abs(kalan))} {kalan > 0 ? 'kaldı' : 'fazla'}</div>}
       {!!d?.acik_gun && d.ilk_acik_gun! < gun && <button className="db-git hk-kalan" title="Açık günlerin hesabını birlikte al" onClick={() => topluAc(id)}>{d.acik_gun} Gün Birikti · <u>{sayi(d.acik_tutar)}</u></button>}
     </td>
-    <td className="hk-depo">{b.depo[id] && <button className="db-git" onClick={() => ac(id)}><DepoOzet d={b.depo[id]} /></button>}</td>
+    <td className="hk-depo">{b.depo[id]?.bosaltilir ? <MerkezeCek depoId={b.depo[id]!.id} ad={b.depo[id]!.ad} gun={gun} yenile={yenile} /> : b.depo[id] && <button className="db-git" onClick={() => ac(id)}><DepoOzet d={b.depo[id]} /></button>}</td>
     <td className="hk-dugme">{hesapli && <button className={`k-btn ${l.length ? 'beyaz' : 'mavi'}`} onClick={() => ac(id)}>{l.length ? 'Düzelt' : 'Hesap Al'}</button>}</td>
   </>
 }
@@ -488,16 +488,16 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
       sb.rpc('gunluk_kasa', { p_gun: gun }),
       sb.rpc('depo_kontrol', { p_gun: gun }),
       sb.from('depo_sayim_gonderim').select('depo_id, zaman, islem_notu').eq('gun', gun),
-      sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).order('id'),
+      sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad, aksam_bosaltilir)').eq('aktif', true).order('id'),
       sb.from('hesap_teslim').select('plasiyer_id').eq('gun', gun),
     ])
-    const pd = (pl.data ?? []) as unknown as { id: number; ad: string; depo: { id: number; ad: string }[] }[]
+    const pd = (pl.data ?? []) as unknown as { id: number; ad: string; depo: { id: number; ad: string; aksam_bosaltilir: boolean }[] }[]
     if (dk.error ?? dg.error ?? pl.error ?? kp.error) hataKaydet(dk.error ?? dg.error ?? pl.error ?? kp.error)
     else {
       const hepsi: Record<number, DepoBilgi> = Object.fromEntries(pd.flatMap((p) => {
       const x = p.depo?.[0]; if (!x || (x.id === MERKEZ_DEPO && p.ad !== DUKKAN)) return []
       const g = (dg.data ?? []).find((y) => y.depo_id === x.id)
-      return [[p.id, { id: x.id, ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, kisi: pd.filter((y) => y.depo?.[0]?.id === x.id).map((y) => y.ad).join(', '), ortak: pd.filter((y) => y.depo?.[0]?.id === x.id).length > 1, satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
+      return [[p.id, { id: x.id, ad: x.ad, zaman: g?.zaman ?? null, notu: g?.islem_notu ?? null, kisi: pd.filter((y) => y.depo?.[0]?.id === x.id).map((y) => y.ad).join(', '), ortak: pd.filter((y) => y.depo?.[0]?.id === x.id).length > 1, bosaltilir: !!x.aksam_bosaltilir, satirlar: ((dk.data ?? []) as Kontrol[]).filter((y) => y.depo_id === x.id) }]]
       }))
       // Merkez'in sayımı isteğe bağlıdır: girilmediyse tabloda "Göndermedi" yazmaz, dükkanın kutusunu bekletmez
       const db = Object.fromEntries(Object.entries(hepsi).filter(([, x]) => x.id !== MERKEZ_DEPO || x.zaman)) as Record<number, DepoBilgi>
@@ -505,8 +505,8 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
       const verir = new Set(((d.data ?? []) as HesapDurum[]).map((x) => x.plasiyer_id))
       const kt: Record<number, Kutu> = Object.fromEntries(pd.filter((p) => db[p.id] || verir.has(p.id)).map((p) => {
         const kapanis = (kp.data ?? []).find((x) => x.plasiyer_id === p.id), kalan = Number(((d.data ?? []) as HesapDurum[]).find((x) => x.plasiyer_id === p.id)?.teslim_etmeli ?? 0)
-        const b = db[p.id], s = b?.zaman ? kontrolSonucu(b.satirlar) : null, depoFark = !!s && (s.dolu.length > 0 || s.toplam.length > 0), nakitFark = !!kapanis && Math.abs(kalan) >= 0.01
-        const kapali = !!kapanis, sayildi = !!b?.zaman
+        const bos = !!db[p.id]?.bosaltilir, b = bos ? undefined : db[p.id], s = b?.zaman ? kontrolSonucu(b.satirlar) : null, depoFark = !!s && (s.dolu.length > 0 || s.toplam.length > 0), nakitFark = !!kapanis && Math.abs(kalan) >= 0.01
+        const kapali = !!kapanis, sayildi = bos ? kapali : !!b?.zaman
         const renk: Renk = depoFark || nakitFark ? 'kirmizi' : (kapali || !verir.has(p.id)) && (sayildi || (!b && kapali)) ? 'yesil' : sayildi ? 'sari' : 'gri'
         const yazi = [!b ? '' : !sayildi ? 'Depo sayımı gelmedi' : depoFark ? `Depo tutmuyor: ${[...s!.dolu, ...s!.toplam.map((x) => `toplam ${x}`)].join(', ')}` : s ? 'Depo tutuyor' : 'Depo sayımı geldi (ilk sayım)',
           !verir.has(p.id) ? '' : !kapali ? 'Hesap kapatılmadı' : nakitFark ? `Hesap kapatıldı, nakit farkı ${sayi(-kalan)} TL` : 'Hesap kapatıldı'].filter(Boolean).join(' · ')
@@ -540,7 +540,7 @@ function PlasiyerHesaplari({ gun, yenile, bildir, acId, acToplu, acildi, tetik }
   )
 }
 
-type DepoBilgi = { id: number; ad: string; zaman: string | null; notu: string | null; kisi: string; ortak: boolean; satirlar: Kontrol[] }
+type DepoBilgi = { id: number; ad: string; zaman: string | null; notu: string | null; kisi: string; ortak: boolean; bosaltilir: boolean; satirlar: Kontrol[] }
 function DepoOzet({ d }: { d?: DepoBilgi }) {
   if (!d) return <>—</>
   if (!d.zaman) return <span style={{ color: 'var(--turuncu)' }}>Göndermedi</span>
@@ -548,6 +548,50 @@ function DepoOzet({ d }: { d?: DepoBilgi }) {
   if (!s) return <>Gönderdi {saat(d.zaman)} · ilk sayım</>
   if (!s.dolu.length && !s.toplam.length) return <b style={{ color: 'var(--yesil-yazi)' }}>✓ Tutuyor</b>
   return <span style={{ color: 'var(--kirmizi)', fontWeight: 700, fontSize: 12 }}>{s.dolu.length > 0 && <>Dolu: {s.dolu.join(', ')}<br /></>}{s.toplam.length > 0 && <>Dolu + boş: {s.toplam.join(', ')}</>}</span>
+}
+
+// Akşam boşaltılan depo (örn. Çarşı): kalan ürünleri önce gösterir, onaylanınca Merkez'e transfer eder
+type CekSatir = { urun: string; durum: string; miktar: number }
+function MerkezeCek({ depoId, ad, gun, yenile }: { depoId: number; ad: string; gun: string; yenile: () => void }) {
+  const [liste, setListe] = useState<CekSatir[] | null>(null)
+  const [bekle, setBekle] = useState(false)
+  const [mesaj, setMesaj] = useState<{ hata: boolean; m: string } | null>(null)
+  const bugunMu = gun === bugun()
+  const ac = async () => {
+    setBekle(true); setMesaj(null)
+    const { data, error } = await sb.rpc('depo_bosalt', { p_depo: depoId, p_uygula: false })
+    setBekle(false)
+    if (error) { hataKaydet(error); setMesaj({ hata: true, m: hataMetni(error) }); return }
+    if (!data?.length) { setMesaj({ hata: false, m: `${ad} deposunda çekilecek ürün yok.` }); return }
+    setListe(data as CekSatir[])
+  }
+  const uygula = async () => {
+    setBekle(true)
+    const { error } = await sb.rpc('depo_bosalt', { p_depo: depoId, p_uygula: true })
+    setBekle(false)
+    if (error) { hataKaydet(error); setMesaj({ hata: true, m: hataMetni(error) }); return }
+    setListe(null); setMesaj({ hata: false, m: `✓ ${ad} deposu Merkez'e boşaltıldı.` }); yenile()
+  }
+  return (
+    <div className="mc">
+      {bugunMu ? <button className="k-btn turuncu" disabled={bekle} onClick={ac}>Ürünleri Merkeze Çek</button> : <span className="soluk">Akşam Merkez'e boşaltılır</span>}
+      {mesaj && <div className={mesaj.hata ? 'mc-hata' : 'mc-tamam'} role="status">{mesaj.m}</div>}
+      {liste && (
+        <div className="pencere-arka" onClick={() => !bekle && setListe(null)}>
+          <div className="pencere" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Merkeze çek">
+            <h2 style={{ fontSize: 18, margin: '0 0 4px' }}>{ad} → Merkez</h2>
+            <p className="soluk" style={{ margin: '0 0 10px' }}>Depo fişi oluşturulacak. Bu ürünler Merkez'e aktarılsın mı?</p>
+            <table className="k-tablo sol"><thead><tr><th>ÜRÜN</th><th>DURUM</th><th style={{ textAlign: 'right' }}>ADET</th></tr></thead>
+              <tbody>{liste.map((x, i) => <tr key={i}><td>{x.urun}</td><td>{x.durum === 'bos' ? 'Boş' : 'Dolu'}</td><td style={{ textAlign: 'right', fontWeight: 700 }}>{x.miktar}</td></tr>)}</tbody></table>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+              <button className="k-btn beyaz" disabled={bekle} onClick={() => setListe(null)}>Vazgeç</button>
+              <button className="k-btn yesil" disabled={bekle} onClick={() => void uygula()}>{bekle ? 'Aktarılıyor…' : 'Onayla ve Transfer Et'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 type PosKart = { id: number; ad: string; sistem: number }
