@@ -10,7 +10,7 @@ type Dp = { id: number; ad: string; tur: string; aktif: boolean }
 const ROL: Record<string, string> = { plasiyer: 'Plasiyer', tahsilatci: 'Tahsilatçı', yonetici: 'Müdür' }
 // Tahsilatçı da telefon kullanıcısıdır (rol plasiyer); farkı bağlı olduğu kaydın türüdür, telefondaki menü ona göre açılır
 const yetkiBul = (rol: string, p?: Pl) => (rol === 'plasiyer' && p?.tur === 'tahsilatci' ? 'tahsilatci' : rol)
-const DEPARTMAN = ['TESLİMAT', 'MUHASEBE', 'MÜDÜR', 'TAHSİLAT', 'DÜKKAN']
+const DEPARTMAN = ['TESLİMAT', 'DEPOCU', 'MUHASEBE', 'MÜDÜR', 'TAHSİLAT', 'DÜKKAN']
 const sade = (v: string) => v.trim().replace(/\s+/g, ' ').toLocaleUpperCase('tr-TR')
 const sadeKullanici = (v: string) => v.toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[h] ?? h).replace(/[^a-z0-9._-]/g, '')
 
@@ -142,7 +142,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
             <label>KULLANICI ADI<input className="k-kutu" autoComplete="off" value={y.kullanici} onChange={(e) => { setElle(true); yaz({ kullanici: sadeKullanici(e.target.value) }) }} /></label>
             <label>ŞİFRE<input className="k-kutu" type="password" autoComplete="new-password" placeholder={k ? 'Değişmeyecekse boş bırakın' : 'En az 6 karakter'} value={y.sifre} onChange={(e) => yaz({ sifre: e.target.value })} /></label>
             <label>TEL<input className="k-kutu" inputMode="tel" value={y.telefon} onChange={(e) => yaz({ telefon: e.target.value })} /></label>
-            <label>DEPARTMAN<select className="k-kutu" value={y.departman} onChange={(e) => yaz({ departman: e.target.value })}><option value=""></option>{dep.map((d) => <option key={d}>{d}</option>)}</select></label>
+            <label>DEPARTMAN<select className="k-kutu" value={y.departman} onChange={(e) => yaz({ departman: e.target.value, ...(e.target.value === 'DEPOCU' ? { depocu: true } : {}) })}><option value=""></option>{dep.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label>YETKİ<select className="k-kutu" value={y.rol} onChange={(e) => yaz({ rol: e.target.value })}>{Object.entries(ROL).map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
             {plasiyerMi && !tahsilatci && <label>DEPO<select className="k-kutu" value={y.depo} onChange={(e) => yaz({ depo: e.target.value })}><option value="">Seçilmedi</option>{dp.filter((d) => (d.aktif && d.tur !== 'arac') || String(d.id) === y.depo).map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select></label>}
             {plasiyerMi && <label>{tahsilatci ? 'HESAP KAYDI' : 'PLASİYER KAYDI'}<select className="k-kutu" value={secilen ? String(secilen.id) : ''} onChange={(e) => { const p = pl.find((x) => String(x.id) === e.target.value); yaz({ plasiyer: e.target.value, ...(p ? { depo: String(p.depo_id ?? ''), telefon: y.telefon || (p.telefon ?? '') } : {}) }) }}><option value="">Yeni Açılsın</option>{bos.map((p) => <option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>}
