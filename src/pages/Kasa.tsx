@@ -187,7 +187,13 @@ function DepoStok({ depo, ad, gun, tetik }: { ad: string; depo: number; gun: str
   )
 }
 
-function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir }: { aksam: Aksam<Satir, Masraf>; acik: boolean; bildir: (o: KasaOzet) => void; gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; poslar: string[] }) {
+function KasaBolumu({ gun, hesap: gelen, masraflar, yenile, aksam, poslar, acik, bildir }: { aksam: Aksam<Satir, Masraf>; acik: boolean; bildir: (o: KasaOzet) => void; gun: string; hesap: KasaHesap; masraflar: Masraf[]; yenile: () => void; poslar: string[] }) {
+  // Yazılan kasa açılışı, kaydı beklemeden bütün hesaba girer; hemen Günü Kapat'a basılsa da devir doğru olur
+  const [acilis, setAcilis] = useState<string | null>(null)
+  const acilisTutar = acilis == null ? null : paraTopla(acilis) ?? 0
+  const devir = acilisTutar != null && acilisTutar >= 0 ? acilisTutar : Number(gelen.devir)
+  const hesap: KasaHesap = devir === Number(gelen.devir) ? gelen : { ...gelen, devir, olmasi_gereken: Number(gelen.olmasi_gereken) - Number(gelen.devir) + devir }
+  useEffect(() => setAcilis(null), [gelen.devir, gun])
   const [bankaTaslak, setBanka, bankaSifirla] = useTaslak<string | null>(`banka:${gun}`, null)
   const [bankaKayit, setBankaKayit] = useState('')
   const [degisti, setDegisti] = useState<string | null>(null) // kapandıktan sonra değişiklik oldu
@@ -226,6 +232,22 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
   useEffect(() => bildir({ renk: durumRenk, yazi: ozet }), [durumRenk, ozet, bildir])
   const kasaKalan = Number(hesap.devir) + sayilan - bankaTutar
 
+  // Programın ilk günü: kasadaki para devir olarak bir kere yazılır. Kapanmış gün ya da başka günde açılış varsa kutu çıkmaz.
+  const [acilisVar, setAcilisVar] = useState(false)
+  useEffect(() => {
+    setAcilisVar(false)
+    let iptal = false
+    sb.from('kasa_gunu').select('gun').neq('gun', gun).or('kapandi.not.is.null,devir.neq.0').limit(1).then(({ data, error }) => { if (!iptal) setAcilisVar(!error && !data?.length) })
+    return () => { iptal = true }
+  }, [gun, hesap.kapandi])
+  const acilisKaydet = async () => {
+    if (acilis == null || acilisTutar == null) return
+    if (!(acilisTutar >= 0)) { setHata('Kasa açılışı tutarını kontrol edin.'); return }
+    if (acilisTutar === Number(gelen.devir)) { setAcilis(null); return }
+    const { error } = await sb.from('kasa_gunu').upsert({ gun, devir: acilisTutar }, { onConflict: 'gun' })
+    if (error) { hataKaydet(error); setHata(hataMetni(error)) } else yenile()
+  }
+
   const masrafEkle = async () => {
     const tutar = Number(m.tutar.replace(/\./g, '').replace(',', '.'))
     if (!m.kalem_id || !(tutar > 0)) return setHata('Kalem ve tutar girin.')
@@ -258,7 +280,9 @@ function KasaBolumu({ gun, hesap, masraflar, yenile, aksam, poslar, acik, bildir
       <section>
         <h3 className="kh-ad">Kasa Hesabı</h3>
         <div className="kh-ic" onKeyDown={enterleIlerle}>
-        <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>
+        {acilisVar && !kapali ? <div className="k-hesap" style={{ alignItems: 'center' }}><span>Devir · <b>Kasa açılışı</b><small style={{ display: 'block', color: 'var(--soluk)' }}>Kasadaki parayı bir kere yazın. Günü kapatınca bu kutu kalkar.</small></span>
+          <input className="k-kutu" style={{ width: 120, height: 28, textAlign: 'right' }} inputMode="decimal" placeholder="0" value={acilis ?? (Number(gelen.devir) ? sayi(gelen.devir) : '')} onChange={(e) => { setHata(''); setAcilis(e.target.value) }} onBlur={() => void acilisKaydet()} aria-label="Kasa açılışı" /></div>
+        : <div className="k-hesap"><span>Devir{hesap.devir_gunu ? ` (${new Date(hesap.devir_gunu).toLocaleDateString('tr-TR')})` : ''}</span><b>{sayi(hesap.devir)}</b></div>}
         <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Merkez / Ofis nakit tahsilatı</span><b>{sayi(hesap.dukkan_nakit)}</b></div>
         <div className="k-hesap" style={{ color: 'var(--yesil-yazi)' }}><span>+ Alınan hesaplar (plasiyer, dükkan)</span><b>{sayi(hesap.plasiyer_hesap)}</b></div>
         {aksam.haric.length > 0 && <div className="kh-haric"><b>Hesabı alınmadı, bu akşama dahil değil:</b> {aksam.haric.map((x) => `${x.ad} (${sayi(x.nakit)})`).join(', ')}</div>}
