@@ -157,3 +157,6 @@
   .k-siparis.k-sade .k-cubuk .k-btn:hover:not(:disabled):not(.kirmizi):not(.yesil):not(.k-wa) { background: #E2E5E8; }
   .k-siparis.k-sade .k-cubuk .k-btn.k-btn.k-btn.k-btn:disabled { background: #D0D5D9; border-color: #D0D5D9; color: #4E5F71; }
 }
+
+/* Milangaz: Şifre Al, şifre kutusu ve Onayla yan yana durur, satır bölünürken ayrılmaz */
+.k-sms { display: inline-flex; gap: 6px; align-items: center; } .k-sms .k-kutu { width: 118px; }
