@@ -12,7 +12,8 @@ const bugun = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 // +90 532…, 532… → 0532… (müşteri telefonları böyle kayıtlı)
 const duz = (n: string) => { const d = n.replace(/\D/g, ''); return d.length >= 10 ? `0${d.slice(-10)}` : d }
 const HAT: Record<string, string> = { sabit: 'Sabit hat', cep: 'Cep' }
-const KOLON = ['ADI', 'SOYADI', 'TEL', 'TARİH', 'HAT']
+const KOLON = ['ADI', 'SOYADI', 'TEL', 'TARİH', 'HAT', 'SİPARİŞ']
+const son10 = (n: string) => n.replace(/\D/g, '').slice(-10)
 
 async function aramalariGetir(bas: string, bit: string) {
   const liste: Arama[] = []
@@ -29,10 +30,20 @@ async function aramalariGetir(bas: string, bit: string) {
     if (error) throw error
     for (const t of (data ?? []) as unknown as { numara: string; musteri: Kisi | null }[]) if (t.musteri) kisiler.set(t.numara, [...(kisiler.get(t.numara) ?? []), t.musteri])
   }
+  // Aynı tarih aralığında telefonla alınan siparişler: arayan_numara (numara_duz'lü) o aramaya işaret koyar
+  const siparisli = new Map<string, number[]>() // son 10 hane → fiş no'lar
+  for (let i = 0; ; i += SAYFA) {
+    const { data, error } = await sb.from('siparis').select('fis_no, arayan_numara').not('arayan_numara', 'is', null)
+      .gte('olusturuldu', `${bas}T00:00:00+03:00`).lte('olusturuldu', `${bit}T23:59:59.999+03:00`).order('id', { ascending: false }).range(i, i + SAYFA - 1)
+    if (error) throw error
+    for (const s of (data ?? []) as { fis_no: number; arayan_numara: string }[]) { const a = son10(s.arayan_numara); if (a.length === 10) siparisli.set(a, [...(siparisli.get(a) ?? []), s.fis_no]) }
+    if ((data?.length ?? 0) < SAYFA) break
+  }
   return liste.map((x) => {
     const k = kisiler.get(duz(x.numara)) ?? []
     const ad = k[0] ? k[0].ad || k[0].unvan || '' : 'Kayıtsız numara'
-    return { id: x.id, kayitsiz: !k.length, hucre: [k.length > 1 ? `${ad} (+${k.length - 1} müşteri)` : ad, k[0]?.soyad ?? '', telefonGoster(duz(x.numara)), `${tarih(x.zaman)} ${saat(x.zaman)}`, HAT[x.kaynak ?? ''] ?? ''] }
+    const fisler = siparisli.get(son10(x.numara)) ?? []
+    return { id: x.id, kayitsiz: !k.length, fisler, hucre: [k.length > 1 ? `${ad} (+${k.length - 1} müşteri)` : ad, k[0]?.soyad ?? '', telefonGoster(duz(x.numara)), `${tarih(x.zaman)} ${saat(x.zaman)}`, HAT[x.kaynak ?? ''] ?? '', fisler.length ? 'Sipariş alındı' : ''] }
   })
 }
 
@@ -51,7 +62,10 @@ export default function MusteriAramalari() {
     return () => { iptal = true }
   }, [bas, bit, surum])
   useEffect(() => {
-    const k = sb.channel('musteri-aramalari').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'arama' }, () => setSurum((x) => x + 1)).subscribe()
+    const k = sb.channel('musteri-aramalari')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'arama' }, () => setSurum((x) => x + 1))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'siparis' }, () => setSurum((x) => x + 1))
+      .subscribe()
     return () => { sb.removeChannel(k) }
   }, [])
   const gorunen = useMemo(() => {
@@ -77,7 +91,7 @@ export default function MusteriAramalari() {
             <tr className="k-suz">{KOLON.map((k, i) => <th key={k}><input className="k-kutu" placeholder="Ara" aria-label={`${k} ara`} value={suz[i]} onChange={(e) => setSuz((s) => s.map((v, j) => (j === i ? e.target.value : v)))} /></th>)}</tr>
           </thead>
           <tbody>
-            {gorunen.map((x) => <tr key={x.id}>{x.hucre.map((h, i) => <td key={i} style={i === 0 && x.kayitsiz ? { color: 'var(--kirmizi)' } : undefined}>{i === 2 ? <Tel no={h.replace(/\D/g, '')} /> : h}</td>)}</tr>)}
+            {gorunen.map((x) => <tr key={x.id}>{x.hucre.map((h, i) => <td key={i} style={i === 0 && x.kayitsiz ? { color: 'var(--kirmizi)' } : undefined}>{i === 2 ? <Tel no={h.replace(/\D/g, '')} /> : i === 5 ? (h ? <span className="siparis-isaret" title={`Sipariş alındı — Fiş ${x.fisler.join(', ')}`}>✓ Sipariş</span> : '') : h}</td>)}</tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length} style={{ padding: 18 }}>{liste ? (liste.length ? 'Aramaya uyan kayıt yok.' : 'Bu tarihlerde kayıtlı arama yok.') : hata ? 'Liste alınamadı.' : 'Yükleniyor…'}</td></tr>}
           </tbody>
         </table>

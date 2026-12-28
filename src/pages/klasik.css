@@ -378,3 +378,6 @@ small.avans { display: block; font-size: 12px; font-weight: 700; color: #B45309;
 .mc { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .mc .k-btn.turuncu { padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
 .mc-tamam { color: #15803D; font-size: 12px; font-weight: 600; } .mc-hata { color: #B91C1C; font-size: 12px; font-weight: 600; }
+
+/* Müşteri Aramaları — siparişe dönüşen arama işareti */
+.siparis-isaret { display: inline-block; background: #DCFCE7; color: #15803D; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
