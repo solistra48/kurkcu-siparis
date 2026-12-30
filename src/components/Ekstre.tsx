@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, hataMetni } from '../lib/format'
 import { arizaliYaz, cariDagit, gunu, seritle, type Baglanti, type ESatir } from '../lib/ekstre'
+import { kullanimAciklama, kullanimYaz, ortalamaKullanim } from '../lib/kullanim'
 import { odemePuani } from '../lib/odemePuani'
 import { bugunIst } from '../lib/depoKuyruk'
 import './ekstre.css'
@@ -108,6 +109,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
   }, [satirlar])
   // Son 300 hareketten hesaplanır; "daha eski hareketleri göster" puanı değiştirmez
   const puan = useMemo(() => odemePuani(satirlar.slice(0, 300), bugunIst()), [satirlar])
+  const kullanim = useMemo(() => (satirlar.length ? ortalamaKullanim(satirlar) : null), [satirlar])
   const kelime = useMemo(() => sade(ara).split(' ').filter(Boolean), [ara])
   const bulunan = useMemo(() => (kelime.length ? satirlar.flatMap((s, i) => {
     if (secilen && s.adres_id !== secilen.id) return []
@@ -144,7 +146,7 @@ export default function Ekstre({ musteri, telefon, kapat }: { musteri: { id: num
         <button className="e-yenile" disabled={bekle} onClick={() => yukle(adet)}>{bekle ? 'Yükleniyor…' : '↻ Yenile'}</button>
         <button className="e-kapat" aria-label="Ekstreyi kapat" onClick={kapat}>✕</button>
       </div>
-      <div className={`e-bakiye ${bakiye > 0.005 ? 'borc' : ''}`}><span>BAKİYE :</span><strong className={bakiye < -0.005 ? 'alacak' : ''}>{v ? `${para(Math.abs(bakiye))} TL (${bakiye > 0.005 ? 'BORÇ' : bakiye < -0.005 ? 'ALACAK' : 'SIFIR'})` : '—'}</strong></div>
+      <div className={`e-bakiye ${bakiye > 0.005 ? 'borc' : ''}`}>{kullanim && <div className="e-kullanim" title={kullanimAciklama(kullanim)}>Ortalama kullanım süresi : <b>{kullanimYaz(kullanim)}</b></div>}<span>BAKİYE :</span><strong className={bakiye < -0.005 ? 'alacak' : ''}>{v ? `${para(Math.abs(bakiye))} TL (${bakiye > 0.005 ? 'BORÇ' : bakiye < -0.005 ? 'ALACAK' : 'SIFIR'})` : '—'}</strong></div>
       {adresli && <div className="e-adresler">
         <button className={secilen ? '' : 'acik'} aria-pressed={!secilen} onClick={() => setAdres(null)}>Tüm adresler</button>
         {[...adresler.values()].map((a) => <button key={a.id} className={secilen === a ? 'acik' : ''} aria-pressed={secilen === a} title={a.ad} onClick={() => setAdres(secilen === a ? null : a.id)}><i style={{ background: a.renk }} /><span>{a.ad}</span><b>{a.l.length}</b></button>)}

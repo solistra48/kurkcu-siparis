@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, aramaMetni, hataMetni, telefonGoster } from '../lib/format'
 import { arizaliYaz, gunu, type ESatir } from '../lib/ekstre'
+import { kullanimAciklama, kullanimYaz, ortalamaKullanim } from '../lib/kullanim'
 import { tabloExcel, tabloPdf, tabloYazdir } from '../lib/borclu'
 import { useAltSabit } from '../lib/altSabit'
 import './klasik.css'
@@ -145,6 +146,7 @@ export default function MusteriEkstresi() {
   }, [veri, suz])
   const borc = gorunen.reduce((t, x) => t + Number(x.borc), 0), alacak = gorunen.reduce((t, x) => t + Number(x.alacak), 0)
   const bakiye = veri?.length ? Number(veri[veri.length - 1].bakiye) : 0 // süzgeç açıkken de müşterinin gerçek bakiyesi
+  const kullanim = useMemo(() => (veri?.length ? ortalamaKullanim(veri) : null), [veri]) // süzgeçten etkilenmez
   const { kay, bosluk } = useAltSabit(gorunen)
   const ac = (x: R) => { setSecili(x.no); if (x.islem !== 'Devir') setAcik(x) }
 
@@ -170,6 +172,7 @@ export default function MusteriEkstresi() {
           </div>}
         </div>
         <button className="k-btn kirmizi" onClick={ara}>Ara</button>
+        {kullanim && <div className="me-kullanim" title={kullanimAciklama(kullanim)}>Ortalama kullanım süresi : <b>{kullanimYaz(kullanim)}</b></div>}
         <Disa kapali={!gorunen.length} disa={(t) => void disa(t)} />
       </div>
       {hata && <div className="k-mesaj hata">{hata}</div>}

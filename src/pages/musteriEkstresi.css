@@ -12,3 +12,4 @@
 .me-kay table { width: 100%; border-collapse: collapse; font-size: 13.5px; color: #1F2D3A; }
 .me-kay th { padding: 0; background: #2C3E50; border: 1px solid #fff; vertical-align: bottom; } .me-kay th button { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 9px 8px; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-align: left; cursor: pointer; } .me-kay th i { font-style: normal; font-weight: 400; color: #9FB0C1; }
 .me-kay td { border: 1px solid #1F2D3A; padding: 5px 4px; } .me-kay td.sag { text-align: right; white-space: nowrap; } .me-kay td.me-bos { text-align: center; padding: 14px; }
+.me-kullanim { margin-left: 14px; padding: 7px 12px; border-left: 4px solid #F0920E; background: #FFF4E0; color: #5A3A06; font-size: 14px; white-space: nowrap; cursor: help; } .me-kullanim b { font-size: 15.5px; }
