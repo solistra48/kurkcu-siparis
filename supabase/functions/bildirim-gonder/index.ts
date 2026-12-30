@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const ham = Deno.env.get('FCM_SERVICE_ACCOUNT')
     if (!ham) { await log('fcm_ayarsiz', {}); return Response.json({ tamam: false, sebep: 'FCM_SERVICE_ACCOUNT yok' }) }
     const sa = JSON.parse(ham)
-    const { siparis_id, uyari_id, mola_plasiyer, adet, geri } = await req.json()
+    const { siparis_id, uyari_id, mola_plasiyer, adet, geri, mesaj_id } = await req.json()
     // Yemek molası bitti: biriken siparişler için tek bildirim
     if (mola_plasiyer) {
       const { data: cihazlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', mola_plasiyer)
@@ -48,6 +48,30 @@ Deno.serve(async (req) => {
         }
       }
       await log('fcm_gonderildi', { mola: true, plasiyer: mola_plasiyer, adet, gonderilen: n, cihaz: cihazlar.length })
+      return Response.json({ tamam: true, gonderilen: n })
+    }
+    // Merkezden plasiyere tek yönlü mesaj
+    if (mesaj_id) {
+      const { data: ms } = await sb.from('plasiyer_mesaj').select('id, plasiyer_id, metin').eq('id', mesaj_id).single()
+      if (!ms) return Response.json({ tamam: true, gonderilen: 0 })
+      const { data: cihazlar } = await sb.from('cihaz_token').select('token, surum').eq('plasiyer_id', ms.plasiyer_id)
+      if (!cihazlar?.length) { await log('fcm_cihaz_yok', { mesaj_id, plasiyer: ms.plasiyer_id }); return Response.json({ tamam: true, gonderilen: 0 }) }
+      const t = await googleToken(sa)
+      let n = 0
+      for (const { token, surum } of cihazlar) {
+        const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+          method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: { token, notification: { title: '📢 Merkezden mesaj', body: ms.metin }, data: { tip: 'mesaj', mesaj_id: String(ms.id) },
+            android: { priority: 'HIGH', notification: { channel_id: surum >= 2 ? 'tekrar_arp' : 'siparis', sound: surum >= 2 ? 'arp' : 'default', tag: `mesaj-${ms.id}`, default_vibrate_timings: true } } } }),
+        })
+        if (r.ok) n++
+        else {
+          const hata = await r.text()
+          if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(hata)) await sb.from('cihaz_token').delete().eq('token', token)
+          await log('fcm_hata', { mesaj_id, durum: r.status, hata: hata.slice(0, 300) })
+        }
+      }
+      await log('fcm_gonderildi', { mesaj_id, plasiyer: ms.plasiyer_id, gonderilen: n, cihaz: cihazlar.length })
       return Response.json({ tamam: true, gonderilen: n })
     }
     const { data: s } = await sb.from('siparis').select('id, tip, durum, avans, olusturuldu, notlar, plasiyer_id, musteri:musteri_id(ad, soyad, unvan), satirlar:siparis_satir(adet, urun:urun_id(ad))').eq('id', siparis_id).single()

@@ -2,6 +2,7 @@ import { AVANS_NOTU } from '../lib/avans'
 import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetBirak } from '../components/Emanet'
 import MasrafOnayKutusu from '../components/MasrafOnayKutusu'
+import PlasiyereMesaj from '../components/PlasiyereMesaj'
 import ParaTesti from '../components/ParaTesti'
 import Tel from '../components/Tel'
 import { birlestir, siparisIzle, type Olay } from '../lib/canli'
@@ -119,6 +120,7 @@ export default function Pano() {
         {izin.kapali ? <span className="soluk kucuk">Bildirimler ve sesler bu bilgisayarda kapalı</span>
           : !UYGULAMA && <button className="dugme" onClick={izin.kapat}>Bildirimleri Kapat</button>}
       </div>}
+      <PlasiyereMesaj />
 
       <div className="ozet">
         <div className="kart"><span className="soluk kucuk">Toplam Sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>

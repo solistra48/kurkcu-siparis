@@ -208,3 +208,8 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 /* 7 ve daha çok satır da kaydırmadan sığsın */
 .m-menu.cok button { min-height: 64px; padding-block: 6px; } .m-menu.cok button.ilk { min-height: 78px; }
 @media (max-height: 720px) { .m-menu.cok { gap: 5px; } .m-menu.cok button { min-height: 48px; padding-block: 4px; } .m-menu.cok button.ilk { min-height: 58px; } .m-menu.cok .m-ikon, .m-menu.cok button.ilk .m-ikon { width: 36px; height: 36px; } }
+
+/* Merkezden gelen tek yönlü mesaj */
+.m-mesajlar { width: min(100%, 440px); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.m-mesaj { background: #FFF4E5; color: #1A202C; border: 2px solid #F59E0B; border-radius: 14px; padding: 12px 14px; } .m-mesaj > div { display: flex; justify-content: space-between; gap: 8px; color: #9A3412; }
+.m-mesaj p { margin: 6px 0 10px; font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; } .m-mesaj button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #9A3412; color: #fff; font-size: 17px; font-weight: 700; }

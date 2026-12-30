@@ -24,10 +24,11 @@ export function usePushBildirim(plasiyer: number | null, acSiparisler: () => voi
           // Uygulama açıkken Android anlık bildirimi kendisi göstermez. Yeni siparişi useYeniKayitUyarisi gösterir, "tekrar aradı"yı burası.
           await PushNotifications.addListener('pushNotificationReceived', (b) => {
             if (b.data?.tip === 'mola') { bip(); void bildirimGoster(b.title ?? 'Yeni siparişler', b.body ?? '', 'mola'); return }
+            if (b.data?.tip === 'mesaj') { bip(); void bildirimGoster(b.title ?? 'Merkezden mesaj', b.body ?? '', 'mesaj'); return }
             if (b.data?.tip !== 'tekrar') return
             bip('arp'); void bildirimGoster(b.title ?? 'Müşteri tekrar aradı', b.body ?? '', `ara-${b.data.siparis_id}`)
           })
-          await PushNotifications.addListener('pushNotificationActionPerformed', () => acSiparisler())
+          await PushNotifications.addListener('pushNotificationActionPerformed', (a) => { if (a.notification.data?.tip !== 'mesaj') acSiparisler() })
           let izin = (await PushNotifications.checkPermissions()).receive
           if (izin !== 'granted') izin = (await PushNotifications.requestPermissions()).receive
           if (izin === 'granted') await PushNotifications.register()

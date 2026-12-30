@@ -4,6 +4,7 @@ import { sb, sorunBildir } from '../lib/supabase'
 import { hataMetni } from '../lib/format'
 import { Ikon, type IkonAd } from './ikonlar'
 import { GelenSiparisler, TeslimEdilenler, Tahsilatlar, KasaRaporu, HesapEkstresi, MobilSiparisAl, TalepEkrani } from './ekranlar'
+import MerkezMesaji from './MerkezMesaji'
 import YemekMolasi from './YemekMolasi'
 import DepoSayfa from '../pages/Depo'
 import { MERKEZ_DEPO } from '../lib/merkez'
@@ -141,6 +142,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           </button>
         </div>
         <div className="m-logo"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Kürkçü Ticaret" /></div>
+        <MerkezMesaji plasiyer={ben.plasiyer_id} />
         <Bekleyenler />
         <nav className={`m-menu${tahsilatci ? ' az' : menu.length > 6 ? ' cok' : ''}`}>
           {menu.map((m) => {
@@ -176,6 +178,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
         <span className="m-ust-sag">{tekHesap ? '' : plAd ?? 'Tümü'}</span>
       </header>
       <div className="m-icerik">
+        <MerkezMesaji plasiyer={ben.plasiyer_id} />
         <Bekleyenler />
         {plasiyerGerekli ? <p className="m-bos">Bu ekran için ana menüden bir plasiyer seçin.</p>
           : ekran === 'gelen' ? <GelenSiparisler plasiyer={plasiyer} />
