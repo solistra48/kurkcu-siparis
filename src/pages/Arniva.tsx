@@ -182,6 +182,7 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
   const [secili, setSecili] = useState<Set<number>>(new Set())
   const [sekil, setSekil] = useState('')
   const [pencere, setPencere] = useState<Tah[] | null>(null)
+  const [menu, setMenu] = useState<{ yer: SagTikYer; x: Tah } | null>(null)
   const [bekle, setBekle] = useState(false)
   const [surum, setSurum] = useState(0)
   const yenile = () => setSurum((s) => s + 1)
@@ -225,6 +226,8 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
   const gorunen = tarihli.filter(SEKIL.find(([k]) => k === sekil)![2])
   const secilenler = gorunen.filter((x) => secili.has(x.id))
   const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
+  // Siparişlerdeki gibi: seçili satıra sağ tıklanırsa seçililerin hepsi, değilse yalnız o tahsilat
+  const menulu = menu ? (secili.has(menu.x.id) ? secilenler : [menu.x]) : [], gidecek = menulu.filter((x) => !islendi(x))
   const topla = (l: Tah[]) => l.reduce((t, x) => t + (x.yontem === 'iade' ? -1 : 1) * Number(x.tutar), 0)
 
   const elle = async (isle: boolean) => {
@@ -261,7 +264,7 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
         <tbody>
           {gorunen.map((x) => {
             const g = gon(x), c = x.musteri_id != null ? cari[x.musteri_id] : undefined
-            return <tr key={x.id} className={`tikla ${islendi(x) ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => sec(x.id)}>
+            return <tr key={x.id} className={`tikla ${islendi(x) ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={() => sec(x.id)} onContextMenu={(e) => { e.preventDefault(); setMenu({ yer: { x: e.clientX, y: e.clientY }, x }) }}>
               <td className="k-isaret"><input type="checkbox" aria-label={`${adSoyad(x.musteri ?? {})} tahsilatını seç`} checked={secili.has(x.id)} onClick={(e) => e.stopPropagation()} onChange={() => sec(x.id)} /></td>
               <td>{tarih(x.zaman)} {saat(x.zaman)}</td>
               <td>{adSoyad(x.musteri ?? {})}</td>
@@ -278,10 +281,12 @@ function Tahsilatlar({ firma, bas, bit, goster, q, setHata, setMesaj }: Ortak) {
       </table>
     </div>
     <div className="k-toplam k-tah-toplam">
-      <span>{gorunen.length} tahsilat</span>
+      <span>{gorunen.length} tahsilat <small className="k-ipucu">Sağ tıkla: gönder</small></span>
       {SEKIL.slice(1).map(([k, ad, f]) => <span key={k}>{ad}: {tl(topla(tarihli.filter(f)))}</span>)}
       <span>Toplam: {tl(topla(tarihli))}</span>
     </div>
+    {menu && <SagTik key={`${menu.x.id}-${menu.yer.x}-${menu.yer.y}`} yer={menu.yer} kapat={() => setMenu(null)} baslik={menulu.length > 1 ? `Seçili ${menulu.length} tahsilat` : `${adSoyad(menu.x.musteri ?? {})} · ${tl(menu.x.tutar)}`}
+      secenekler={[{ ad: !gidecek.length ? (gon(menu.x)?.durum === 'elle' ? '✓ Elle işlendi' : "✓ Arniva'ya işlenmiş") : gidecek.length > 1 ? `Arniva'ya Gönder (${gidecek.length} tahsilat)` : "Arniva'ya Gönder", kapali: !gidecek.length, yap: () => setPencere(gidecek) }]} />}
     {pencere && <ArnivaTahsilatPencere liste={pencere} kapat={(d) => { setPencere(null); if (d) yenile() }} />}
   </>
 }
