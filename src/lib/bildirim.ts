@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
 declare const __SURUM__: string
-const UYGULAMA = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications')
+export const UYGULAMA = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LocalNotifications')
 
 // Telefon, dokunulmadan ses çalmaya izin vermez: ilk dokunuşta ses motorunu aç
 if (typeof window !== 'undefined') {
@@ -40,8 +40,12 @@ function duzBip(ac: AudioContext) {
   o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.55)
   setTimeout(() => { o.frequency.value = 660 }, 180)
 }
+// Bilgisayarda "Bildirimleri Kapat": bu tarayıcıda uyarı sesi ve pencere bildirimi susar. Telefon uygulamasını etkilemez.
+const KAPALI = 'bildirim_kapali'
+let kapaliYedek = false // tarayıcı saklamaya izin vermezse seçim sayfa açıkken geçerli
+const bildirimKapali = () => { if (UYGULAMA) return false; try { return kapaliYedek || localStorage.getItem(KAPALI) === '1' } catch { return kapaliYedek } }
 export function bip(tur: SesTuru = 'su_damlasi') {
-  if (KENDI_SESI) return
+  if (KENDI_SESI || bildirimKapali()) return
   try { const ac = (ses ??= new AudioContext()); cal(ac, tur).catch(() => duzBip(ac)) } catch { /* ses çalınamadı */ }
   try { navigator.vibrate?.([200, 100, 200]) } catch { /* titreşim yok */ }
 }
@@ -51,11 +55,18 @@ export function bildirimDestekli() { return UYGULAMA || typeof Notification !== 
 export function useBildirimIzni() {
   const [izin, setIzin] = useState<string>(() => (UYGULAMA ? 'default' : typeof Notification !== 'undefined' ? Notification.permission : 'denied'))
   useEffect(() => { if (UYGULAMA) LocalNotifications.checkPermissions().then((p) => setIzin(p.display === 'granted' ? 'granted' : p.display === 'denied' ? 'denied' : 'default')).catch(() => {}) }, [])
+  const [kapali, setKapali] = useState(bildirimKapali)
+  useEffect(() => { // başka sekmede kapatılıp açılınca buradaki düğme de değişsin
+    const f = (e: StorageEvent) => { if (e.key === KAPALI) { kapaliYedek = false; setKapali(bildirimKapali()) } }
+    addEventListener('storage', f); return () => removeEventListener('storage', f)
+  }, [])
+  const kapat = () => { try { localStorage.setItem(KAPALI, '1') } catch { kapaliYedek = true } setKapali(true) }
   const iste = async () => {
+    kapaliYedek = false; try { localStorage.removeItem(KAPALI) } catch { /* saklanamıyorsa yedek yeter */ } setKapali(false)
     if (UYGULAMA) { const p = await LocalNotifications.requestPermissions(); setIzin(p.display === 'granted' ? 'granted' : 'denied') }
     else if (typeof Notification !== 'undefined') setIzin(await Notification.requestPermission())
   }
-  return { izin, iste }
+  return { izin, iste, kapali, kapat }
 }
 
 // Teşhis kaydı: bildirimin hangi adımda takıldığını görmek için
@@ -77,6 +88,7 @@ function kanal() {
 }
 let bildirimNo = Math.floor(Date.now() / 1000) % 100000
 export async function bildirimGoster(baslik: string, metin: string, anahtar?: string, no?: number, tur: SesTuru = anahtar?.startsWith('ara-') ? 'arp' : 'su_damlasi') {
+  if (bildirimKapali()) return
   try {
     if (UYGULAMA) {
       let izin = (await LocalNotifications.checkPermissions()).display

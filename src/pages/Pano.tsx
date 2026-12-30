@@ -12,7 +12,7 @@ import { depozitDagit, depozitMi } from '../lib/depozit'
 import { odemeDurumu } from '../lib/teslimKural'
 import { sayiOku, tl, saat, beklemeBasi, bugunMu, dakikaGecti, sureYaz, tarih, bekleRengi, hataMetni, buyuk } from '../lib/format'
 import { ARIZA_RENK } from '../components/ArizaPencere'
-import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli } from '../lib/bildirim'
+import { GECIKME_DK, siparisUyarilari, useUyariSesi, useBildirimIzni, bildirimDestekli, UYGULAMA } from '../lib/bildirim'
 
 type TupSatir = { id: number; ad: string; adet: number; fiyat: number; depozitli: number; emanet: number; arizali: number }
 export type S = { id: number; fis_no: number; durum: 'yeni' | 'teslim' | 'iptal'; odeme_durumu: string; belge_tipi: string; olusturuldu: string; teslim_zamani: string | null; ileri_tarih: string | null; notlar: string | null; plasiyer_id: number | null; plasiyer: string | null; musteri_id?: number; musteri: string; cari_verilir: boolean; odeme_yontemi: string | null; avans?: boolean; adres: string | null; tarif: string | null; semt: string | null; mahalle?: string | null; urunler: string | null; tutar: number; tekrar_arama?: number; son_arama?: string | null; tip?: string; cozum?: string | null; depo_ad?: string | null; baska_depo?: boolean }
@@ -114,7 +114,11 @@ export default function Pano() {
         const l = (molalar ?? []).filter(molada)
         return l.length > 0 && <div className="uyari" style={{ background: 'var(--turuncu-acik)', color: 'var(--turuncu-yazi)', fontWeight: 600 }}>🍽 Yemek molasında: {l.map((m) => `${plasiyerler.find((p) => p.id === m.plasiyer_id)?.ad ?? ''} (${saat(m.bitis)}'e kadar)`).join(', ')}</div>
       })()}
-      {bildirimDestekli() && izin.izin === 'default' && <button className="dugme" style={{ alignSelf: 'flex-start' }} onClick={izin.iste}>Bildirimleri Aç (Başka Pencerede Olsanız da Uyarı Gelsin)</button>}
+      {bildirimDestekli() && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        {(izin.kapali || izin.izin === 'default') && <button className="dugme" onClick={izin.iste}>Bildirimleri Aç (Başka Pencerede Olsanız da Uyarı Gelsin)</button>}
+        {izin.kapali ? <span className="soluk kucuk">Bildirimler ve sesler bu bilgisayarda kapalı</span>
+          : !UYGULAMA && <button className="dugme" onClick={izin.kapat}>Bildirimleri Kapat</button>}
+      </div>}
 
       <div className="ozet">
         <div className="kart"><span className="soluk kucuk">Toplam Sipariş</span><b>{aktif.length}</b><span className="soluk kucuk">{tl(aktif.reduce((x, s) => x + Number(s.tutar), 0))}</span></div>
