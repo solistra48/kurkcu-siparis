@@ -3,6 +3,7 @@ import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, hataMetni, saat, tarih, tl } from '../lib/format'
 import { AKTARICI_AYAR, arnivaVeri } from '../lib/arniva'
 import ArnivaPencere from '../components/ArnivaPencere'
+import SagTik, { type SagTikYer } from '../components/SagTik'
 import ArnivaTahsilatPencere from '../components/ArnivaTahsilatPencere'
 import './klasik.css'
 import '../components/arniva.css'
@@ -102,6 +103,7 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
   const [secili, setSecili] = useState<Set<number>>(new Set())
   const [acik, setAcik] = useState<Set<number>>(new Set())
   const [pencere, setPencere] = useState<number[] | null>(null)
+  const [menu, setMenu] = useState<{ yer: SagTikYer; x: Sip } | null>(null)
   const [surum, setSurum] = useState(0)
   useEffect(() => {
     let iptal = false
@@ -132,6 +134,9 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
   const secilenler = gorunen.filter((x) => secili.has(x.id))
   const sec = (id: number) => setSecili((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
   const ac = (id: number) => setAcik((s) => { const y = new Set(s); if (!y.delete(id)) y.add(id); return y })
+  // Sağ tıklanan satır seçililerden biriyse seçililerin hepsi, değilse yalnız o sipariş gider; gönderme penceresi yine onay ister
+  const sagTik = (x: Sip, e: MouseEvent) => { e.preventDefault(); setMenu({ yer: { x: e.clientX, y: e.clientY }, x }) }
+  const menulu = menu ? (secili.has(menu.x.id) ? secilenler : [menu.x]) : [], gidecek = menulu.filter((x) => gon(x)?.durum !== 'gitti')
   const tikla = (x: Sip, e: MouseEvent) => (e.ctrlKey || e.metaKey ? sec(x.id) : ac(x.id))
   return <>
     <div className="k-arac">
@@ -150,7 +155,7 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
           {gorunen.map((x) => {
             const g = gon(x)
             return <Fragment key={x.id}>
-              <tr className={`tikla ${g?.durum === 'gitti' ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => tikla(x, e)}>
+              <tr className={`tikla ${g?.durum === 'gitti' ? 'd-teslim' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => tikla(x, e)} onContextMenu={(e) => sagTik(x, e)}>
                 <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik.has(x.id)} onClick={() => ac(x.id)}>{acik.has(x.id) ? '▾' : '▸'}</button></td>
                 {kolonlar.map((c) => <td key={c.k} className={c.k === 'arniva' ? (g?.durum === 'gitti' ? 'k-yesil-yazi' : g?.durum === 'hata' ? 'k-kirmizi-yazi' : '') : ''} style={c.sag ? { textAlign: 'right', fontWeight: 700 } : undefined}>{c.deger(x)}</td>)}
               </tr>
@@ -164,7 +169,9 @@ function Siparisler({ firma, bas, bit, goster, q, setHata }: Ortak) {
         </tbody>
       </table>
     </div>
-    <div className="k-toplam"><span>{gorunen.length} sipariş{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Kutucuk ya da Ctrl ile tıkla: seç</small><span>Toplam: {tl(gorunen.reduce((t, x) => t + tutar(x), 0))}</span></div>
+    <div className="k-toplam"><span>{gorunen.length} sipariş{secilenler.length > 0 && ` · ${secilenler.length} seçili`}</span><small className="k-ipucu">Satıra tıkla: içeriğini aç · Kutucuk ya da Ctrl ile tıkla: seç · Sağ tıkla: gönder</small><span>Toplam: {tl(gorunen.reduce((t, x) => t + tutar(x), 0))}</span></div>
+    {menu && <SagTik key={`${menu.x.id}-${menu.yer.x}-${menu.yer.y}`} yer={menu.yer} kapat={() => setMenu(null)} baslik={menulu.length > 1 ? `Seçili ${menulu.length} sipariş` : `Fiş ${menu.x.fis_no} · ${adSoyad(menu.x.musteri ?? {})}`}
+      secenekler={[{ ad: !gidecek.length ? "✓ Arniva'ya gönderilmiş" : gidecek.length > 1 ? `Arniva'ya Gönder (${gidecek.length} sipariş)` : "Arniva'ya Gönder", kapali: !gidecek.length, yap: () => setPencere(gidecek.map((x) => x.id)) }]} />}
     {pencere && <ArnivaPencere idler={pencere} kapat={(g) => { setPencere(null); if (g) setSurum((s) => s + 1) }} />}
   </>
 }
