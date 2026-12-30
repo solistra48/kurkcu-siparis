@@ -13,6 +13,7 @@ import { paraTopla } from '../lib/hesapla'
 import { DepoOklu, kontrolSonucu, type Kontrol, type OkluUrun } from '../components/DepoKontrol'
 import { DUKKAN, MERKEZ_DEPO } from '../lib/merkez'
 import { aksamHesabi, type Aksam } from '../lib/aksamHesabi'
+import MasrafOnayKutusu from '../components/MasrafOnayKutusu'
 import AvansListesi from '../components/AvansListesi'
 import EksiStok from '../components/EksiStok'
 import TopluHesap from '../components/TopluHesap'
@@ -720,6 +721,7 @@ function HesapAlPencere({ toplu, eski, gun, d, depo, sadeceDepo, yenile, kapat, 
         </>}
 
         {!sadeceDepo && !eski && !!bekleyen?.length && <div className="uyari kirmizi" role="alert"><b>Plasiyerde teslim edilmemiş sipariş var, lütfen siparişleri onaylayınız.</b> {d.plasiyer.toLocaleUpperCase('tr-TR')} · {bekleyen.length} sipariş (fiş {bekleyen.slice(0, 10).join(', ')}{bekleyen.length > 10 ? '…' : ''})</div>}
+        {!sadeceDepo && <MasrafOnayKutusu plasiyer={d.plasiyer_id} degisti={tazele} />}
         {!sadeceDepo && bilgi && !bekleyen?.length && <div className="uyari turuncu" role="status"><b>{bilgi}</b></div>}
         {sadeceDepo ? <p className="ho-bilgi">Bu hesaptan ayrıca nakit alınmaz; satışları doğrudan kasaya girer.</p> : birlikte ? <TopluHesap plasiyer={d.plasiyer_id} gun={gun} gunAlindi={!!eski} kapat={kapat} bitti={bitti} kontrol={siparisKontrol} /> : <>
         {gunler && gunler.length > 1 && (

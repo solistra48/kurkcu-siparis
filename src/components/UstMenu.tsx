@@ -15,8 +15,8 @@ const IKON: Record<string, ReactNode> = {
   'Raporlar': ciz('M4 20V10M10 20V4M16 20v-7M22 20H2'),
 }
 
-export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acikSiparis, kullanici, komut, aramalar, whatsapp, mola, molada, islemler, karanlik, tema }: {
-  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; acikSiparis: number; kullanici: string
+export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, bekleyenMasraf, acikSiparis, kullanici, komut, aramalar, whatsapp, mola, molada, islemler, karanlik, tema }: {
+  sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; bekleyenMasraf: number; acikSiparis: number; kullanici: string
   komut: () => void; aramalar: ReactNode; whatsapp: ReactNode; mola: () => void; molada: number; karanlik: boolean; tema: () => void; islemler: (readonly [string, () => void])[]
 }) {
   const [acik, setAcik] = useState('')
@@ -38,7 +38,7 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, acik
     <header className="ust" ref={kok}>
       <div className="logo"><Logo /></div>
       <nav className="menu">
-        <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => { git('pano'); setAcik('') }}>{ciz('M3 11l9-8 9 8M5 9v12h5v-6h4v6h5V9')}<span>Anasayfa</span></button>
+        <button className={sayfa === 'pano' ? 'acik' : ''} onClick={() => { git('pano'); setAcik('') }}>{ciz('M3 11l9-8 9 8M5 9v12h5v-6h4v6h5V9')}<span>Anasayfa{bekleyenMasraf > 0 && <i className="menu-sayi" title="Onay bekleyen masraf">{bekleyenMasraf}</i>}</span></button>
         {gruplar.map((g) => (
           <div key={g.ad} className="menu-grup">
             {grupDugme(g.ad, <>{IKON[g.ad]}<span>{g.ad} ▾{g.ad === 'Depo' && bekleyenTalep > 0 && <i className="menu-sayi">{bekleyenTalep}</i>}{g.ad === 'Sipariş' && acikSiparis > 0 && sayfa !== 'siparis' && <i className="menu-sayi">{acikSiparis}</i>}</span></>, g.maddeler.some(burada))}

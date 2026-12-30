@@ -17,6 +17,7 @@ import TahsilatYonetimi from './pages/TahsilatYonetimi'
 import Arniva from './pages/Arniva'
 import EmanetListesi from './pages/EmanetListesi'
 import MusteriStok from './pages/MusteriStok'
+import { useMasrafOnay } from './lib/masrafOnay'
 import MusteriEkstresi from './pages/MusteriEkstresi'
 import CariYaslandirma from './pages/CariYaslandirma'
 import SiparisYonetimi from './pages/SiparisYonetimi'
@@ -113,6 +114,7 @@ export default function App() {
       if (data?.rol === 'plasiyer') setYer(([x]) => [x === 'depo' || x === 'gunsonu' ? x : 'plasiyer', ''])
     })
   }, [oturum?.user.id])
+  const onayBekleyen = useMasrafOnay(ofis && !mobil).filter((x) => x.durum === 'bekliyor').length
   const sadecePlasiyer = ben?.rol === 'plasiyer'
   const [karanlik, temaDegistir] = useTema(!!ben && !sadecePlasiyer && !mobil)
 
@@ -133,7 +135,7 @@ export default function App() {
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} bekleyenMasraf={onayBekleyen} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
         komut={() => setKomutAcik(true)} aramalar={<AramaListesi ac={(no, ad) => { kutular.kisiAc(no, ad); setSayfa('siparis') }} />} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al Görünümü: ${klasik ? 'Klasik' : 'Yeni'} (Değiştir)`, () => setKlasik((k) => !k)] as const] : []),
           ['Telefon Görünümü', () => mobilSec(true)],

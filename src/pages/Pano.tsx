@@ -1,6 +1,7 @@
 import { AVANS_NOTU } from '../lib/avans'
 import { bankaBos, bankaUyar } from '../lib/bankaUyari'
 import { EmanetBirak } from '../components/Emanet'
+import MasrafOnayKutusu from '../components/MasrafOnayKutusu'
 import ParaTesti from '../components/ParaTesti'
 import Tel from '../components/Tel'
 import { birlestir, siparisIzle, type Olay } from '../lib/canli'
@@ -102,6 +103,7 @@ export default function Pano() {
       </div>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       <ParaTesti yalnizHata />
+      <MasrafOnayKutusu />
       {(geciken > 0 || arayan.length > 0) && (
         <div className="uyari kirmizi" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           {geciken > 0 && <b>{geciken} sipariş {GECIKME_DK} dakikayı geçti.</b>}

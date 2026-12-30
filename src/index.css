@@ -276,3 +276,10 @@ select[data-banka-bos] { border: 2px solid #D9480F !important; background-color:
    Tablo başlığını kodda nasıl yazarsanız yazın burada büyür. Telefon ekranları ve DEPO sayım tasarımı kendi düzeninde kalır. */
 th { text-transform: uppercase; }
 :is(.m-ana, .m-sayfa, .m-perde, .m-odeme, .ds) th { text-transform: none; }
+/* Masraf onayı: Anasayfa ve Hesap Al */
+.mo { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #fff; border: 1px solid var(--cizgi); border-radius: 14px; } .mo.var { border: 2px solid var(--turuncu); }
+.mo h2 { margin: 0; font-size: 18px; } .mo h2 i { font-style: normal; font-size: 14px; background: var(--kirmizi); color: #fff; border-radius: 10px; padding: 1px 9px; }
+.mo-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--cizgi); } .mo-kim { flex: 1 1 240px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .mo-kim small { color: var(--soluk); }
+.mo-satir strong { font-size: 18px; white-space: nowrap; } .mo-satir.kucuk strong { font-size: 14px; } .mo-satir.kucuk { font-size: 13.5px; } .mo summary { cursor: pointer; font-size: 13.5px; }
+.mo-dugme { display: flex; gap: 8px; } .mo-dugme button { min-width: 88px; padding: 9px 14px; border: 1px solid var(--cizgi); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; } .mo-dugme button.evet { background: #15803D; border-color: #15803D; color: #fff; } .mo-dugme button.hayir { background: #B91C1C; border-color: #B91C1C; color: #fff; } .mo-dugme button:disabled { opacity: .55; cursor: default; }
+.mo-durum { font-size: 13px; font-weight: 700; } .mo-durum.onaylandi { color: var(--yesil-yazi); } .mo-durum.reddedildi, .mo-durum.iptal { color: var(--kirmizi-yazi); }
