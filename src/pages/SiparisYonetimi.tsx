@@ -6,7 +6,7 @@ import { adSoyad, hataMetni, saat, tarih, tl, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import { EmanetBirak } from '../components/Emanet'
 import { TahsilatEkle } from './TahsilatYonetimi'
-import { BELGE, DURUM, SECIM, depoBul, tutar, type Ham, type Plasiyer } from '../lib/siparisDuzen'
+import { BELGE, DURUM, SECIM, depoBul, fiyatDegisen, tutar, type Ham, type Plasiyer } from '../lib/siparisDuzen'
 import SiparisDuzenle from '../components/SiparisDuzenle'
 import './klasik.css'
 
@@ -134,7 +134,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const kolonlar = useMemo<Kolon[]>(() => [
     { k: 'fis', ad: 'FİŞ NO', deger: (x) => String(x.fis_no), sira: (x) => x.fis_no },
     { k: 'tarih', ad: 'TARİH', deger: (x) => `${tarih(x.olusturuldu)} ${saat(x.olusturuldu)}`, sira: (x) => +new Date(x.olusturuldu) },
-    { k: 'durum', ad: 'DURUM', deger: (x) => DURUM[x.durum] ?? x.durum },
+    { k: 'durum', ad: 'DURUM', deger: (x) => `${DURUM[x.durum] ?? x.durum}${fiyatDegisen(x).length ? ' · Fiyatı Değişti' : ''}` },
     { k: 'alan', ad: 'SİPARİŞİ ALAN', deger: (x) => (kisiler[x.alan_kullanici ?? ''] ?? '').toLocaleUpperCase('tr-TR') },
     { k: 'plasiyer', ad: 'PLASİYER', deger: (x) => (x.plasiyer?.ad ?? '').toLocaleUpperCase('tr-TR') },
     { k: 'depo', ad: 'DEPO', deger: (x) => x.depo?.ad ?? '' },
@@ -281,10 +281,10 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
               <Fragment key={x.id}>
                 <tr data-s={x.id} className={`tikla d-${x.durum} ${gezilen === x.id ? 'gezilen' : ''} ${secili.has(x.id) ? 'secili' : ''}`} onClick={(e) => satirTik(x, e)}>
                   <td className="k-isaret" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Fiş ${x.fis_no} seç`} checked={secili.has(x.id)} onChange={() => sec(x.id)} /><button type="button" className="k-ac" aria-label={`Fiş ${x.fis_no} içeriği`} aria-expanded={acik === x.id} onClick={() => { setGezilen(x.id); setAcik(acik === x.id ? null : x.id) }}>{acik === x.id ? '▾' : '▸'}</button></td>
-                  {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.k !== 'cari' || !cari[x.id] ? c.deger(x) : odendi(cari[x.id]) ? <span className="k-cari odendi">{c.deger(x)}</span>
+                  {kolonlar.map((c) => <td key={c.k} className={`s-${c.k}`} style={c.sag ? { textAlign: 'right' } : undefined}>{c.k === 'durum' && fiyatDegisen(x).length ? <>{DURUM[x.durum]} <span className="k-fiyat-et">Fiyatı Değişti</span></> : c.k !== 'cari' || !cari[x.id] ? c.deger(x) : odendi(cari[x.id]) ? <span className="k-cari odendi">{c.deger(x)}</span>
                     : <button type="button" className="k-cari" title="Tahsilat girmek için tıklayın" onClick={(e) => { e.stopPropagation(); sonTik.current = null; void tahsilAc(x) }}>{c.deger(x)}</button>}</td>)}
                 </tr>
-                {acik === x.id && <SatirDetay x={x} kolonlar={kolonlar} />}
+                {acik === x.id && <SatirDetay x={x} kolonlar={kolonlar} kisiler={kisiler} />}
               </Fragment>
             ))}
             {!gorunen.length && <tr><td colSpan={kolonlar.length + 1} style={{ padding: 18 }}>{liste ? 'Bu süzgece uyan sipariş yok.' : hata ? 'Liste alınamadı.' : 'Yükleniyor…'}</td></tr>}
@@ -301,13 +301,14 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
 }
 
 // Listede açılan içerik: ana tablonun kendi sütunlarına yazılır ki tutarlar TUTAR sütununun altına gelsin
-function SatirDetay({ x, kolonlar }: { x: Ham; kolonlar: Kolon[] }) {
+function SatirDetay({ x, kolonlar, kisiler }: { x: Ham; kolonlar: Kolon[]; kisiler: Record<string, string> }) {
   const m = kolonlar.findIndex((c) => c.k === 'musteri'), kalan = kolonlar.length - m - 2
   const satir = (k: string | number, ad: ReactNode, birim: ReactNode, t: number) => <tr key={k} className="k-detay k-kalem"><td className="k-isaret" /><td colSpan={m}>{ad}</td><td className="kd-birim">{birim}</td><td className="kd-tutar">{tl(t)}</td><td colSpan={kalan} /></tr>
   const yazi = (k: string, ic: ReactNode) => <tr key={k} className="k-detay k-kalem"><td className="k-isaret" /><td colSpan={kolonlar.length}>{ic}</td></tr>
   return <>
     {x.satirlar.map((s) => satir(s.id, <><b className="kd-adet">{Number(s.adet).toLocaleString('tr-TR')} ×</b><b>{s.urun?.ad}</b></>, Number(s.adet) !== 1 && `tanesi ${tl(s.birim_fiyat)}`, Number(s.adet) * Number(s.birim_fiyat)))}
     {x.satirlar.length > 1 && satir('toplam', <><span className="kd-adet" /><b>Toplam</b></>, null, tutar(x))}
+    {fiyatDegisen(x).map((d) => yazi(`fiyat-${d.satir.id}`, <span className="kd-fiyat"><b>Fiyatı değişti:</b> {d.satir.urun?.ad} · {tl(d.eski)} → <b>{tl(d.yeni)}</b> <small>{[kisiler[d.son.kisi ?? ''], `${tarih(d.son.zaman)} ${saat(d.son.zaman)}`].filter(Boolean).join(' · ')}</small></span>))}
     {x.satis_grubu && yazi('grup', `Mağaza satışı: ${x.satis_grubu.ad}`)}
     {x.notlar && yazi('not', <span className="kd-not"><b>Not:</b> {x.notlar}</span>)}
     {!x.satirlar.length && !x.notlar && yazi('bos', 'Siparişte ürün yok.')}

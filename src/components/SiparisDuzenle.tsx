@@ -23,6 +23,22 @@ function Detay({ x }: { x: Ham }) {
 
 type DSatir = { urun_id: number; kod: string | null; ad: string; adet: number; fiyat: number; liste: number; elle: boolean; degisti: boolean }
 
+// Teslim edilmiş siparişte yalnız birim fiyat değişir; stok ve alınan ödeme yerinde kalır, fark müşterinin hesabına yansır
+function FiyatDuzelt({ x, yeni, yaz }: { x: Ham; yeni: Record<number, number>; yaz: (id: number, n: number | null) => void }) {
+  const toplam = x.satirlar.reduce((t, s) => t + Number(s.adet) * (yeni[s.id] ?? Number(s.birim_fiyat)), 0), fark = Math.round((toplam - tutar(x)) * 100) / 100
+  const cari = x.odeme_durumu === 'cari', gitti = x.arniva.some((a) => a.durum === 'gitti')
+  return <>
+    <table className="k-tablo sol">
+      <thead><tr><th>Stok Adı</th><th>Miktar</th><th>Birim Fiyat</th><th>Tutar</th></tr></thead>
+      <tbody>{x.satirlar.map((s) => { const eski = Number(s.birim_fiyat), f = yeni[s.id] ?? eski, ad = s.urun?.ad ?? ''
+        return <tr key={s.id}><td>{ad}</td><td>{Number(s.adet).toLocaleString('tr-TR')}</td>
+          <td>{s.degisim_fiyat != null ? 'Arızalı değişim' : eski < 0 ? tl(eski) : <FiyatKutusu ad={ad} fiyat={f} listeFiyati={eski} elle={f !== eski} yaz={(n) => yaz(s.id, n)} />}</td><td><b>{tl(Number(s.adet) * f)}</b></td></tr> })}</tbody>
+    </table>
+    <div className="k-duzenle-toplam"><span>{fark !== 0 ? `Eski tutar ${tl(tutar(x))}` : ''}</span><b>Toplam: {tl(toplam)}</b></div>
+    {fark !== 0 && <div className="uyari turuncu">{cari ? `Müşterinin borcu ${tl(Math.abs(fark))} ${fark > 0 ? 'artar' : 'azalır'}.` : `Teslimde alınan ödeme değişmez; ${tl(Math.abs(fark))} fark müşterinin hesabına ${fark > 0 ? 'borç' : 'alacak'} yazılır. Alınan para da farklıysa Tahsilat Yönetimi'nden onu da düzeltin.`}{gitti && ' Bu sipariş Arniva’ya gönderilmiş, oradaki tutar değişmez; Arniva’da da düzeltin.'}</div>}
+  </>
+}
+
 export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { x: Ham; plasiyerler: Plasiyer[]; kapat: () => void; kaydedildi: (mesaj?: string) => void }) {
   const [plasiyer, setPlasiyer] = useState<number | ''>(x.plasiyer_id ?? '')
   const [belge, setBelge] = useState(x.belge_tipi)
@@ -45,6 +61,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   const [ilk] = useState(() => JSON.stringify(satirlar.map((s) => [s.urun_id, s.adet, s.fiyat])))
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
+  const [yeniFiyat, setYeniFiyat] = useState<Record<number, number>>({}) // teslim edilmiş siparişte satır no → yeni fiyat
   const iptalMi = x.durum === 'iptal'
   // İptal edilen ya da yanlışlıkla teslim edilen sipariş burada yeniden "Yeni Sipariş" yapılır; teslim edilmişse ödeme silinir, ürünler depoya döner; plasiyere bildirim gider
   const [yeniye, setYeniye] = useState(false)
@@ -59,6 +76,7 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
   const odemeDegisti = odeme !== ilkOdeme || (bankali && pos !== ilkPos)
   const yeniyeSec = (v: boolean) => { setHata(''); setYeniye(v); setOdeme(v && x.avans ? 'avans' : v && ilkOdeme === 'cari' && !cariOlur ? '' : ilkOdeme); setPos(ilkPos) }
   const bitti = (x.durum === 'teslim' || iptalMi) && !yeniye
+  const fiyatli = x.durum === 'teslim' && !yeniye && x.tip !== 'ariza'
   const urunlu = !bitti && x.tip !== 'ariza'
   const secenek: Plasiyer[] = x.plasiyer_id && !plasiyerler.some((p) => p.id === x.plasiyer_id) ? [{ id: x.plasiyer_id, ad: x.plasiyer?.ad ?? '' }, ...plasiyerler] : plasiyerler
 
@@ -100,6 +118,13 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
       const { data } = await sb.from('hesap_teslim').select('id').eq('plasiyer_id', x.plasiyer_id).eq('gun', g).limit(1)
       if (data?.length && !confirm(`${x.plasiyer?.ad ?? 'Plasiyer'} ${tarih(x.teslim_zamani)} hesabını vermiş. Bu siparişin ödemesi silinince o hesapta fark çıkar.\n\nYine de yeni siparişe çevrilsin mi?`)) { setBekle(false); return }
     }
+    if (fiyatli && Object.keys(yeniFiyat).length) {
+      const { error } = await sb.rpc('siparis_fiyat_duzelt', { p_siparis: x.id, p_diger: { belge_tipi: belge, notlar: notu.trim() },
+        p_fiyatlar: x.satirlar.filter((s) => s.id in yeniFiyat).map((s) => ({ satir_id: s.id, eski: s.birim_fiyat, yeni: yeniFiyat[s.id] })) })
+      setBekle(false)
+      if (error) { hataKaydet(error); setHata(hataMetni(error)) } else kaydedildi(`Fiş ${x.fis_no} fiyatı değişti.`)
+      return
+    }
     const { error } = await sb.rpc('siparis_duzenle', { p_id: x.id, p: {
       ...(yeniye ? { durum: 'yeni', onceki: x.durum } : {}),
       belge_tipi: belge, notlar: notu.trim(),
@@ -130,9 +155,9 @@ export default function SiparisDuzenle({ x, plasiyerler, kapat, kaydedildi }: { 
         {yeniye && iptalMi && <div className="uyari turuncu">Kaydedince sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider (ileri tarihliyse saati gelince)' : '. Plasiyer seçilmemiş, kimseye bildirim gitmez'}.</div>}
         {yeniye && !iptalMi && <div className="uyari turuncu">Kaydedince teslimde alınan ödeme (onaylanmış olsa da) silinir, ürünler depoya döner, sipariş yeniden bekleyenlere düşer{plasiyer ? ' ve plasiyere bildirim gider' : ''}.</div>}
         {!urunlu ? <>
-          <Detay x={{ ...x, notlar: null }} />
+          {fiyatli ? <FiyatDuzelt x={x} yeni={yeniFiyat} yaz={(id, n) => { setHata(''); setYeniFiyat((o) => { const y = { ...o }; if (n == null) delete y[id]; else y[id] = n; return y }) }} /> : <Detay x={{ ...x, notlar: null }} />}
           {iptalMi && !yeniye && <div className="uyari turuncu">Bu sipariş iptal edilmiş. Yeniden gönderilecekse yeni siparişe çevirin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni Siparişe Çevir</button></div>}
-          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni Siparişe Çevir</button></div>}
+          {x.durum === 'teslim' && x.tip !== 'ariza' && <div className="uyari turuncu">Teslim edilmiş siparişin yalnız fiyatı değişir. Ürünü, plasiyeri ve ödeme tipi değişmez, çünkü stoğu ve parası yazıldı. Yanlışlıkla teslim edildiyse ya da ürünü yanlışsa yeni siparişe çevirip burada düzeltin. <button type="button" className="dugme" style={{ display: 'block', marginTop: 8 }} onClick={() => yeniyeSec(true)}>Yeni Siparişe Çevir</button></div>}
         </> : <>
           {degisecek && <div className="uyari turuncu" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span><b>{degisecek.ad}</b> yerine gelecek ürünü seçin.</span><button className="dugme" style={{ marginLeft: 'auto' }} onClick={() => setDegisecek(null)}>Vazgeç</button></div>}
           <FisStokAra kutu={arama} urunler={stoklar} ekli={satirlar.map((s) => s.urun_id)} sec={ekle} yazi={(u, e) => `${e ? '✓ ' : ''}${tl(u.fiyat)}`} />
