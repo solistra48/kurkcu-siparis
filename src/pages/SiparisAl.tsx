@@ -7,6 +7,8 @@ import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
 import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
+import BekleyenEtiketi from '../components/BekleyenEtiketi'
+import { useBekleyenSayilari } from '../lib/bekleyenSayi'
 import { ArizaPencere, ARIZA_RENK } from '../components/ArizaPencere'
 
 const kaynakEtiket = { ozel: ['Özel fiyat', 'turuncu'], grup: ['Grup fiyatı', 'mavi'], normal: ['Normal', ''] } as const
@@ -18,6 +20,7 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
     semtler, yer, setYer, plasiyerler, plasiyerId, secilecekler, digerVar, plasiyerSec, odeme, setOdeme, belge, setBelge, ileri, setIleri, dna, setDna,
     notlar, setNotlar, kayit, kaydet, aramaRef,
   } = siparis
+  const bekleyenSayi = useBekleyenSayilari()
   const emanetler = useEmanetler([musteri?.id])
   const [yeniAcik, setYeniAcik] = useState(false)
   const [ekstreAcik, setEkstreAcik] = useState(false)
@@ -156,10 +159,10 @@ export default function SiparisAl({ s: siparis, aktif, serit, iptal }: { s: Sipa
           )}
           <div className="toplam"><span>Toplam</span><b>{tl(toplam)}</b></div>
 
-          <label className="alan">PLASİYER
+          <label className="alan"><span>PLASİYER <BekleyenEtiketi b={bekleyenSayi(plasiyerId)} /></span>
             <select className="giris-kutu" value={plasiyerId ?? ''} onChange={(e) => plasiyerSec(e.target.value)}>
               <option value="">— Seçin —</option>
-              {secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} Deposu` : ' · Deposu Yok'}</option>)}
+              {secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad}{p.depo?.[0] ? ` · ${p.depo[0].ad} Deposu` : ' · Deposu Yok'}{bekleyenSayi(p.id)?.adet ? ` · ${bekleyenSayi(p.id)!.adet} bekleyen` : ''}</option>)}
               {digerVar && <option value="diger">Diğer Plasiyerler…</option>}
             </select>
           </label>
