@@ -201,7 +201,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
           </div></div>
           <div className="k-satir"><label>PLASİYER</label><div className="k-ic">
             <select className={`k-kutu ${musteri && !s.plasiyerId ? 'degisti' : ''}`} title={musteri && !s.plasiyerId ? 'Plasiyer seçilmedi: sipariş kimsenin telefonuna düşmez' : undefined} value={s.plasiyerId ?? ''} onChange={(e) => s.plasiyerSec(e.target.value)} aria-label="Plasiyer">
-              <option value=""></option>{s.secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{bekleyenSayi(p.id)?.adet ? ` (${bekleyenSayi(p.id)!.adet})` : ''}{s.molaBitisi(p.id) ? ` 🍽 Yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}{s.digerVar && <option value="diger">Diğer Plasiyerler…</option>}
+              <option value=""></option>{s.secilecekler.map((p) => <option key={p.id} value={p.id}>{p.ad.toLocaleUpperCase('tr-TR')}{p.depo?.length ? '' : ' · DEPOSU YOK'}{bekleyenSayi(p.id)?.adet ? ` (${bekleyenSayi(p.id)!.adet})` : ''}{s.molaBitisi(p.id) ? ` 🍽 Yemekte (${s.molaBitisi(p.id)})` : ''}</option>)}{s.digerVar && <option value="diger">Diğer Plasiyerler…</option>}
             </select>
             <BekleyenEtiketi b={bekleyenSayi(s.plasiyerId)} />
             <label className="ara">DEPO</label><select className={`k-kutu ${s.baskaDepo ? 'degisti' : ''}`} aria-label="Depo" title="Ürünün alınacağı depo. Seçmezseniz plasiyerin kendi deposu." value={s.depoId ?? ''} onChange={(e) => s.setDepoId(Number(e.target.value))}><option value=""></option>{s.depolar.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}</select>
@@ -274,7 +274,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
         </section>
       </div>
 
-      {s.kayit.durum === 'hata' && <div className="k-mesaj hata">{s.kayit.mesaj}</div>}
+      {musteri && s.deposuz ? <div className="k-mesaj hata" role="alert">⚠ {s.deposuz}</div> : s.kayit.durum === 'hata' && <div className="k-mesaj hata">{s.kayit.mesaj}</div>}
 
       <div className="k-alt">
         <div className="k-cubuk">

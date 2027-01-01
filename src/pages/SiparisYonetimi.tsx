@@ -207,6 +207,7 @@ export default function SiparisYonetimi({ siparisAl }: { siparisAl: () => void }
   const plasiyerVer = async (p: number) => {
     const ad = plasiyerler.find((y) => y.id === p)?.ad ?? '', acik = secilenler.filter((x) => x.durum === 'yeni'), l = acik.filter((x) => x.plasiyer_id !== p), kapali = secilenler.length - acik.length
     if (!l.length) return setHata(acik.length ? `Seçili siparişler zaten ${ad} üzerinde.` : 'Teslim edilmiş ya da iptal siparişin plasiyeri değişmez.')
+    if (!Number.isFinite(depoBul(plasiyerler, p))) return setHata(`${ad} adlı plasiyerin deposu yok, sipariş verilemez. Başka plasiyer seçin.`)
     if (!confirm(`${l.length} sipariş ${ad} üzerine geçsin mi?\n\n${l.slice(0, 12).map((x) => `${x.fis_no} · ${adSoyad(x.musteri ?? {})} (${x.plasiyer?.ad ?? 'atanmamış'})`).join('\n')}${l.length > 12 ? `\n… ve ${l.length - 12} sipariş daha` : ''}${kapali ? `\n\n${kapali} teslim edilmiş/iptal sipariş değişmeyecek.` : ''}`)) return
     const yeniDepo = depoBul(plasiyerler, p), gecer = (x: Ham) => Number.isFinite(yeniDepo) && (!x.depo_id || x.depo_id === depoBul(plasiyerler, x.plasiyer_id))
     setBekle(true); setHata('')

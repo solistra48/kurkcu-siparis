@@ -491,7 +491,7 @@ function DepoSecimi() {
           </tr>
         ))}</tbody>
       </table>
-      <small className="soluk">Aynı depoyu birden fazla kişi kullanabilir. Deposu seçilmeyenin (turuncu) teslim ettiği ürün Ana Depo'dan düşer. Tek bir siparişte başka depo için Sipariş Al'daki DEPO kutusunu kullanın.</small>
+      <small className="soluk">Aynı depoyu birden fazla kişi kullanabilir. Deposu seçilmeyenle (turuncu) satış yapılamaz. Tek bir siparişte başka depo için Sipariş Al'daki DEPO kutusunu kullanın.</small>
     </div>
   )
 }

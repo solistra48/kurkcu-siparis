@@ -209,6 +209,9 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi, sinirli = false }: 
   // Depo kendiliğinden plasiyerinkidir; elle seçilirse (örn. Merkez) plasiyer değişse de bu müşteri için kalır
   const kendiDepo = [...(plasiyerler.find((x) => x.id === plasiyerId)?.depo ?? [])].sort((a, b) => a.id - b.id)[0]?.id ?? null
   const depoId = elDepo?.yer === yerAnahtari ? elDepo.id : kendiDepo
+  // Deposu olmayan plasiyerle satış yapılmaz; sunucu da reddeder (siparis_depo_sart)
+  const deposuzAd = depoId == null ? plasiyerler.find((x) => x.id === plasiyerId)?.ad : undefined
+  const deposuz = deposuzAd ? `${deposuzAd} adlı plasiyerin deposu yok, satış yapılamaz. Başka plasiyer ya da bir depo seçin.` : ''
   const gruplar = useMemo(() => [...new Set(fiyatlar.map((f) => f.grup ?? 'Diğer'))], [fiyatlar])
   const fiyatMap = useMemo(() => Object.fromEntries(fiyatlar.map((f) => [f.urun_id, f])), [fiyatlar])
   const satirlar = Object.entries(sepet).filter(([id]) => fiyatMap[Number(id)]).map(([id, adet]) => {
@@ -259,6 +262,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi, sinirli = false }: 
   const kaydetAsil = async (ileri: string, ileriElle: boolean): Promise<boolean> => {
     if (!musteri || satirlar.length === 0 || kayit.durum === 'kaydediliyor') return false
     if (ileri && !(new Date(ileri).getTime() > Date.now())) { setKayit({ durum: 'hata', mesaj: 'İleri tarih geçmişte kalmış. Yeni bir tarih seçin ya da kaldırın.' }); return false }
+    if (deposuz) { setKayit({ durum: 'hata', mesaj: deposuz }); return false }
     if (!grupHazir) { setKayit({ durum: 'hata', mesaj: 'Seçtiğiniz grubun fiyatları yükleniyor, birkaç saniye sonra yeniden deneyin.' }); return false }
     setKayit({ durum: 'kaydediliyor' })
     const a = await adresiYaz()
@@ -312,7 +316,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi, sinirli = false }: 
   return {
     arama, setArama: (v: string) => setArama(telefonYaz(v)), sonuclar, araniyor, bulunamadi: !!aramaSonu && !aramaSonu.hata && aramaSonu.q === arama && !sonuclar.length, aramaHatasi: !!aramaSonu?.hata && aramaSonu.q === arama, gelenArama, setGelenArama, musteri, musteriAc, bakiye, yenile: () => musteri && musteriAc(musteri.id, true), adresId, setAdresId: (id: number) => { setYeniYer(null); setAdresYazi(null); setAdresId(id); setAdresSor(false) }, adresSor, adres, semtler, yer, setYer: setYeniYer,
     fiyatlar, geciciGrup, setGeciciGrup: (id: number | null) => setGeciciGrup(id && id !== musteri?.grup_id ? id : null), gecmis, sonUrunler, bekleyen, baskaBekleyen, sekme, setSekme, gruplar, sepet, satirlar, toplam, ekle, adetYaz, fiyatYaz, tekrarla,
-    plasiyerler, plasiyerId, setPlasiyerId: plasiyerElle, secilecekler, digerVar, plasiyerSec, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
+    plasiyerler, plasiyerId, deposuz, setPlasiyerId: plasiyerElle, secilecekler, digerVar, plasiyerSec, depolar, depoId, baskaDepo: depoId !== kendiDepo, setDepoId: (id: number) => setElDepo(id && id !== kendiDepo ? { yer: yerAnahtari, id } : null), poslar, odeme, setOdeme, yontem, setYontem, posId, setPosId,
     belge, setBelge, ileri, setIleri, ileriElle, setIleriElle, molaBitisi, dna, setDna, notlar, setNotlar, kayit, kaydet, ileriKaydet: kaydetAsil, bankaEksik: yontem === 'havale' && odeme !== 'cari' && !posId, temizle, aramaRef, bekleyenMusteri, arayan,
     hemenAra, aramayiKapat, adresYazi, adresYaz, adresVazgec, adresKaydet, adresBekle, adresDegisti: !!(yeniYer || adresYazi),
     taslak: { musteri: musteri?.id ?? bekleyenMusteri, adres: adresId, yer: yeniYer, sepet, elPlasiyer, elDepo, grup: geciciGrup, odeme, yontem, pos: posId, belge, ileri, ileriElle, dna, notlar, arama, gelen: gelenArama, arayan, elFiyat, adresYazi, adresSor } satisfies Taslak as Taslak,

@@ -110,7 +110,7 @@ function KullaniciTanimla({ k, liste, pl, dp, kapat, bitti }: { k: Kisi | null; 
     if (liste.some((x) => x.kullanici === y.kullanici && x.user_id !== k?.user_id)) return setHata(`"${y.kullanici}" kullanıcı adı başkasında var.`)
     if (k ? y.sifre && y.sifre.length < 6 : y.sifre.length < 6) return setHata('Şifre en az 6 karakter olmalı.')
     if (plasiyerMi && !secilen && pl.some((p) => sade(p.ad) === sade(ad))) return setHata(`${ad} adlı plasiyerin zaten girişi var.`)
-    if (plasiyerMi && !tahsilatci && !y.depo && !confirm(`${ad} için depo seçilmedi. Teslim ettiği ürünler Ana Depo'dan düşer.\n\nYine de kaydedilsin mi?`)) return
+    if (plasiyerMi && !tahsilatci && !y.depo && !confirm(`${ad} için depo seçilmedi. Deposu olmayan plasiyerle satış yapılamaz.\n\nYine de kaydedilsin mi?`)) return
     setMesgul(true); setHata('')
     let id = plasiyerMi ? secilen?.id ?? null : k?.plasiyer_id ?? null, yeniAcildi = false
     const depo = tahsilatci ? null : Number(y.depo) || null, tur = tahsilatci ? 'tahsilatci' : secilen?.tur === 'arac' ? 'arac' : 'plasiyer', telefon = y.telefon.trim() || null
