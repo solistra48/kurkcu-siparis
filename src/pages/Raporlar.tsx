@@ -8,7 +8,7 @@ import StokSatis from './StokSatis'
 import MusteriAramalari from './MusteriAramalari'
 
 type Satis = { grup: string; urun_id: number; urun: string; adet: number; tutar: number; siparis_sayisi: number; bos_alinan: number; depozitli: number; emanet: number; arizali: number }
-type Pers = { plasiyer_id: number; ad: string; tur: string; gun_sayisi: number; teslim_sayisi: number; tup_adet: number; su_adet: number; diger_adet: number; ciro: number; nakit: number; kart: number; havale: number; cari: number; tahsilat: number; masraf: number; ort_dk: number | null; gec_45: number }
+type Pers = { plasiyer_id: number; ad: string; tur: string; gun_sayisi: number; teslim_sayisi: number; tup_adet: number; su_adet: number; diger_adet: number; ciro: number; nakit: number; kart: number; havale: number; cari: number; tahsilat: number; masraf: number; ort_dk: number | null; gec_45: number; mava?: boolean }
 type Alan = { ad: string; siparis_sayisi: number; teslim_sayisi: number; iptal_sayisi: number; ciro: number }
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -21,6 +21,32 @@ const ayAraligi = (ay: string) => { // "2026-12" → [ilk gün, son gün]
 const oncekiAy = (ay: string) => { const [y, m] = ay.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}` }
 const ayAdi = (ay: string) => `${AYLAR[Number(ay.slice(5)) - 1]} ${ay.slice(0, 4)}`
 const n = (x: unknown) => Number(x ?? 0)
+// 2026 satışları MAVA'dan yüklendi ve ayrı tabloda durur (mava_… sorguları); yeni programın satışlarıyla burada birleşir
+const MAVA_SON = '2026-12-31'
+const mavaSatis = async (bas: string, bit: string, plasiyer: number | null, l: Satis[]): Promise<Satis[]> => {
+  if (bas > MAVA_SON) return l
+  const { data, error } = await sb.rpc('mava_urun_ozet', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer })
+  if (error) throw error
+  const sonuc = l.map((x) => ({ ...x }))
+  ;((data ?? []) as Satis[]).forEach((x, i) => {
+    const o = sonuc.find((y) => y.urun_id === x.urun_id && y.urun === x.urun)
+    if (o) { o.adet = n(o.adet) + n(x.adet); o.tutar = n(o.tutar) + n(x.tutar); o.siparis_sayisi += x.siparis_sayisi }
+    else sonuc.push({ ...x, urun_id: x.urun_id && !sonuc.some((y) => y.urun_id === x.urun_id) ? x.urun_id : -1 - i, bos_alinan: 0, depozitli: 0, emanet: 0, arizali: 0 })
+  })
+  return sonuc
+}
+const mavaPers = async (bas: string, bit: string, l: Pers[]): Promise<Pers[]> => {
+  if (bas > MAVA_SON) return l
+  const { data, error } = await sb.rpc('mava_personel_ozet', { p_bas: bas, p_bit: bit })
+  if (error) throw error
+  const m = (data ?? []) as (Pers & { kisi: string })[]
+  if (!m.length) return l
+  const ozet = (x: Pers) => ({ gun_sayisi: x.gun_sayisi, teslim_sayisi: x.teslim_sayisi, tup_adet: x.tup_adet, su_adet: x.su_adet, diger_adet: x.diger_adet, ciro: x.ciro, mava: true })
+  const bulunan = new Set<string>()
+  const a = l.map((p) => { const x = m.find((y) => y.kisi === buyuk(p.ad)); if (!x) return { ...p, mava: true }; bulunan.add(x.kisi); return { ...p, ...ozet(x) } })
+  const b = m.filter((x) => !bulunan.has(x.kisi)).map((x, i) => ({ plasiyer_id: -1 - i, ad: x.kisi, tur: 'plasiyer', nakit: 0, kart: 0, havale: 0, cari: 0, tahsilat: 0, masraf: 0, ort_dk: null, gec_45: 0, ...ozet(x) }))
+  return [...a, ...b].sort((x, y) => n(y.ciro) - n(x.ciro))
+}
 const adetYaz = (x: unknown) => n(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
 
 export default function Raporlar({ yonetici, alt, setAlt }: { yonetici: boolean; alt: string; setAlt: (s: string) => void }) {
@@ -54,10 +80,17 @@ function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
   const [hata, setHata] = useState('')
   useEffect(() => { sb.from('plasiyer').select('id, ad').eq('aktif', true).neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPlasiyerler(data ?? [])) }, [])
   useEffect(() => {
+    let iptal = false // tarih değişince eski sorgunun geç gelen cevabı yazılmasın
     setVeri(null); setHata('')
-    sb.rpc('stok_satis_raporu', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer || null }).then(({ data, error }) => {
-      if (error) { hataKaydet(error); setHata(hataMetni(error)); setVeri([]) } else setVeri((data ?? []) as Satis[])
-    })
+    void (async () => {
+      try {
+        const { data, error } = await sb.rpc('stok_satis_raporu', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer || null })
+        if (error) throw error
+        const l = await mavaSatis(bas, bit, plasiyer || null, (data ?? []) as Satis[])
+        if (!iptal) setVeri(l)
+      } catch (e) { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)); setVeri([]) } }
+    })()
+    return () => { iptal = true }
   }, [bas, bit, plasiyer])
   const gruplar = useMemo(() => {
     const m = new Map<string, Satis[]>()
@@ -84,7 +117,7 @@ function UrunToplamlari({ listeyeDon }: { listeyeDon: () => void }) {
         <button className="dugme" style={{ marginLeft: 'auto' }} onClick={listeyeDon}>← Satış Listesi</button>
         <button className="dugme ana" disabled={!veri?.length} onClick={excel}>Excel</button>
       </div>
-      <p className="soluk" style={{ margin: 0 }}>Teslim edilen siparişlerden, teslim tarihine göre.</p>
+      <p className="soluk" style={{ margin: 0 }}>Teslim edilen siparişlerden, teslim tarihine göre.{bas <= MAVA_SON && ' 2026 satışları MAVA raporlarından gelir; o satışlarda boş, depozitli, emanet ve arızalı adedi yazmaz.'}{bas <= MAVA_SON && plasiyer ? ' MAVA’da plasiyeri okunmayan satışlar bu toplama girmez.' : ''}</p>
       {hata && <div className="uyari kirmizi">{hata}</div>}
       {!veri ? <p>Yükleniyor…</p> : !veri.length ? <p className="soluk">Bu aralıkta satış yok.</p> : (
         <table className="liste">
@@ -217,27 +250,34 @@ function PersonelRaporu() {
   const [hata, setHata] = useState('')
   useEffect(() => {
     const [b, e] = ayAraligi(ay), [ob, oe] = ayAraligi(oncekiAy(ay))
+    let iptal = false
     setVeri(null); setHata('')
     Promise.all([
       sb.rpc('personel_raporu', { p_bas: b, p_bit: e }),
       sb.rpc('personel_raporu', { p_bas: ob, p_bit: oe }),
       sb.rpc('siparis_alan_raporu', { p_bas: b, p_bit: e }),
-    ]).then(([a, o, s]) => {
+    ]).then(async ([a, o, s]) => {
       const err = a.error ?? o.error ?? s.error
-      if (err) { hataKaydet(err); setHata(hataMetni(err)) }
-      setVeri((a.data ?? []) as Pers[]); setOnceki((o.data ?? []) as Pers[]); setAlanlar((s.data ?? []) as Alan[])
-    })
+      if (err) throw err
+      const [v, on] = await Promise.all([mavaPers(b, e, (a.data ?? []) as Pers[]), mavaPers(ob, oe, (o.data ?? []) as Pers[])])
+      if (!iptal) { setVeri(v); setOnceki(on); setAlanlar((s.data ?? []) as Alan[]) }
+    }).catch((err) => { if (!iptal) { hataKaydet(err); setHata(hataMetni(err)); setVeri([]); setOnceki([]); setAlanlar([]) } })
+    return () => { iptal = true }
   }, [ay])
   const satanlar = (veri ?? []).filter((p) => p.tur !== 'tahsilatci' || n(p.tahsilat))
   const toplamCiro = satanlar.reduce((t, p) => t + n(p.ciro), 0)
+  const mava = satanlar.some((p) => p.mava)
+  // Plasiyeri okunmayan satış olan ayda kişilerin cirosu eksiktir, önceki ayla karşılaştırma yanıltır
+  const belirsiz = [...(veri ?? []), ...onceki].some((p) => p.ad === 'PLASİYER BELİRSİZ')
   const fark = (p: Pers) => {
+    if (p.plasiyer_id < 0 || belirsiz) return null
     const o = onceki.find((x) => x.plasiyer_id === p.plasiyer_id)
     if (!o || !n(o.ciro)) return null
     return Math.round(((n(p.ciro) - n(o.ciro)) / n(o.ciro)) * 100)
   }
   const excel = () => tabloExcel(`personel-raporu-${ay}`, `Personel raporu · ${ayAdi(ay)}`,
     ['Personel', 'Çalıştığı gün', 'Teslim', 'Tüp adet', 'Su adet', 'Diğer adet', 'Ciro', 'Ciro payı %', 'Nakit', 'Kart', 'Havale', 'Veresiye (cari)', 'Tahsilat', 'Masraf', 'Net katkı (ciro − masraf)', 'Ort. süre dk', '45 dk üstü', 'Önceki aya göre %'],
-    satanlar.map((p) => [p.ad, p.gun_sayisi, p.teslim_sayisi, n(p.tup_adet), n(p.su_adet), n(p.diger_adet), n(p.ciro), toplamCiro ? Math.round(n(p.ciro) / toplamCiro * 1000) / 10 : 0, n(p.nakit), n(p.kart), n(p.havale), n(p.cari), n(p.tahsilat), n(p.masraf), n(p.ciro) - n(p.masraf), p.ort_dk, p.gec_45, fark(p)]))
+    satanlar.map((p) => [p.ad, p.gun_sayisi, p.teslim_sayisi, n(p.tup_adet), n(p.su_adet), n(p.diger_adet), n(p.ciro), toplamCiro ? Math.round(n(p.ciro) / toplamCiro * 1000) / 10 : 0, ...(p.mava ? [null, null, null, null, null, null, null] : [n(p.nakit), n(p.kart), n(p.havale), n(p.cari), n(p.tahsilat), n(p.masraf), n(p.ciro) - n(p.masraf)]), p.ort_dk, p.gec_45, fark(p)]))
   const sag = { textAlign: 'right' as const }
   return (
     <>
@@ -268,9 +308,9 @@ function PersonelRaporu() {
                       <td style={sag}>{adetYaz(p.tup_adet)}</td><td style={sag}>{adetYaz(p.su_adet)}</td>
                       <td style={{ ...sag, fontWeight: 700 }}>{tl(p.ciro)}</td>
                       <td style={sag}>{toplamCiro ? `%${(n(p.ciro) / toplamCiro * 100).toFixed(1)}` : ''}</td>
-                      <td style={sag}>{tl(p.nakit)}</td><td style={sag}>{tl(n(p.kart) + n(p.havale))}</td><td style={sag}>{tl(p.cari)}</td>
-                      <td style={sag}>{tl(p.tahsilat)}</td><td style={sag}>{tl(p.masraf)}</td>
-                      <td style={{ ...sag, fontWeight: 700 }}>{tl(n(p.ciro) - n(p.masraf))}</td>
+                      <td style={sag}>{p.mava ? '–' : tl(p.nakit)}</td><td style={sag}>{p.mava ? '–' : tl(n(p.kart) + n(p.havale))}</td><td style={sag}>{p.mava ? '–' : tl(p.cari)}</td>
+                      <td style={sag}>{p.mava ? '–' : tl(p.tahsilat)}</td><td style={sag}>{p.mava ? '–' : tl(p.masraf)}</td>
+                      <td style={{ ...sag, fontWeight: 700 }}>{p.mava ? '–' : tl(n(p.ciro) - n(p.masraf))}</td>
                       <td style={sag}>{p.ort_dk != null ? `${p.ort_dk} dk` : ''}</td><td style={sag}>{p.gec_45 || ''}</td>
                       <td style={{ ...sag, color: f == null ? undefined : f >= 0 ? 'var(--yesil)' : 'var(--kirmizi)' }}>{f == null ? '–' : `${f >= 0 ? '▲' : '▼'} %${Math.abs(f)}`}</td>
                     </tr>
@@ -282,6 +322,10 @@ function PersonelRaporu() {
           </div>
         )}
         <small className="soluk">Ciro: teslim edilen siparişler. Net katkı: ciro eksi plasiyerin girdiği masraflar. Önceki ay: ciroya göre değişim.</small>
+        {(mava || belirsiz) && <div className="uyari">
+          {mava && <div>{ayAdi(ay)} satışları MAVA raporlarından gelir. Ödeme şekli, tahsilat, masraf ve süre bilgisi yoktur.</div>}
+          {belirsiz && <div>Bu ayın ya da önceki ayın bazı satışlarında plasiyer okunmuyor (PLASİYER BELİRSİZ). O ayda kişilerin toplamı olduğundan düşük çıkar, bu yüzden önceki ayla karşılaştırma yapılmaz.</div>}
+        </div>}
       </div>
       <IlkGirisler ay={ay} />
       <YemekMolalari ay={ay} />

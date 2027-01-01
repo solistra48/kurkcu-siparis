@@ -7,13 +7,13 @@ import { useAltSabit } from '../lib/altSabit'
 import './klasik.css'
 
 type Musteri = { id: number; ad: string | null; soyad: string | null; telefon: string | null; semt: string | null }
-type R = { id: number; fis: number; zaman: string; kod: string; urun: string; adet: number; fiyat: number; tutar: number }
+type R = { id: number; fis: number | string; zaman: string; kod: string; urun: string; adet: number; fiyat: number; tutar: number }
 type Ham = { fis_no: number; teslim_zamani: string; satirlar: { id: number; adet: number; birim_fiyat: number; urun: { kod: string | null; ad: string } | null }[] }
 const say = (n: number, k = 2) => n.toLocaleString('tr-TR', { minimumFractionDigits: k, maximumFractionDigits: 2 })
 const buyuk = (v: string) => v.trim().toLocaleUpperCase('tr-TR')
 const KOLON: { k: string; ad: string; yaz: (x: R) => string; deger: (x: R) => string | number; sayi?: boolean }[] = [
   { k: 'tarih', ad: 'TARİH', yaz: (x) => tarih(x.zaman), deger: (x) => +new Date(x.zaman) },
-  { k: 'fis', ad: 'FİŞ NO', yaz: (x) => String(x.fis), deger: (x) => x.fis },
+  { k: 'fis', ad: 'FİŞ NO', yaz: (x) => String(x.fis), deger: (x) => Number(x.fis) || 0 },
   { k: 'kod', ad: 'STOK KODU', yaz: (x) => x.kod, deger: (x) => x.kod },
   { k: 'urun', ad: 'STOK ADI', yaz: (x) => x.urun, deger: (x) => x.urun },
   { k: 'adet', ad: 'MİKTAR', yaz: (x) => say(x.adet, 0), deger: (x) => x.adet, sayi: true },
@@ -28,6 +28,19 @@ async function getir(musteri: number, bas: string, bit: string) {
       .eq('musteri_id', musteri).eq('durum', 'teslim').gte('teslim_zamani', `${bas}T00:00:00+03:00`).lt('teslim_zamani', son).order('teslim_zamani').order('id').range(i, i + 999)
     if (error) throw error
     for (const s of (data ?? []) as unknown as Ham[]) for (const x of s.satirlar) l.push({ id: x.id, fis: s.fis_no, zaman: s.teslim_zamani, kod: x.urun?.kod ?? '', urun: x.urun?.ad ?? '', adet: Number(x.adet), fiyat: Number(x.birim_fiyat), tutar: Number(x.adet) * Number(x.birim_fiyat) })
+    if ((data?.length ?? 0) < 1000) break
+  }
+  return bas <= '2026-12-31' ? [...await mavaGetir(musteri, bas, bit), ...l] : l
+}
+// 2026 alışları MAVA'dan yüklenen hareketlerden; 2025'ten devreden borç ürün değildir, yazılmaz
+type MavaHam = { sira: number; tarih: string; fis: string | null; satirlar: { kod: string | null; ad: string; adet: number; fiyat: number; tutar?: number }[] }
+async function mavaGetir(musteri: number, bas: string, bit: string) {
+  const son = new Date(Date.parse(bit) + 864e5).toISOString().slice(0, 10), l: R[] = []
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await sb.from('aktarim_mava_hareket').select('sira, tarih, fis, satirlar, mava_yukleme!inner(durum)').eq('musteri_id', musteri).eq('mava_yukleme.durum', 'aktif').eq('tahsilat', false).not('satirlar', 'is', null)
+      .gte('tarih', bas).lt('tarih', son).order('sira').range(i, i + 999)
+    if (error) throw error
+    for (const h of (data ?? []) as unknown as MavaHam[]) h.satirlar.forEach((x, k) => { if (x.ad !== 'DEVİR 2025') l.push({ id: -1e9 + h.sira * 1000 + k, fis: h.fis ?? '', zaman: `${h.tarih}+03:00`, kod: x.kod ?? '', urun: x.ad, adet: Number(x.adet), fiyat: Number(x.fiyat), tutar: Number(x.tutar ?? Number(x.adet) * Number(x.fiyat)) }) })
     if ((data?.length ?? 0) < 1000) return l
   }
 }

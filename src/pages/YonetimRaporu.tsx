@@ -4,8 +4,20 @@ import { hataMetni, tl, tarih, buyuk } from '../lib/format'
 import { tabloExcel } from '../lib/borclu'
 import MasrafDokumu from '../components/MasrafDokumu'
 
-type Donem = { donem: string; siparis: number; ciro: number; nakit: number; kart_banka: number; veresiye: number; tahsilat: number; maliyet: number; maliyet_tam: boolean; masraf: number; gider: number }
+type Donem = { donem: string; siparis: number; ciro: number; nakit: number; kart_banka: number; veresiye: number; tahsilat: number; maliyet: number; maliyet_tam: boolean; masraf: number; gider: number; mava?: boolean }
 type Veri = { kasa: { ad: string; cariden: number; satis: number }[]; belge: { ad: string; tutar: number }[]; donem: Donem[]; gider_var: boolean; alis_eksik: number }
+
+// 2026 satışları MAVA'dan yüklendi: yalnız sipariş sayısı ve ciro bilinir, ödeme şekli ile kâr bilinmez
+const MAVA_SON = '2026-12-31'
+async function mavaEkle(v: Veri, bas: string, bit: string, plasiyer: number | null, gruplama: 'gun' | 'ay'): Promise<Veri> {
+  if (bas > MAVA_SON) return v
+  const { data, error } = await sb.rpc('mava_donem_ozet', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer, p_gruplama: gruplama })
+  if (error) throw error
+  const m = new Map(((data ?? []) as { donem: string; siparis: number; ciro: number }[]).map((x) => [x.donem, x]))
+  if (!m.size) return v
+  return { ...v, donem: (v.donem ?? []).map((d) => { const x = m.get(d.donem); return x ? { ...d, siparis: d.siparis + x.siparis, ciro: Number(d.ciro) + Number(x.ciro), mava: true } : d }),
+    belge: [...v.belge, { ad: 'MAVA 2026 (Belge Türü Yok)', tutar: [...m.values()].reduce((t, x) => t + Number(x.ciro), 0) }] }
+}
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 const GUNLER = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
@@ -27,10 +39,17 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
   const [hata, setHata] = useState('')
   useEffect(() => { sb.from('plasiyer').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setPlasiyerler(data ?? [])) }, [])
   useEffect(() => {
+    let iptal = false // tarih değişince eski sorgunun geç gelen cevabı yazılmasın
     setVeri(null); setHata('')
-    sb.rpc('yonetim_raporu', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer || null, p_gruplama: gruplama }).then(({ data, error }) => {
-      if (error) { hataKaydet(error); setHata(hataMetni(error)) } else setVeri(data as Veri)
-    })
+    void (async () => {
+      try {
+        const { data, error } = await sb.rpc('yonetim_raporu', { p_bas: bas, p_bit: bit, p_plasiyer: plasiyer || null, p_gruplama: gruplama })
+        if (error) throw error
+        const v = await mavaEkle(data as Veri, bas, bit, plasiyer || null, gruplama)
+        if (!iptal) setVeri(v)
+      } catch (e) { if (!iptal) { hataKaydet(e); setHata(hataMetni(e)) } }
+    })()
+    return () => { iptal = true }
   }, [bas, bit, plasiyer, gruplama])
   const aralik = (b: string, e: string, g: 'gun' | 'ay') => { setBas(b); setBit(e); setGruplama(g) }
   const b = bugun(), y = b.slice(0, 4)
@@ -40,14 +59,15 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
   const satirlar = (veri?.donem ?? []).filter((d) => gruplama === 'ay' || n(d.siparis) || n(d.tahsilat) || n(d.masraf) || n(d.gider) || bas === bit)
   const T = (k: keyof Donem) => (veri?.donem ?? []).reduce((t, d) => t + n(d[k]), 0)
   const kar = (d: { ciro: number; maliyet: number; masraf: number; gider: number }) => n(d.ciro) - n(d.maliyet) - n(d.masraf) - n(d.gider)
+  const mava = (veri?.donem ?? []).some((d) => d.mava), bilinir = (d: { mava?: boolean }, x: number) => (d.mava ? '–' : tl(x)), bil = (d: { mava?: boolean }, x: number) => (d.mava ? null : x), T0 = { mava }
   const maliyetEksik = (veri?.alis_eksik ?? 0) > 0
   const kasaT = (k: 'cariden' | 'satis') => (veri?.kasa ?? []).reduce((t, x) => t + n(x[k]), 0)
   const baslik = `Yönetim Raporu ${tarih(bas)} – ${tarih(bit)}${plasiyer ? ' · ' + plasiyerler.find((p) => p.id === plasiyer)?.ad : ''}`
 
   const excel = () => veri && tabloExcel(`yonetim-raporu-${bas}-${bit}`, baslik,
     [gruplama === 'ay' ? 'Ay' : 'Gün', 'Sipariş', 'Ciro', 'Nakit satış', 'Kart / banka', 'Veresiye', 'Tahsilat', 'Alış maliyeti', 'Brüt kâr', 'Masraf', 'Resmi gider', 'Net kâr'],
-    [...satirlar.map((d) => [donemAd(d.donem), d.siparis, n(d.ciro), n(d.nakit), n(d.kart_banka), n(d.veresiye), n(d.tahsilat), n(d.maliyet), n(d.ciro) - n(d.maliyet), n(d.masraf), n(d.gider), kar(d)]),
-     ['TOPLAM', T('siparis'), T('ciro'), T('nakit'), T('kart_banka'), T('veresiye'), T('tahsilat'), T('maliyet'), T('ciro') - T('maliyet'), T('masraf'), T('gider'), T('ciro') - T('maliyet') - T('masraf') - T('gider')]])
+    [...satirlar.map((d) => [donemAd(d.donem), d.siparis, n(d.ciro), ...[n(d.nakit), n(d.kart_banka), n(d.veresiye), n(d.tahsilat), n(d.maliyet), n(d.ciro) - n(d.maliyet), n(d.masraf), n(d.gider), kar(d)].map((x) => bil(d, x))]),
+     ['TOPLAM', T('siparis'), T('ciro'), ...[T('nakit'), T('kart_banka'), T('veresiye'), T('tahsilat'), T('maliyet'), T('ciro') - T('maliyet'), T('masraf'), T('gider'), T('ciro') - T('maliyet') - T('masraf') - T('gider')].map((x) => bil(T0, x))]])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -88,7 +108,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
                 <tr style={toplamSatir}><td>TOPLAMLAR</td><td style={sag}>{tl(kasaT('cariden'))}</td><td style={sag}>{tl(kasaT('satis'))}</td><td style={sag}>{tl(kasaT('cariden') + kasaT('satis'))}</td></tr>
               </tbody>
             </table>
-            <small className="soluk">Cariden: siparişe bağlı olmayan tahsilat (eski borç ödemesi). Satış: teslimde alınan ödeme.</small>
+            <small className="soluk">Cariden: siparişe bağlı olmayan tahsilat (eski borç ödemesi). Satış: teslimde alınan ödeme.{mava && ' 2026 ödemeleri bu tabloda yoktur.'}</small>
           </div>
           <div className="kart">
             <h2 style={{ fontSize: 16, margin: 0 }}>Toplam Satış Raporu</h2>
@@ -104,6 +124,7 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
 
         <div className="kart">
           <h2 style={{ fontSize: 16, margin: 0 }}>{gruplama === 'ay' ? 'Aylık' : 'Günlük'} Satış ve Kârlılık</h2>
+          {mava && <div className="uyari">2026 satışları MAVA raporlarından gelir: sipariş ve ciro tamdır, 2025'ten devreden borçlar katılmamıştır. Ödeme şekli, tahsilat, masraf ve kâr bilinmediği için – yazar.{plasiyer ? ' Plasiyeri okunmayan satışlar bu kişiye yazılmamıştır.' : ''}</div>}
           {yonetici && (maliyetEksik || !veri.gider_var) && (
             <div className="uyari">
               {maliyetEksik && <div>Kâr hesabı eksik: {veri.alis_eksik} üründe alış fiyatı girilmemiş. Bu ürünlerin maliyeti 0 sayılıyor. Alış fiyatları Tanımlar → Stok Kartları'ndan girilir.</div>}
@@ -122,19 +143,19 @@ export default function YonetimRaporu({ yonetici }: { yonetici: boolean }) {
                   return (
                     <tr key={d.donem}>
                       <td><b>{donemAd(d.donem)}</b></td><td style={sag}>{d.siparis || ''}</td><td style={{ ...sag, fontWeight: 700 }}>{tl(d.ciro)}</td>
-                      <td style={sag}>{tl(d.nakit)}</td><td style={sag}>{tl(d.kart_banka)}</td><td style={sag}>{tl(d.veresiye)}</td><td style={sag}>{tl(d.tahsilat)}</td>
-                      {yonetici && <><td style={sag}>{tl(d.maliyet)}{!d.maliyet_tam && <span title="Alış fiyatı eksik ürün var" style={{ color: 'var(--turuncu)' }}> *</span>}</td><td style={sag}>{tl(n(d.ciro) - n(d.maliyet))}</td></>}
-                      <td style={sag}>{tl(d.masraf)}</td>
-                      {yonetici && <><td style={sag}>{tl(d.gider)}</td><td style={{ ...sag, fontWeight: 700, color: k < 0 ? 'var(--kirmizi)' : 'var(--yesil)' }}>{tl(k)}</td></>}
+                      <td style={sag}>{bilinir(d, d.nakit)}</td><td style={sag}>{bilinir(d, d.kart_banka)}</td><td style={sag}>{bilinir(d, d.veresiye)}</td><td style={sag}>{bilinir(d, d.tahsilat)}</td>
+                      {yonetici && <><td style={sag}>{bilinir(d, d.maliyet)}{!d.mava && !d.maliyet_tam && <span title="Alış fiyatı eksik ürün var" style={{ color: 'var(--turuncu)' }}> *</span>}</td><td style={sag}>{bilinir(d, n(d.ciro) - n(d.maliyet))}</td></>}
+                      <td style={sag}>{bilinir(d, d.masraf)}</td>
+                      {yonetici && <><td style={sag}>{bilinir(d, d.gider)}</td><td style={{ ...sag, fontWeight: 700, color: d.mava ? undefined : k < 0 ? 'var(--kirmizi)' : 'var(--yesil)' }}>{bilinir(d, k)}</td></>}
                     </tr>
                   )
                 })}
                 {!satirlar.length && <tr><td colSpan={12} className="soluk">Bu aralıkta hareket yok.</td></tr>}
                 <tr style={toplamSatir}>
-                  <td>TOPLAM</td><td style={sag}>{T('siparis')}</td><td style={sag}>{tl(T('ciro'))}</td><td style={sag}>{tl(T('nakit'))}</td><td style={sag}>{tl(T('kart_banka'))}</td><td style={sag}>{tl(T('veresiye'))}</td><td style={sag}>{tl(T('tahsilat'))}</td>
-                  {yonetici && <><td style={sag}>{tl(T('maliyet'))}</td><td style={sag}>{tl(T('ciro') - T('maliyet'))}</td></>}
-                  <td style={sag}>{tl(T('masraf'))}</td>
-                  {yonetici && <><td style={sag}>{tl(T('gider'))}</td><td style={sag}>{tl(T('ciro') - T('maliyet') - T('masraf') - T('gider'))}</td></>}
+                  <td>TOPLAM</td><td style={sag}>{T('siparis')}</td><td style={sag}>{tl(T('ciro'))}</td><td style={sag}>{bilinir(T0, T('nakit'))}</td><td style={sag}>{bilinir(T0, T('kart_banka'))}</td><td style={sag}>{bilinir(T0, T('veresiye'))}</td><td style={sag}>{bilinir(T0, T('tahsilat'))}</td>
+                  {yonetici && <><td style={sag}>{bilinir(T0, T('maliyet'))}</td><td style={sag}>{bilinir(T0, T('ciro') - T('maliyet'))}</td></>}
+                  <td style={sag}>{bilinir(T0, T('masraf'))}</td>
+                  {yonetici && <><td style={sag}>{bilinir(T0, T('gider'))}</td><td style={sag}>{bilinir(T0, T('ciro') - T('maliyet') - T('masraf') - T('gider'))}</td></>}
                 </tr>
               </tbody>
             </table>
