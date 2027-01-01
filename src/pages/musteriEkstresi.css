@@ -13,3 +13,7 @@
 .me-kay th { padding: 0; background: #2C3E50; border: 1px solid #fff; vertical-align: bottom; } .me-kay th button { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 9px 8px; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-align: left; cursor: pointer; } .me-kay th i { font-style: normal; font-weight: 400; color: #9FB0C1; }
 .me-kay td { border: 1px solid #1F2D3A; padding: 5px 4px; } .me-kay td.sag { text-align: right; white-space: nowrap; } .me-kay td.me-bos { text-align: center; padding: 14px; }
 .me-kullanim { margin-left: 14px; padding: 7px 12px; border-left: 4px solid #F0920E; background: #FFF4E0; color: #5A3A06; font-size: 14px; white-space: nowrap; cursor: help; } .me-kullanim b { font-size: 15.5px; }
+/* 2026 başlığı */
+.k-liste > .me-tablo > tbody > tr.me-yil.me-yil > td, .k-liste > .me-tablo > tbody > tr.me-yil.tikla:hover > td { background: #2C3E50; color: #fff; padding: 9px 8px; font-weight: 700; } .me-yil i { font-style: normal; margin-right: 10px; color: #FFD27A; } .me-yil b { font-size: 16px; } .me-yil span, .me-yil em { margin-left: 16px; font-style: normal; font-weight: 400; color: #D5DEE8; }
+.me-tablo:not(.cy-tablo) > thead > tr:first-child > th { width: 9%; } .me-tablo:not(.cy-tablo) > thead > tr:first-child > th:nth-child(-n+5) { width: 7%; } .me-tablo:not(.cy-tablo) > thead > tr:first-child > th:nth-child(6) { width: auto; }
+.k-liste > .me-tablo:not(.cy-tablo) > tbody > tr > td:nth-child(6) { white-space: normal; }

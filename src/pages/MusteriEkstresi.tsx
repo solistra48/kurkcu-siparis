@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import { adSoyad, aramaMetni, hataMetni, telefonGoster } from '../lib/format'
-import { arizaliYaz, gunu, type ESatir } from '../lib/ekstre'
+import { arizaliYaz, BEKLEYEN, gunu, MAVA_YIL, satirTutar, type ESatir, type EUrun, type MavaOzet } from '../lib/ekstre'
 import Kullanim from '../components/Kullanim'
 import { tabloExcel, tabloPdf, tabloYazdir } from '../lib/borclu'
 import { useAltSabit } from '../lib/altSabit'
@@ -19,19 +19,20 @@ const gunYaz = (g: string) => g.slice(0, 10).split('-').reverse().join('.')
 const buyuk = (v: string) => v.trim().toLocaleUpperCase('tr-TR')
 const dosyaAdi = (v: string) => v.replace(/[^\p{L}\d]+/gu, '-').replace(/^-|-$/g, '')
 const ODEME: Record<string, string> = { nakit: 'Nakit', havale: 'Banka', kart: 'Kredi Kartı', cek: 'Çek / Senet', indirim: 'İndirim', iade: 'Nakit İade' }
+const urunler = (l: EUrun[] | null) => (l ?? []).map((u) => `${Number(u.adet).toLocaleString('tr-TR')} × ${u.ad}`).join(', ')
 const KOLON: { k: string; ad: string; yaz: (x: R) => string; deger?: (x: R) => number | null }[] = [
   { k: 'tarih', ad: 'TARİH', yaz: (x) => gunYaz(x.tarih) },
   { k: 'islem', ad: 'İŞLEM', yaz: (x) => x.islem },
   { k: 'efat', ad: 'EFATNO', yaz: () => '' },
   { k: 'irsaliye', ad: 'İRSALİYE NO', yaz: () => '' },
   { k: 'makbuz', ad: 'MAKBUZ NO', yaz: (x) => x.makbuz },
-  { k: 'aciklama', ad: 'AÇIKLAMA', yaz: (x) => [x.not, x.aciklama, arizaliYaz(x)].filter(Boolean).join(' · ') },
+  { k: 'aciklama', ad: 'AÇIKLAMA', yaz: (x) => [x.mava && urunler(x.satirlar), x.mava && x.islem === 'Sipariş' && x.kisi, x.not, x.aciklama, arizaliYaz(x)].filter(Boolean).join(' · ') },
   { k: 'borc', ad: 'BORÇ', yaz: (x) => (Number(x.borc) ? para(x.borc) : ''), deger: (x) => Number(x.borc) || null },
   { k: 'alacak', ad: 'ALACAK', yaz: (x) => (Number(x.alacak) ? para(x.alacak) : ''), deger: (x) => Number(x.alacak) || null },
   { k: 'bakiye', ad: 'BAKİYE', yaz: (x) => bak(Number(x.bakiye)), deger: (x) => Number(x.bakiye) },
 ]
 
-async function getir(musteri: number): Promise<R[] | null> {
+async function getir(musteri: number): Promise<{ l: R[]; ozet: MavaOzet | null } | null> {
   const [ana, ek] = await Promise.all([
     sb.rpc('musteri_ekstre_ayrinti', { p_musteri: musteri, p_adet: HEPSI }),
     sb.from('tahsilat').select('zaman, tutar, yontem, makbuz_no, vade').eq('musteri_id', musteri).neq('durum', 'silindi').or('makbuz_no.not.is.null,vade.not.is.null').limit(1000),
@@ -41,9 +42,10 @@ async function getir(musteri: number): Promise<R[] | null> {
   if (!ana.data) return null
   const no = (z: string, t: number, y: string | null) => `${+new Date(z)}|${Math.round(t * 100)}|${y}`
   const ekler = new Map((ek.data ?? []).map((t) => [no(t.zaman, Number(t.tutar), t.yontem), { makbuz: t.makbuz_no ?? '', vade: t.vade } as Ek]))
-  return (ana.data as { satirlar: ESatir[] }).satirlar.map((s) => ({
+  const d = ana.data as { satirlar: ESatir[]; mava_ozet?: MavaOzet | null }
+  return { ozet: d.mava_ozet ?? null, l: d.satirlar.map((s) => ({
     ...s, ...((s.islem === 'Tahsilat' && !s.mava && ekler.get(no(`${s.tarih}+03:00`, Number(s.alacak) - Number(s.borc), s.odeme))) || { makbuz: '', vade: null }),
-  })).reverse() // en eski üstte, MAVA'daki gibi
+  })).reverse() } // en eski üstte, MAVA'daki gibi
 }
 
 function Disa({ kapali, disa }: { kapali: boolean; disa: (t: 'yazdir' | 'excel' | 'pdf') => void }) {
@@ -64,11 +66,11 @@ function Detay({ s, musteri, kapat }: { s: R; musteri: string; kapat: () => void
   const kolon = siparis ? ['Stok', 'Stok Adı', 'Miktar', 'KDV Dahil Birim Fiyat', 'Toplam Tutar', 'Teslim Eden', 'Açıklama', 'İrsaliye', 'EfatNo'] : ['Tahsilat Yapan', 'Ödeme Şekli', 'Banka', 'Vade', 'Açıklama', 'Tutar']
   const sagda = siparis ? [2, 3, 4] : [3, 5]
   const ham: (string | number)[][] = siparis
-    ? (s.satirlar ?? []).map((u) => [u.kod ?? '', u.ad, Number(u.adet), Number(u.fiyat), Number(u.adet) * Number(u.fiyat), s.kisi ?? '', [s.not, Number(u.arizali) > 0 && `${Number(u.arizali)} arızalı değişim`].filter(Boolean).join(' · '), '', ''])
+    ? (s.satirlar ?? []).map((u) => [u.kod ?? '', u.ad, Number(u.adet), Number(u.fiyat), satirTutar(u), s.kisi ?? '', [s.not, Number(u.arizali) > 0 && `${Number(u.arizali)} arızalı değişim`].filter(Boolean).join(' · '), '', ''])
     : [[s.kisi ?? '', s.odeme ? ODEME[s.odeme] ?? s.odeme : '', s.banka ?? '', gunYaz(s.vade ?? gunu(s)), s.aciklama ?? '', Number(s.alacak) - Number(s.borc)]]
   const l = sira ? [...ham].sort((a, b) => { const p = a[sira.i], r = b[sira.i]; return (typeof p === 'number' ? p - (r as number) : p.localeCompare(String(r), 'tr')) * (sira.ters ? -1 : 1) }) : ham
   const yaz = (v: string | number, i: number) => (typeof v === 'string' ? v : siparis && i === 2 ? v.toLocaleString('tr-TR') : para(v))
-  const eksik = s.mava ? (siparis ? 'Bu sipariş MAVA’dan aktarıldı; aktarılan dosyada ürün ve teslim eden bilgisi yok.' : 'Bu tahsilat MAVA’dan aktarıldı; aktarılan dosyada ödeme şekli ve tahsilat yapan yok.') : ''
+  const eksik = !s.mava ? '' : siparis ? (ham.length ? '' : 'Bu siparişin ürün bilgisi yok.') : s.aciklama === BEKLEYEN ? '31.12.2026 bakiyesine göre alınmış, ama tahsilat listesi henüz yüklenmediği için tarihi ve ödeme şekli belli olmayan toplam.' : 'Ödeme şekli ve tahsilat yapan, tahsilat listesi yüklenince görünecek.'
   const disa = async (t: 'yazdir' | 'excel' | 'pdf') => {
     const b = `${baslik} · ${musteri} · ${gunYaz(s.tarih)}${s.fis ? ` · fiş ${s.fis}` : ''}`, dosya = `${siparis ? 'siparis' : 'tahsilat'}-${dosyaAdi(musteri)}-${gunu(s)}`
     const alt = kolon.map((_, i) => (i === 0 ? 'TOPLAM' : i === (siparis ? 4 : 5) ? para(siparis ? s.borc : Number(s.alacak) - Number(s.borc)) : '')), metin = l.map((r) => r.map(yaz))
@@ -110,6 +112,8 @@ export default function MusteriEkstresi() {
   const [acik, setAcik] = useState<R | null>(null)
   const [secili, setSecili] = useState<number | null>(null)
   const [hepsi, setHepsi] = useState(false)
+  const [ozet, setOzet] = useState<MavaOzet | null>(null)
+  const [yilAcik, setYilAcik] = useState(false)
   const istek = useRef(0)
   const kapat = useCallback(() => setAcik(null), [])
 
@@ -127,9 +131,9 @@ export default function MusteriEkstresi() {
 
   const yukle = useCallback(async () => {
     const no = ++istek.current
-    setVeri(null); setHata(''); setAcik(null); setSecili(null); setHepsi(false)
+    setVeri(null); setHata(''); setAcik(null); setSecili(null); setHepsi(false); setOzet(null); setYilAcik(false)
     if (!musteri) return
-    try { const l = await getir(musteri.id); if (no !== istek.current) return; if (l) setVeri(l); else setHata('Bu müşterinin ekstresini görme yetkiniz yok.') }
+    try { const l = await getir(musteri.id); if (no !== istek.current) return; if (l) { setVeri(l.l); setOzet(l.ozet) } else setHata('Bu müşterinin ekstresini görme yetkiniz yok.') }
     catch (e) { if (no === istek.current) { hataKaydet(e); setHata(hataMetni(e)) } }
   }, [musteri])
   useEffect(() => { void yukle() }, [yukle])
@@ -140,10 +144,17 @@ export default function MusteriEkstresi() {
     else if (sonuc?.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setIsaret((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + sonuc.length) % sonuc.length) }
   }
 
+  // 2026 kapalıyken liste "2026 DEVİR" satırıyla başlar; bir sütunda arama yapılınca 2026'nın içinde de arar
+  const suzulu = Object.values(suz).some((x) => x?.trim()), sonMava = useMemo(() => veri?.findLast((x) => x.mava), [veri]), yil = yilAcik || suzulu
+  const liste = useMemo<R[] | null>(() => {
+    if (!veri || !sonMava || yil) return veri
+    const b = Number(sonMava.bakiye), devir: R = { no: -1, tarih: '2026-12-31', mava: true, islem: 'Devir', fis: null, aciklama: `${MAVA_YIL} DEVİR`, not: null, kisi: null, odeme: null, banka: null, borc: Math.max(b, 0), alacak: Math.max(-b, 0), bakiye: b, satirlar: null, makbuz: '', vade: null }
+    return [devir, ...veri.filter((x) => !x.mava)]
+  }, [veri, sonMava, yil])
   const gorunen = useMemo(() => {
     const aranan = KOLON.filter((c) => suz[c.k]?.trim()).map((c) => ({ c, s: c.deger ? suz[c.k].replace(/[.\s]/g, '') : buyuk(suz[c.k]) }))
-    return (veri ?? []).filter((x) => aranan.every(({ c, s }) => (c.deger ? c.yaz(x).replace(/[.\s]/g, '').startsWith(s) : s.split(/\s+/).every((p) => buyuk(c.yaz(x)).includes(p)))))
-  }, [veri, suz])
+    return (liste ?? []).filter((x) => aranan.every(({ c, s }) => (c.deger ? c.yaz(x).replace(/[.\s]/g, '').startsWith(s) : s.split(/\s+/).every((p) => buyuk(c.yaz(x)).includes(p)))))
+  }, [liste, suz])
   const borc = gorunen.reduce((t, x) => t + Number(x.borc), 0), alacak = gorunen.reduce((t, x) => t + Number(x.alacak), 0)
   const bakiye = veri?.length ? Number(veri[veri.length - 1].bakiye) : 0 // süzgeç açıkken de müşterinin gerçek bakiyesi
   const { kay, bosluk } = useAltSabit(gorunen)
@@ -182,6 +193,9 @@ export default function MusteriEkstresi() {
             <tr className="k-suz">{KOLON.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => { const v = e.target.value; setSuz((s) => ({ ...s, [c.k]: v })) }} /></th>)}</tr>
           </thead>
           <tbody>
+            {sonMava && <tr className="tikla me-yil" tabIndex={0} aria-expanded={yil} onClick={() => setYilAcik(!yilAcik)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setYilAcik(!yilAcik) } }}>
+              <td colSpan={6}><i>{yil ? '▼' : '▶'}</i><b>{MAVA_YIL}</b>{ozet && <span>{ozet.adet.toLocaleString('tr-TR')} hareket</span>}<em>{yil ? 'kapatmak için tıklayın' : 'hareketleri görmek için tıklayın'}</em></td>
+              <td className="sag">{ozet ? para(ozet.borc) : ''}</td><td className="sag">{ozet ? para(ozet.alacak) : ''}</td><td className="sag">{bak(Number(sonMava.bakiye))}</td></tr>}
             {!hepsi && gorunen.length > ILK && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}><button className="k-btn mavi" onClick={() => setHepsi(true)}>Daha Eski {(gorunen.length - ILK).toLocaleString('tr-TR')} Hareketi de Göster</button></td></tr>}
             {(hepsi ? gorunen : gorunen.slice(-ILK)).map((x) => <tr key={x.no} className={`tikla ${secili === x.no ? 'secili' : ''}`} tabIndex={0} onClick={() => ac(x)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ac(x) } }}>{KOLON.map((c) => <td key={c.k} className={c.deger ? 'sag' : ''}>{c.yaz(x)}</td>)}</tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}>{!musteri ? 'Müşteri seçin' : veri ? 'Veri Bulunamadı' : hata ? 'Liste alınamadı' : 'Yükleniyor…'}</td></tr>}

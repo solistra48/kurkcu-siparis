@@ -1,10 +1,14 @@
 // Müşteri ekstresi satırları ve hangi tahsilatın hangi satışı kapattığı. Düzen, MAVA için kullanılan ekstre eklentisiyle aynı.
-export type EUrun = { kod: string | null; ad: string; adet: number; fiyat: number; arizali?: number | null }
+export type EUrun = { kod: string | null; ad: string; adet: number; fiyat: number; arizali?: number | null; tutar?: number }
 export type ESatir = {
   no: number; tarih: string; mava: boolean; islem: 'Sipariş' | 'Tahsilat' | 'Devir'; fis: string | null; aciklama: string | null; not: string | null; kisi: string | null
   odeme: string | null; banka: string | null; borc: number; alacak: number; bakiye: number; satirlar: EUrun[] | null
   adres_id?: number | null; adres?: { tip: string | null; metin: string | null } | null
 }
+// MAVA'dan gelen 2026 hareketleri "2026" başlığı altında toplanır
+export type MavaOzet = { adet: number; borc: number; alacak: number; bakiye: number }
+export const MAVA_YIL = '2026', BEKLEYEN = 'TAHSİLAT AYRINTISI BEKLENİYOR'
+export const satirTutar = (u: EUrun) => u.tutar ?? Number(u.adet) * Number(u.fiyat)
 const kurus = (n: number) => Math.round(Number(n) * 100)
 // Arızalı değişim yalnız bilgi olarak yazılır, tutarı ve bakiyeyi etkilemez
 export const arizaliYaz = (s: ESatir) => { const l = (s.satirlar ?? []).filter((u) => Number(u.arizali) > 0); return l.length ? `Arızalı değişim: ${l.map((u) => `${Number(u.arizali)} × ${u.ad}`).join(', ')}` : '' }

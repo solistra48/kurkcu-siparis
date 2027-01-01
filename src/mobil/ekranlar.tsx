@@ -10,7 +10,7 @@ import { useSiparis, urunKisa, type Sonuc } from '../lib/useSiparis'
 import OdemeEkrani, { BakiyeSatiri } from './OdemeEkrani'
 import { TahsilatPencere } from '../pages/Kasa'
 import { useTaslak } from '../lib/useTaslak'
-import { cariDagit, type ESatir } from '../lib/ekstre'
+import { MAVA_YIL, satirTutar, cariDagit, type ESatir } from '../lib/ekstre'
 import { gonder, sonHali, sonHaliYaz, useIsler } from '../lib/gonder'
 import { oku, sil, yaz } from '../lib/depoKuyruk'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -395,13 +395,13 @@ function HareketIci({ s, kalan }: { s: ESatir; kalan: number | undefined }) {
   const saati = s.tarih.slice(11, 16)
   return (
     <div className="m-eic">
-      {(s.satirlar ?? []).map((u, i) => <div key={i} className="m-ei e-urun"><span>{Number(u.adet).toLocaleString('tr-TR')} × {u.ad}<small>{tl(u.fiyat)}{Number(u.arizali) > 0 && ` · ${Number(u.arizali)} arızalı değişim`}</small></span><b>{tl(Number(u.adet) * Number(u.fiyat))}</b></div>)}
+      {(s.satirlar ?? []).map((u, i) => <div key={i} className="m-ei e-urun"><span>{Number(u.adet).toLocaleString('tr-TR')} × {u.ad}<small>{tl(u.fiyat)}{Number(u.arizali) > 0 && ` · ${Number(u.arizali)} arızalı değişim`}</small></span><b>{tl(satirTutar(u))}</b></div>)}
       {bilgi('Fiş', s.fis)}{bilgi('Saat', saati !== '00:00' && saati)}
       {bilgi('Ödeme', s.odeme && [ODEME_YAZ[s.odeme] ?? s.odeme, s.banka].filter(Boolean).join(' · '))}
       {bilgi(s.islem === 'Sipariş' ? 'Teslim eden' : 'Tahsil eden', s.kisi)}
       {bilgi('Açıklama', s.aciklama)}{bilgi('Not', s.not)}
       {kalan != null && bilgi('Durum', kalan > 0 ? `${tl(kalan / 100)} ödenmedi` : 'Ödendi')}
-      {s.mava && <small className="m-soluk">MAVA'dan gelen eski hareket. {s.islem === 'Sipariş' ? 'Ürünleri' : 'Ödeme şekli'} aktarılan dosyada yok.</small>}
+      {s.mava && s.islem !== 'Devir' && !s.satirlar?.length && <small className="m-soluk">{s.islem === 'Sipariş' ? 'Ürün bilgisi' : 'Ödeme şekli'} yok.</small>}
     </div>
   )
 }
@@ -412,6 +412,7 @@ export function HesapEkstresi() {
   const [satirlar, setSatirlar] = useState<ESatir[] | null>(null)
   const [acik, setAcik] = useState<number | null>(null)
   const [gizli, setGizli] = useState(false)
+  const [yil, setYil] = useState(false)
   useEffect(() => {
     if (m || q.trim().length < 3) { setSonuc([]); return }
     const t = setTimeout(() => sb.rpc('musteri_ara', { q: aramaMetni(q) }).then(({ data }) => setSonuc(((data ?? []) as Sonuc[]).slice(0, 15))), 300)
@@ -419,11 +420,11 @@ export function HesapEkstresi() {
   }, [q, m])
   useEffect(() => {
     if (!m) return
-    setSatirlar(null); setGizli(false); setAcik(null)
+    setSatirlar(null); setGizli(false); setAcik(null); setYil(false)
     sb.from('musteri').select('bakiye_goster').eq('id', m.id).single().then(({ data }) => setGizli(data?.bakiye_goster === false))
     sb.rpc('musteri_ekstre_ayrinti', { p_musteri: m.id, p_adet: 200 }).then(({ data, error }) => { if (error) hataKaydet(error); setSatirlar((data as { satirlar?: ESatir[] } | null)?.satirlar ?? []) })
   }, [m])
-  const son = satirlar?.[0] // en yeni üstte
+  const son = satirlar?.[0], ilkMava = satirlar?.findIndex((h) => h.mava) ?? -1 // en yeni üstte
   const kalan = useMemo(() => cariDagit(satirlar ?? []).kalan, [satirlar])
   if (m && gizli) return (
     <>
@@ -455,9 +456,12 @@ export function HesapEkstresi() {
         <table className="m-ekstre">
           <thead><tr><th>Tarih</th><th>Borç</th><th>Alacak</th><th>Bakiye</th></tr></thead>
           <tbody>{satirlar.flatMap((h, i) => [
+            ...(i === ilkMava ? [<tr key="yil" className="yil" role="button" tabIndex={0} aria-expanded={yil} onClick={() => setYil(!yil)}><td colSpan={3}><b>{yil ? '▾' : '▸'} {MAVA_YIL}</b><small>{yil ? 'Kapatmak için dokunun' : 'Hareketleri görmek için dokunun'}</small></td><td><b>{tl(h.bakiye)}</b></td></tr>] : []),
+            ...(h.mava && !yil ? [] : [
             <tr key={h.no} className={acik === h.no ? 'acik' : ''} role="button" tabIndex={0} aria-expanded={acik === h.no} onClick={() => setAcik((a) => (a === h.no ? null : h.no))}>
               <td>{tarih(h.tarih)}<small>{acik === h.no ? '▾' : '▸'} {h.islem}</small></td><td>{Number(h.borc) ? tl(h.borc) : ''}</td><td>{Number(h.alacak) ? tl(h.alacak) : ''}</td><td><b>{tl(h.bakiye)}</b></td></tr>,
             ...(acik === h.no ? [<tr key={`i${h.no}`} className="ic"><td colSpan={4}><HareketIci s={h} kalan={kalan.get(i)} /></td></tr>] : []),
+            ]),
           ])}</tbody>
         </table>
       )}

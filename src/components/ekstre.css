@@ -38,3 +38,6 @@
 .e-adres { min-width: 210px; } .e-adres span { display: block; } .e-adres i { margin-right: 6px; } .e-adres b { display: block; padding-left: 15px; } .e-adres em { color: #5c7082; font-style: normal; }
 .e-tablo.e-adresli > thead td:nth-child(6) { text-align: left; }
 .e-kullanim { margin-right: auto; color: #20354a; font-size: 13.5px; font-weight: 600; cursor: help; } .e-kullanim b { font-size: 15px; }
+
+/* 2026 başlığı: tıklayınca o yılın hareketleri açılır */
+.e-tablo > tbody > tr.e-yil { background: #263e54; } .e-tablo > tbody > tr.e-yil > td { padding: 9px 8px; color: #fff; font-weight: 700; } .e-yil i { font-style: normal; margin-right: 9px; color: #ffe08a; } .e-yil b { font-size: 15px; } .e-yil span, .e-yil em { margin-left: 14px; font-style: normal; font-weight: 400; color: #deeff9; }

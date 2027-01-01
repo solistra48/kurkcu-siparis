@@ -1,8 +1,8 @@
 import { sb } from './supabase'
 
 // MAVA "Toplu Ekstre" Excel dosyasını tarayıcıda okur. Dosya açılınca 100 MB'ı geçtiği için parça parça çözülür, belleğe tümü alınmaz.
-export type CariSatir = [kod: string, sira: number, tarih: string, tahsilat: 0 | 1, fis: string, aciklama: string, tutar: number]
-export type CariDosya = { satirlar: CariSatir[]; bakiye: Record<string, number>; musteri: number; ilk: string; son: string; borclu: number; borc: number; alacakli: number; alacak: number }
+export type CariSatir = [kod: string, sira: number, tarih: string, tahsilat: 0 | 1, fis: string, aciklama: string, tutar: number, kisi?: string, depo?: string, urunler?: unknown]
+export type CariDosya = { satirlar: CariSatir[]; bakiye: Record<string, number>; musteri: number; ilk: string; son: string; borclu: number; borc: number; alacakli: number; alacak: number; musteriler?: unknown[]; yeni?: number }
 
 const VARLIK: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const coz = (s: string) => (s.includes('&') ? s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (t, k: string) => (k[0] === '#' ? String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1))) : VARLIK[k] ?? t)) : s)
@@ -62,7 +62,19 @@ async function satirla(f: File, g: Giris, ortak: string[], isle: (h: string[]) =
   }
 }
 
+// Stok satış raporları, müşteri bakiyeleri ve müşteri listesinden hazırlanan tek dosya (.gz)
+async function paketOku(f: File): Promise<CariDosya> {
+  const p = JSON.parse(await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text()) as { tur: string; hareket: CariSatir[]; bakiye: Record<string, number>; yeni: unknown[]; degisen: unknown[] }
+  if (p.tur !== 'kurkcu-ekstre') throw new Error('Bu dosya ekstre dosyası değil.')
+  const t: Record<string, number> = {}
+  for (const s of p.hareket) t[s[0]] = (t[s[0]] ?? 0) + (s[3] ? -1 : 1) * Math.round(s[6] * 100)
+  for (const [k, b] of Object.entries(p.bakiye)) if (Math.abs((t[k] ?? 0) - Math.round(b * 100)) > 0) throw new Error(`${k} kodlu müşterinin bakiyesi tutmuyor.`)
+  const d = Object.values(p.bakiye), arti = d.filter((x) => x > 0), eksi = d.filter((x) => x < 0), gun = p.hareket.map((s) => s[2]).sort()
+  return { satirlar: p.hareket, bakiye: p.bakiye, musteri: d.length, ilk: gun[0], son: gun[gun.length - 1], borclu: arti.length, borc: arti.reduce((x, y) => x + y, 0), alacakli: eksi.length, alacak: -eksi.reduce((x, y) => x + y, 0), musteriler: [...p.yeni, ...p.degisen], yeni: p.yeni.length }
+}
+
 export async function cariOku(f: File, ilerleme: (satir: number) => void): Promise<CariDosya> {
+  if (f.name.endsWith('.gz')) return paketOku(f)
   const giris = await zipOku(f)
   const ortak: string[] = []
   const og = giris.find((g) => g.ad === 'xl/sharedStrings.xml')
@@ -104,9 +116,14 @@ export async function cariOku(f: File, ilerleme: (satir: number) => void): Promi
   return { satirlar, bakiye: sonBakiye, musteri: d.length, ilk, son, borclu: arti.length, borc: arti.reduce((t, x) => t + x, 0), alacakli: eksi.length, alacak: -eksi.reduce((t, x) => t + x, 0) }
 }
 
-const PARCA = 4000
+const PARCA = 3000
 export type CariSonuc = { satir: number; musteri: number; borclu: number; borc: number; alacakli: number; alacak: number }
 export async function cariYukle(ad: string, d: CariDosya, ilerleme: (n: number) => void): Promise<CariSonuc> {
+  // Yeni müşteriler hareketlerden önce açılır; aynı dosya yeniden yüklenirse işlenmiş olanlar atlanır
+  for (let i = 0; i < (d.musteriler?.length ?? 0); i += 40) {
+    const { error } = await sb.rpc('mava_musteri_isle', { p: d.musteriler!.slice(i, i + 40) })
+    if (error) throw error
+  }
   const { data: id, error } = await sb.rpc('mava_yukle_basla', { p_dosya: ad })
   if (error) throw error
   for (let i = 0; i < d.satirlar.length; i += PARCA) {
