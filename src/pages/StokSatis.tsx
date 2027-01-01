@@ -6,14 +6,14 @@ import { tabloExcel, tabloPdf, tabloYazdir } from '../lib/borclu'
 import './klasik.css'
 import './stokSatis.css'
 
-type R = { id: number; fis: number; zaman: string; musteri: string; musteri_grubu: string; depo_id: number; depo: string; teslim: string; grup_id: number | null; grup: string; urun_id: number; kod: string; urun: string; adet: number; fiyat: number; tutar: number }
+type R = { id: number; fis: number | string | null; zaman: string; musteri: string; musteri_grubu: string; depo_id: number | null; depo: string; teslim: string; grup_id: number | null; grup: string; urun_id: number | null; kod: string; urun: string; adet: number; fiyat: number; tutar: number }
 type Sec = { id: number; ad: string }
 const say = (n: number, k = 2) => n.toLocaleString('tr-TR', { minimumFractionDigits: k, maximumFractionDigits: 2 })
 const buyuk = (v: string) => v.trim().toLocaleUpperCase('tr-TR')
 
 // Sütunlar MAVA'daki sırayla: başlık, ekranda yazan, sıralama değeri
 const KOLON: { k: string; ad: string; yaz: (x: R) => string; deger: (x: R) => string | number; sayi?: boolean }[] = [
-  { k: 'tarih', ad: 'TARİH', yaz: (x) => `${tarih(x.zaman)} ${saat(x.zaman)}`, deger: (x) => new Date(x.zaman).getTime() },
+  { k: 'tarih', ad: 'TARİH', yaz: (x) => (x.id < 0 && saat(x.zaman) === '00:00' ? tarih(x.zaman) : `${tarih(x.zaman)} ${saat(x.zaman)}`), deger: (x) => new Date(x.zaman).getTime() },
   { k: 'musteri', ad: 'MÜŞTERİ', yaz: (x) => x.musteri, deger: (x) => x.musteri },
   { k: 'mgrup', ad: 'MÜŞTERİ GRUBU', yaz: (x) => x.musteri_grubu, deger: (x) => x.musteri_grubu },
   { k: 'depo', ad: 'DEPO', yaz: (x) => x.depo, deger: (x) => x.depo },
@@ -26,6 +26,25 @@ const KOLON: { k: string; ad: string; yaz: (x: R) => string; deger: (x: R) => st
   { k: 'tutar', ad: 'TUTAR', yaz: (x) => say(x.tutar), deger: (x) => x.tutar, sayi: true },
 ]
 const ILK = 300 // uzun listede sayfa ağırlaşmasın; toplamlar ve dosyalar hep tamamını içerir
+
+// MAVA'dan yüklenen 2026 satışları ay ay istenir; bütün yıl tek istekte sunucunun süre sınırına takılırdı
+const MAVA_SON = '2026-12-31'
+const aylar = (bas: string, bit: string) => {
+  const l: [string, string][] = []
+  for (let b = bas < '2026-01-01' ? '2026-01-01' : bas; b <= bit;) {
+    const d = new Date(`${b.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1)
+    const sonraki = d.toISOString().slice(0, 10), son = new Date(+d - 864e5).toISOString().slice(0, 10)
+    l.push([b, son < bit ? son : bit]); b = sonraki
+  }
+  return l
+}
+async function satisGetir(bas: string, bit: string): Promise<R[]> {
+  const cagir = async (ad: string, b: string, t: string) => { const { data, error } = await sb.rpc(ad, { p_bas: b, p_bit: t }); if (error) throw error; return (data ?? []) as R[] }
+  const l: R[] = []
+  if (bas <= MAVA_SON) for (const [b, t] of aylar(bas, bit < MAVA_SON ? bit : MAVA_SON)) for (const x of await cagir('mava_satis_detay', b, t)) l.push(x)
+  for (const x of await cagir('stok_satis_detay', bas, bit)) l.push(x)
+  return l
+}
 
 // MAVA'daki Stok Satış Raporu: teslim edilen her satış satırı, sütun sütun süzülür
 export default function StokSatis({ ozeteGec }: { ozeteGec: () => void }) {
@@ -46,9 +65,8 @@ export default function StokSatis({ ozeteGec }: { ozeteGec: () => void }) {
     if (!bas || !bit) return
     const no = ++sonIstek.current
     setVeri(null); setHata(''); setHepsi(false)
-    const { data, error } = await sb.rpc('stok_satis_detay', { p_bas: bas, p_bit: bit })
-    if (no !== sonIstek.current) return // tarih bu arada yeniden değişti
-    if (error) { hataKaydet(error); setHata(hataMetni(error)); setVeri([]) } else setVeri((data ?? []) as R[])
+    try { const l = await satisGetir(bas, bit); if (no === sonIstek.current) setVeri(l) }
+    catch (e) { if (no === sonIstek.current) { hataKaydet(e); setHata(hataMetni(e)); setVeri([]) } } // tarih bu arada değiştiyse eskisi yazılmaz
   }, [bas, bit])
   useEffect(() => { void yukle() }, [yukle])
   useEffect(() => {
