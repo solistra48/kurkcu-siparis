@@ -70,7 +70,7 @@ export default function StokSatis({ ozeteGec }: { ozeteGec: () => void }) {
   }, [bas, bit])
   useEffect(() => { void yukle() }, [yukle])
   useEffect(() => {
-    sb.from('depo').select('id, ad').order('ad').then(({ data }) => setDepolar(data ?? []))
+    sb.from('depo').select('id, ad').eq('aktif', true).order('ad').then(({ data }) => setDepolar(data ?? []))
     sb.from('urun_grubu').select('id, ad').order('sira').then(({ data }) => setGruplar(data ?? []))
     sb.from('urun').select('id, ad, grup_id').order('ad').then(({ data }) => setUrunler(data ?? []))
   }, [])

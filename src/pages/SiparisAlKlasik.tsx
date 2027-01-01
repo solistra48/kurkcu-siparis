@@ -13,7 +13,7 @@ import AdresSecPencere from '../components/AdresSecPencere'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import { tl2, adSoyad, tarih, telefonGoster, telefonMu } from '../lib/format'
-import { type AdresYazi, type SiparisDurumu, type SonUrun, type Yontem } from '../lib/useSiparis'
+import { acikSemt, type AdresYazi, type SiparisDurumu, type SonUrun, type Yontem } from '../lib/useSiparis'
 import { YeniMusteri } from './SiparisAl'
 import { TahsilatEkle } from './TahsilatYonetimi'
 import Ekstre from '../components/Ekstre'
@@ -186,7 +186,7 @@ export default function SiparisAlKlasik({ s, aktif, serit, iptal, yeni }: { s: S
             <button className={`k-btn k-konum ${konumAcik ? 'acik' : ''}`} aria-pressed={konumAcik} onClick={() => konumAcikYap(!konumAcik)} title="Adresi haritada göster">📍 Konum</button>
           </div></div>
           <div className="k-satir"><label>TARİF</label><div className="k-ic">{adresKutu('tarif', 'Tarif')}</div></div>
-          <div className="k-satir"><label>SEMT</label><div className="k-ic"><select className="k-kutu" aria-label="Semt" disabled={!musteri} value={s.yer.semt ?? ''} onChange={(e) => s.setYer({ semt: Number(e.target.value) || null, mahalle: null, sokak: null })}><option value=""></option>{s.semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></div></div>
+          <div className="k-satir"><label>SEMT</label><div className="k-ic"><select className="k-kutu" aria-label="Semt" disabled={!musteri} value={s.yer.semt ?? ''} onChange={(e) => s.setYer({ semt: Number(e.target.value) || null, mahalle: null, sokak: null })}><option value=""></option>{acikSemt(s.semtler, s.yer.semt).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select></div></div>
           {/* Adres satırı boş kalmış eski kayıtlar: bilgisi yalnız kapı/apartman alanlarında duruyor */}
           {adres && !adres.metin?.trim() && kapi && <div className="k-satir"><label>KAPI / APT.</label><div className="k-ic">{ro(kapi)}</div></div>}
           <div className="k-satir k-bolum"><label>BELGE TİPİ</label><div className="k-ic">

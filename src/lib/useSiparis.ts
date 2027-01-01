@@ -8,7 +8,9 @@ import { saat, aramaMetni, telefonYaz, hataMetni } from './format'
 
 export type Sonuc = { id: number; mava_kodu: string | null; ad: string | null; soyad: string | null; grup: string | null; cari_verilir: boolean; telefon: string | null; adres: string | null; semt: string | null }
 export type Adres = { id: number; tip: string | null; metin: string | null; tarif: string | null; apartman: string | null; dis_kapi: string | null; ic_kapi: string | null; varsayilan: boolean; enlem: number | null; boylam: number | null; konum_arama: string | null; konum_kaynak: string | null; konum_tarihi: string | null; konum_eden: string | null; semt: { id: number; ad: string; plasiyer_id: number | null } | null; mahalle: { id: number; ad: string } | null; sokak: { id: number; ad: string } | null }
-export type Semt = { id: number; ad: string; plasiyer_id: number | null }
+export type Semt = { id: number; ad: string; plasiyer_id: number | null; aktif?: boolean }
+// Pasif semt (ör. Aksaz) listelerde çıkmaz; yalnız adresi zaten orada olan müşteride görünür
+export const acikSemt = <T extends { id: number; aktif?: boolean }>(l: T[], secili?: number | string | null) => l.filter((x) => x.aktif !== false || String(x.id) === String(secili ?? ''))
 export type Yer = { semt: number | null; mahalle: number | null; sokak: number | null }
 export type Musteri = { id: number; aktif: boolean; mava_kodu: string | null; ad: string | null; soyad: string | null; unvan: string | null; cari_verilir: boolean; fatura_ister: boolean; bakiye_goster: boolean; notlar: string | null; grup_id: number | null; grup: { ad: string } | null; adresler: Adres[]; telefonlar: { numara: string; ana: boolean }[] }
 export type Fiyat = { urun_id: number; ad: string; grup: string | null; grup_sira: number; fiyat: number; normal_fiyat: number; kaynak: 'ozel' | 'grup' | 'normal' }
@@ -109,7 +111,7 @@ export function useSiparis({ no: kutuNo, taslak, gonderildi, sinirli = false }: 
     sb.from('plasiyer').select('id, ad, depo:kendi_depo(id, ad)').eq('aktif', true).neq('tur', 'tahsilatci').order('id')
       .then(({ data, error }) => { if (error) hataKaydet(error); else setPlasiyerler(data as unknown as Plasiyer[]) })
     sb.from('depo').select('id, ad, tur').in('tur', ['plasiyer', 'ana']).eq('aktif', true).order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setDepolar((data ?? []) as Depo[]) })
-    sb.from('semt').select('id, ad, plasiyer_id').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
+    sb.from('semt').select('id, ad, plasiyer_id, aktif').order('ad').then(({ data, error }) => { if (error) hataKaydet(error); else setSemtler(data as Semt[]) })
     sb.from('pos').select('id, ad').eq('aktif', true).order('id').then(({ data }) => setPoslar(data ?? []))
   }, [])
 

@@ -1,7 +1,7 @@
 import { buyuk } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { sb } from '../lib/supabase'
-import type { Semt, Yer } from '../lib/useSiparis'
+import { acikSemt, type Semt, type Yer } from '../lib/useSiparis'
 
 type Ad = { id: number; ad: string }
 const secenekler = (l: Ad[]) => l.map((x) => <option key={x.id} value={x.id}>{buyuk(x.ad)}</option>)
@@ -25,7 +25,7 @@ export default function YerSecimi({ semtler, yer, sec, kapali, sinif, etiket }: 
   const no = (v: string) => Number(v) || null
   const ad = (v: string) => (etiket ? <label className={etiket}>{v}</label> : null)
   return <>
-    <select className={sinif} aria-label="Semt" disabled={kapali} value={yer.semt ?? ''} onChange={(e) => sec({ semt: no(e.target.value), mahalle: null, sokak: null })}><option value="">{etiket ? '' : 'Semt'}</option>{secenekler(semtler)}</select>
+    <select className={sinif} aria-label="Semt" disabled={kapali} value={yer.semt ?? ''} onChange={(e) => sec({ semt: no(e.target.value), mahalle: null, sokak: null })}><option value="">{etiket ? '' : 'Semt'}</option>{secenekler(acikSemt(semtler, yer.semt))}</select>
     {ad('MAH.')}
     <select className={sinif} aria-label="Mahalle" disabled={kapali || !yer.semt} value={yer.mahalle ?? ''} onChange={(e) => sec({ ...yer, mahalle: no(e.target.value), sokak: null })}><option value="">{etiket ? '' : 'Mahalle'}</option>{secenekler(mahalleler)}</select>
     {ad('SOK.')}

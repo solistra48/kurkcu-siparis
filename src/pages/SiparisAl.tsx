@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { sb } from '../lib/supabase'
 import Tel from '../components/Tel'
 import { tl, tarih, saat, telefonGoster, adSoyad, hataMetni, telefonMu, telefonYaz } from '../lib/format'
-import { urunKisa, type SiparisDurumu } from '../lib/useSiparis'
+import { acikSemt, urunKisa, type SiparisDurumu } from '../lib/useSiparis'
 import Ekstre from '../components/Ekstre'
 import { EmanetUyari, useEmanetler } from '../components/Emanet'
 import { BekleyenSiparisler } from '../components/BekleyenSiparis'
@@ -229,11 +229,11 @@ export function FaturaSecimi({ ister, sec }: { ister: boolean; sec: (v: boolean)
 export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => void; acildi: (id: number) => void }) {
   const rakam = telefonMu(ilk) ? telefonYaz(ilk).replace(/\D/g, '') : ''
   const [f, setF] = useState({ ad: rakam ? '' : ilk, soyad: '', telefon: rakam, semt_id: '', grup_id: '', fatura_ister: '0', metin: '', tarif: '' })
-  const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
+  const [semtler, setSemtler] = useState<{ id: number; ad: string; aktif?: boolean }[]>([])
   const [gruplar, setGruplar] = useState<{ id: number; ad: string }[]>([])
   const [hata, setHata] = useState('')
   useEffect(() => {
-    sb.from('semt').select('id, ad').order('ad').then(({ data }) => setSemtler(data ?? []))
+    sb.from('semt').select('id, ad, aktif').order('ad').then(({ data }) => setSemtler(data ?? []))
     // Seçilmezse NORMAL: fiyatlar gruba göre geldiği için grupsuz müşteri kalmasın
     sb.from('musteri_grubu').select('id, ad').order('id').then(({ data }) => { setGruplar(data ?? []); const n = data?.find((x) => x.ad === 'NORMAL') ?? data?.[0]; if (n) setF((x) => ({ ...x, grup_id: x.grup_id || String(n.id) })) })
   }, [])
@@ -277,7 +277,7 @@ export function YeniMusteri({ ilk, kapat, acildi }: { ilk: string; kapat: () => 
         </label>
         <label className="alan">SEMT
           <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}>
-            <option value="">— Seçin —</option>{semtler.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
+            <option value="">— Seçin —</option>{acikSemt(semtler).map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
           </select>
         </label>
         {alan('metin', 'Adres')}{alan('tarif', 'Tarif')}

@@ -1,3 +1,4 @@
+import { acikSemt } from '../lib/useSiparis'
 import { useEffect, useState } from 'react'
 import { sb, hataKaydet } from '../lib/supabase'
 import Tel from './Tel'
@@ -24,14 +25,14 @@ export function Pencere({ baslik, kapat, genis, children }: { baslik: string; ka
 
 
 export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: Musteri; adres: Adres | null; kapat: () => void; kaydedildi: (id: number) => void }) {
-  const [semtler, setSemtler] = useState<{ id: number; ad: string }[]>([])
+  const [semtler, setSemtler] = useState<{ id: number; ad: string; aktif?: boolean }[]>([])
   const [f, setF] = useState({ tip: adres?.tip ?? '', metin: adres?.metin ?? '', tarif: adres?.tarif ?? '', semt_id: String(adres?.semt?.id ?? ''), varsayilan: adres?.varsayilan ?? musteri.adresler.length === 0 })
   const eskiBilgi = adres && !adres.metin?.trim() ? [adres.apartman, adres.dis_kapi && `No ${adres.dis_kapi}`, adres.ic_kapi && `Daire ${adres.ic_kapi}`].filter(Boolean).join(' · ') : '' // adres satırı boş eski kayıt
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
 
   useEffect(() => {
-    sb.from('semt').select('id, ad').order('ad').then(({ data }) => setSemtler(data ?? []))
+    sb.from('semt').select('id, ad, aktif').order('ad').then(({ data }) => setSemtler(data ?? []))
   }, [])
 
   const kaydet = async () => {
@@ -54,7 +55,7 @@ export function AdresPencere({ musteri, adres, kapat, kaydedildi }: { musteri: M
       {eskiBilgi && <div className="soluk">Eski kayıttaki bilgi: {eskiBilgi}</div>}
       {kutu('tarif', 'Tarif')}
       <label className="alan">SEMT
-        <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}><option value="">—</option>{semtler.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select>
+        <select className="giris-kutu" value={f.semt_id} onChange={(e) => setF({ ...f, semt_id: e.target.value })}><option value="">—</option>{acikSemt(semtler, f.semt_id).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}</select>
       </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={f.varsayilan} onChange={(e) => setF({ ...f, varsayilan: e.target.checked })} /> Varsayılan adres</label>
       {hata && <div className="uyari kirmizi">{hata}</div>}

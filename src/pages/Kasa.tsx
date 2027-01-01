@@ -50,7 +50,7 @@ export default function Kasa({ ilkGun, tupHesabi, siparisler }: { siparisler: ()
   const kasaAcKapa = () => setKasaAcik((a) => { localStorage.setItem('kasa_hesabi', a ? '0' : '1'); return !a })
 
   useEffect(() => {
-    sb.from('depo').select('id, ad').eq('tur', 'plasiyer').order('ad').then(({ data }) => setDepolar(data ?? []))
+    sb.from('depo').select('id, ad').eq('tur', 'plasiyer').eq('aktif', true).order('ad').then(({ data }) => setDepolar(data ?? []))
     sb.from('pos').select('ad').eq('aktif', true).order('id').then(({ data }) => setPoslar((data ?? []).map((p) => p.ad)))
   }, [])
 

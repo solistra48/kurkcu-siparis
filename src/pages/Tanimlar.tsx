@@ -435,10 +435,11 @@ const depoAc = async (ad: string, plasiyer: number) => { // yeni kullanıcı ad�
 }
 
 function SemtKullanici({ yonetici }: { yonetici: boolean }) {
-  const [semtler, setSemtler] = useState<{ id: number; ad: string; plasiyer_id: number | null }[]>([])
+  const [semtler, setSemtler] = useState<{ id: number; ad: string; plasiyer_id: number | null; aktif: boolean }[]>([])
+  const [pasif, setPasif] = useState(false)
   const [pl, setPl] = useState<Pl[]>([])
   const yukle = useCallback(() => {
-    sb.from('semt').select('id, ad, plasiyer_id').order('ad').then(({ data }) => setSemtler(data ?? []))
+    sb.from('semt').select('id, ad, plasiyer_id, aktif').order('ad').then(({ data }) => setSemtler(data ?? []))
     sb.from('plasiyer').select('*').neq('tur', 'tahsilatci').order('ad').then(({ data }) => setPl((data ?? []) as Pl[]))
   }, [])
   useEffect(yukle, [yukle])
@@ -449,16 +450,19 @@ function SemtKullanici({ yonetici }: { yonetici: boolean }) {
       <div className="kart" style={{ maxWidth: 640 }}>
         <h2 style={{ fontSize: 16, margin: 0 }}>Semte kim gidiyor?</h2>
         <table className="liste">
-          <thead><tr><th>Semt</th><th>Kullanıcı</th></tr></thead>
-          <tbody>{semtler.map((x) => (
-            <tr key={x.id} style={!pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: 'var(--turuncu-acik)' } : undefined}>
+          <thead><tr><th>Semt</th><th>Kullanıcı</th><th>Aktif</th></tr></thead>
+          <tbody>{semtler.filter((x) => x.aktif || pasif).map((x) => (
+            <tr key={x.id} style={x.aktif && !pl.find((y) => y.id === x.plasiyer_id)?.aktif ? { background: 'var(--turuncu-acik)' } : undefined}>
               <td><b>{x.ad}</b></td>
               <td><select className="giris-kutu" style={{ padding: '4px 6px' }} aria-label={`${x.ad} kullanıcısı`} disabled={!yonetici} value={x.plasiyer_id ?? ''} onChange={(e) => calis(sb.from('semt').update({ plasiyer_id: Number(e.target.value) || null }).eq('id', x.id))}>
                 <option value="">Boş</option>{pl.filter((y) => y.aktif || y.id === x.plasiyer_id).map((y) => <option key={y.id} value={y.id}>{buyuk(y.ad)}{y.aktif ? '' : ' (Pasif)'}</option>)}
               </select></td>
+              <td><input type="checkbox" aria-label={`${x.ad} aktif`} disabled={!yonetici} checked={x.aktif} onChange={(e) => calis(sb.from('semt').update({ aktif: e.target.checked }).eq('id', x.id))} /></td>
             </tr>
           ))}</tbody>
         </table>
+        {semtler.some((x) => !x.aktif) && <button className="dugme" onClick={() => setPasif(!pasif)}>{pasif ? 'Pasif Semtleri Gizle' : `Pasif Semtleri Göster (${semtler.filter((x) => !x.aktif).length})`}</button>}
+        <small className="soluk">Aktif işareti kaldırılan semt listelerde çıkmaz; adresler ve müşteriler silinmez.</small>
         <small className="soluk">Sipariş alırken adresin semtine göre bu kullanıcı kendiliğinden gelir. "Boş" seçilen semtte (turuncu satır) kimse gelmez, siparişi alan kişi seçer. Değişiklik sonraki siparişlerde geçerlidir. Semtin borçluları da bu kullanıcının listesinde görünür.</small>
         <small className="soluk">Kullanıcının deposu buradan bağımsızdır; Kuruluş → Kullanıcılar sayfasından seçilir.</small>
       </div>
