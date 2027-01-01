@@ -45,7 +45,7 @@ async function getir(musteri: number): Promise<{ l: R[]; ozet: MavaOzet | null }
   const d = ana.data as { satirlar: ESatir[]; mava_ozet?: MavaOzet | null }
   return { ozet: d.mava_ozet ?? null, l: d.satirlar.map((s) => ({
     ...s, ...((s.islem === 'Tahsilat' && !s.mava && ekler.get(no(`${s.tarih}+03:00`, Number(s.alacak) - Number(s.borc), s.odeme))) || { makbuz: '', vade: null }),
-  })).reverse() } // en eski üstte, MAVA'daki gibi
+  })) } // en yeni üstte
 }
 
 function Disa({ kapali, disa }: { kapali: boolean; disa: (t: 'yazdir' | 'excel' | 'pdf') => void }) {
@@ -100,7 +100,7 @@ function Detay({ s, musteri, kapat }: { s: R; musteri: string; kapat: () => void
   )
 }
 
-// MAVA'daki Müşteri Ekstresi: seçilen müşterinin bütün hareketleri, en eski üstte
+// Müşteri Ekstresi: seçilen müşterinin bütün hareketleri, en yeni üstte
 export default function MusteriEkstresi() {
   const [q, setQ] = useState('')
   const [musteri, setMusteri] = useState<Musteri | null>(null)
@@ -144,19 +144,24 @@ export default function MusteriEkstresi() {
     else if (sonuc?.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setIsaret((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + sonuc.length) % sonuc.length) }
   }
 
-  // 2026 kapalıyken liste "2026 DEVİR" satırıyla başlar; bir sütunda arama yapılınca 2026'nın içinde de arar
-  const suzulu = Object.values(suz).some((x) => x?.trim()), sonMava = useMemo(() => veri?.findLast((x) => x.mava), [veri]), yil = yilAcik || suzulu
+  // 2026 kapalıyken en altta "2026 DEVİR" satırı ve 2026 başlığı durur; bir sütunda arama yapılınca 2026'nın içinde de arar
+  const suzulu = Object.values(suz).some((x) => x?.trim()), sonMava = useMemo(() => veri?.find((x) => x.mava), [veri]), yil = yilAcik || suzulu
   const liste = useMemo<R[] | null>(() => {
     if (!veri || !sonMava || yil) return veri
     const b = Number(sonMava.bakiye), devir: R = { no: -1, tarih: '2026-12-31', mava: true, islem: 'Devir', fis: null, aciklama: `${MAVA_YIL} DEVİR`, not: null, kisi: null, odeme: null, banka: null, borc: Math.max(b, 0), alacak: Math.max(-b, 0), bakiye: b, satirlar: null, makbuz: '', vade: null }
-    return [devir, ...veri.filter((x) => !x.mava)]
+    return [...veri.filter((x) => !x.mava), devir]
   }, [veri, sonMava, yil])
   const gorunen = useMemo(() => {
     const aranan = KOLON.filter((c) => suz[c.k]?.trim()).map((c) => ({ c, s: c.deger ? suz[c.k].replace(/[.\s]/g, '') : buyuk(suz[c.k]) }))
     return (liste ?? []).filter((x) => aranan.every(({ c, s }) => (c.deger ? c.yaz(x).replace(/[.\s]/g, '').startsWith(s) : s.split(/\s+/).every((p) => buyuk(c.yaz(x)).includes(p)))))
   }, [liste, suz])
   const borc = gorunen.reduce((t, x) => t + Number(x.borc), 0), alacak = gorunen.reduce((t, x) => t + Number(x.alacak), 0)
-  const bakiye = veri?.length ? Number(veri[veri.length - 1].bakiye) : 0 // süzgeç açıkken de müşterinin gerçek bakiyesi
+  const bakiye = veri?.length ? Number(veri[0].bakiye) : 0 // süzgeç açıkken de müşterinin gerçek bakiyesi
+  const ekranda = hepsi ? gorunen : gorunen.slice(0, ILK), ilkMava = yil ? ekranda.findIndex((x) => x.mava) : -1
+  const yilYeri = sonMava ? (ilkMava < 0 ? ekranda.length : ilkMava) : -1 // 2026 başlığı o yılın hareketlerinin hemen üstünde, kapalıyken en altta
+  const yilBasligi = sonMava && (<tr key="yil" className="tikla me-yil" tabIndex={0} aria-expanded={yil} onClick={() => setYilAcik(!yilAcik)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setYilAcik(!yilAcik) } }}>
+              <td colSpan={6}><i>{yil ? '▼' : '▶'}</i><b>{MAVA_YIL}</b>{ozet && <span>{ozet.adet.toLocaleString('tr-TR')} hareket</span>}<em>{yil ? 'kapatmak için tıklayın' : 'hareketleri görmek için tıklayın'}</em></td>
+              <td className="sag">{ozet ? para(ozet.borc) : ''}</td><td className="sag">{ozet ? para(ozet.alacak) : ''}</td><td className="sag">{bak(Number(sonMava.bakiye))}</td></tr>)
   const { kay, bosluk } = useAltSabit(gorunen)
   const ac = (x: R) => { setSecili(x.no); if (x.islem !== 'Devir') setAcik(x) }
 
@@ -193,11 +198,9 @@ export default function MusteriEkstresi() {
             <tr className="k-suz">{KOLON.map((c) => <th key={c.k}><input className="k-kutu" placeholder="Ara" aria-label={`${c.ad} ara`} value={suz[c.k] ?? ''} onChange={(e) => { const v = e.target.value; setSuz((s) => ({ ...s, [c.k]: v })) }} /></th>)}</tr>
           </thead>
           <tbody>
-            {sonMava && <tr className="tikla me-yil" tabIndex={0} aria-expanded={yil} onClick={() => setYilAcik(!yilAcik)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setYilAcik(!yilAcik) } }}>
-              <td colSpan={6}><i>{yil ? '▼' : '▶'}</i><b>{MAVA_YIL}</b>{ozet && <span>{ozet.adet.toLocaleString('tr-TR')} hareket</span>}<em>{yil ? 'kapatmak için tıklayın' : 'hareketleri görmek için tıklayın'}</em></td>
-              <td className="sag">{ozet ? para(ozet.borc) : ''}</td><td className="sag">{ozet ? para(ozet.alacak) : ''}</td><td className="sag">{bak(Number(sonMava.bakiye))}</td></tr>}
+            {ekranda.flatMap((x, i) => [...(i === yilYeri ? [yilBasligi] : []), <tr key={x.no} className={`tikla ${secili === x.no ? 'secili' : ''}`} tabIndex={0} onClick={() => ac(x)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ac(x) } }}>{KOLON.map((c) => <td key={c.k} className={c.deger ? 'sag' : ''}>{c.yaz(x)}</td>)}</tr>])}
+            {yilYeri >= ekranda.length && yilBasligi}
             {!hepsi && gorunen.length > ILK && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}><button className="k-btn mavi" onClick={() => setHepsi(true)}>Daha Eski {(gorunen.length - ILK).toLocaleString('tr-TR')} Hareketi de Göster</button></td></tr>}
-            {(hepsi ? gorunen : gorunen.slice(-ILK)).map((x) => <tr key={x.no} className={`tikla ${secili === x.no ? 'secili' : ''}`} tabIndex={0} onClick={() => ac(x)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ac(x) } }}>{KOLON.map((c) => <td key={c.k} className={c.deger ? 'sag' : ''}>{c.yaz(x)}</td>)}</tr>)}
             {!gorunen.length && <tr><td colSpan={KOLON.length} style={{ textAlign: 'center' }}>{!musteri ? 'Müşteri seçin' : veri ? 'Veri Bulunamadı' : hata ? 'Liste alınamadı' : 'Yükleniyor…'}</td></tr>}
           </tbody>
           <tbody ref={bosluk} aria-hidden="true"><tr className="ms-bosluk"><td colSpan={KOLON.length} /></tr></tbody>
