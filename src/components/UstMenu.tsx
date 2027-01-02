@@ -15,9 +15,9 @@ const IKON: Record<string, ReactNode> = {
   'Raporlar': ciz('M4 20V10M10 20V4M16 20v-7M22 20H2'),
 }
 
-export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, bekleyenMasraf, acikSiparis, kullanici, komut, aramalar, whatsapp, mola, molada, islemler, karanlik, tema }: {
+export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, bekleyenMasraf, acikSiparis, kullanici, komut, aramalar, whatsapp, mola, molada, islemler }: {
   sayfa: Sayfa; alt: string; git: (s: Sayfa, alt?: string) => void; yonetici: boolean; bekleyenTalep: number; bekleyenMasraf: number; acikSiparis: number; kullanici: string
-  komut: () => void; aramalar: ReactNode; whatsapp: ReactNode; mola: () => void; molada: number; karanlik: boolean; tema: () => void; islemler: (readonly [string, () => void])[]
+  komut: () => void; aramalar: ReactNode; whatsapp: ReactNode; mola: () => void; molada: number; islemler: (readonly [string, () => void])[]
 }) {
   const [acik, setAcik] = useState('')
   const gruplar = GRUPLAR.map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => !m.yonetici || yonetici) }))
@@ -58,7 +58,6 @@ export default function UstMenu({ sayfa, alt, git, yonetici, bekleyenTalep, bekl
         {aramalar}
         {whatsapp}
         <button onClick={() => { mola(); setAcik('') }} title="Plasiyeri yemeğe çıkar">{ciz('M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 1-3 4-3 7h3zM17 3v18')}<span>Yemek Molası{molada ? ` (${molada})` : ''}</span></button>
-        <button onClick={() => { tema(); setAcik('') }} title={karanlik ? 'Aydınlık moda geç' : 'Karanlık moda geç'} aria-label={karanlik ? 'Aydınlık moda geç' : 'Karanlık moda geç'}>{ciz(karanlik ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5' : 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z')}<span className="tema-ad">{karanlik ? 'Aydınlık' : 'Karanlık'}</span></button>
         <div className="menu-grup">
           {grupDugme('kullanici', <>{ciz('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6')}<span>{kullanici} ▾</span></>)}
           {acik === 'kullanici' && <div className="menu-liste saga">{islemler.map(([ad, yap]) => <button key={ad} onClick={() => { setAcik(''); yap() }}>{ad}</button>)}</div>}

@@ -42,7 +42,6 @@ img.logo-koyu { display: none !important; }
 @media (min-width: 761px) { .menu { flex: 1 1 auto; justify-content: space-between; } }
 .menu-ayrac { flex: none; align-self: center; width: 4px; height: 42px; border-radius: 2px; background: light-dark(#F97316, #F97316); }
 @media (min-width: 761px) and (max-width: 1660px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
-@media (min-width: 761px) and (max-width: 1660px) { .tema-ad { display: none; } }
 @media (min-width: 761px) and (max-width: 1400px) { .ust { gap: 6px; padding-inline: 6px; } .menu > button, .menu-grup > button { padding-inline: 6px; } }
 @media (min-width: 761px) and (max-width: 1340px) { .menu > button, .menu-grup > button { padding-inline: 5px; font-size: 12.5px; } }
 

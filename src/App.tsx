@@ -135,9 +135,10 @@ export default function App() {
   const kullanici = oturum.user.email?.split('@')[0] ?? ''
   return (
     <>
-      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} bekleyenMasraf={onayBekleyen} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici} karanlik={karanlik} tema={temaDegistir}
+      <UstMenu sayfa={sayfa} alt={alt} git={setSayfa} yonetici={ben.rol === 'yonetici'} bekleyenTalep={bekleyenTalep} bekleyenMasraf={onayBekleyen} acikSiparis={kutular.liste.filter((k) => !k.bos).length} kullanici={kullanici}
         komut={() => setKomutAcik(true)} aramalar={<AramaListesi ac={(no, ad) => { kutular.kisiAc(no, ad); setSayfa('siparis') }} />} whatsapp={<WhatsappListesi ac={(y) => { kutular.kisiAc(y.numara, y.ad); setSayfa('siparis') }} />} mola={() => setMolaAcik(true)} molada={(molalar ?? []).filter(molada).length} islemler={[
           ...(sayfa === 'siparis' ? [[`Sipariş Al Görünümü: ${klasik ? 'Klasik' : 'Yeni'} (Değiştir)`, () => setKlasik((k) => !k)] as const] : []),
+          [karanlik ? 'Aydınlık Mod' : 'Karanlık Mod', temaDegistir],
           ['Telefon Görünümü', () => mobilSec(true)],
           ...(ben.rol === 'yonetici' ? [['Yedek ve Kontrol', () => setYedekAcik(true)] as const] : []),
           ['Sorun Bildir', () => setSorunAcik(true)],
