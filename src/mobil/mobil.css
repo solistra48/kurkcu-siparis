@@ -215,3 +215,12 @@ html:has(.m-ana) body, html:has(.m-sayfa) body { overflow-x: hidden; overscroll-
 .m-mesaj p { margin: 6px 0 10px; font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; } .m-mesaj button { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #9A3412; color: #fff; font-size: 17px; font-weight: 700; }
 
 .m-ekstre tr.yil td { background: #1F3A5F; color: #fff; } .m-ekstre tr.yil small { color: #D5DEE8; }
+
+/* Günün Tablosu */
+.m-gtablo { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 16px; color: #1A202C; }
+.m-gtablo th, .m-gtablo td { padding: 13px 6px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-gtablo th:first-child, .m-gtablo td:first-child { text-align: left; padding-left: 12px; white-space: normal; }
+.m-gtablo th { background: #3B5578; color: #fff; font-size: 14px; font-weight: 700; padding-block: 10px; }
+.m-gtablo tbody td { border-bottom: 1px solid #EEF0F3; } .m-gtablo tbody td:not(:first-child) { font-weight: 700; }
+.m-gtablo tr.ben td { background: #DCE9FA; font-weight: 700; }
+.m-gtablo tfoot td { background: var(--m-mavi); color: #fff; font-weight: 700; }

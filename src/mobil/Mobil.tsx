@@ -15,13 +15,14 @@ import { usePushBildirim } from '../lib/push'
 import Bekleyenler from './Bekleyenler'
 import { useIsler, sonHali } from '../lib/gonder'
 import TahsilatListesi from './TahsilatListesi'
+import GununTablosu from './GununTablosu'
 import GelenAramaPencere from './GelenArama'
 import { aramaEklentisiVar } from '../lib/cepHat'
 import { geriTusu } from './geri'
 import { siparisIzle } from '../lib/canli'
 import './mobil.css'
 
-export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste' | 'depoyon'
+export type Ekran = 'menu' | 'gelen' | 'teslim' | 'tahsilat' | 'kasa' | 'zrapor' | 'depo' | 'ekstre' | 'siparis' | 'talep' | 'liste' | 'depoyon' | 'tablo'
 type Ben = { rol: string; plasiyer_id: number | null; musteri_arama?: boolean; depocu?: boolean; depo_giris?: boolean }
 // Yönetici Kullanıcılar sayfasından ekstre yetkisini açmadıysa bu ekran çıkmaz; Sipariş Al her plasiyerde vardır
 const ARAMALI: Ekran[] = ['ekstre']
@@ -37,6 +38,7 @@ const MENU: { ekran: Ekran; ad: string; ikon: IkonAd }[] = [
   { ekran: 'depoyon', ad: 'Depo Yönetim', ikon: 'kutu' },
   { ekran: 'talep', ad: 'Talep Fişi (eksik ürün)', ikon: 'kutu' },
   { ekran: 'ekstre', ad: 'Hesap Ekstresi', ikon: 'belge' },
+  { ekran: 'tablo', ad: 'Günün Tablosu', ikon: 'grafik' },
 ]
 
 // Tahsilatçının uygulaması: sipariş ve depo işi yok, yalnız bu ekranlar bu sırayla
@@ -188,6 +190,7 @@ export default function Mobil({ ben, bilgisayaraGec }: { ben: Ben; bilgisayaraGe
           : ekran === 'kasa' || ekran === 'zrapor' ? <KasaRaporu degistirir={!plasiyerMi} plasiyer={plasiyer!} z={ekran === 'zrapor'} zAc={() => ac('zrapor')} zKapat={menuyeDon} />
           : ekran === 'depoyon' ? (!plasiyerMi ? <DepoSayfa /> : depocu ? <DepoSayfa depocu={{ giris: !!ben.depo_giris }} /> : <p className="m-bos">Bu ekran için yetkiniz yok.</p>)
           : ekran === 'depo' ? (!plasiyerMi ? <DepoSayfa /> : !secili ? null : !depoVar ? <p className="m-bos">Bu hesapta depo sayımı yok.</p> : secili.depo?.[0] ? <DepoRapor kilitli key={secili.depo[0].id} depo={secili.depo[0]} kisi={secili.ad} plasiyer={plasiyer} /> : <p className="m-bos">Bu hesap için depo seçilmemiş. Depoyu yönetici Kullanıcılar sayfasından seçer.</p>)
+          : ekran === 'tablo' ? <GununTablosu plasiyer={plasiyer} />
           : ekran === 'ekstre' ? <HesapEkstresi />
           : ekran === 'talep' ? (plasiyer ? <TalepEkrani plasiyer={plasiyer} degistirir={!plasiyerMi} /> : <p className="m-bos">Ana menüden plasiyer seçin.</p>)
           : ekran === 'siparis' ? <MobilSiparisAl sinirli={plasiyerMi} plasiyer={plasiyer} bitti={() => ac('gelen')} />
