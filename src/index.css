@@ -40,7 +40,9 @@ img.logo-koyu { display: none !important; }
 .menu-sayi { font-style: normal; background: #DC2626; color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 6px; font-size: 11px; }
 /* İki blok: solda sayfalar, sağda günlük araçlar; aralarında dik turuncu çizgi. Boş yer düğmelerin arasına dağılır */
 @media (min-width: 761px) { .menu { flex: 1 1 auto; justify-content: space-between; } }
-.menu-ayrac { flex: none; align-self: center; width: 4px; height: 42px; border-radius: 2px; background: light-dark(#F97316, #F97316); }
+/* Çizginin iki yanı boştur; düğmeler sığmazsa (sayı rozetleri gelince) önce bu boşluk daralır */
+.menu-ayrac { flex: 0 1 52px; min-width: 4px; align-self: center; height: 42px; display: flex; justify-content: center; }
+.menu-ayrac::before { content: ''; width: 4px; border-radius: 2px; background: light-dark(#F97316, #F97316); }
 @media (min-width: 761px) and (max-width: 1660px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
 @media (min-width: 761px) and (max-width: 1400px) { .ust { gap: 6px; padding-inline: 6px; } .menu > button, .menu-grup > button { padding-inline: 6px; } }
 @media (min-width: 761px) and (max-width: 1340px) { .menu > button, .menu-grup > button { padding-inline: 5px; font-size: 12.5px; } }
