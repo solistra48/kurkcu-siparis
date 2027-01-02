@@ -38,7 +38,9 @@ img.logo-koyu { display: none !important; }
 .menu-liste button:hover, .menu-liste button:focus-visible { background: #1F3042; }
 .menu-liste button.acik { box-shadow: inset 4px 0 #1ABB9C; }
 .menu-sayi { font-style: normal; background: #DC2626; color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 6px; font-size: 11px; }
-.menu-sag { margin-left: auto; }
+/* İki blok: solda sayfalar, sağda günlük araçlar; aralarında dik turuncu çizgi. Boş yer düğmelerin arasına dağılır */
+@media (min-width: 761px) { .menu { flex: 1 1 auto; justify-content: space-between; } }
+.menu-ayrac { flex: none; align-self: center; width: 4px; height: 42px; border-radius: 2px; background: light-dark(#F97316, #F97316); }
 @media (min-width: 761px) and (max-width: 1660px) { .menu > button, .menu-grup > button { padding-inline: 9px; } }
 @media (min-width: 761px) and (max-width: 1660px) { .tema-ad { display: none; } }
 @media (min-width: 761px) and (max-width: 1400px) { .ust { gap: 6px; padding-inline: 6px; } .menu > button, .menu-grup > button { padding-inline: 6px; } }
@@ -141,7 +143,7 @@ table.liste .sag { text-align: right; }
 .pl-satir { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--cizgi2); padding-top: 8px; font-size: 14px; }
 @media (max-width: 640px) {
   .ust { height: auto; flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
-  .menu { flex-wrap: wrap; }
+  .menu { flex-wrap: wrap; } .menu-ayrac { display: none; }
   .menu > button, .menu-grup > button { height: 46px; padding: 0 9px; }
   .pencere { padding: 14px; max-height: 92vh; overflow: auto; }
 }
